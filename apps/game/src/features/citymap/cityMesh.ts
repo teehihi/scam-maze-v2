@@ -1,7 +1,7 @@
 import { planThiNgheBridgeMedian } from "./cityThiNgheBridge";
 import { hasMetroConstructionVisual } from "./cityMetroConstructionPlan";
 import { makeTransitionClearance } from "./cityTransitionClearance";
-import { distantFacadeFor, type DistantFacade } from "./cityDistantFacades";
+import { distantFacadeFor, thiNgheFacadeBank, type DistantFacade } from "./cityDistantFacades";
 import { boundsAt as propBoundsAt, generatedPropFootprint, makeClearanceIndex, makeRoadMouthIndex, planGeneratedProps, type PlannedCityProp, type StreetCrossingClearance, type TreeCrownClearance } from "./cityRoadFurnitureClearance";
 import { songXanhStreetLightWeight } from "./citySongXanhNight";
 import { isSouthSkylineTower, southTowerParts } from "./citySouthSkyline";
@@ -859,6 +859,7 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
     distance: Math.min(Math.hypot((b.x0 + b.x1) / 2 - city.core.x, (b.z0 + b.z1) / 2 - city.core.z),
       ...REAL_WORLD_RECTS.map((r) => rectGap(b, r))),
   })).sort((a, b) => a.distance - b.distance);
+  const canalFacadeFor = thiNgheFacadeBank(city.streets);
   for (const { b } of visualBuildingOrder) {
     buildingAssetFallback = opts.buildingAssetLots?.has(b.id) ? b.id : undefined;
     if (b.walkable) continue; // mặt công viên / sân: đã có ở lớp nền
@@ -871,7 +872,9 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
     const localQ10Front = !b.anchor && b.x0 >= D32_EAST_ROAD_END_X && cx < 312 && corridorGap < 78;
     const palette = localQ10Front ? ["#bcb3a0","#b6bbb0","#aeb5bd","#c9bba8","#a2a6a4"] : WALL[klass] ?? WALL.residential;
     const pickIdx = Math.floor(hash01(b.x0 * 3.1 + b.z0 * 7.7) * palette.length) % palette.length;
-    const base = b.anchor ? "#9aa3ad" : palette[pickIdx];
+    const distantTile = Math.floor(hash01(b.x0 * 8.6 + b.z1 * 5.1) * 6);
+    const bank = !buildingAssetFallback ? canalFacadeFor(b,distantTile) : undefined;
+    const base = bank?.plaster ?? (b.anchor ? "#9aa3ad" : palette[pickIdx]);
     const w = b.x1 - b.x0;
     const d = b.z1 - b.z0;
     const mapGap = transitionEnabled
@@ -890,8 +893,12 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
     const h = Math.min(b.heightM, heightCap);
     const visualFloors = transitionBuilding ? Math.min(b.floors, 3) : Math.min(b.floors, Math.ceil(heightCap / 3.15));
     if (transitionBuilding) transitionLowRiseBuildings += 1;
-    const distantTile = Math.floor(hash01(b.x0 * 8.6 + b.z1 * 5.1) * 6);
-    const distantFacade = (height: number) => distantFacadeFor(b,height,distantTile);
+    const distantFacade = (height: number, ground = true): DistantFacade | undefined => {
+      if (bank && height >= 3.1) {
+        return { facing:b.facing, tile:bank.tile, canalFacing:bank.side, ...(!ground ? {upperOnly:true} : {}) };
+      }
+      return distantFacadeFor(b,height,distantTile);
+    };
     const tileC = TILE[Math.floor(hash01(b.x1 + b.z1) * TILE.length) % TILE.length];
 
     // --- chi tiết mặt tiền ---------------------------------------------------------------------
@@ -899,6 +906,9 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
     // Tháp cũng cần: bệ tháp ngoài đời là dãy cửa hàng.
     const streetFront = (facadeH: number, side = b.facing, secondary = false) => {
       if (b.anchor || klass === "park" || (b.on === "court" && !secondary)) return;
+      // Front and perpendicular flanks already use the same full-height bank atlas.
+      // Suppress the mismatched overlay; keep the original rear wall handling.
+      if (bank && (bank.side === side || side === "e" || side === "w") && facadeH >= 3.1 && opts.surface) return;
       const alongX = side === "n" || side === "s";
       const faceLen = Math.max(2, (alongX ? w : d) - 0.5);
       const wallPlane = side === "n" ? b.z0 : side === "s" ? b.z1 : side === "w" ? b.x0 : b.x1;
@@ -1214,7 +1224,7 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
         sx: upper.x1 - upper.x0,
         sy: upperHeight,
         sz: upper.z1 - upper.z0,
-        distantFacade:distantFacade(upperHeight),
+        distantFacade:distantFacade(upperHeight,false),
         color: mixHex(base, "#ffffff", 0.07 + roofPick * 0.08),
       });
       const cap = 0.24;
