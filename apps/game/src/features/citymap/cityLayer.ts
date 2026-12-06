@@ -93,6 +93,7 @@ export interface CityLayerOptions {
   onParkPropMounted?: (footprint: CityRect) => void;
   stageAsset?: StageCityAsset;
   canReflectCanal?: () => boolean;
+  canalReflectionCamera?: THREE.PerspectiveCamera;
   missionHouses?: boolean;
   onRescueHouseMounted?: (bounds: CityRect) => void;
   nativeBroadleaf?: readonly {tree:HoaHungTree;fallback:THREE.Object3D}[];
@@ -276,7 +277,7 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   const riverBounds = city.water.find(({id}) => id === SAIGON_RIVER_ID);
   const riverView = riverBounds ? mountCityRiverView(root, riverBounds, SOFT_GL) : undefined;
   const canalBounds = city.water.find(({id}) => id === THI_NGHE_WATER_ID);
-  const canalView = canalBounds ? mountThiNgheWater(root, canalBounds, opts.canReflectCanal) : undefined;
+  const canalView = canalBounds ? mountThiNgheWater(root, canalBounds, opts.canReflectCanal, opts.canalReflectionCamera) : undefined;
   const groundWidth = city.frame.x1 - city.frame.x0 + 320;
   const groundDepth = city.frame.z1 - city.frame.z0 + 320;
   const groundTexture = makeCityVacantGroundTexture(groundWidth, groundDepth, SOFT_GL);
