@@ -894,8 +894,8 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
     const visualFloors = transitionBuilding ? Math.min(b.floors, 3) : Math.min(b.floors, Math.ceil(heightCap / 3.15));
     if (transitionBuilding) transitionLowRiseBuildings += 1;
     const distantFacade = (height: number, ground = true): DistantFacade | undefined => {
-      if (bank && ground && height >= 3.1) {
-        return { facing:b.facing, tile:bank.tile, canalFacing:bank.side };
+      if (bank && height >= 3.1) {
+        return { facing:b.facing, tile:bank.tile, canalFacing:bank.side, ...(!ground ? {upperOnly:true} : {}) };
       }
       return distantFacadeFor(b,height,distantTile);
     };
@@ -906,9 +906,9 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
     // Tháp cũng cần: bệ tháp ngoài đời là dãy cửa hàng.
     const streetFront = (facadeH: number, side = b.facing, secondary = false) => {
       if (b.anchor || klass === "park" || (b.on === "court" && !secondary)) return;
-      // This face already carries the full-height bank atlas. Do not draw the old near
-      // facade sheet over it, which can shimmer in the distance and in the reflection.
-      if (bank?.side === side && facadeH >= 3.1 && opts.surface) return;
+      // Front and perpendicular flanks already use the same full-height bank atlas.
+      // Suppress the mismatched overlay; keep the original rear wall handling.
+      if (bank && (bank.side === side || side === "e" || side === "w") && facadeH >= 3.1 && opts.surface) return;
       const alongX = side === "n" || side === "s";
       const faceLen = Math.max(2, (alongX ? w : d) - 0.5);
       const wallPlane = side === "n" ? b.z0 : side === "s" ? b.z1 : side === "w" ? b.x0 : b.x1;

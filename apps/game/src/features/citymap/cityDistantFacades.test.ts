@@ -42,13 +42,14 @@ describe("coarse residential walls", () => {
       box, {...box,distantFacade:{facing:"w",tile:4}}, {...box,distantFacade:{facing:"n",tile:2}},
       {...box,distantFacade:{facing:"w",tile:3,canalFacing:"s"}},
       {...box,distantFacade:{facing:"e",tile:5,canalFacing:"n"}},
+      {...box,distantFacade:{facing:"e",tile:5,canalFacing:"n",upperOnly:true}},
     ]);
     expect(qualified.groups).toEqual(geometry.groups);
     expect(qualified.index?.array).toEqual(geometry.index?.array);
     expect(geometry.getAttribute("aCityDistantFacade")).toBeUndefined();
     const flags = qualified.getAttribute("aCityDistantFacade");
     expect(flags).toBeInstanceOf(T.InstancedBufferAttribute);
-    expect(flags.array).toEqual(new Float32Array([0,0,0,-1,0,4,0,-1,2,-1,0,15,1,0,11]));
+    expect(flags.array).toEqual(new Float32Array([0,0,0,-1,0,4,0,-1,2,-1,0,15,1,0,11,1,0,23]));
     geometry.dispose();
     qualified.dispose();
   });
@@ -69,6 +70,8 @@ describe("coarse residential walls", () => {
     expect(shader.uniforms.uCityDistantReady).toBe(ready);
     expect(shader.vertexShader).toContain("distance(cameraPosition,boxCenter)");
     expect(shader.vertexShader).toContain("abs(normal.y)");
+    expect(shader.vertexShader).toContain("max(canalFront,canalFlank)");
+    expect(shader.fragmentShader).toContain("lowerBand && vCityCanalFacade > 1.5");
     expect(shader.fragmentShader).toContain("textureGrad(uCityDistantAtlas");
     expect(shader.fragmentShader).not.toContain("#include <map_fragment>");
     expect(shader.fragmentShader).not.toContain("#ifdef USE_INSTANCING");
