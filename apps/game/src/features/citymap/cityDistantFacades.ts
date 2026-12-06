@@ -17,7 +17,7 @@ export interface DistantFacade {
 }
 
 const CANAL_PLASTER = ["#e9e4dc", "#c7d3d0", "#d9d8d4", "#ced9df", "#dfd3cb", "#d4cbca"] as const;
-const CANAL_TILES = [1, 2, 3, 5, 0, 3] as const;
+const CANAL_TILES = [1, 2, 5, 0, 2, 5] as const;
 
 /** Dress the canal side even where the original entrance faces an alley or cross street. */
 export function thiNgheFacadeBank(streets: readonly CityStreet[]) {
@@ -156,7 +156,7 @@ export function addDistantFacadeLayer(
         vec2 atlasScale = vec2(.958/3.0,.958*bandHeight/2.0);
         vec2 atlasOrigin = (atlasCell+vec2(.021,.021+.958*bandStart))/vec2(3.0,2.0);
         vec2 at = atlasOrigin+fract(faceUv)*atlasScale;
-        vec2 gradScale = atlasScale * vec2(1.0,canal ? yScale : 1.0);
+        vec2 gradScale = atlasScale * (canal ? 1.35 * vec2(1.0,yScale) : vec2(1.0));
         vec3 faceAlbedo = textureGrad(uCityDistantAtlas,at,dFdx(vCityDistantUv)*gradScale,dFdy(vCityDistantUv)*gradScale).rgb;
         sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb,faceAlbedo,vCityDistantAmount);
       }
