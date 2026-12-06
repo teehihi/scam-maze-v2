@@ -906,6 +906,9 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
     // Tháp cũng cần: bệ tháp ngoài đời là dãy cửa hàng.
     const streetFront = (facadeH: number, side = b.facing, secondary = false) => {
       if (b.anchor || klass === "park" || (b.on === "court" && !secondary)) return;
+      // This face already carries the full-height bank atlas. Do not draw the old near
+      // facade sheet over it, which can shimmer in the distance and in the reflection.
+      if (bank?.side === side && facadeH >= 3.1 && opts.surface) return;
       const alongX = side === "n" || side === "s";
       const faceLen = Math.max(2, (alongX ? w : d) - 0.5);
       const wallPlane = side === "n" ? b.z0 : side === "s" ? b.z1 : side === "w" ? b.x0 : b.x1;
