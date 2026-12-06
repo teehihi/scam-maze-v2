@@ -157,28 +157,51 @@ export function contact(group: T.Object3D, x: number, y: number, z: number, w: n
   return plane(group, [x, y, z], [w, l], surface, 0, -Math.PI / 2);
 }
 
+/**
+ * Retain the indices of ordinary static street meshes when the whole material
+ * bucket can share an indexed draw. Transform each vertex once rather than
+ * expanding shared vertices before transformation and merging.
+ */
+function canKeepStreetIndex(geometry: T.BufferGeometry): boolean {
+  return geometry.index !== null
+    && geometry.drawRange.start === 0
+    && geometry.drawRange.count === Infinity
+    && Object.keys(geometry.morphAttributes).length === 0
+    && Object.values(geometry.attributes).every(attribute =>
+      attribute instanceof T.BufferAttribute && attribute.array instanceof Float32Array && !attribute.normalized);
+}
+
 export function batch(group: T.Group) {
   group.updateMatrixWorld(true);
   const rootTransform = group.matrixWorld.clone().invert();
-  const buckets = new Map<string, { surface: T.Material; geometries: T.BufferGeometry[]; cast: boolean; receive: boolean }>();
-  const sources: T.Mesh[] = [];
+  const transform = new T.Matrix4();
+  const buckets = new Map<string, { surface: T.Material; sources: T.Mesh[]; cast: boolean; receive: boolean; indexed: boolean }>();
   group.traverse((item) => {
     if (!(item instanceof T.Mesh) || Array.isArray(item.material) || item.material.transparent) return;
     const id = `${item.material.id}:${item.castShadow}:${item.receiveShadow}`;
-    if (!buckets.has(id)) buckets.set(id, { surface: item.material, geometries: [], cast: item.castShadow, receive: item.receiveShadow });
-    // Indexed expansion already owns its attribute buffers. Skip the intermediate copy.
-    const geometry = item.geometry.index ? item.geometry.toNonIndexed() : item.geometry.clone();
-    geometry.applyMatrix4(new T.Matrix4().multiplyMatrices(rootTransform, item.matrixWorld));
-    buckets.get(id)!.geometries.push(geometry);
-    sources.push(item);
+    let bucket = buckets.get(id);
+    if (!bucket) {
+      bucket = { surface: item.material, sources: [], cast: item.castShadow, receive: item.receiveShadow, indexed: true };
+      buckets.set(id, bucket);
+    }
+    bucket.sources.push(item);
+    bucket.indexed &&= canKeepStreetIndex(item.geometry);
   });
-  for (const source of sources) source.removeFromParent();
-  for (const data of buckets.values()) {
-    const geometry = data.geometries.length === 1 ? data.geometries[0] : mergeGeometries(data.geometries);
-    if (!geometry) continue;
-    const item = mesh(group, geometry, data.surface, [0, 0, 0], data.cast);
-    item.receiveShadow = data.receive;
+  const replacements: T.Mesh[] = [];
+  for (const { surface, sources, cast, receive, indexed } of buckets.values()) {
+    const geometries = sources.map(source => {
+      const geometry = !indexed && source.geometry.index ? source.geometry.toNonIndexed() : new T.BufferGeometry().copy(source.geometry);
+      return geometry.applyMatrix4(transform.multiplyMatrices(rootTransform, source.matrixWorld));
+    });
+    const geometry = geometries.length === 1 ? geometries[0] : mergeGeometries(geometries);
+    if (!geometry) continue; // Leave incompatible source meshes in place rather than dropping them.
+    for (const source of sources) source.removeFromParent();
+    const item = new T.Mesh(geometry, surface);
+    item.castShadow = cast;
+    item.receiveShadow = receive;
+    replacements.push(item);
   }
+  if (replacements.length) group.add(...replacements);
 }
 
 export function disposeScene(scene: T.Object3D) {

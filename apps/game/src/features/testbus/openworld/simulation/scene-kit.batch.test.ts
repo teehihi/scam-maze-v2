@@ -46,3 +46,53 @@ it("expands and batches opaque props without changing geometry bytes, materials,
   expect(Array.from(shared.index!.array)).toEqual(originalIndex);
   for (const [i,item] of items.entries()) expect(item.geometry.getAttribute("position").array).toEqual(originals[i]);
 });
+
+it("retains indexed street vertices with the same triangle order and transformed attributes", () => {
+  const group = new T.Group();
+  group.position.set(31, -4, 2);
+  const child = new T.Group();
+  child.rotation.y = 0.45;
+  group.add(child);
+  const surface = new T.MeshStandardMaterial();
+  const source = new T.SphereGeometry(1.2, 12, 8);
+  const positionBefore = source.getAttribute("position").array.slice();
+  const indexBefore = source.index!.array.slice();
+  const items = [new T.Mesh(source, surface), new T.Mesh(source, surface)];
+  for (const [i, item] of items.entries()) {
+    item.position.set(i * 2, 1, -i);
+    item.scale.set(2, 0.7, 1.4);
+    item.rotation.set(0.2, -0.4, 0.6);
+    item.receiveShadow = true;
+    child.add(item);
+  }
+  group.updateMatrixWorld(true);
+  const rootInv = group.matrixWorld.clone().invert();
+  const expected = mergeGeometries(items.map(item => item.geometry.toNonIndexed()
+    .applyMatrix4(new T.Matrix4().multiplyMatrices(rootInv, item.matrixWorld))))!;
+
+  batch(group);
+  const output = group.children.find((item): item is T.Mesh => item instanceof T.Mesh)!;
+  expect(output.geometry.index?.count).toBe(indexBefore.length * items.length);
+  expect(output.geometry.getAttribute("position").count).toBe(source.getAttribute("position").count * items.length);
+  expect(output.geometry.getAttribute("position").count).toBeLessThan(expected.getAttribute("position").count);
+  const triangles = output.geometry.toNonIndexed();
+  for (const attr of ["position", "normal", "uv"]) {
+    expect(triangles.getAttribute(attr).array).toEqual(expected.getAttribute(attr).array);
+  }
+  expect(output.material).toBe(surface);
+  expect(output.receiveShadow).toBe(true);
+  expect(output.castShadow).toBe(false);
+  expect(source.getAttribute("position").array).toEqual(positionBefore);
+  expect(source.index!.array).toEqual(indexBefore);
+});
+
+it("keeps the original meshes when attribute layouts cannot be merged", () => {
+  const group = new T.Group();
+  const surface = new T.MeshBasicMaterial();
+  const first = new T.Mesh(new T.BoxGeometry(), surface);
+  const second = new T.Mesh(new T.BoxGeometry(), surface);
+  second.geometry.deleteAttribute("uv");
+  group.add(first, second);
+  batch(group);
+  expect(group.children).toEqual([first, second]);
+});
