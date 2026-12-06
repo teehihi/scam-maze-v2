@@ -6,7 +6,11 @@ export const THI_NGHE_WATER_ID = "thi-nghe";
 // Between the city ground (-.12) and every bridge driving surface (>= 0).
 export const THI_NGHE_WATER_Y = -.10;
 
-const REFLECTION_INTERVAL_MS = 125;
+const MOVING_REFLECTION_INTERVAL_MS = 125;
+const IDLE_REFLECTION_INTERVAL_MS = 250;
+const MAX_REFLECTION_COOLDOWN_MS = 500;
+const REFLECTION_POSITION_EPSILON_SQ = .2 ** 2;
+const REFLECTION_LOOK_DOT = Math.cos(2 * Math.PI / 180);
 const REFLECTION_RANGE_M = 85;
 
 export function canalReflectionInRange(bounds: CityRect, eye: T.Vector3) {
@@ -16,7 +20,12 @@ export function canalReflectionInRange(bounds: CityRect, eye: T.Vector3) {
 }
 
 /** Opaque canal surface. Close High-tier views can sample one small throttled mirror. */
-export function mountThiNgheWater(root: T.Object3D, bounds: CityRect, canReflect?: () => boolean) {
+export function mountThiNgheWater(
+  root: T.Object3D,
+  bounds: CityRect,
+  canReflect?: () => boolean,
+  primaryView?: T.PerspectiveCamera,
+) {
   const uniforms = T.UniformsUtils.merge([T.UniformsLib.fog, {
     bankZ: { value: new T.Vector2(bounds.z0,bounds.z1) },
     reflectionMap: { value: null }, reflectionMatrix: { value: new T.Matrix4() }, reflectionReady: { value: 0 },
@@ -132,18 +141,34 @@ export function mountThiNgheWater(root: T.Object3D, bounds: CityRect, canReflect
   root.add(mesh);
   let mirror: Reflector | undefined;
   let lastCapture = -Infinity;
+  let captureCooldownMs = 0;
   let failed = false;
   const eye = new T.Vector3();
+  const look = new T.Vector3();
+  const capturedEye = new T.Vector3();
+  const capturedLook = new T.Vector3();
+  const capturedProjection = new T.Matrix4();
   mesh.onBeforeRender = (renderer, scene, camera, geometry, _material, group) => {
+    // Rain/pool mirrors may see the canal too. Those cameras can sample the
+    // current texture, but must never launch or invalidate another scene render.
+    if (primaryView && camera !== primaryView) return;
     const perspective = camera as T.PerspectiveCamera;
     eye.setFromMatrixPosition(camera.matrixWorld);
     if (failed || !canReflect?.() || !perspective.isPerspectiveCamera || !canalReflectionInRange(bounds,eye)) {
       uniforms.reflectionReady.value=0;
       lastCapture=-Infinity;
+      captureCooldownMs=0;
       return;
     }
     const now = performance.now();
-    if (now-lastCapture < REFLECTION_INTERVAL_MS) return;
+    const sinceCapture = now - lastCapture;
+    if (sinceCapture < Math.max(MOVING_REFLECTION_INTERVAL_MS, captureCooldownMs)) return;
+    look.setFromMatrixColumn(camera.matrixWorld, 2).normalize();
+    const sameView = eye.distanceToSquared(capturedEye) <= REFLECTION_POSITION_EPSILON_SQ &&
+      look.dot(capturedLook) >= REFLECTION_LOOK_DOT && capturedProjection.equals(camera.projectionMatrix);
+    // Keep the water animation live every frame. Only the expensive second
+    // scene render is less frequent while holding an almost identical view.
+    if (sameView && sinceCapture < IDLE_REFLECTION_INTERVAL_MS) return;
     // Lazily allocate only after the canal has entered the player's frustum at High.
     mirror ??= new Reflector(mesh.geometry,{textureWidth:512,textureHeight:288,multisample:0,clipBias:.001});
     mirror.matrixWorld.copy(mesh.matrixWorld);
@@ -159,6 +184,12 @@ export function mountThiNgheWater(root: T.Object3D, bounds: CityRect, canReflect
       uniforms.reflectionMatrix.value.copy(mirrorMaterial.uniforms.textureMatrix.value);
       uniforms.reflectionReady.value=1;
       lastCapture=now;
+      // An expensive submission should not cause back-to-back mirror renders
+      // merely because that work already consumed the normal interval.
+      captureCooldownMs=Math.min(MAX_REFLECTION_COOLDOWN_MS,(performance.now()-now)*4);
+      capturedEye.copy(eye);
+      capturedLook.copy(look);
+      capturedProjection.copy(camera.projectionMatrix);
     } catch (error) {
       failed=true;
       uniforms.reflectionReady.value=0;

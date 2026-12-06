@@ -1,5 +1,5 @@
 import * as T from "three";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { canalReflectionInRange, mountThiNgheWater, THI_NGHE_WATER_Y } from "./cityThiNgheWater";
 
 const bounds = {x0:120, x1:720, z0:-312, z1:-288};
@@ -39,5 +39,93 @@ describe("Thị Nghè canal render surface", () => {
     expect(b.mesh.material.uniforms.clock.value).toBe(0);
     dir.set(0,1,0);
     expect(a.mesh.material.uniforms.sun.value.y).not.toBe(1);
+  });
+});
+
+describe("Thị Nghè reflection passes", () => {
+  function fixture() {
+    const scene = new T.Scene();
+    const camera = new T.PerspectiveCamera();
+    camera.position.set(500, 1.7, -285);
+    camera.updateMatrixWorld();
+    const other = camera.clone();
+    let enabled = true;
+    const { mesh, disposeReflection } = mountThiNgheWater(scene, bounds, () => enabled, camera);
+    scene.updateMatrixWorld(true);
+    const render = vi.fn();
+    const renderer = {
+      getRenderTarget: () => null, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0,
+      setRenderTarget: vi.fn(), render, xr: { enabled: false }, autoClear: true,
+      shadowMap: { autoUpdate: false, needsUpdate: false },
+      state: { buffers: { depth: { setMask: vi.fn() } } },
+    } as unknown as T.WebGLRenderer;
+    const now = vi.spyOn(performance, "now");
+    return {
+      camera, other, mesh, render, now,
+      disable: () => { enabled = false; },
+      at(ms: number, view = camera) {
+        now.mockReturnValue(ms);
+        view.updateMatrixWorld();
+        mesh.onBeforeRender(renderer, scene, view, mesh.geometry, mesh.material, null!);
+      },
+      dispose() { now.mockRestore(); disposeReflection(); },
+    };
+  }
+
+  it("renders four mirror passes per second instead of eight while the view is held", () => {
+    const f = fixture();
+    try {
+      for (let ms = 0; ms < 1000; ms += 25) f.at(ms);
+      expect(f.render).toHaveBeenCalledTimes(4);
+      expect(f.mesh.material.uniforms.reflectionReady.value).toBe(1);
+    } finally { f.dispose(); }
+  });
+
+  it("refreshes moving, turning, and zooming views at the previous 125 ms cadence", () => {
+    const f = fixture();
+    try {
+      f.at(0);
+      f.camera.position.x += .8;
+      f.at(100);
+      expect(f.render).toHaveBeenCalledTimes(1);
+      f.at(125);
+      f.camera.rotation.y += .1;
+      f.at(250);
+      f.camera.fov += 4;
+      f.camera.updateProjectionMatrix();
+      f.at(375);
+      expect(f.render).toHaveBeenCalledTimes(4);
+    } finally { f.dispose(); }
+  });
+
+  it("backs off after a slow mirror submission without disabling reflections", () => {
+    const f = fixture();
+    try {
+      f.render.mockImplementationOnce(() => { f.now.mockReturnValue(85); });
+      f.at(0);
+      f.camera.position.x += 1;
+      f.at(125);
+      f.at(300);
+      expect(f.render).toHaveBeenCalledTimes(1);
+      expect(f.mesh.material.uniforms.reflectionReady.value).toBe(1);
+      f.at(340);
+      expect(f.render).toHaveBeenCalledTimes(2);
+    } finally { f.dispose(); }
+  });
+
+  it("does not refresh or clear the canal texture when an auxiliary camera sees it", () => {
+    const f = fixture();
+    try {
+      f.at(0, f.other);
+      expect(f.render).not.toHaveBeenCalled();
+      f.at(0);
+      f.other.position.y = -5;
+      f.at(300, f.other);
+      expect(f.render).toHaveBeenCalledTimes(1);
+      expect(f.mesh.material.uniforms.reflectionReady.value).toBe(1);
+      f.disable();
+      f.at(350);
+      expect(f.mesh.material.uniforms.reflectionReady.value).toBe(0);
+    } finally { f.dispose(); }
   });
 });

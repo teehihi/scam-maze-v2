@@ -262,6 +262,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           reserveVinfastShowroom: true,
           stageAsset: assetReveal.stage,
           canReflectCanal: () => engine.canalReflectionsHigh || options.forceCanalReflection === true,
+          canalReflectionCamera: engine.camera,
           missionHouses: true,
           onRescueHouseMounted: ({x0,x1,z0,z1}) => {
             if (cancelled) return;
