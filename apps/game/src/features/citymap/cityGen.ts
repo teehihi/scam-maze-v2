@@ -1845,6 +1845,7 @@ export function generateCity(seedOverride?: string, options: CityGenOptions = {}
     const queue = (queueBuffer ??= new Int32Array(gx * gz));
     let mainId = -1;
     let mainSize = 0;
+    let walkableCells = 0;
     let comps = 0;
     for (let k = 0; k < gc.length; k += 1) {
       if (gc[k] !== 0 || comp[k] >= 0) continue;
@@ -1864,6 +1865,7 @@ export function generateCity(seedOverride?: string, options: CityGenOptions = {}
         if (cur >= gx && gc[cur - gx] === 0 && comp[cur - gx] < 0) { comp[cur - gx] = id; queue[tail++] = cur - gx; }
         if (cur < gc.length - gx && gc[cur + gx] === 0 && comp[cur + gx] < 0) { comp[cur + gx] = id; queue[tail++] = cur + gx; }
       }
+      walkableCells += size;
       if (size > mainSize) {
         mainSize = size;
         mainId = id;
@@ -1891,6 +1893,7 @@ export function generateCity(seedOverride?: string, options: CityGenOptions = {}
       queue[tail++] = k;
     }
     const pocketCells: number[] = [];
+    const pocketCount = walkableCells - mainSize;
     // Keep the previous left/right/up/down tie-break order without allocating a neighbor array
     // for each of the millions of visits. The later cut scoring still favors non-frontage walls.
     const visit = (n:number, cur:number) => {
@@ -1899,7 +1902,8 @@ export function generateCity(seedOverride?: string, options: CityGenOptions = {}
       if (comp[n] >= 0 && comp[n] !== mainId) pocketCells.push(n);
       queue[tail++] = n;
     };
-    while (head < tail) {
+    // Parent chains are complete as soon as the last pocket cell is discovered.
+    while (head < tail && pocketCells.length < pocketCount) {
       const cur = queue[head++], i = cur % gx;
       if (i > 0) visit(cur-1,cur);
       if (i < gx-1) visit(cur+1,cur);
@@ -1911,6 +1915,7 @@ export function generateCity(seedOverride?: string, options: CityGenOptions = {}
     // Chỉ đục đúng một đoạn tường mỏng nhất trên đường: tách path thành các đoạn đặc/trống, chọn
     // đoạn đặc rẻ nhất (ưu tiên không phải tường mặt phố), rồi xoá nhà phủ đoạn đó.
     const doomed = new Set<string>();
+    const checkedCutCells = new Set<number>();
     for (const cell of pocketCells) {
       let cur = cell;
       const path: number[] = [];
@@ -1935,6 +1940,10 @@ export function generateCity(seedOverride?: string, options: CityGenOptions = {}
         start = end;
       }
       for (const k of bestRun) {
+        // Several pocket paths can choose the same thin wall. Occupancy is
+        // unchanged until the pass finishes, so query each cut cell once.
+        if (checkedCutCells.has(k)) continue;
+        checkedCutCells.add(k);
         const i = k % gx;
         const j = (k - i) / gx;
         const x = frame.x0 + (i + 0.5) * grid.step;
@@ -2647,8 +2656,7 @@ function measure(
   }
   const largest = sizes.length ? Math.max(...sizes) : 0;
 
-  // BFS từ phòng 6.07.
-  const dist = new Int32Array(nx * nz).fill(-1);
+  // Re-use the component census for reachability from room 6.07.
   let si = Math.max(0, Math.min(nx - 1, iOf(room.x)));
   let sj = Math.max(0, Math.min(nz - 1, jOf(room.z)));
   if (cells[idx(si, sj)] !== 0) {
@@ -2663,21 +2671,19 @@ function measure(
       }
     }
   }
-  let head = 0;
-  let tail = 0;
-  dist[idx(si, sj)] = 0;
-  queue[tail++] = idx(si, sj);
-  let reachable = 0;
-  while (head < tail) {
-    const cur = queue[head++];
-    reachable += 1;
-    const i = cur % nx;
-    const j = (cur - i) / nx;
-    const d = dist[cur];
-    if (i > 0) { const n = cur - 1; if (cells[n] === 0 && dist[n] < 0) { dist[n] = d + 1; queue[tail++] = n; } }
-    if (i < nx - 1) { const n = cur + 1; if (cells[n] === 0 && dist[n] < 0) { dist[n] = d + 1; queue[tail++] = n; } }
-    if (j > 0) { const n = cur - nx; if (cells[n] === 0 && dist[n] < 0) { dist[n] = d + 1; queue[tail++] = n; } }
-    if (j < nz - 1) { const n = cur + nx; if (cells[n] === 0 && dist[n] < 0) { dist[n] = d + 1; queue[tail++] = n; } }
+  const spawn = idx(si, sj);
+  const spawnComponent = comp[spawn];
+  let reachable = sizes[spawnComponent];
+  if (spawnComponent < 0) {
+    // Preserve the old traversal's edge case: it counted an occupied seed and
+    // visited each distinct walkable component touching that seed once.
+    const adjacent = new Set<number>();
+    if (si > 0) adjacent.add(comp[spawn - 1]);
+    if (si + 1 < nx) adjacent.add(comp[spawn + 1]);
+    if (sj > 0) adjacent.add(comp[spawn - nx]);
+    if (sj + 1 < nz) adjacent.add(comp[spawn + nx]);
+    reachable = 1;
+    for (const component of adjacent) if (component >= 0) reachable += sizes[component];
   }
 
   // Gán phường cho từng ô để đo theo phường (dùng lưới thô 1 m, gán theo tâm ô).
@@ -2703,17 +2709,6 @@ function measure(
   // cách phải nằm trong [nửa bề rộng, nửa bề rộng + 14 m] — tính cả đại lộ rộng, nơi nhà đứng xa
   // tim đường). Kết quả: bao nhiêu mét mặt tiền CÓ nhà, mỗi 100 m được bao nhiêu đơn vị, và đoạn
   // chết dài nhất.
-  const frontEdges = city.buildings
-    .filter((b) => b.on === "street" || b.on === "hem")
-    .map((b) => {
-      const edge: [[number, number], [number, number]] =
-        b.facing === "n" ? [[b.x0, b.z0], [b.x1, b.z0]]
-          : b.facing === "s" ? [[b.x0, b.z1], [b.x1, b.z1]]
-            : b.facing === "w" ? [[b.x0, b.z0], [b.x0, b.z1]]
-              : [[b.x1, b.z0], [b.x1, b.z1]];
-      return { b, edge };
-    });
-
   // Mỗi toà chỉ được gán cho MỘT tuyến gần nhất (trước đây một toà bị đếm cho nhiều tuyến).
   interface StreetFront {
     units: number;
@@ -2731,10 +2726,28 @@ function measure(
     width: number;
   }
   const fronts = new Map<string, StreetFront>();
+  const candidates: Array<{
+    id: string; ax: number; az: number; len: number; ux: number; uz: number; half: number;
+    x0: number; x1: number; z0: number; z1: number;
+  }> = [];
+  const frontageTolerance = 8;
   for (const street of city.streets) {
     const a = street.points[0];
     const b = street.points[street.points.length - 1];
-    const len0 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const len0 = len || 1;
+    const ux = (b[0] - a[0]) / len0;
+    const uz = (b[1] - a[1]) / len0;
+    if (len >= 12) {
+      const half = street.widthM / 2;
+      // Any accepted projection is within one metre of the endpoints and
+      // half-width + tolerance of the road axis. Use a conservative box;
+      // the exact projection/tie-break still runs for every viable candidate.
+      const pad = half + frontageTolerance + 2;
+      candidates.push({ id: street.id, ax: a[0], az: a[1], len, ux, uz, half,
+        x0: Math.min(a[0], b[0]) - pad, x1: Math.max(a[0], b[0]) + pad,
+        z0: Math.min(a[1], b[1]) - pad, z1: Math.max(a[1], b[1]) + pad });
+    }
     fronts.set(street.id, {
       units: 0,
       shops: 0,
@@ -2745,31 +2758,28 @@ function measure(
       klass: street.klass,
       ax: a[0],
       az: a[1],
-      ux: (b[0] - a[0]) / len0,
-      uz: (b[1] - a[1]) / len0,
+      ux,
+      uz,
       width: street.widthM,
     });
   }
-  for (const { b } of frontEdges) {
+  for (const b of city.buildings) {
+    if (b.on !== "street" && b.on !== "hem") continue;
     const mx = b.facing === "e" ? b.x1 : b.facing === "w" ? b.x0 : (b.x0 + b.x1) / 2;
     const mz = b.facing === "n" ? b.z0 : b.facing === "s" ? b.z1 : (b.z0 + b.z1) / 2;
     const edgeLen = b.facing === "n" || b.facing === "s" ? b.x1 - b.x0 : b.z1 - b.z0;
     let best: { id: string; along: number; perp: number; dist: number } | null = null;
-    for (const street of city.streets) {
-      const [ax, az] = street.points[0];
-      const [bx, bz] = street.points[street.points.length - 1];
-      const len = Math.hypot(bx - ax, bz - az);
-      if (len < 12) continue;
-      const ux = (bx - ax) / len;
-      const uz = (bz - az) / len;
-      const along = (mx - ax) * ux + (mz - az) * uz;
-      if (along < -1 || along > len + 1) continue;
-      const perp = (mx - ax) * -uz + (mz - az) * ux;
-      const dist = Math.abs(Math.abs(perp) - street.widthM / 2);
-      if (Math.abs(perp) < street.widthM / 2 - 2) continue;
-      if (!best || dist < best.dist) best = { id: street.id, along, perp, dist };
+    for (const street of candidates) {
+      if (mx < street.x0 || mx > street.x1 || mz < street.z0 || mz > street.z1) continue;
+      const along = (mx - street.ax) * street.ux + (mz - street.az) * street.uz;
+      if (along < -1 || along > street.len + 1) continue;
+      const perp = (mx - street.ax) * -street.uz + (mz - street.az) * street.ux;
+      const absPerp = Math.abs(perp);
+      if (absPerp < street.half - 2) continue;
+      const dist = Math.abs(absPerp - street.half);
+      if (dist <= frontageTolerance && (!best || dist < best.dist)) best = { id: street.id, along, perp, dist };
     }
-    if (!best || best.dist > 8) continue;
+    if (!best) continue;
     const front = fronts.get(best.id);
     if (!front) continue;
     front.units += 1;
