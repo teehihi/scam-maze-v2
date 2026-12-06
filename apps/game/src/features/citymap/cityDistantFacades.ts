@@ -1,7 +1,9 @@
 import * as T from "three";
-import type { CityBuilding, CitySide } from "./cityGen";
+import type { CityBuilding, CitySide, CityStreet } from "./cityGen";
 import type { Part } from "./cityMesh";
 import { FACADE_BAND_UV } from "./cityFacadeBands";
+import { THI_NGHE_NORTH_ID } from "./cityThiNgheNorthCollector";
+import { THI_NGHE_COLLECTOR_ID } from "./cityThiNgheSouthCollector";
 
 /** Keep near materials unchanged; include the vertical distance when viewing from above. */
 export const DISTANT_FACADE_BLEND = { near: 38, full: 104 } as const;
@@ -11,6 +13,31 @@ const facing: Record<CitySide, readonly [number, number]> = {
 export interface DistantFacade {
   facing: CitySide;
   tile: number;
+  canalFacing?: "n" | "s";
+}
+
+const CANAL_PLASTER = ["#e9e4dc", "#c7d3d0", "#d9d8d4", "#ced9df", "#dfd3cb", "#d4cbca"] as const;
+const CANAL_TILES = [1, 2, 3, 5, 0, 3] as const;
+
+/** Dress the canal side even where the original entrance faces an alley or cross street. */
+export function thiNgheFacadeBank(streets: readonly CityStreet[]) {
+  const collectors = streets.flatMap<{ side: "n" | "s"; z: number; x0: number; x1: number; halfWidth: number }>((street) => {
+    const side: "n" | "s" | undefined = street.id === THI_NGHE_NORTH_ID ? "s" : street.id === THI_NGHE_COLLECTOR_ID ? "n" : undefined;
+    if (!side || street.points.length !== 2) return [];
+    const [[a,z],[b]] = street.points;
+    return [{ side, z, x0: Math.min(a,b), x1: Math.max(a,b), halfWidth: street.widthM / 2 }];
+  });
+  return (lot: CityBuilding, variation: number) => {
+    if (!/^bd-\d+$/.test(lot.id) || lot.anchor || lot.walkable || lot.on === "anchor" || ["park", "market", "bridge", "metro-site"].includes(lot.kind)) return;
+    const x = (lot.x0 + lot.x1) / 2;
+    for (const collector of collectors) {
+      if (x < collector.x0 || x > collector.x1) continue;
+      const setback = collector.side === "n" ? lot.z0 - collector.z : collector.z - lot.z1;
+      if (setback < collector.halfWidth || setback > 30) continue;
+      const variant = Math.max(0, Math.min(CANAL_TILES.length - 1, Math.floor(variation)));
+      return { side: collector.side, tile: CANAL_TILES[variant], plaster: CANAL_PLASTER[variant] };
+    }
+  };
 }
 
 /** Main wall mass only: never dress authored or reserved anchors, roofs, or small utilities. */
@@ -32,7 +59,8 @@ export function withDistantFacadeData(geometry: T.BufferGeometry, parts: readonl
     const [x,z] = facing[distantFacade.facing];
     data[i*3] = x;
     data[i*3+1] = z;
-    data[i*3+2] = distantFacade.tile;
+    // Encode the canal face alongside the tile in the existing three-float attribute.
+    data[i*3+2] = distantFacade.tile + (distantFacade.canalFacing === "n" ? 6 : distantFacade.canalFacing === "s" ? 12 : 0);
   });
   result.setAttribute("aCityDistantFacade",new T.InstancedBufferAttribute(data,3));
   return result;
@@ -49,7 +77,7 @@ export function addDistantFacadeLayer(
   ready: T.IUniform<number>,
 ) {
   const previous = material.onBeforeCompile.bind(material);
-  material.customProgramCacheKey = () => "city-facade-coarse-atlas-v2";
+  material.customProgramCacheKey = () => "city-facade-coarse-atlas-v3";
   material.onBeforeCompile = (shader, renderer) => {
     previous(shader,renderer);
     shader.uniforms.uCityDistantAtlas = { value: atlas };
@@ -59,6 +87,8 @@ export function addDistantFacadeLayer(
       varying vec2 vCityDistantUv;
       varying float vCityDistantTile;
       varying float vCityDistantAmount;
+      varying float vCityCanalFacade;
+      varying float vCityCanalHeight;
       #ifdef USE_INSTANCING
       attribute vec3 aCityDistantFacade;
       uniform float uCityDistantReady;
@@ -71,6 +101,10 @@ export function addDistantFacadeLayer(
       float streetFace = step(.5,dot(normal.xz,frontage));
       vec3 boxCenter = (modelMatrix*vec4(instanceMatrix[3].xyz + vec3(0.0,instanceMatrix[1].y*.5,0.0),1.0)).xyz;
       float d = distance(cameraPosition,boxCenter);
+      float canalCode = floor(aCityDistantFacade.z / 6.0);
+      float canalNormal = canalCode == 1.0 ? -1.0 : 1.0;
+      vCityCanalHeight = length(instanceMatrix[1].xyz);
+      vCityCanalFacade = step(.5,canalCode) * step(.5,normal.z * canalNormal);
       vCityDistantAmount = uCityDistantReady * hasFrontage *
         smoothstep(${DISTANT_FACADE_BLEND.near}.0,${DISTANT_FACADE_BLEND.full}.0,d) *
         mix(.66,.87,streetFace) * (1.0-step(.5,abs(normal.y)));
@@ -79,19 +113,29 @@ export function addDistantFacadeLayer(
       float floorHeight = length(instanceMatrix[1].xyz);
       vCityDistantUv = uv * vec2(facadePitch(faceWidth,bayWidth),facadePitch(floorHeight,3.12));
       float sideTile = abs(normal.x) > .5 ? (normal.x > 0.0 ? 2.0 : 4.0) : 1.0;
-      vCityDistantTile = mod(aCityDistantFacade.z + (1.0-streetFace)*sideTile,6.0);
+      vCityDistantTile = mod(aCityDistantFacade.z + (1.0-streetFace)*(1.0-vCityCanalFacade)*sideTile,6.0);
+      if (vCityCanalFacade > .5) {
+        // Keep a full-width ground storey; only balcony/window rows repeat above it.
+        vCityDistantUv = vec2(uv.x * facadePitch(faceWidth,4.1),uv.y * floorHeight);
+        vCityDistantAmount = uCityDistantReady * .92;
+      }
       #else
       vCityDistantUv = vec2(0.0);
       vCityDistantTile = 0.0;
       vCityDistantAmount = 0.0;
+      vCityCanalFacade = 0.0;
+      vCityCanalHeight = 0.0;
       #endif
     `);
     const [upperStart,upperEnd]=FACADE_BAND_UV.upper;
+    const [groundStart,groundEnd]=FACADE_BAND_UV.ground;
     shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `
       #include <common>
       varying vec2 vCityDistantUv;
       varying float vCityDistantTile;
       varying float vCityDistantAmount;
+      varying float vCityCanalFacade;
+      varying float vCityCanalHeight;
       uniform sampler2D uCityDistantAtlas;
     `).replace("#include <map_fragment>", T.ShaderChunk.map_fragment.replace(
       "diffuseColor *= sampledDiffuseColor;", `
@@ -100,10 +144,20 @@ export function addDistantFacadeLayer(
       // Variant and weight are per wall instance/face, so mip derivatives stay stable.
       if (vCityDistantAmount > .002) {
         vec2 atlasCell = vec2(mod(vCityDistantTile,3.0),1.0-floor(vCityDistantTile/3.0));
-        vec2 atlasScale = vec2(.958/3.0,.958*${upperEnd-upperStart}/2.0);
-        vec2 atlasOrigin = (atlasCell+vec2(.021,.021+.958*${upperStart}))/vec2(3.0,2.0);
-        vec2 at = atlasOrigin+fract(vCityDistantUv)*atlasScale;
-        vec3 faceAlbedo = textureGrad(uCityDistantAtlas,at,dFdx(vCityDistantUv)*atlasScale,dFdy(vCityDistantUv)*atlasScale).rgb;
+        float groundHeight = min(3.15,vCityCanalHeight * .62);
+        float upperHeight = max(.1,vCityCanalHeight-groundHeight);
+        float floors = max(1.0,floor(upperHeight/2.85+.5));
+        bool canal = vCityCanalFacade > .5;
+        bool ground = canal && vCityDistantUv.y < groundHeight;
+        float yScale = ground ? 1.0/max(.1,groundHeight) : floors/upperHeight;
+        vec2 faceUv = canal ? vec2(vCityDistantUv.x,(vCityDistantUv.y-(ground ? 0.0 : groundHeight))*yScale) : vCityDistantUv;
+        float bandStart = ground ? ${groundStart}.0 : ${upperStart};
+        float bandHeight = ground ? ${groundEnd-groundStart} : ${upperEnd-upperStart};
+        vec2 atlasScale = vec2(.958/3.0,.958*bandHeight/2.0);
+        vec2 atlasOrigin = (atlasCell+vec2(.021,.021+.958*bandStart))/vec2(3.0,2.0);
+        vec2 at = atlasOrigin+fract(faceUv)*atlasScale;
+        vec2 gradScale = atlasScale * vec2(1.0,canal ? yScale : 1.0);
+        vec3 faceAlbedo = textureGrad(uCityDistantAtlas,at,dFdx(vCityDistantUv)*gradScale,dFdy(vCityDistantUv)*gradScale).rgb;
         sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb,faceAlbedo,vCityDistantAmount);
       }
       diffuseColor *= sampledDiffuseColor;`,
