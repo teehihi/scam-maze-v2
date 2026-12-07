@@ -1,3 +1,4 @@
+import { BUS_CONDUCTOR_KEY, BUS_CONDUCTOR_LINES, busConductorClip } from "./busConductorPerformance";
 import type { BusTicketView } from "./busTicketVisit";
 import { ROUTE } from "../../testbus/openworld/simulation/transit";
 import type { CartDrink, CartTurn } from "./streetCart/cartDialogue";
@@ -339,6 +340,7 @@ export function useStreetVoice(
   voice: StreetVoiceSettings | undefined,
   vendorCue: CartVendorCue | null = null,
   paused = false,
+  busCue: BusTicketView | null = null,
 ): void {
   const soundOn = voice?.soundEnabled ?? true;
   const englishFallback = voice?.englishFallback ?? false;
@@ -347,9 +349,9 @@ export function useStreetVoice(
   const barkVoiceId = dialogue === null ? (ambientBark?.voiceId ?? null) : null;
 
   const voiceId = lineKey === null ? barkVoiceId : dialogueVoiceId;
-  const clipUrl = vendorCue ? cartVendorVoiceUrl(vendorCue, locale) :
+  const clipUrl = busCue ? busConductorClip(busCue, locale) : vendorCue ? cartVendorVoiceUrl(vendorCue, locale) :
     mission02VoiceUrl(voiceId, locale, englishFallback) ?? mission01LinhVoiceUrl(voiceId, locale, englishFallback);
-  const key = vendorCue ? `street-cart:${vendorCue}` :
+  const key = busCue ? BUS_CONDUCTOR_KEY + busCue : vendorCue ? `street-cart:${vendorCue}` :
     lineKey === null ? `street-bark:${voiceId}` : `street-line:${lineKey}`;
 
   const lastLiveCue = useRef<{ key: string; locale: GameLocale; clipUrl: string | null } | null>(null);
@@ -383,7 +385,8 @@ export function OutsideHud({ state, suppressPrompt = false, paused = false, voic
   const locale: GameLocale = language === "vi" ? "vi" : "en";
   const vendorInvite = !state.storyDialogue && !suppressPrompt && state.cart?.invitation;
   const vendorCue = state.outdoors && !state.cart?.inspectionPending ? state.cart?.turn ?? (vendorInvite ? "callout" : null) : null;
-  useStreetVoice(state.storyDialogue, state.ambientBark, locale, voice, vendorCue, paused);
+  useStreetVoice(state.storyDialogue, state.ambientBark, locale, voice, vendorCue, paused,
+    state.outdoors ? state.busTicket ?? null : null);
   if (!state.outdoors || paused) return null;
   const dog = state.dog;
   const prompt = state.canFastForwardRide
@@ -409,11 +412,7 @@ export function OutsideHud({ state, suppressPrompt = false, paused = false, voic
             {locale === "vi" ? "Cô soát vé · Tuyến 06" : "Conductor · Route 06"}
           </p>
           <p className="text-sm">
-            {state.busTicket === "paid"
-              ? (locale === "vi" ? "Rồi, vé của em đây. Tới Chợ Lớn xuống cửa sau nghen." : "Here's your ticket. Use the rear door at Cho Lon.")
-              : state.busTicket === "insufficient"
-              ? (locale === "vi" ? "Em kiểm tra lại nha, chưa đủ tiền vé." : "Looks like you're short on the fare.")
-              : (locale === "vi" ? "Em ơi, cho chị xin tiền vé nha. Bảy ngàn." : "Could I get your fare, please? Seven thousand dong.")}
+            {BUS_CONDUCTOR_LINES[state.busTicket][locale]}
           </p>
           {state.busTicket !== "paid" && (
             <button type="button" onClick={state.payBusTicket}

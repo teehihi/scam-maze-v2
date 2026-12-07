@@ -21,3 +21,7 @@ at the rear curb if still onboard at the cutoff.
 
 This schedule only applies to the Chapter 1 adapter. The standalone
 TestBus and Sài Gòn previews retain their previous behavior.
+
+## Conductor performance
+
+The conductor turns toward the passenger, asks for the fare, then reaches to receive it and offers a paper ticket after successful payment. Rejected payment does not trigger the handoff. Voice recordings are optional, localized, and use the shared dialogue channel; see the Bus 06 voice asset README for filenames.
