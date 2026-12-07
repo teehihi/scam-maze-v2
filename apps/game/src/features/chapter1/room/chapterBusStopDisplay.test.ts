@@ -53,6 +53,9 @@ describe("Chapter 1 shelter display", () => {
     expect(destination.userData.arrivalText).toBe("ĐÃ ĐẾN TRẠM");
     expect(led.version).toBe(initialUploads + 1);
 
+    snapshot.lyThaiToClock = { event: "arrival", time: "17:15" };
+    boards.update();
+    expect(ctx.fillText).toHaveBeenCalledWith("GIỜ ĐẾN  17:15", 384, 207);
     language = "en";
     boards.update();
     expect(origin.userData.arrivalText).toBe("APPROACHING");

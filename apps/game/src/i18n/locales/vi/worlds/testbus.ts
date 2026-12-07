@@ -28,6 +28,8 @@ const testbus: LocaleShape<typeof en> = {
         standUpBench: "[E] Đứng dậy khỏi ghế",
         enterDisplayCar: "[E] Ngồi vào {{name}}",
         leaveDisplayCar: "[E] Ra khỏi xe",
+        scheduledDeparture: "Xe rời theo lịch · [E] Đứng dậy",
+        scheduledWait: "Xem bảng giờ Buýt 06",
         confirmRide: "[F] Xác nhận cho xe chạy · [E] Đứng dậy",
         standUpRear: "[E] Đứng dậy · Xuống xe ở cửa sau",
         noMidway: "{{status}} · Chưa đến trạm, không xuống giữa chừng",

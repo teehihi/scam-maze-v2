@@ -27,6 +27,8 @@ const testbus = {
         standUpBench: "[E] Get up from the bench",
         enterDisplayCar: "[E] Sit in the {{name}}",
         leaveDisplayCar: "[E] Get out of the car",
+        scheduledDeparture: "Bus leaves on schedule · [E] Stand up",
+        scheduledWait: "Check the Bus 06 timetable",
         confirmRide: "[F] Confirm the ride · [E] Stand up",
         standUpRear: "[E] Stand up · Get off at the rear door",
         noMidway: "{{status}} · Not at a stop yet, you can't get off mid-route",

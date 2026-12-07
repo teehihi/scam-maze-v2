@@ -221,6 +221,8 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       ridePlayable: () => !document.hidden && transitHost.ridePlayable(),
     }, {
       passengerSeated,
+      passengerAboard: () => world.onBus,
+      disembarkAtStop: (stop) => world.disembarkOnChapterSchedule(stop),
       replan: () => {
         const { x, z, yaw, speed, accel } = world.route;
         const trafficYaw = Math.PI + yaw;

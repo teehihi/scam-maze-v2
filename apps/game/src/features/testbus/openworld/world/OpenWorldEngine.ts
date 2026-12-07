@@ -1612,7 +1612,7 @@ export class OpenWorldEngine {
       const seat = this.nearestBusSeat();
       if (seat) {
         this.busSeat = seat;
-        // Sitting down is the passenger's "ready": the fare is paid, the doors close and the bus pulls away at once.
+        // In the standalone preview a seat starts the ride; the chapter waits for the published departure.
         if (this.route.phase === "boarding") this.route.seated(true);
       }
       return;
@@ -1654,7 +1654,7 @@ export class OpenWorldEngine {
     if (nearStop && this.feet.y < 1.2) {
       // The bus is not at the stop yet: wait for it. Chapter 1 calls the staged bus in (it drives up, no time skip);
       // the stand-alone street skips time to its arrival. At the stop the player walks on.
-      if (this.route.phase === "waiting") {
+      if (!this.route.chapterFixedService && this.route.phase === "waiting") {
         if (this.route.staged) this.callBus("asked");
         else this.route.wait();
       }
@@ -1717,7 +1717,7 @@ export class OpenWorldEngine {
       if (this.busSeat) {
         this.currentPrompt =
           phase === "boarding"
-            ? tr("prompt.confirmRide")
+            ? tr(this.route.chapterFixedService ? "prompt.scheduledDeparture" : "prompt.confirmRide")
             : atEnd
               ? tr("prompt.standUpRear")
               : tr("prompt.noMidway", { status });
@@ -1765,12 +1765,13 @@ export class OpenWorldEngine {
     const promptAtStop = this.route.staged
       ? Math.hypot(this.feet.x - BUS_STOP_CENTER.x, this.feet.z - BUS_STOP_CENTER.z) < BUS_STOP_WAIT_RADIUS
       : Math.hypot(this.feet.x - busDoor.x, this.feet.z - busDoor.z) < 4.8;
-    if (this.feet.y < 1.2 && promptAtStop && !(this.route.phase === "waiting" && this.route.staged && !this.busCallAllowed())) {
+    if (this.feet.y < 1.2 && promptAtStop &&
+        (this.route.chapterFixedService || !(this.route.phase === "waiting" && this.route.staged && !this.busCallAllowed()))) {
       this.currentPrompt =
         this.route.phase === "boarding"
           ? tr("prompt.walkOn")
           : this.route.phase === "waiting"
-            ? tr("prompt.waitBus")
+            ? tr(this.route.chapterFixedService ? "prompt.scheduledWait" : "prompt.waitBus")
             : phaseLabel(this.route.phase);
       return;
     }
@@ -1949,7 +1950,8 @@ export class OpenWorldEngine {
   }
   /** The bus is at the stop with the front door open and the player walks into the doorway: they are on board. */
   private tryWalkOnBus(forward: number, strafe: number, dt: number) {
-    if (this.route.phase !== "boarding" || !this.route.doors.front.passable || this.feet.y > 1.2) return;
+    if (this.route.phase !== "boarding" || this.route.scheduledBoardingOpen?.() === false ||
+        !this.route.doors.front.passable || this.feet.y > 1.2) return;
     const { dx, dz } = this.walkDelta(forward, strafe, 4.2, dt);
     const local = busToLocal({ x: this.feet.x + dx, z: this.feet.z + dz }, this.route);
     const door = BUS_DOORS.front;
@@ -2005,6 +2007,18 @@ export class OpenWorldEngine {
     const w = busToWorld(L, this.route);
     this.feet.set(w.x, this.busFloor(L), w.z);
   }
+  /** Set down a passenger at a scheduled cutoff, never halfway through moving traffic. */
+  public disembarkOnChapterSchedule(stop: "origin" | "destination"): void {
+    if (!this.onBus || !this.route.chapterFixedService ||
+        this.route.phase !== (stop === "origin" ? "boarding" : "arrived")) return;
+    const door = BUS_DOORS[stop === "origin" ? "front" : "rear"];
+    const curb = busToWorld({ x: 2.05, z: (door.min + door.max) / 2 }, this.route);
+    this.onBus = false;
+    this.busSeat = null;
+    this.feet.set(curb.x, CURB_HEIGHT, curb.z);
+    this.route.passengerCrossed(false, stop === "destination");
+  }
+
   /** Embedded F on the bus: seated at the stop, the player confirms and the bus leaves (fare paid, doors close). */
   public confirmRide() {
     if (!this.onBus || !this.busSeat || this.route.phase !== "boarding") return;
