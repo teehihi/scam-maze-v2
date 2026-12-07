@@ -2019,6 +2019,13 @@ export class OpenWorldEngine {
     this.route.passengerCrossed(false, stop === "destination");
   }
 
+  /** Logical coordinates for the conductor; the railed aisle stays local to the moving bus. */
+  public get chapterBusPassenger() {
+    if (!this.onBus) return null;
+    const { x,z } = this.busSeat ?? this.busLocal;
+    return { x,z,seated: this.busSeat !== null };
+  }
+
   /** Embedded F on the bus: seated at the stop, the player confirms and the bus leaves (fare paid, doors close). */
   public confirmRide() {
     if (!this.onBus || !this.busSeat || this.route.phase !== "boarding") return;

@@ -342,11 +342,11 @@ export const MISSION_02_DEVICE_ITEMS: DeviceItemDef[] = [
     app: "map",
     title: "Take Bus 06",
     detail: "Lý Thái Tổ → Chợ Lớn · 34 minutes",
-    body: "Board at the stop and pay the fare at the validator. The route ends near the District 5 market.",
+    body: "Board at the stop and pay the conductor on the bus. The route ends near the District 5 market.",
     actions: [
       {
         id: "pay-fare",
-        label: "Pay the Bus 06 fare at the validator",
+        label: "Pay the Bus 06 fare",
         requires: [travelAllowed],
         cashCost: MISSION_02_CONFIG.busFareVnd,
         ledgerLabel: "ledger.bus06-fare",

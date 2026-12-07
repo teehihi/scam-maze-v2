@@ -306,8 +306,10 @@ export class BusRouteController {
     return true;
   }
 
-  pay(onboard: boolean) {
-    if (!onboard || this.phase !== 'boarding') return false;
+  pay(onboard: boolean, duringScheduledRide = false) {
+    const underway = duringScheduledRide && this.chapterFixedService && this.rideActive &&
+      (this.phase === 'driving' || this.phase === 'arrived');
+    if (!onboard || (this.phase !== 'boarding' && !underway)) return false;
     if (this.paid) return true;
     if (this.host.wallet ? !this.host.wallet.debit(ROUTE.fare) : this.cash < ROUTE.fare) return false;
     if (!this.host.wallet) this.cash -= ROUTE.fare;
@@ -316,8 +318,9 @@ export class BusRouteController {
     return true;
   }
 
-  depart(onboard: boolean, obstruction: boolean) {
-    if (!onboard || obstruction || !this.paid || this.phase !== 'boarding') return false;
+  depart(onboard: boolean, obstruction: boolean, collectOnboard = false) {
+    if (!onboard || obstruction || (!this.paid && !(collectOnboard && this.chapterFixedService)) ||
+        this.phase !== 'boarding') return false;
     this.phase = 'departing';
     this.mergeLead=0;
     this.leaving = false;

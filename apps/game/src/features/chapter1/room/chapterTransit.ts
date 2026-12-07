@@ -34,7 +34,7 @@ export function chapterTransit(store: ChapterStore, scenario: ScenarioDefinition
     transitDebit(amount) {
       if (amount !== ROUTE.fare || !playing()) return false;
       if (paidForCurrentDeparture) return true;
-      missionTrip = qualifiesForMissionTrip();
+      if (!inProgress) missionTrip = qualifiesForMissionTrip();
       const ticket = store.getState().device.items["travel.bus06"];
       if (missionTrip && ticket?.done.includes("pay-fare")) {
         paidForCurrentDeparture = true;
@@ -48,7 +48,10 @@ export function chapterTransit(store: ChapterStore, scenario: ScenarioDefinition
     transitPlayable: () => playing() && (timeline?.isRunning?.() ?? true),
     transitCanStart: canStart,
     transitGameRate: () => gameRate,
-    transitStarted: () => { inProgress = true; },
+    transitStarted: () => {
+      if (!paidForCurrentDeparture) missionTrip = qualifiesForMissionTrip();
+      inProgress = true;
+    },
     transitCancelled: () => { inProgress = false; },
     transitIsMissionTrip: () => missionTrip,
     transitAdvanceRide: (seconds) => inProgress && playing() && (timeline?.advanceGameSeconds?.(seconds) ?? false),
@@ -63,8 +66,9 @@ export function chapterTransit(store: ChapterStore, scenario: ScenarioDefinition
       }
       if (event.type !== "transfer-complete" || !inProgress) return;
       inProgress = false;
+      const transferredWithFare = paidForCurrentDeparture;
       paidForCurrentDeparture = false;
-      if (missionTrip && playing()) store.dispatch({ type: "ARRIVE_ON_BUS_06" });
+      if (missionTrip && transferredWithFare && playing()) store.dispatch({ type: "ARRIVE_ON_BUS_06" });
       missionTrip = false;
     },
   };
