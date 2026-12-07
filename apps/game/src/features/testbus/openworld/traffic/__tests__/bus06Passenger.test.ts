@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { installChapterBusRide } from "../../../../chapter1/room/chapterBusRide";
+import { CHAPTER_BUS_BOARDING_GAME_SECONDS, chapterBusSlot, installChapterBusRide } from "../../../../chapter1/room/chapterBusRide";
 import { floorAt, seats, toWorld } from "../../simulation/boarding";
 import { BusRouteController, ROUTE, type TransitEvent } from "../../simulation/transit";
 import { SaigonTrafficManager } from "../index";
@@ -49,7 +49,12 @@ function chapterBus() {
   expect(route.phase).toBe("boarding");
   route.doors.front.target = 1;
   route.doors.front.amount = 1;
-  expect(route.seated(true)).toBe(true);
+  expect(route.seated(true)).toBe(false);
+  expect(route.phase).toBe("boarding");
+  now = chapterBusSlot(now) + CHAPTER_BUS_BOARDING_GAME_SECONDS;
+  const seat = seats.find(s => s.id === "1B")!;
+  const aboard = toWorld(seat, route);
+  tick({ playerX: aboard.x, playerY: floorAt(aboard, seat), playerZ: aboard.z, playerOnBus06: true });
   expect(route.phase).toBe("departing");
   return { traffic, route, events, startRide, tick };
 }

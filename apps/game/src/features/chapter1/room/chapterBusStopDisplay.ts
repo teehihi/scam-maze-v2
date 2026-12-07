@@ -12,12 +12,15 @@ export type BusStopArrival =
   | { kind: "arrived" }
   | { kind: "unavailable" };
 
+type BusClockLabel = { event: "arrival" | "departure"; time: string };
+
 export interface ChapterBusArrivalSnapshot {
   lyThaiTo: BusStopArrival;
   choLon: BusStopArrival;
+  lyThaiToClock?: BusClockLabel;
 }
 
-type Stop = keyof ChapterBusArrivalSnapshot;
+type Stop = "lyThaiTo" | "choLon";
 type Language = keyof typeof CHAPTER_BUS_DISPLAY_TEXT;
 
 export const CHAPTER_BUS_STOP_DISPLAYS = {
@@ -50,7 +53,7 @@ export function formatBusStopArrival(arrival: BusStopArrival, language: Language
   };
 }
 
-function paintFace(ctx: CanvasRenderingContext2D, stop: Stop, language: Language, face: ArrivalFace): void {
+function paintFace(ctx: CanvasRenderingContext2D, stop: Stop, language: Language, face: ArrivalFace, clock?: BusClockLabel): void {
   const text = CHAPTER_BUS_DISPLAY_TEXT[language];
   ctx.fillStyle = "#071113";
   ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
@@ -78,7 +81,12 @@ function paintFace(ctx: CanvasRenderingContext2D, stop: Stop, language: Language
   ctx.fillText(text.heading, CANVAS_WIDTH / 2, 101);
   ctx.fillStyle = face.kind === "unavailable" ? "#9daba4" : face.kind === "arrived" ? "#b2f298" : "#ffbf58";
   ctx.font = face.kind === "countdown" ? "800 99px monospace" : "800 49px Arial, sans-serif";
-  ctx.fillText(face.text, CANVAS_WIDTH / 2, 167);
+  ctx.fillText(face.text, CANVAS_WIDTH / 2, clock ? 153 : 167);
+  if (clock) {
+    ctx.fillStyle = "#bdcbb9";
+    ctx.font = "700 22px monospace";
+    ctx.fillText(text[clock.event] + "  " + clock.time, CANVAS_WIDTH / 2, 207);
+  }
 }
 
 function mountDisplay(parent: T.Object3D, stop: Stop) {
@@ -125,13 +133,14 @@ function mountDisplay(parent: T.Object3D, stop: Stop) {
 
   let last = "";
   return {
-    update(arrival: BusStopArrival, language: Language) {
+    update(arrival: BusStopArrival, language: Language, clock?: BusClockLabel) {
       const face = formatBusStopArrival(arrival, language);
-      const key = `${language}:${face.kind}:${face.text}`;
+      const key = `${language}:${face.kind}:${face.text}:${clock?.event}:${clock?.time}`;
       if (key === last) return;
       last = key;
       // Canvas upload happens only when the rendered number, phase or language changes.
-      paintFace(ctx, stop, language, face);
+      paintFace(ctx, stop, language, face, clock);
+      group.userData.serviceClock = clock;
       texture.needsUpdate = true;
       group.userData.arrivalState = face.kind;
       group.userData.arrivalText = face.text;
@@ -166,7 +175,7 @@ export function mountChapterBusStopDisplays(
   const update = () => {
     const snapshot = read();
     const locale = language();
-    lyThaiTo?.update(snapshot.lyThaiTo, locale);
+    lyThaiTo?.update(snapshot.lyThaiTo, locale, snapshot.lyThaiToClock);
     choLon?.update(snapshot.choLon, locale);
   };
   update();

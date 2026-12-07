@@ -17,6 +17,7 @@ export interface LineAudio {
   src: string;
   preload: string;
   currentTime: number;
+  duration?: number;
   play: () => Promise<void> | void;
   pause: () => void;
   addEventListener: (type: string, listener: () => void, options?: { once?: boolean }) => void;
@@ -56,6 +57,13 @@ export function subscribeLineVoice(listener: () => void): () => void {
 /** The key of the line that is playing, or null. */
 export function lineVoiceKey(): string | null {
   return active === null ? null : active.key;
+}
+
+/** Render-side clock; no new audio node or React renders per frame. */
+export function lineVoiceClock(key: string): Readonly<{ time: number; duration?: number }> | null {
+  if (held || active?.key !== key || active.kind !== "clip" || !active.audio) return null;
+  const { currentTime, duration } = active.audio;
+  return { time: currentTime, duration: duration && Number.isFinite(duration) ? duration : undefined };
 }
 
 export function stopLineVoice(): void {

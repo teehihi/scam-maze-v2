@@ -11,7 +11,7 @@ import { createInitialState } from "../../../game/narrative/reducer";
 import { createChapterStore } from "../../../game/narrative/store";
 import { RoomStoryBridge } from "./roomStoryBridge";
 import { chapterTransit } from "./chapterTransit";
-import { installChapterBusRide } from "./chapterBusRide";
+import { CHAPTER_BUS_BOARDING_GAME_SECONDS, chapterBusSlot, installChapterBusRide } from "./chapterBusRide";
 import { ChapterTimeline } from "../world/chapterTimeline";
 
 describe("Chapter 1 scheduled Bus 06 service", () => {
@@ -19,15 +19,20 @@ describe("Chapter 1 scheduled Bus 06 service", () => {
     const scenario = LAST_SUBMISSION_SCENARIO;
     const store = createChapterStore(createInitialState(scenario), scenario);
     store.dispatch({ type: "START_CHAPTER" });
-    const transit = chapterTransit(store, scenario);
+    let seconds = 0;
+    const transit = chapterTransit(store, scenario, { readGameSeconds: () => seconds });
     const bridge = new RoomStoryBridge();
     bridge.attach(transit);
     const route = new BusRouteController({ ...bridge.transitHost, onEvent: (event) => bridge.transit(event) });
     installChapterBusRide(route, bridge.transitHost, { passengerSeated: () => true, replan: vi.fn() });
     const before = store.getState();
-    route.phase = "boarding"; // The route is at the stop; exercise the exact E seat path.
-    expect(route.pay(true)).toBe(true);
-    expect(route.seated(true)).toBe(true);
+    route.update(.01, { front: false, rear: false }, false);
+    expect(route.phase).toBe("boarding");
+    expect(route.pay(true)).toBe(false);
+    expect(route.seated(true)).toBe(false);
+    expect(store.getState().resources.cash).toBe(before.resources.cash);
+    seconds = CHAPTER_BUS_BOARDING_GAME_SECONDS;
+    route.update(.01, { front: false, rear: false }, false);
     expect(route.phase).toBe("departing");
     expect(transit.transitIsMissionTrip?.()).toBe(false);
     transit.onTransit?.({ route: ROUTE.number, type: "transfer-complete", at: 0 });
@@ -40,48 +45,103 @@ describe("Chapter 1 scheduled Bus 06 service", () => {
     expect(store.getState().resources.cash).toBe(before.resources.cash - 2 * ROUTE.fare);
   });
 
-  it("departs staging on the first timetable slot, then keeps the native service cycling without a rider", () => {
-    let now = 0;
-    const route = new BusRouteController({ chapterSeconds: () => now });
-    expect(route.stageAway()).toBe(true);
+  it("skips a missed slot on late entry, then runs a fixed grid without any player trigger or holding", () => {
+    const departed: number[] = [], arrived: number[] = [];
+    let now = CHAPTER_BUS_BOARDING_GAME_SECONDS + 1;
+    const route = new BusRouteController({ chapterSeconds: () => now, onEvent: e => {
+      if (e.type === "left-empty") departed.push(e.at);
+      if (e.type === "bus-at-stop") arrived.push(e.at);
+    }});
     const startRide = vi.fn(), advanceRide = vi.fn(() => true);
     const ride = installChapterBusRide(route, {
-      chapterSeconds: () => now,
-      ridePlayable: () => true,
-      canStartRide: () => true,
+      chapterSeconds: () => now, ridePlayable: () => true, canStartRide: () => true,
       gameSecondsPerRealSecond: () => 3,
-      startRide,
-      cancelRide: vi.fn(),
-      advanceRide,
+      startRide, cancelRide: vi.fn(), advanceRide,
     }, { passengerSeated: () => false, replan: vi.fn() })!;
-    const tick = (seconds: number) => {
-      for (let i = 0; i < Math.round(seconds / .1); ++i) {
-        now += .3;
-        route.update(.1, { front: false, rear: false }, false);
+    const advanceTo = (target: number) => {
+      while (now < target) {
+        const ds = Math.min(.3, target - now);
+        now += ds;
+        route.update(ds / 3, { front: false, rear: false }, false, undefined, { hold: true });
       }
     };
-    expect(ride.getStopArrivals()).toEqual({
-      lyThaiTo: { kind: "countdown", seconds: 80 },
-      choLon: { kind: "unavailable" },
-    });
-    tick(70);
+    expect(chapterBusSlot(61)).toBe(900);
+    expect(chapterBusSlot(450)).toBe(900);
+    expect(route.wait()).toBe(false);
+    expect(route.callBus()).toBe(false);
+    expect(ride.getStopArrivals().lyThaiTo).toEqual({ kind: "countdown", seconds: (900 - 61) / 3 });
+    advanceTo(875);
     expect(route.phase).toBe("waiting");
-    expect(ride.getStopArrivals().lyThaiTo).toMatchObject({ kind: "countdown", seconds: expect.closeTo(10, 3) });
-    tick(3);
+    advanceTo(898);
     expect(route.phase).toBe("approaching");
-    expect(ride.getStopArrivals().lyThaiTo).toEqual({ kind: "due" });
-    tick(8);
+    advanceTo(902);
     expect(route.phase).toBe("boarding");
     expect(ride.getStopArrivals().lyThaiTo).toEqual({ kind: "arrived" });
-    tick(32);
-    expect(route.phase).toBe("driving");
-    expect(route.rideActive).toBe(false);
-    expect(ride.getStopArrivals().lyThaiTo.kind).not.toBe("arrived");
-    for (let t = 0; t < 600 && route.phase !== "boarding"; t++) tick(1);
+    expect(ride.getStopArrivals().lyThaiToClock).toEqual({ event: "departure", time: "17:16" });
+    advanceTo(959.99);
+    expect(route.scheduledBoardingOpen?.()).toBe(true);
+    advanceTo(960);
+    expect(route.scheduledBoardingOpen?.()).toBe(false);
+    expect(route.phase).toBe("departing");
+    expect(departed).toEqual([960]);
+    expect(ride.getStopArrivals().lyThaiTo).toEqual({ kind: "countdown", seconds: 280 });
+    advanceTo(1802);
     expect(route.phase).toBe("boarding");
-    expect(ride.getStopArrivals().lyThaiTo).toEqual({ kind: "arrived" });
+    expect(arrived).toHaveLength(2);
+    expect(arrived[0]).toBeCloseTo(900, -1);
+    expect(arrived[1]).toBeCloseTo(1800, -1);
     expect(startRide).not.toHaveBeenCalled();
     expect(advanceRide).not.toHaveBeenCalled();
+  });
+
+  it("departs with a rider at cutoff, collects on board, and requires the ticket before fast-forward", () => {
+    let now = CHAPTER_BUS_BOARDING_GAME_SECONDS - 1;
+    const startRide = vi.fn();
+    const charge = vi.fn(() => true);
+    const route = new BusRouteController({
+      chapterSeconds: () => now,
+      wallet: { read: () => 80_000, debit: charge },
+    });
+    const ride = installChapterBusRide(route, {
+      chapterSeconds: () => now, ridePlayable: () => true, canStartRide: () => true,
+      gameSecondsPerRealSecond: () => 3, startRide, cancelRide: vi.fn(), advanceRide: vi.fn(),
+    }, { collectFareOnboard:true, passengerAboard: () => true, passengerSeated: () => true, replan: vi.fn() })!;
+    const tick = () => route.update(.03, { front:false, rear:false }, false);
+    tick();
+    expect(ride.payOnboard()).toBe(false);
+    now = CHAPTER_BUS_BOARDING_GAME_SECONDS;
+    tick();
+    expect(route.phase).toBe("departing");
+    expect(startRide).toHaveBeenCalledOnce();
+    expect(charge).not.toHaveBeenCalled();
+    expect(ride.canFastForward()).toBe(false);
+    for(let i=0;i<100;i++)tick();
+    expect(route.phase).toBe("driving");
+    expect(ride.payOnboard()).toBe(true);
+    expect(ride.payOnboard()).toBe(true);
+    expect(charge).toHaveBeenCalledExactlyOnceWith(7000);
+    expect(ride.canFastForward()).toBe(true);
+  });
+
+  it("does not board with closed doors after a clock jump, and a paid rider never starts before the cutoff", () => {
+    let now = CHAPTER_BUS_BOARDING_GAME_SECONDS - 1;
+    const route = new BusRouteController({ chapterSeconds: () => now });
+    const startRide = vi.fn(), disembark = vi.fn();
+    installChapterBusRide(route, {
+      chapterSeconds: () => now, ridePlayable: () => true, canStartRide: () => true,
+      gameSecondsPerRealSecond: () => 3, startRide, cancelRide: vi.fn(), advanceRide: vi.fn(),
+    }, { passengerAboard: () => true, passengerSeated: () => false, disembarkAtStop: disembark, replan: vi.fn() });
+    route.update(.02, { front: false, rear: false }, false);
+    expect(route.phase).toBe("boarding");
+    expect(route.seated(true)).toBe(false);
+    expect(route.balance).toBe(ROUTE.initialCash);
+    now = CHAPTER_BUS_BOARDING_GAME_SECONDS;
+    expect(route.scheduledBoardingOpen?.()).toBe(false);
+    route.update(.02, { front: false, rear: false }, false);
+    expect(route.phase).toBe("departing");
+    expect(route.balance).toBe(ROUTE.initialCash - ROUTE.fare);
+    expect(startRide).toHaveBeenCalledTimes(1);
+    expect(disembark).not.toHaveBeenCalled();
   });
 });
 
@@ -120,9 +180,9 @@ describe("Chapter 1, Route 06 and the optional parcel", () => {
     timeline.setRunning(true);
     bridge.attach(chapterTransit(store, scenario, timeline));
     const route = new BusRouteController({ ...bridge.transitHost, onEvent: (event) => bridge.transit(event) });
-    let seated = false, signalSpeed: number | undefined;
+    let seated = false, aboard = false, signalSpeed: number | undefined;
     const replan = vi.fn(() => ({ speed: signalSpeed ?? ROUTE.cruiseSpeed, lat: route.lat }));
-    const ride = installChapterBusRide(route, bridge.transitHost, { passengerSeated: () => seated, replan })!;
+    const ride = installChapterBusRide(route, bridge.transitHost, { passengerAboard: () => aboard, passengerSeated: () => seated, replan })!;
     const advance = (minutes: number) => { const outcome = store.dispatch({type: "ADVANCE_TIME", minutes}); expect(outcome.accepted, `advance ${minutes}: ${outcome.reason}`).toBe(true); };
     const advanceTo = (minute: number) => advance(minute - bridge.transitHost.chapterSeconds()! / 60);
     if (bite !== undefined) {
@@ -174,26 +234,26 @@ describe("Chapter 1, Route 06 and the optional parcel", () => {
     const tick = (steps: number, maxSafeSpeed?: number) => {
       for (let i = 0; i < steps; ++i) route.update(dt, { front: false, rear: false }, false, maxSafeSpeed);
     };
-    expect(route.wait()).toBe(true);
-    advance(ROUTE.waitMinutes - 1);
-    tick(100);
-    expect(route.z).toBe(ROUTE.approachZ);
-    advance(1);
-    tick(100);
+    expect(route.wait()).toBe(false);
+    const now = timeline.readGameSeconds();
+    const at = chapterBusSlot(now);
+    expect(timeline.advanceGameSeconds(Math.max(0, at - now))).toBe(true);
+    tick(1);
     expect(route.phase).toBe("boarding");
+    expect(route.doors.front.passable).toBe(true);
     expect(route.pay(false)).toBe(false);
     expect(ride.canFastForward()).toBe(false);
     expect(ride.fastForward()).toBe(false);
-    expect(route.toggleDoor("front", false)).toBe(true);
-    tick(10);
-    expect(route.doors.front.passable).toBe(true);
+    aboard = true;
     route.passengerCrossed(true);
-    expect(route.pay(true)).toBe(true);
-    expect(route.pay(true)).toBe(true);
-    expect(ride.canFastForward()).toBe(false); // paying alone, before the confirmed seat
-    if (fastForwardAtMs !== undefined) expect(timeline.advanceGameSeconds(11.25)).toBe(true);
-    expect(route.seated(true)).toBe(true);
-    expect(ride.canFastForward()).toBe(false); // confirmed ride, but no longer actually sitting
+    expect(route.seated(true)).toBe(false);
+    expect(store.getState().resources.cash).toBe(beforeCash);
+    expect(ride.canFastForward()).toBe(false);
+    expect(timeline.advanceGameSeconds(at + CHAPTER_BUS_BOARDING_GAME_SECONDS - timeline.readGameSeconds())).toBe(true);
+    const waitSpent = beforeTime - store.getState().resources.timeMinutes;
+    tick(1);
+    expect(route.phase).toBe("departing");
+    expect(ride.canFastForward()).toBe(false); // onboard but not seated
     seated = true;
     expect(ride.canFastForward()).toBe(true);
     expect(bridge.transitInProgress()).toBe(true);
@@ -248,7 +308,7 @@ describe("Chapter 1, Route 06 and the optional parcel", () => {
     expect(bridge.transitInProgress()).toBe(false);
     route.reachSidewalk();
     expect(store.getState().resources.cash).toBe(beforeCash - (prepaid ? 0 : ROUTE.fare));
-    expect(store.getState().resources.timeMinutes).toBe(beforeTime - ROUTE.waitMinutes - ROUTE.rideMinutes);
+    expect(store.getState().resources.timeMinutes).toBe(beforeTime - waitSpent - ROUTE.rideMinutes);
     expect(store.getState().device.ledger.filter((entry) => entry.counterparty === "Bus 06")).toHaveLength(1);
     expect(store.getState().persistent.interviewArrived).toBe(true);
     expect(store.dispatch({ type: "USE_DEVICE_ITEM", itemId: "travel.bus06", actionId: "arrive" }).accepted).toBe(false);

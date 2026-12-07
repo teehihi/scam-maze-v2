@@ -129,6 +129,9 @@ export class BusRouteController {
   private nextBus: number;
   /** Set after the first arrival at the stop: from then on buses follow the 15 minute timetable. */
   scheduleActive = false;
+  /** Chapter 1 supplies absolute service slots; standalone previews retain their own controller clock. */
+  chapterFixedService = false;
+  scheduledBoardingOpen?: () => boolean;
   private approach = 0;
   private chapterDepartureAt: number | undefined;
   /** Where the current approach starts (z) and how long it takes at full speed (seconds). */
@@ -208,6 +211,7 @@ export class BusRouteController {
     if (this.phase !== 'waiting' && this.phase !== 'boarding' && this.phase !== 'driving') return false;
     this.phase = 'waiting';
     this.staged = true;
+    if (this.chapterFixedService) this.paid = false;
     this.approach = 0;
     this.approachFrom = fromZ;
     this.z = fromZ;
@@ -302,8 +306,10 @@ export class BusRouteController {
     return true;
   }
 
-  pay(onboard: boolean) {
-    if (!onboard || this.phase !== 'boarding') return false;
+  pay(onboard: boolean, duringScheduledRide = false) {
+    const underway = duringScheduledRide && this.chapterFixedService && this.rideActive &&
+      (this.phase === 'driving' || this.phase === 'arrived');
+    if (!onboard || (this.phase !== 'boarding' && !underway)) return false;
     if (this.paid) return true;
     if (this.host.wallet ? !this.host.wallet.debit(ROUTE.fare) : this.cash < ROUTE.fare) return false;
     if (!this.host.wallet) this.cash -= ROUTE.fare;
@@ -312,8 +318,9 @@ export class BusRouteController {
     return true;
   }
 
-  depart(onboard: boolean, obstruction: boolean) {
-    if (!onboard || obstruction || !this.paid || this.phase !== 'boarding') return false;
+  depart(onboard: boolean, obstruction: boolean, collectOnboard = false) {
+    if (!onboard || obstruction || (!this.paid && !(collectOnboard && this.chapterFixedService)) ||
+        this.phase !== 'boarding') return false;
     this.phase = 'departing';
     this.mergeLead=0;
     this.leaving = false;
@@ -340,6 +347,30 @@ export class BusRouteController {
     this.emit('transfer-complete', { stop: ROUTE.destination, onTime: this.onTime });
   }
 
+  /** Restore a trip that's already at the stop when the Chapter 1 exterior first becomes visible. */
+  restoreScheduledStop() {
+    if (!this.chapterFixedService || this.phase !== 'waiting') return false;
+    this.staged = false;
+    this.phase = 'boarding';
+    this.paid = false;
+    this.dwell = 0;
+    this.parkPose();
+    this.doors.front.target = 1;
+    this.doors.front.amount = 1;
+    this.emit('bus-at-stop', { stop: ROUTE.origin });
+    return true;
+  }
+
+  /** End a timed boarding window without fare or a rider. */
+  departScheduledEmpty() {
+    if (!this.chapterFixedService || this.phase !== 'boarding') return false;
+    this.paid = false;
+    this.pullAway();
+    this.rideActive = false;
+    this.emit('left-empty', { stop: ROUTE.origin });
+    return true;
+  }
+
   /** Doors shut and off around the loop again (after Chợ Lớn, or from the first stop when nobody boarded). */
   private pullAway() {
     this.phase = 'departing';
@@ -362,9 +393,9 @@ export class BusRouteController {
     const riding = this.phase === 'driving' && this.rideActive;
     if (!riding) this.timetable += dt * ROUTE.timetableRate;
     if (!chapterTime && !riding) this.advance(dt * (this.phase === 'waiting' ? 12 : 5));
-    if (!chapterTime && this.phase === 'waiting' && !this.staged && this.clock >= this.nextBus) this.wait();
+    if (!this.chapterFixedService && !chapterTime && this.phase === 'waiting' && !this.staged && this.clock >= this.nextBus) this.wait();
     // Timetable: after its lap the bus waits out of sight and comes back for the next scheduled arrival.
-    if (this.phase === 'waiting' && this.staged && this.scheduleActive && this.tt >= this.nextBus - this.leadFor(ROUTE.scheduledApproachSeconds)) {
+    if (!this.chapterFixedService && this.phase === 'waiting' && this.staged && this.scheduleActive && this.tt >= this.nextBus - this.leadFor(ROUTE.scheduledApproachSeconds)) {
       this.callBus(ROUTE.scheduledApproachSeconds);
     }
     if (this.phase === 'approaching') {
@@ -392,16 +423,18 @@ export class BusRouteController {
         this.phase = 'boarding';
         this.dwell = 0;
         // The timetable: one bus every 15 minutes. The first arrival sets the grid; a late bus does not shift it.
-        if (!this.scheduleActive) this.nextBus = this.tt;
-        this.scheduleActive = true;
-        while (this.nextBus <= this.tt + 1) this.nextBus += ROUTE.headwayMinutes * 60;
+        if (!this.chapterFixedService) {
+          if (!this.scheduleActive) this.nextBus = this.tt;
+          this.scheduleActive = true;
+          while (this.nextBus <= this.tt + 1) this.nextBus += ROUTE.headwayMinutes * 60;
+        }
         this.emit('bus-at-stop', { stop: ROUTE.origin });
       }
     }
 
     this.doors.front.step(dt, occupied.front);
     this.doors.rear.step(dt, occupied.rear);
-    if (this.phase === 'boarding' && !this.paid) {
+    if (this.phase === 'boarding' && !this.paid && !this.chapterFixedService) {
       // Nobody got on: the bus does not wait for ever, the next one follows on the timetable.
       this.dwell = options.hold || occupied.front || occupied.rear ? 0 : this.dwell + dt;
       if (this.dwell >= ROUTE.dwellSeconds) {

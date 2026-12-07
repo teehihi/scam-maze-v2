@@ -1,3 +1,6 @@
+import { BUS_CONDUCTOR_KEY, BUS_CONDUCTOR_LINES, busConductorClip } from "./busConductorPerformance";
+import type { BusTicketView } from "./busTicketVisit";
+import { ROUTE } from "../../testbus/openworld/simulation/transit";
 import type { CartDrink, CartTurn } from "./streetCart/cartDialogue";
 import { cartVendorVoiceUrl, type CartVendorCue } from "./streetCart/cartVendorVoice";
 import { StreetCartDialogue } from "./streetCart/StreetCartDialogue";
@@ -49,6 +52,8 @@ export interface OutsideWorldState {
   radar?: SaigonRadarData | null;
   dog?: DogEncounterHud | null;
   cart?: CartView;
+  busTicket?: BusTicketView | null;
+  payBusTicket?: () => void;
   chooseCart?: (turn: CartTurn, drink?: CartDrink) => void;
   scanCart?: () => boolean;
   transferCart?: () => boolean;
@@ -147,7 +152,7 @@ export function useOutsideWorld(
       // Keep the executable exterior adapter out of the first-room chunk. Outdoor
       // Continue separately prewarms this same import while the room prepares.
       const hooks: OutsideWorldHooks = {
-        onSnapshot: (snap, outdoors, dog, canFastForwardRide, map, cart) => {
+        onSnapshot: (snap, outdoors, dog, canFastForwardRide, map, cart, ticket) => {
           setState((prev) => {
             const summonPrompt = transitHostRef.current && snap.prompt === i18n.t("testbus.world.prompt.waitBus", { ns: "worlds" });
             const prompt = outdoors && !summonPrompt ? snap.prompt : null;
@@ -198,6 +203,7 @@ export function useOutsideWorld(
               radar,
               dog: outdoors ? dog ?? null : null,
               cart: outdoors ? cart : undefined,
+              busTicket: outdoors ? ticket : null,
               storyDialogue,
               ambientBark,
               crowdReaction,
@@ -247,6 +253,8 @@ export function useOutsideWorld(
   }, [engine, enabled, timeline, cubBridge, resumePose, prepareOpeningWindow, onResumeError]);
 
   const latestDialogue = useRef(state.storyDialogue);
+  const latestTicket = useRef(state.busTicket);
+  latestTicket.current = state.busTicket;
   latestDialogue.current = state.storyDialogue;
 
   const selectStoryReply = (index: number) => {
@@ -263,7 +271,18 @@ export function useOutsideWorld(
 
   useEffect(() => {
     if (!engine || !enabled) return;
-    const onCapture = (event: KeyboardEvent) => chapterStreetChoiceKeydown(event, {
+    const onCapture = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (engine.outdoors && (latestTicket.current === "offer" || latestTicket.current === "insufficient") &&
+          event.code === "Digit1" && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey &&
+          !(target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) &&
+          transitHostRef.current?.ridePlayable() && cubBridge?.overlayOpen() !== true) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        handleRef.current?.payBusTicket?.();
+        return;
+      }
+      chapterStreetChoiceKeydown(event, {
       live: () => {
         if (!engine.outdoors) return null;
         const shown = latestDialogue.current;
@@ -273,15 +292,17 @@ export function useOutsideWorld(
       shown: () => latestDialogue.current,
       select: (index) => latestChoiceActions.current.selectStoryReply(index),
       close: () => latestChoiceActions.current.closeStoryDialogue(),
-    });
+      });
+    };
     window.addEventListener("keydown", onCapture, true);
     return () => window.removeEventListener("keydown", onCapture, true);
-  }, [engine, enabled]);
+  }, [engine, enabled, cubBridge]);
 
   return {
     ...state,
     selectStoryReply,
     closeStoryDialogue,
+    payBusTicket: () => handleRef.current?.payBusTicket?.(),
     chooseCart: (turn, drink) => handleRef.current?.cartActions?.choose(turn, drink),
     scanCart: () => handleRef.current?.cartActions?.scan() ?? false,
     transferCart: () => handleRef.current?.cartActions?.transfer() ?? false,
@@ -319,6 +340,7 @@ export function useStreetVoice(
   voice: StreetVoiceSettings | undefined,
   vendorCue: CartVendorCue | null = null,
   paused = false,
+  busCue: BusTicketView | null = null,
 ): void {
   const soundOn = voice?.soundEnabled ?? true;
   const englishFallback = voice?.englishFallback ?? false;
@@ -327,9 +349,9 @@ export function useStreetVoice(
   const barkVoiceId = dialogue === null ? (ambientBark?.voiceId ?? null) : null;
 
   const voiceId = lineKey === null ? barkVoiceId : dialogueVoiceId;
-  const clipUrl = vendorCue ? cartVendorVoiceUrl(vendorCue, locale) :
+  const clipUrl = busCue ? busConductorClip(busCue, locale) : vendorCue ? cartVendorVoiceUrl(vendorCue, locale) :
     mission02VoiceUrl(voiceId, locale, englishFallback) ?? mission01LinhVoiceUrl(voiceId, locale, englishFallback);
-  const key = vendorCue ? `street-cart:${vendorCue}` :
+  const key = busCue ? BUS_CONDUCTOR_KEY + busCue : vendorCue ? `street-cart:${vendorCue}` :
     lineKey === null ? `street-bark:${voiceId}` : `street-line:${lineKey}`;
 
   const lastLiveCue = useRef<{ key: string; locale: GameLocale; clipUrl: string | null } | null>(null);
@@ -363,7 +385,8 @@ export function OutsideHud({ state, suppressPrompt = false, paused = false, voic
   const locale: GameLocale = language === "vi" ? "vi" : "en";
   const vendorInvite = !state.storyDialogue && !suppressPrompt && state.cart?.invitation;
   const vendorCue = state.outdoors && !state.cart?.inspectionPending ? state.cart?.turn ?? (vendorInvite ? "callout" : null) : null;
-  useStreetVoice(state.storyDialogue, state.ambientBark, locale, voice, vendorCue, paused);
+  useStreetVoice(state.storyDialogue, state.ambientBark, locale, voice, vendorCue, paused,
+    state.outdoors ? state.busTicket ?? null : null);
   if (!state.outdoors || paused) return null;
   const dog = state.dog;
   const prompt = state.canFastForwardRide
@@ -380,8 +403,27 @@ export function OutsideHud({ state, suppressPrompt = false, paused = false, voic
       />
 
       {/* Unified tactile keycap interaction prompt (never overlaps door prompt or dialogue) */}
-      {prompt && !state.storyDialogue && !state.cart?.turn && !suppressPrompt && <StreetActionPrompt prompt={prompt} />}
+      {prompt && !state.busTicket && !state.storyDialogue && !state.cart?.turn && !suppressPrompt && <StreetActionPrompt prompt={prompt} />}
 
+      {state.busTicket && (
+        <section role="status" aria-label={locale === "vi" ? "Vé buýt" : "Bus ticket"}
+          className="pointer-events-none absolute inset-x-0 bottom-[13%] mx-auto w-fit max-w-[88%] rounded-lg border border-white/20 bg-black/80 px-4 py-3 text-white">
+          <p className="mb-1 text-[.69rem] font-semibold uppercase tracking-wider text-emerald-200">
+            {locale === "vi" ? "Cô soát vé · Tuyến 06" : "Conductor · Route 06"}
+          </p>
+          <p className="text-sm">
+            {BUS_CONDUCTOR_LINES[state.busTicket][locale]}
+          </p>
+          {state.busTicket !== "paid" && (
+            <button type="button" onClick={state.payBusTicket}
+              className="pointer-events-auto mt-2 min-h-11 rounded-md border border-emerald-200/40 bg-emerald-950 px-3 text-sm text-emerald-100 hover:bg-emerald-800">
+              <kbd className="mr-2 opacity-70">1</kbd>{locale === "vi"
+                ? "Em gửi chị " + ROUTE.fare.toLocaleString("vi-VN") + " ₫."
+                : "Here you go, " + ROUTE.fare.toLocaleString("en") + " ₫."}
+            </button>
+          )}
+        </section>
+      )}
       {!state.cart?.turn && state.cart?.invitation && !state.storyDialogue && !suppressPrompt && (
         <p role="status" className="absolute inset-x-0 bottom-[12%] mx-auto w-fit max-w-[85%] rounded-lg bg-black/70 px-4 py-2 text-center text-sm text-white">
           {state.cart.invitation}

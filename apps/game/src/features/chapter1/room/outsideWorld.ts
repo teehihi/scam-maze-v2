@@ -15,6 +15,8 @@ import { waitForRoomBackgroundTurn } from "./roomBackgroundTurn";
  * keeps its props, story port and UI, and only gains a real door and a real outside.
  */
 import { installChapterBusRide, type ChapterBusRideHost } from "./chapterBusRide";
+import { mountBusConductor } from "./mountBusConductor";
+import type { BusTicketView } from "./busTicketVisit";
 import { mountChapterBusStopDisplays } from "./chapterBusStopDisplay";
 import { mountChapterSuperCub } from "./chapterSuperCub";
 import { chapterDriverCustomResponse, chapterDriverReplies, DRIVER_ASK_FARE, DRIVER_BOARD_LINE_SECONDS, DRIVER_TAKE_RIDE } from "./chapterSuperCubDialogue";
@@ -42,7 +44,7 @@ const EMPTY_KEYS: ReadonlySet<string> = new Set();
 
 export interface OutsideWorldHooks {
   /** HUD data (about 8 times a second). `outdoors` is true while the player is out of the room. */
-  onSnapshot: (snap: OpenWorldSnapshot, outdoors: boolean, dog?: DogEncounterHud, canFastForwardRide?: boolean, map?: SaigonMinimapMap, cart?: CartView) => void;
+  onSnapshot: (snap: OpenWorldSnapshot, outdoors: boolean, dog?: DogEncounterHud, canFastForwardRide?: boolean, map?: SaigonMinimapMap, cart?: CartView, ticket?: BusTicketView | null) => void;
   /** Only Chapter 1 supplies its wallet; no dog challenge in the standalone preview. */
   dogEncounterHost?: DogEncounterHost;
   timeline?: ChapterTimeline;
@@ -67,6 +69,7 @@ export interface OutsideWorldHandle {
   dispose(): void;
   selectStoryReply?(index: number): void;
   closeStoryDialogue?(): void;
+  payBusTicket?(): void;
   cartActions?: { choose(turn: CartTurn, drink?: CartDrink): void; scan(): boolean; transfer(): boolean };
 }
 
@@ -112,6 +115,7 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
   const cartPose = () => ({ x: world.feet.x, y: world.feet.y, z: world.feet.z, yaw: world.yaw, pitch: world.pitch });
   let dog: ReturnType<typeof mountGameplayDogEncounter> | undefined;
   let ride: ReturnType<typeof installChapterBusRide> = null;
+  let conductor: ReturnType<typeof mountBusConductor> | null = null;
   let cub: ReturnType<typeof mountChapterSuperCub> | null = null;
   let driverLine = 2_000_000;
   let shownDriverLine: number | null = null;
@@ -167,7 +171,7 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
           return;
         }
       }
-      hooks.onSnapshot(snapshot, room.outdoors, dog?.hud, canFastForwardRide, radarMap);
+      hooks.onSnapshot(snapshot, room.outdoors, dog?.hud, canFastForwardRide, radarMap, undefined, conductor?.view);
     }, {
       renderer: room.renderer,
       viewTarget: room.cityRT,
@@ -221,6 +225,9 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       ridePlayable: () => !document.hidden && transitHost.ridePlayable(),
     }, {
       passengerSeated,
+      collectFareOnboard: !!world.bus?.root,
+      passengerAboard: () => world.onBus,
+      disembarkAtStop: (stop) => world.disembarkOnChapterSchedule(stop),
       replan: () => {
         const { x, z, yaw, speed, accel } = world.route;
         const trafficYaw = Math.PI + yaw;
@@ -232,6 +239,7 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       // The Chapter 1 timetable exclusively controls arrival. Preserve all other E
       // interactions and the original TestBus/Saigon preview routes.
       world.callBus = () => false;
+      if (world.bus?.root) conductor = mountBusConductor(world.bus.root, () => ride?.payOnboard() === true);
     }
   }
   if (hooks.cubBridge) {
@@ -354,6 +362,8 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       const playStep = () => world.stepPlay(delta, playInput);
       const out = stableCamera ? stableCamera.step(delta <= 0 || !hasWalkingInput(playInput.keys), playStep) : playStep();
       stopBoards?.update();
+      if (conductor) conductor.update(delta, world.route.rideActive &&
+        (world.route.phase === "driving" || world.route.phase === "arrived"), world.chapterBusPassenger);
       startVisibleLife();
       if (delta > 0) updateCity(delta);
       if (delta > 0 || hooks.dogEncounterHost?.isPaused?.()) dog?.update(delta, !out.inRoom);
@@ -467,6 +477,13 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       }
       world.selectStoryReply(index);
     },
+    payBusTicket() {
+      if (conductor && room.outdoors && !document.hidden && hooks.transitHost?.ridePlayable() &&
+          hooks.cubBridge?.overlayOpen() !== true) {
+        conductor.pay();
+        world.requestHudSnapshotOnNextFrame();
+      }
+    },
     cartActions: cart ? {
       choose: (turn, drink) => {
         if (isCartInspectionTurn(turn) && !streetCart?.inspectedQr) return;
@@ -492,6 +509,7 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       dog?.dispose();
       city?.dispose();
       cub?.dispose();
+      conductor?.dispose();
       stopBoards?.dispose();
       unbindTrafficClock?.();
       ambience?.dispose();
