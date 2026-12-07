@@ -19,6 +19,7 @@ export interface ChapterBusRoad {
   /** Recompute the planner cap from the latest native pose before an additional substep. */
   replan(): { speed: number; lat: number };
   passengerSeated(): boolean;
+  collectFareOnboard?: boolean;
   passengerAboard?(): boolean;
   disembarkAtStop?(stop: "origin" | "destination"): void;
 }
@@ -71,7 +72,8 @@ export function installChapterBusRide(route: BusRouteController, host: ChapterBu
   function closeOrigin(now: number) {
     const cutoff = slot === undefined ? Infinity : slot + CHAPTER_BUS_BOARDING_GAME_SECONDS;
     if (route.phase !== "boarding" || now < cutoff) return;
-    if (aboard() && host.ridePlayable() && host.canStartRide() && pay(true) && depart(true, false)) {
+    if (aboard() && host.ridePlayable() && host.canStartRide() && (road.collectFareOnboard === true || pay(true)) &&
+        depart(true, false, road.collectFareOnboard === true)) {
       departure = now;
       fastForwarding = false;
       host.startRide();
@@ -144,11 +146,15 @@ export function installChapterBusRide(route: BusRouteController, host: ChapterBu
   };
 
   const canFastForward = () =>
-    departure !== undefined && !fastForwarding && route.rideActive && road.passengerSeated() &&
+    departure !== undefined && !fastForwarding && route.rideActive && route.paid && road.passengerSeated() &&
     (route.phase === "departing" || route.phase === "driving") && host.ridePlayable();
 
   return {
     canFastForward,
+    payOnboard() {
+      return road.collectFareOnboard === true && aboard() && host.ridePlayable() &&
+        (route.phase === "driving" || route.phase === "arrived") && pay(true, true);
+    },
     fastForward() {
       if (!canFastForward()) return false;
       fastForwarding = true;

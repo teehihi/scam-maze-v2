@@ -94,6 +94,35 @@ describe("Chapter 1 scheduled Bus 06 service", () => {
     expect(advanceRide).not.toHaveBeenCalled();
   });
 
+  it("departs with a rider at cutoff, collects on board, and requires the ticket before fast-forward", () => {
+    let now = CHAPTER_BUS_BOARDING_GAME_SECONDS - 1;
+    const startRide = vi.fn();
+    const charge = vi.fn(() => true);
+    const route = new BusRouteController({
+      chapterSeconds: () => now,
+      wallet: { read: () => 80_000, debit: charge },
+    });
+    const ride = installChapterBusRide(route, {
+      chapterSeconds: () => now, ridePlayable: () => true, canStartRide: () => true,
+      gameSecondsPerRealSecond: () => 3, startRide, cancelRide: vi.fn(), advanceRide: vi.fn(),
+    }, { collectFareOnboard:true, passengerAboard: () => true, passengerSeated: () => true, replan: vi.fn() })!;
+    const tick = () => route.update(.03, { front:false, rear:false }, false);
+    tick();
+    expect(ride.payOnboard()).toBe(false);
+    now = CHAPTER_BUS_BOARDING_GAME_SECONDS;
+    tick();
+    expect(route.phase).toBe("departing");
+    expect(startRide).toHaveBeenCalledOnce();
+    expect(charge).not.toHaveBeenCalled();
+    expect(ride.canFastForward()).toBe(false);
+    for(let i=0;i<100;i++)tick();
+    expect(route.phase).toBe("driving");
+    expect(ride.payOnboard()).toBe(true);
+    expect(ride.payOnboard()).toBe(true);
+    expect(charge).toHaveBeenCalledExactlyOnceWith(7000);
+    expect(ride.canFastForward()).toBe(true);
+  });
+
   it("does not board with closed doors after a clock jump, and a paid rider never starts before the cutoff", () => {
     let now = CHAPTER_BUS_BOARDING_GAME_SECONDS - 1;
     const route = new BusRouteController({ chapterSeconds: () => now });
