@@ -1,3 +1,4 @@
+import { addThiNgheAlleyFinish } from "./thiNgheAlleyFinish";
 import {selectThiNgheFrontage} from "./thiNgheStreetArt/plan";
 import {mountThiNgheStreetArt} from "./thiNgheStreetArt/mount";
 import { hasThiNgheGrade, splitThiNghePavement, thiNgheDeckGrade, THI_NGHE_GRADE_CENTER_Z, THI_NGHE_GRADE_RADIUS } from "./cityThiNgheGrade";
@@ -81,6 +82,7 @@ export function resolveCityChunkMeters(value?: number): number {
 export interface CityLayerOptions {
   meshData?: CityMesh;
   thiNgheArt?: boolean;
+  thiNgheAlleyFinish?: boolean;
   /** Máy chạy renderer phần mềm: hạ chi tiết như map chuẩn tự hạ. */
   software?: boolean;
   /** Chia ô để cull theo khung nhìn (mỗi ô một lệnh vẽ). */
@@ -777,6 +779,7 @@ const addChunked = (
       roadMat.normalMap = null;
       roadMat.roughnessMap = null;
     }
+    if(opts.thiNgheAlleyFinish)addThiNgheAlleyFinish(roadMat,"asphalt");
     cityRoadMaterial = roadMat;
     const addSurface = (
       kind: keyof SurfaceTile, material: THREE.Material, pitch: number, elevation: number,
@@ -1040,6 +1043,7 @@ const addChunked = (
       mat.map?.dispose();
       mat.dispose();
     }
+    if(opts.thiNgheAlleyFinish)addThiNgheAlleyFinish(apron,"sidewalk");
     sidewalkApronMaterial = apron;
     if (SOFT_GL) sidewalkApronMaterial.bumpMap = null;
     addSurface("sidewalk", sidewalkApronMaterial, 1, CURB_HEIGHT, "street");
@@ -1061,8 +1065,9 @@ const addChunked = (
       x:560+side*10.63,y:.0805,z:THI_NGHE_GRADE_CENTER_Z,sx:.06,sy:.159,
       sz:THI_NGHE_GRADE_RADIUS*2,color:"#a5a093",
     })):[];
-    gradeBoxes([...meshData.kerbs,...streetscape.kerbs,...bridgeKerbs],
-      new THREE.MeshLambertMaterial({color:"#ffffff"}),"thi-nghe-graded-kerb-and-divider");
+    const kerbMat=new THREE.MeshLambertMaterial({color:"#ffffff"});
+    if(opts.thiNgheAlleyFinish)addThiNgheAlleyFinish(kerbMat,"kerb");
+    gradeBoxes([...meshData.kerbs,...streetscape.kerbs,...bridgeKerbs],kerbMat,"thi-nghe-graded-kerb-and-divider");
     towerSkin = makeCityTowerSkin();
     if(city.apartmentClearance)addSongXanhFacadeBounce(towerSkin,sxSurroundings);
     addShadowChunks(prism, meshData.prisms, CITY_DETAIL_CULL_METERS + 80, {
