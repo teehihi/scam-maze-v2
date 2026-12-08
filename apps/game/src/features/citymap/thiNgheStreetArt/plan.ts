@@ -15,6 +15,13 @@ const planned=[
  {x:425,z:-351,side:'e',kinds:[4,5,3]},
  {x:442,z:-352,side:'w',kinds:[5,1]},
  {x:625,z:-341,side:'e',kinds:[5,4,3]},
+ // Carry the same craft across the lane and into two neighboring clusters.
+ {x:552,z:-355,side:'n',kinds:[5,3,1]},
+ {x:573,z:-355,side:'n',kinds:[4,5,3]},
+ {x:605,z:-355,side:'n',kinds:[3,1]},
+ {x:642,z:-356,side:'w',kinds:[5,3]},
+ {x:394,z:-402,side:'s',kinds:[3,4,5]},
+ {x:399,z:-402,side:'s',kinds:[1,5,3]},
 ] as const;
 
 export function thiNgheFront(lot:CityRect,side:CityBuilding['facing'],t:number,d:number):[number,number]{

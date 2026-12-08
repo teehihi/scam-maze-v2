@@ -3,12 +3,16 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {cafeLightMix} from './cafeMaterials';
 import {frontage,preparePlaster} from './models';
 import {thiNgheFront,type RowSite} from './plan';
+import {selectDetailedFrontages} from './residency';
 
 export function mountThiNgheStreetArt(root:T.Group,sites:readonly RowSite[],fallback:ReadonlyMap<string,T.Group>){
  if(!sites.length)return undefined;
  const matte=new T.MeshStandardMaterial({roughness:.88,vertexColors:true});
  const metal=new T.MeshStandardMaterial({roughness:.60,metalness:.27,vertexColors:true});
- const rows:{site:RowSite;art:T.Group;legacy:T.Group;x:number;z:number;lamps:T.MeshStandardMaterial[]}[]=[];
+ const rows=new Map<string,{site:RowSite;art:T.Group;legacy:T.Group;lamps:T.MeshStandardMaterial[]}>();
+ const centers=sites.filter(s=>fallback.has(s.lot.id)).map(site=>({site,id:site.id,x:(site.lot.x0+site.lot.x1)/2,z:(site.lot.z0+site.lot.z1)/2}));
+ let previous:ReadonlySet<string>=new Set();
+ let ready=false,disposed=false;
  // Build one material batch per opaque row (not one mesh per window or shop prop).
  // Glass remains split by individual building, so it can sort against its neighbors.
  const mountRow=(site:RowSite)=>{
@@ -68,26 +72,32 @@ export function mountThiNgheStreetArt(root:T.Group,sites:readonly RowSite[],fall
     if(geom){const mesh=new T.Mesh(geom,m);mesh.castShadow=items.some(a=>a.shadow);mesh.receiveShadow=true;art.add(mesh);}
    }
    art.visible=false;root.add(art);
-   rows.push({site,art,legacy,x:(lot.x0+lot.x1)/2,z:(lot.z0+lot.z1)/2,lamps:keyByLamp});
+   rows.set(site.id,{site,art,legacy,lamps:keyByLamp});
  };
- let disposed=false;
- void preparePlaster().catch(()=>{}).then(()=>{
-   if(!disposed) sites.forEach(mountRow);
- });
+ void preparePlaster().catch(()=>{}).then(()=>{if(!disposed)ready=true;});
  return {
   update(x:number,z:number,nightFactor:number){
    cafeLightMix.value=T.MathUtils.smoothstep(nightFactor,.12,.76);
-   for(const row of rows){
-    const depth=Math.hypot(x-row.x,z-row.z);
-    const visible=depth<(row.art.visible?64:56);
+   if(!ready||disposed)return;
+   const wanted=selectDetailedFrontages(centers,x,z,previous);
+   previous=new Set(wanted.map(s=>s.id));
+   // Cold travel should never synchronously build the entire district. Warm rows
+   // remain cached; there is no rebuilding on head turns or across the back/forth threshold.
+   const need=wanted.find(s=>!rows.has(s.id));
+   if(need){
+     const found=centers.find(s=>s.id===need.id);
+     if(found)mountRow(found.site);
+   }
+   for(const [id,row] of rows){
+    const visible=previous.has(id);
     row.art.visible=visible;row.legacy.visible=!visible;
-    for(const o of row.lamps)o.emissiveIntensity=.10+Math.max(0,nightFactor)*1.45;
+    if(visible)for(const o of row.lamps)o.emissiveIntensity=.10+Math.max(0,nightFactor)*1.45;
    }
   },
   stop(){
-   disposed=true;for(const row of rows){row.legacy.visible=true;row.art.removeFromParent();
+   disposed=true;for(const row of rows.values()){row.legacy.visible=true;row.art.removeFromParent();
     row.art.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();const m=o.material as T.MeshStandardMaterial;if(m.userData.rowOwned){m.map?.dispose();m.dispose();}}});
-   }rows.length=0;matte.dispose();metal.dispose();
+   }rows.clear();matte.dispose();metal.dispose();
   },
  };
 }
