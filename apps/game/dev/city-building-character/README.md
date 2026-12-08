@@ -40,3 +40,8 @@ midrise pass while preserving the previous tube houses and towers. The
 midrise openings use the existing atlas sampler and no new mesh or material.
 Where a block already has an upper setback, the proportions vary by style
 without changing the podium footprint, top height or number of roof parts.
+
+## Pilot podiums on Hải Thượng Lãn Ông
+On the same midrise camera, toggle `&plainPodiums` to compare only the existing
+tower bases. The pilot is one sidewalk-linked row of generated lots. Authored
+venues, rear walls, street geometry and building footprints remain untouched.

@@ -83,9 +83,9 @@ describe("Saigon building character", () => {
     expect(midriseCharacterFor("hoa-hung","residential",.4)).toBe(0);
     const city = buildSaigonLayout([]);
     const surface = buildCitySurface(city,{coreAttached:true});
-    const old = buildCityMesh(city,{surface,midriseCharacter:false});
+    const old = buildCityMesh(city,{surface,midriseCharacter:false,podiumCharacter:false});
     const next = buildCityMesh(city,{surface});
-    const blocks = next.boxes.filter(p=>p.y===0 && p.distantFacade?.midriseCharacter!==undefined);
+    const blocks = next.boxes.filter(p=>p.y===0 && p.distantFacade?.midriseCharacter!==undefined && !p.distantFacade.frontOnly);
     const styles = [0,1,2].map(id=>blocks.filter(p=>p.distantFacade?.midriseCharacter===id).length);
     expect(styles.every(n=>n>=5),JSON.stringify(styles)).toBe(true);
     expect(next.boxes).toHaveLength(old.boxes.length);
@@ -100,6 +100,28 @@ describe("Saigon building character", () => {
     }
     process.stdout.write("Midrise budget "+JSON.stringify({styles,details:[old.details.length,next.details.length]})+"\n");
   }, 25000);
+
+  it("skins only eligible street podiums without changing the generated geometry", () => {
+    const city = buildSaigonLayout([]);
+    const surface = buildCitySurface(city,{coreAttached:true});
+    const old = buildCityMesh(city,{surface,podiumCharacter:false});
+    const next = buildCityMesh(city,{surface});
+    const dressed = next.boxes.filter(p=>p.distantFacade?.frontOnly);
+    const lookup = new Map(city.buildings.map(b=>[`${(b.x0+b.x1)/2}|${(b.z0+b.z1)/2}`,b]));
+    expect(dressed.length).toBeGreaterThanOrEqual(5);
+    expect(dressed.every(p=>{
+      const lot=lookup.get(`${p.x}|${p.z}`);
+      return lot && !lot.anchor && !lot.poi && p.y===0 &&
+        p.distantFacade?.facing==="n" && lot.street==="Hải Thượng Lãn Ông";
+    })).toBe(true);
+    const geometry = ({distantFacade: _,...p}: (typeof next.boxes)[number]) => p;
+    expect(next.boxes.map(geometry)).toEqual(old.boxes.map(geometry));
+    expect(next.prisms).toEqual(old.prisms);
+    expect(next.flat).toEqual(old.flat);
+    expect(next.details).toEqual(old.details);
+    expect(next.pedestrianAwnings).toEqual(old.pedestrianAwnings);
+    process.stdout.write("Podium pilot "+JSON.stringify({count:dressed.length})+"\n");
+  },25000);
 
   it("reaches multiple districts and preserves the locations, roof heights and anchors", () => {
     const city = buildSaigonLayout([]);

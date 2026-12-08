@@ -19,6 +19,7 @@ export interface DistantFacade {
   tubeHouse?: boolean;
   tubeCharacter?: TubeCharacter;
   midriseCharacter?: MidriseCharacter;
+  frontOnly?: boolean;
 }
 
 const CANAL_PLASTER = ["#e9e4dc", "#c7d3d0", "#d9d8d4", "#ced9df", "#dfd3cb", "#d4cbca"] as const;
@@ -66,7 +67,7 @@ export function withDistantFacadeData(geometry: T.BufferGeometry, parts: readonl
     data[i*3+1] = z;
     // Codes 1/2 flag the lower canal volumes; 3/4 keep the same finish on setback storeys.
     const bankCode = distantFacade.canalFacing === "n" ? 1 : distantFacade.canalFacing === "s" ? 2 : 0;
-    const code = distantFacade.midriseCharacter !== undefined ? 15 + 2 * distantFacade.midriseCharacter + Number(Boolean(distantFacade.upperOnly))
+    const code = distantFacade.midriseCharacter !== undefined ? (distantFacade.frontOnly ? 21 : 15) + 2 * distantFacade.midriseCharacter + Number(Boolean(distantFacade.upperOnly))
       : distantFacade.tubeHouse ? ((distantFacade.tubeCharacter === undefined ? 5 : 7 + 2 * distantFacade.tubeCharacter) + Number(Boolean(distantFacade.upperOnly)))
       : bankCode + (bankCode && distantFacade.upperOnly ? 2 : 0);
     data[i*3+2] = distantFacade.tile + 6 * code;
@@ -86,7 +87,7 @@ export function addDistantFacadeLayer(
   ready: T.IUniform<number>,
 ) {
   const previous = material.onBeforeCompile.bind(material);
-  material.customProgramCacheKey = () => "city-facade-coarse-atlas-district-v7";
+  material.customProgramCacheKey = () => "city-facade-coarse-atlas-district-v8";
   material.onBeforeCompile = (shader, renderer) => {
     previous(shader,renderer);
     shader.uniforms.uCityDistantAtlas = { value: atlas };
@@ -137,7 +138,9 @@ export function addDistantFacadeLayer(
       }
       vCityTubeStyle = -1.0;
       if (tube > .5) {
-        vCityTubeStyle = canalCode < 6.5 ? -1.0 : floor((canalCode-7.0)*.5);
+        // The same three midrise patterns can also dress just the front of a podium.
+        float podium = step(20.5,canalCode);
+        vCityTubeStyle = canalCode < 6.5 ? -1.0 : floor((canalCode-7.0)*.5)-3.0*podium;
         bool upperTube = mod(canalCode-5.0,2.0) > .5;
         float midrise = step(3.5,vCityTubeStyle);
         float tubeBay = midrise > .5 ? (vCityTubeStyle < 4.5 ? 5.85 : vCityTubeStyle < 5.5 ? 8.6 : 3.65) : vCityTubeStyle < -.5 ? 4.45 : vCityTubeStyle < .5 ? 4.6 : vCityTubeStyle < 1.5 ? 3.9 : vCityTubeStyle < 2.5 ? 5.1 : 4.0;
@@ -152,7 +155,7 @@ export function addDistantFacadeLayer(
           vCityDistantTile = mod(aCityDistantFacade.z,6.0);
         } else {
           vCityDistantUv = vec2(uv.x * facadePitch(faceWidth,7.5),uv.y * floorHeight);
-          vCityDistantAmount = uCityDistantReady * sideWeight * mix(.29,.54,midrise);
+          vCityDistantAmount = uCityDistantReady * sideWeight * (1.0-podium) * mix(.29,.54,midrise);
           vCityCanalFacade = upperTube ? 3.0 : 4.0;
           vCityDistantTile = mod(aCityDistantFacade.z+sideTile,6.0);
         }

@@ -19,7 +19,7 @@ const groups = variants[0].flatMap(a=> {
   const c=variants[2].filter(p=>dist(p)>22 && Math.hypot(p.x-b.x,p.z-b.z)>22).sort((l,r)=>dist(l)-dist(r))[0];
   return [{x:(a.x+b.x+c.x)/3,z:(a.z+b.z+c.z)/3, parts:[a,b,c], score:dist(b)+dist(c)}];
 }).sort((a,b)=>a.score-b.score);
-const homeCandidates=probe.boxes.filter(p=>p.y===0 && (midrise ? p.distantFacade?.midriseCharacter!==undefined : p.distantFacade?.tubeHouse && p.sy>=6 && p.sy<=15) && p.x > -120 && p.x < 1100 && p.z > -880 && p.z < 700);
+const homeCandidates=probe.boxes.filter(p=>p.y===0 && (midrise ? p.distantFacade?.midriseCharacter!==undefined && !p.distantFacade.frontOnly : p.distantFacade?.tubeHouse && p.sy>=6 && p.sy<=15) && p.x > -120 && p.x < 1100 && p.z > -880 && p.z < 700);
 const selectedHomes=homeCandidates.map(a=>{
   const side=a.distantFacade!.facing;
   const same=homeCandidates.filter(p=>p!==a && p.distantFacade?.facing===side &&
@@ -38,7 +38,7 @@ const focus=street?home.a:params.has("group")?testGroup:{x:345.46156693308126,z:
 const local = (x:number,z:number)=>Math.hypot(x-focus.x,z-focus.z) < (street?120:230);
 const slice = {...city,buildings:city.buildings.filter(b=>local((b.x0+b.x1)/2,(b.z0+b.z1)/2)),
   props:city.props.filter(p=>local(p.x,p.z))};
-const meshData=buildCityMesh(slice,{surface, districtCharacter:midrise || !before, midriseCharacter:midrise ? !before : !params.has("legacyMidrise")});
+const meshData=buildCityMesh(slice,{surface, districtCharacter:midrise || !before, midriseCharacter:midrise ? !before : !params.has("legacyMidrise"), podiumCharacter:!params.has("plainPodiums")});
 const scene=new T.Scene();
 scene.background=new T.Color(night?"#25374c":"#b7c7cf"); scene.fog=new T.FogExp2(scene.background,street?.004:.0025);
 const camera=new T.PerspectiveCamera(street?60:46,innerWidth/innerHeight,.1,770);

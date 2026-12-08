@@ -266,6 +266,7 @@ export interface BuildCityMeshOptions {
   cityBuildingCharacter?: boolean;
   districtCharacter?: boolean;
   midriseCharacter?: boolean;
+  podiumCharacter?: boolean;
   maxParts?: number;
   /** Existing solid building footprints from OpenWorldEngine and the attached core neighborhood. */
   protectedSolidRects?: readonly CityRect[];
@@ -1222,7 +1223,21 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
       const minSide = Math.min(w, d);
       const wide = minSide >= 14;
       const podH = Math.min(18, Math.max(9, h * 0.16));
-      box({ x: cx, y: 0, z: cz, sx: w, sy: podH, sz: d, color: base, distantFacade:distantFacade(podH) });
+      // Pilot one contiguous, unprotected row. Put a usable-looking base under the towers
+      // without inventing an entrance on the loading alley or shifting the player collision.
+      const podiumPilot = opts.podiumCharacter !== false && opts.districtCharacter !== false &&
+        opts.cityBuildingCharacter !== false && opts.surface && !buildingAssetFallback && !bank &&
+        /^bd-\d+$/.test(b.id) && !b.anchor && !b.poi && b.on === "street" && b.facing === "n" &&
+        b.district === "thanh-my-tay" && b.street === "Hải Thượng Lãn Ông" &&
+        cx >= 120 && cx <= 650 && cz >= -475 && cz <= -432 && !isSouthSkylineTower(b) &&
+        [.18,.5,.82].filter(t=>[.3,1,2,4].some(off=>
+          opts.surface!.onSurface(b.x0+w*t,b.z0-off,"sidewalk"))).length >= 2;
+      const podiumStyle = b.kind === "kho" ? 2 : frontageVariation < .68 ? 0 : 1;
+      const podiumFinish: DistantFacade | undefined = podiumPilot
+        ? { facing:b.facing, tile:MIDRISE_CHARACTERS[podiumStyle].tile,
+          midriseCharacter:podiumStyle, frontOnly:true }
+        : distantFacade(podH);
+      box({ x: cx, y: 0, z: cz, sx: w, sy: podH, sz: d, color: base, distantFacade:podiumFinish });
       streetFront(podH);
       addCornerFront(podH);
       if (!b.anchor && isSouthSkylineTower(b)) {
