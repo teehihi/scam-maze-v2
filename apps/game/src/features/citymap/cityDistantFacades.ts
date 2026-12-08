@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { CityBuilding, CitySide, CityStreet } from "./cityGen";
-import type { TubeCharacter } from "./cityBuildingCharacter";
+import type { MidriseCharacter, TubeCharacter } from "./cityBuildingCharacter";
 import type { Part } from "./cityMesh";
 import { FACADE_BAND_UV } from "./cityFacadeBands";
 import { THI_NGHE_NORTH_ID } from "./cityThiNgheNorthCollector";
@@ -18,6 +18,7 @@ export interface DistantFacade {
   upperOnly?: boolean;
   tubeHouse?: boolean;
   tubeCharacter?: TubeCharacter;
+  midriseCharacter?: MidriseCharacter;
 }
 
 const CANAL_PLASTER = ["#e9e4dc", "#c7d3d0", "#d9d8d4", "#ced9df", "#dfd3cb", "#d4cbca"] as const;
@@ -65,7 +66,8 @@ export function withDistantFacadeData(geometry: T.BufferGeometry, parts: readonl
     data[i*3+1] = z;
     // Codes 1/2 flag the lower canal volumes; 3/4 keep the same finish on setback storeys.
     const bankCode = distantFacade.canalFacing === "n" ? 1 : distantFacade.canalFacing === "s" ? 2 : 0;
-    const code = distantFacade.tubeHouse ? ((distantFacade.tubeCharacter === undefined ? 5 : 7 + 2 * distantFacade.tubeCharacter) + Number(Boolean(distantFacade.upperOnly)))
+    const code = distantFacade.midriseCharacter !== undefined ? 15 + 2 * distantFacade.midriseCharacter + Number(Boolean(distantFacade.upperOnly))
+      : distantFacade.tubeHouse ? ((distantFacade.tubeCharacter === undefined ? 5 : 7 + 2 * distantFacade.tubeCharacter) + Number(Boolean(distantFacade.upperOnly)))
       : bankCode + (bankCode && distantFacade.upperOnly ? 2 : 0);
     data[i*3+2] = distantFacade.tile + 6 * code;
   });
@@ -84,7 +86,7 @@ export function addDistantFacadeLayer(
   ready: T.IUniform<number>,
 ) {
   const previous = material.onBeforeCompile.bind(material);
-  material.customProgramCacheKey = () => "city-facade-coarse-atlas-district-v6";
+  material.customProgramCacheKey = () => "city-facade-coarse-atlas-district-v7";
   material.onBeforeCompile = (shader, renderer) => {
     previous(shader,renderer);
     shader.uniforms.uCityDistantAtlas = { value: atlas };
@@ -137,7 +139,8 @@ export function addDistantFacadeLayer(
       if (tube > .5) {
         vCityTubeStyle = canalCode < 6.5 ? -1.0 : floor((canalCode-7.0)*.5);
         bool upperTube = mod(canalCode-5.0,2.0) > .5;
-        float tubeBay = vCityTubeStyle < -.5 ? 4.45 : vCityTubeStyle < .5 ? 4.6 : vCityTubeStyle < 1.5 ? 3.9 : vCityTubeStyle < 2.5 ? 5.1 : 4.0;
+        float midrise = step(3.5,vCityTubeStyle);
+        float tubeBay = midrise > .5 ? (vCityTubeStyle < 4.5 ? 5.85 : vCityTubeStyle < 5.5 ? 8.6 : 3.65) : vCityTubeStyle < -.5 ? 4.45 : vCityTubeStyle < .5 ? 4.6 : vCityTubeStyle < 1.5 ? 3.9 : vCityTubeStyle < 2.5 ? 5.1 : 4.0;
         float flank = 1.0-step(.5,abs(dot(normal.xz,frontage)));
         float sideWeight = flank * (1.0-step(.5,abs(normal.y)));
         // Keep the entrance only on the street-facing wall. The wider party walls
@@ -149,7 +152,7 @@ export function addDistantFacadeLayer(
           vCityDistantTile = mod(aCityDistantFacade.z,6.0);
         } else {
           vCityDistantUv = vec2(uv.x * facadePitch(faceWidth,7.5),uv.y * floorHeight);
-          vCityDistantAmount = uCityDistantReady * sideWeight * .29;
+          vCityDistantAmount = uCityDistantReady * sideWeight * mix(.29,.54,midrise);
           vCityCanalFacade = upperTube ? 3.0 : 4.0;
           vCityDistantTile = mod(aCityDistantFacade.z+sideTile,6.0);
         }
@@ -183,11 +186,11 @@ export function addDistantFacadeLayer(
         vec2 atlasCell = vec2(mod(vCityDistantTile,3.0),1.0-floor(vCityDistantTile/3.0));
         bool upperOnly = vCityCanalFacade > 2.5 && vCityCanalFacade < 3.5;
         bool blindBase = vCityCanalFacade > 3.5;
-        float basePitch = vCityTubeStyle > 2.5 ? 2.74 : vCityTubeStyle > .5 && vCityTubeStyle < 1.5 ? 3.62 :
+        float basePitch = vCityTubeStyle > 3.5 ? 3.55 : vCityTubeStyle > 2.5 ? 2.74 : vCityTubeStyle > .5 && vCityTubeStyle < 1.5 ? 3.62 :
           vCityTubeStyle > 1.5 ? 3.42 : 3.15;
         float groundHeight = upperOnly ? 0.0 : min(basePitch,vCityCanalHeight * .62);
         float upperHeight = max(.1,vCityCanalHeight-groundHeight);
-        float floorPitch = vCityTubeStyle < -.5 ? 2.85 : vCityTubeStyle < .5 ? 3.06 :
+        float floorPitch = vCityTubeStyle > 3.5 ? 3.25 : vCityTubeStyle < -.5 ? 2.85 : vCityTubeStyle < .5 ? 3.06 :
           vCityTubeStyle < 1.5 ? 3.16 : vCityTubeStyle < 2.5 ? 3.03 : 2.78;
         float floors = max(1.0,floor(upperHeight/floorPitch+.5));
         bool canal = vCityCanalFacade > .5;
@@ -210,6 +213,28 @@ export function addDistantFacadeLayer(
           float interior = .45+.55*smoothstep(.15,.94,f.y);
           vec3 glass = mix(vec3(.073,.115,.129),vec3(.27,.36,.38),interior);
           faceAlbedo = mix(faceAlbedo,mix(vec3(.063,.071,.070),glass,pane),opening*.86);
+        }
+        if (vCityTubeStyle > 3.5 && !lowerBand) {
+          vec2 f = fract(faceUv);
+          vec2 aa = max(fwidth(faceUv)*.7,vec2(.018));
+          // Analytic gaps reuse the atlas fetch. Fade beyond pixel resolution rather than shimmer.
+          float fromCentre = abs(f.x-.5);
+          float edge = vCityTubeStyle < 4.5 ? .38 : vCityTubeStyle < 5.5 ? .46 : .24;
+          float wide = 1.0-smoothstep(edge-aa.x,edge+aa.x,fromCentre);
+          float left = vCityTubeStyle < 4.5 ? .31 : vCityTubeStyle < 5.5 ? .37 : .23;
+          float right = vCityTubeStyle < 4.5 ? .83 : vCityTubeStyle < 5.5 ? .72 : .86;
+          float slot = smoothstep(left-aa.y,left+aa.y,f.y)*(1.0-smoothstep(right-aa.y,right+aa.y,f.y));
+          float divisions = vCityTubeStyle < 4.5 ? 3.0 : vCityTubeStyle < 5.5 ? 6.0 : 1.0;
+          float mullion = smoothstep(.034-aa.x,.034+aa.x,abs(fract(f.x*divisions)-.5));
+          float readable = 1.0-smoothstep(.12,.35,max(aa.x,aa.y));
+          vec3 dark = vCityTubeStyle < 4.5 ? vec3(.125,.134,.13) : vCityTubeStyle < 5.5 ?
+            vec3(.112,.166,.193) : vec3(.152,.139,.122);
+          vec3 shell = vCityTubeStyle < 4.5 ? vec3(.49,.46,.41) : vCityTubeStyle < 5.5 ?
+            vec3(.51,.54,.55) : vec3(.57,.49,.39);
+          vec3 plaster = mix(shell,faceAlbedo,.22);
+          float reveal = smoothstep(left,left+.13,f.y);
+          float sill = (1.0-smoothstep(.0,.036+aa.y,abs(f.y-(left-.045))))*wide*readable;
+          faceAlbedo = mix(plaster, dark*(.63+.33*mullion+.29*reveal),wide*slot*readable) + sill*.058;
         }
         sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb,faceAlbedo,vCityDistantAmount * ((blindBase && lowerBand) ? 0.0 : 1.0));
       }

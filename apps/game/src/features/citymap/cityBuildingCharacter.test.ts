@@ -4,7 +4,7 @@ import type { CityBuilding } from "./cityGen";
 import { buildSaigonLayout } from "./cityLayoutData";
 import { buildCityMesh } from "./cityMesh";
 import { buildCitySurface } from "./citySurface";
-import { isCityTubeHouse, towerFinishFor, towerCharacterFor, tubeCharacterFor } from "./cityBuildingCharacter";
+import { isCityMidrise, midriseCharacterFor, isCityTubeHouse, towerFinishFor, towerCharacterFor, tubeCharacterFor } from "./cityBuildingCharacter";
 import { makeChamferedShaft, withTowerFinishes } from "./cityTowerSkin";
 
 const house: CityBuilding = { id:"bd-11", district:"sample", x0:0,x1:5,z0:0,z1:18,
@@ -72,6 +72,33 @@ describe("Saigon building character", () => {
       next.boxes.length+next.gables.length+next.corridorFrontage.length],
       shafts:[old.prisms.length,next.prisms.length],
     })+"\n");
+  }, 25000);
+
+  it("breaks up wide midrises without adding instances or changing navigable surfaces", () => {
+    expect(isCityMidrise({...house,x1:21},15,4)).toBe(true);
+    expect(isCityMidrise({...house,x1:21,poi:"venue"},15,4)).toBe(false);
+    expect(isCityMidrise({...house,x1:21,on:"anchor"},15,4)).toBe(false);
+    expect(midriseCharacterFor("sai-gon","corporate",.4)).toBe(1);
+    expect(midriseCharacterFor("cho-lon","market",.4)).toBe(2);
+    expect(midriseCharacterFor("hoa-hung","residential",.4)).toBe(0);
+    const city = buildSaigonLayout([]);
+    const surface = buildCitySurface(city,{coreAttached:true});
+    const old = buildCityMesh(city,{surface,midriseCharacter:false});
+    const next = buildCityMesh(city,{surface});
+    const blocks = next.boxes.filter(p=>p.y===0 && p.distantFacade?.midriseCharacter!==undefined);
+    const styles = [0,1,2].map(id=>blocks.filter(p=>p.distantFacade?.midriseCharacter===id).length);
+    expect(styles.every(n=>n>=5),JSON.stringify(styles)).toBe(true);
+    expect(next.boxes).toHaveLength(old.boxes.length);
+    expect(next.details.length).toBeLessThanOrEqual(old.details.length);
+    expect(next.flat).toEqual(old.flat);
+    expect(next.kerbs).toEqual(old.kerbs);
+    expect(next.pedestrianAwnings).toEqual(old.pedestrianAwnings);
+    const key = ({x,z}: {x:number,z:number})=>x+"|"+z;
+    const oldBases = new Map(old.boxes.filter(p=>p.y===0).map(p=>[key(p),p]));
+    for (const part of blocks) {
+      expect(oldBases.get(key(part))).toMatchObject({sx:part.sx,sz:part.sz});
+    }
+    process.stdout.write("Midrise budget "+JSON.stringify({styles,details:[old.details.length,next.details.length]})+"\n");
   }, 25000);
 
   it("reaches multiple districts and preserves the locations, roof heights and anchors", () => {

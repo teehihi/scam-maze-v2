@@ -49,3 +49,29 @@ export const TOWER_CHARACTERS = [
 export function towerCharacterFor(klass:string, pick:number, alternate:number) {
   return TOWER_CHARACTERS[(towerFinishFor(klass,pick)-1)*2+Number(alternate>=.5)];
 }
+
+export type MidriseCharacter = 0 | 1 | 2;
+
+export const MIDRISE_CHARACTERS = [
+  { tile: 5, wall: "#b5a89a", x: .11, z: .16, top: .23 }, // Deep concrete loggias.
+  { tile: 2, wall: "#a5b1b3", x: .16, z: .07, top: .18 }, // Ribbon-glazed street offices.
+  { tile: 1, wall: "#bdab95", x: .065, z: .125, top: .28 }, // Narrow masonry piers and vent stacks.
+] as const;
+
+/** Wide, ordinary blocks between the tube houses and tower shafts. */
+export function isCityMidrise(b: CityBuilding, height: number, floors: number): boolean {
+  if (!/^bd-\d+$/.test(b.id) || b.anchor || b.poi || b.walkable || b.on === "anchor") return false;
+  if (!HOUSE_KINDS.has(b.kind) && !["hotel", "office", "apartment", "bank", "kho"].includes(b.kind)) return false;
+  const w = b.x1-b.x0, d = b.z1-b.z0;
+  const front = b.facing==="n" || b.facing==="s" ? w : d;
+  return height >= 10.2 && height <= 31 && floors >= 3 && floors <= 8 &&
+    front >= 9.5 && Math.min(w,d) >= 6.5 && Math.max(w,d) <= 38;
+}
+
+export function midriseCharacterFor(district: string, klass: string, pick: number): MidriseCharacter {
+  if (klass === "corporate" || district === "sai-gon" || district === "ben-thanh")
+    return pick < .68 ? 1 : pick < .86 ? 0 : 2;
+  if (klass === "market" || district === "cho-lon" || district === "an-dong")
+    return pick < .68 ? 2 : pick < .91 ? 0 : 1;
+  return pick < .65 ? 0 : pick < .82 ? 2 : 1;
+}

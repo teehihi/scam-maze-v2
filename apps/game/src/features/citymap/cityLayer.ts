@@ -620,7 +620,7 @@ const addChunked = (
     // One resident atlas for both tiers. Delay the blend until it has decoded, so a slow
     // response never paints uninitialised black windows over the fully usable wall mass.
     const farFacadeReady = { value: 0 };
-    const shophouseAtlas = meshData.facadePanels.length || meshData.boxes.some(p=>p.distantFacade?.tubeHouse)
+    const shophouseAtlas = meshData.facadePanels.length || meshData.boxes.some(p=>p.distantFacade?.tubeHouse || p.distantFacade?.midriseCharacter !== undefined)
       ? facadeLoader.load(`${import.meta.env.BASE_URL}assets/saigon/textures/q10-shophouses-albedo.webp`, () => { farFacadeReady.value = 1; })
       : null;
     if (shophouseAtlas) {

@@ -32,3 +32,11 @@ wholesale storefronts, `style=2` modern infill, and `style=3` compact alley hous
 Frontage character changes the ground-storey height, window spacing, signs of use,
 roof form and relief. Six tower profiles fit six skins into the same atlas dimensions and reuse the
 same main shaft/crown primitive count. No new images or reflection passes are loaded.
+
+## Wide midrise blocks
+Use `?view=midrise&style=0`, `style=1` or `style=2` for concrete loggias,
+ribbon glazing or narrow masonry bays. Add `&before` to disable only this
+midrise pass while preserving the previous tube houses and towers. The
+midrise openings use the existing atlas sampler and no new mesh or material.
+Where a block already has an upper setback, the proportions vary by style
+without changing the podium footprint, top height or number of roof parts.

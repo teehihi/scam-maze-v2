@@ -1,4 +1,4 @@
-import { isCityTubeHouse, towerFinishFor, towerCharacterFor, tubeCharacterFor, TUBE_CHARACTERS, type TowerFinish } from "./cityBuildingCharacter";
+import { isCityTubeHouse, towerFinishFor, towerCharacterFor, tubeCharacterFor, TUBE_CHARACTERS, isCityMidrise, midriseCharacterFor, MIDRISE_CHARACTERS, type TowerFinish } from "./cityBuildingCharacter";
 import { planThiNgheBridgeMedian } from "./cityThiNgheBridge";
 import { hasMetroConstructionVisual } from "./cityMetroConstructionPlan";
 import { makeTransitionClearance } from "./cityTransitionClearance";
@@ -265,6 +265,7 @@ export interface BuildCityMeshOptions {
   /** Matched-camera review and regression control; production defaults to the new finishes. */
   cityBuildingCharacter?: boolean;
   districtCharacter?: boolean;
+  midriseCharacter?: boolean;
   maxParts?: number;
   /** Existing solid building footprints from OpenWorldEngine and the attached core neighborhood. */
   protectedSolidRects?: readonly CityRect[];
@@ -905,7 +906,17 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
       ? tubeCharacterFor(b.district,b.kind,b.on,frontageVariation) : undefined;
     const houseCharacter = houseType === undefined ? undefined : TUBE_CHARACTERS[houseType];
     if(houseCharacter) base = mixHex(base,houseCharacter.wall,.60);
+    const midriseType = opts.cityBuildingCharacter !== false && opts.districtCharacter !== false &&
+      opts.midriseCharacter !== false && opts.surface && !tubeHouse && !buildingAssetFallback && !bank &&
+      !localQ10Front && !transitionBuilding && isCityMidrise(b,h,visualFloors)
+      ? (b.kind === "kho" ? 2 : midriseCharacterFor(b.district,klass,frontageVariation)) : undefined;
+    const midrise = midriseType === undefined ? undefined : MIDRISE_CHARACTERS[midriseType];
+    if (midrise) base = mixHex(base,midrise.wall,.56);
     const distantFacade = (height: number, ground = true): DistantFacade | undefined => {
+      if (midrise && midriseType !== undefined) {
+        return { facing:b.facing, tile:midrise.tile, midriseCharacter:midriseType,
+          ...(!ground ? {upperOnly:true} : {}) };
+      }
       if (tubeHouse) {
         return { facing:b.facing, tile:houseCharacter?.tiles[distantTile%3] ?? distantTile, tubeHouse:true,
           tubeCharacter:houseType, ...(!ground ? {upperOnly:true} : {}) };
@@ -1109,6 +1120,7 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
       }
       // Upper-floor windows are shallow 3D assemblies, not part of a repeated painted window atlas.
       // One or two bays per narrow Vietnamese frontage keeps the wall rhythm tied to each lot width.
+      if (midrise) return;
       const windowFloors = Math.min(4, Math.max(0, Math.floor((facadeH - 2.4) / 3.2)));
       const windowBays = Math.max(1, Math.floor(faceLen / 4.1));
       const bayWidth = faceLen / windowBays;
@@ -1271,10 +1283,10 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
     const stepped = !b.anchor && !transitionBuilding && visualFloors >= 4 && visualFloors <= 8
       && Math.max(w, d) >= 7.5 && roofPick < stepChance;
     if (stepped) {
-      const upperHeight = Math.min(7.2, Math.max(3.0, h * (0.18 + roofPick * 0.1)));
+      const upperHeight = Math.min(7.2, Math.max(3.0, h * (midrise?.top ?? (0.18 + roofPick * 0.1))));
       const podiumHeight = h - upperHeight;
-      const setbackX = Math.min(w * 0.12, 0.45 + hash01(b.z0 * 2.3 + b.x1) * 0.75);
-      const setbackZ = Math.min(d * 0.16, 0.35 + hash01(b.x0 * 3.7 + b.z1) * 0.55);
+      const setbackX = midrise ? w * midrise.x : Math.min(w * 0.12, 0.45 + hash01(b.z0 * 2.3 + b.x1) * 0.75);
+      const setbackZ = midrise ? d * midrise.z : Math.min(d * 0.16, 0.35 + hash01(b.x0 * 3.7 + b.z1) * 0.55);
       const upper: CityRect = {
         x0: b.x0 + setbackX,
         x1: b.x1 - setbackX,
