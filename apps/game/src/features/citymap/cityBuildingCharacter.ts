@@ -24,8 +24,8 @@ export type TubeCharacter = 0 | 1 | 2 | 3;
 export const TUBE_CHARACTERS = [
   { tiles:[2,5,0], wall:"#b5ad9e", roof:"#8d806e", pitch:3.06, bay:4.6 }, // Gridded boarding homes.
   { tiles:[0,1,2], wall:"#c8a98d", roof:"#9c6554", pitch:3.16, bay:3.9 }, // Wholesale shophouses.
-  { tiles:[4,3,1], wall:"#b5c0b8", roof:"#7d8986", pitch:3.03, bay:5.1 }, // Modern mixed-use infill.
-  { tiles:[5,2,3], wall:"#c4b5a4", roof:"#93907d", pitch:2.78, bay:4.0 }, // Compact alley homes.
+  { tiles:[4,0,1], wall:"#b5c0b8", roof:"#7d8986", pitch:3.03, bay:5.1 }, // Modern mixed-use infill.
+  { tiles:[5,2,0], wall:"#c4b5a4", roof:"#93907d", pitch:2.78, bay:4.0 }, // Compact alley homes.
 ] as const;
 
 export function tubeCharacterFor(district:string, kind:string, on:string, pick:number): TubeCharacter {
