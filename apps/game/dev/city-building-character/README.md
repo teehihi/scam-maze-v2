@@ -1,0 +1,26 @@
+# Saigon building character review
+
+Run the game Vite server and open `/dev/city-building-character/` for the skyline.
+Use `?before` with the same camera for the prior silhouette and glass pattern,
+`?night` for window lighting, and `?view=street` for tube-house storefronts.
+Combine `view=street&before` for the street baseline. These are cropped
+real-layout rendering checks using the gameplay city renderer, not FPS benchmarks.
+The current materials are used by the generated portion of the actual `/saigon` map.
+
+## Design and scope
+
+- Ordinary narrow lots get a story-aware, matte frontage: one shop/housing base
+  and repeated upper stories at plausible heights. The entrance never repeats along
+  blind walls or on upper setbacks. Selected slabs and canopies reuse the existing
+  distance-culled façade geometry batch. Existing district art and mission lots are left alone.
+- Generated towers get a chamfered rectangular shaft instead of the legacy round drum.
+  Office glazing, residential concrete balconies and screened façades have distinct
+  bay widths, parapet proportions and sparse emissive windows. Atlas art is generated
+  locally and uses no extra reflection, lighting or shadow render pass.
+- Road surfaces, player collision footprints and overall tower heights do not change.
+  Existing authored landmarks and the separate Sông Xanh skyline retain their geometry.
+  Coverage is map-wide by policy, not a survey or custom asset for every building.
+- Reference only: contemporary Phan Văn Hân street frontages near Thị Nghè,
+  [ALPHA Tower, V Design Studio](https://vdesignstudio.vn/en/project/alpha-tower-vdesignstudios/),
+  and [25 NTMK, DCM Studios](https://dcmstudios.com.vn/wp-content/uploads/2024/12/241216_2024-Selected-Projects-210x210-1.pdf#page=32).
+  No reference photographs or Khoa Nguyen models are bundled.

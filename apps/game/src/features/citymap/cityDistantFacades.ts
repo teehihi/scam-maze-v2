@@ -15,6 +15,7 @@ export interface DistantFacade {
   tile: number;
   canalFacing?: "n" | "s";
   upperOnly?: boolean;
+  tubeHouse?: boolean;
 }
 
 const CANAL_PLASTER = ["#e9e4dc", "#c7d3d0", "#d9d8d4", "#ced9df", "#dfd3cb", "#d4cbca"] as const;
@@ -62,7 +63,9 @@ export function withDistantFacadeData(geometry: T.BufferGeometry, parts: readonl
     data[i*3+1] = z;
     // Codes 1/2 flag the lower canal volumes; 3/4 keep the same finish on setback storeys.
     const bankCode = distantFacade.canalFacing === "n" ? 1 : distantFacade.canalFacing === "s" ? 2 : 0;
-    data[i*3+2] = distantFacade.tile + 6 * (bankCode + (bankCode && distantFacade.upperOnly ? 2 : 0));
+    const code = distantFacade.tubeHouse ? (distantFacade.upperOnly ? 6 : 5)
+      : bankCode + (bankCode && distantFacade.upperOnly ? 2 : 0);
+    data[i*3+2] = distantFacade.tile + 6 * code;
   });
   result.setAttribute("aCityDistantFacade",new T.InstancedBufferAttribute(data,3));
   return result;
@@ -79,7 +82,7 @@ export function addDistantFacadeLayer(
   ready: T.IUniform<number>,
 ) {
   const previous = material.onBeforeCompile.bind(material);
-  material.customProgramCacheKey = () => "city-facade-coarse-atlas-v4";
+  material.customProgramCacheKey = () => "city-facade-coarse-atlas-v5";
   material.onBeforeCompile = (shader, renderer) => {
     previous(shader,renderer);
     shader.uniforms.uCityDistantAtlas = { value: atlas };
@@ -107,7 +110,8 @@ export function addDistantFacadeLayer(
       float canalNormal = mod(canalCode,2.0) > .5 ? -1.0 : 1.0;
       float canalFront = step(.5,normal.z * canalNormal);
       float canalFlank = step(.5,abs(normal.x));
-      float wrappedWall = step(.5,canalCode) * max(canalFront,canalFlank);
+      float tube = step(4.5,canalCode);
+      float wrappedWall = (1.0-tube) * step(.5,canalCode) * max(canalFront,canalFlank);
       vCityCanalHeight = length(instanceMatrix[1].xyz);
       // Match the tile around the corner, but never paint a shop gate on a blind flank
       // or a setback storey. A side with the original entrance keeps its ground bay.
@@ -125,6 +129,23 @@ export function addDistantFacadeLayer(
         // Keep aligned horizontal storey bands on the front and both flanks.
         vCityDistantUv = vec2(uv.x * facadePitch(faceWidth,4.1),uv.y * floorHeight);
         vCityDistantAmount = uCityDistantReady * .92;
+      }
+      if (tube > .5) {
+        float flank = 1.0-step(.5,abs(dot(normal.xz,frontage)));
+        float sideWeight = flank * (1.0-step(.5,abs(normal.y)));
+        // Keep the entrance only on the street-facing wall. The wider party walls
+        // keep their stucco and get a faint upper window rhythm, never a shop door.
+        if (streetFace > .5) {
+          vCityDistantUv = vec2(uv.x * facadePitch(faceWidth,4.45),uv.y * floorHeight);
+          vCityDistantAmount = uCityDistantReady * .94;
+          vCityCanalFacade = canalCode > 5.5 ? 3.0 : 2.0;
+          vCityDistantTile = mod(aCityDistantFacade.z,6.0);
+        } else {
+          vCityDistantUv = vec2(uv.x * facadePitch(faceWidth,7.5),uv.y * floorHeight);
+          vCityDistantAmount = uCityDistantReady * sideWeight * .29;
+          vCityCanalFacade = canalCode > 5.5 ? 3.0 : 4.0;
+          vCityDistantTile = mod(aCityDistantFacade.z+sideTile,6.0);
+        }
       }
       #else
       vCityDistantUv = vec2(0.0);
@@ -151,12 +172,14 @@ export function addDistantFacadeLayer(
       // Variant and weight are per wall instance/face, so mip derivatives stay stable.
       if (vCityDistantAmount > .002) {
         vec2 atlasCell = vec2(mod(vCityDistantTile,3.0),1.0-floor(vCityDistantTile/3.0));
-        float groundHeight = min(3.15,vCityCanalHeight * .62);
+        bool upperOnly = vCityCanalFacade > 2.5 && vCityCanalFacade < 3.5;
+        bool blindBase = vCityCanalFacade > 3.5;
+        float groundHeight = upperOnly ? 0.0 : min(3.15,vCityCanalHeight * .62);
         float upperHeight = max(.1,vCityCanalHeight-groundHeight);
         float floors = max(1.0,floor(upperHeight/2.85+.5));
         bool canal = vCityCanalFacade > .5;
         bool lowerBand = canal && vCityDistantUv.y < groundHeight;
-        bool ground = lowerBand && vCityCanalFacade > 1.5;
+        bool ground = lowerBand && vCityCanalFacade > 1.5 && !blindBase;
         float yScale = lowerBand ? 1.0/max(.1,groundHeight) : floors/upperHeight;
         vec2 faceUv = canal ? vec2(vCityDistantUv.x,(vCityDistantUv.y-(lowerBand ? 0.0 : groundHeight))*yScale) : vCityDistantUv;
         float bandStart = ground ? ${groundStart}.0 : ${upperStart};
@@ -166,7 +189,7 @@ export function addDistantFacadeLayer(
         vec2 at = atlasOrigin+fract(faceUv)*atlasScale;
         vec2 gradScale = atlasScale * (canal ? 1.35 * vec2(1.0,yScale) : vec2(1.0));
         vec3 faceAlbedo = textureGrad(uCityDistantAtlas,at,dFdx(vCityDistantUv)*gradScale,dFdy(vCityDistantUv)*gradScale).rgb;
-        sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb,faceAlbedo,vCityDistantAmount);
+        sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb,faceAlbedo,vCityDistantAmount * ((blindBase && lowerBand) ? 0.0 : 1.0));
       }
       diffuseColor *= sampledDiffuseColor;`,
     ));

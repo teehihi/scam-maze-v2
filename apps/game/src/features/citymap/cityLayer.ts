@@ -24,7 +24,7 @@ import { PARK_TURF_CELL_METERS, parkTurfGeometry, parkTurfProfile, planParkTurf 
 import { mountParkModels } from "./cityParkModels";
 import { buildQ10PocketPark, medianPlantings, Q10_POCKET_PARK } from "./cityPocketPark";
 import { AUTHORED_LOT_RESERVATIONS } from "./cityAuthoredSiteBounds";
-import { makeCityTowerSkin } from "./cityTowerSkin";
+import { makeCityTowerSkin, makeChamferedShaft, withTowerFinishes } from "./cityTowerSkin";
 import { FACADE_BAND_UV, type FacadeBandKind } from "./cityFacadeBands";
 import { placeStreetProps } from "../testbus/openworld/simulation/streetPropsGlb";
 import { buildCityStreetscape } from "./cityStreetscape";
@@ -202,7 +202,7 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   let furnitureModels = 0;
   const furnitureDraws: Array<{mesh:THREE.InstancedMesh;center:THREE.Vector3;radius:number}> = [];
   const renderedBinBounds: CityRect[] = [];
-  type ChunkMaterials = { materials?: THREE.Material | THREE.Material[]; castShadow?: boolean; receiveShadow?: boolean; distantFacade?: boolean };
+  type ChunkMaterials = { materials?: THREE.Material | THREE.Material[]; castShadow?: boolean; receiveShadow?: boolean; distantFacade?: boolean; towerFinishes?: boolean };
   const nativeLots = opts.missionHouses ? opts.nativeMissionLots ?? [] : [];
   const generatedFallbacks = new Map<string, THREE.Group>();
   const fallbackGroups = new Map<string, THREE.Group | readonly THREE.Group[]>(
@@ -504,12 +504,12 @@ const addChunked = (
   geometry: THREE.BufferGeometry,
   parts: Part[],
   chunkMeters: number,
-  opts: { materials?: THREE.Material | THREE.Material[]; castShadow?: boolean; receiveShadow?: boolean; distantFacade?: boolean } = {},
+  opts: { materials?: THREE.Material | THREE.Material[]; castShadow?: boolean; receiveShadow?: boolean; distantFacade?: boolean; towerFinishes?: boolean } = {},
 ) => {
   if (!parts.length) return [] as THREE.InstancedMesh[];
   const create = (list: Part[]) => addInstanced(parent, opts.distantFacade
     ? withDistantFacadeData(geometry,list)
-    : geometry,list,opts.materials);
+    : opts.towerFinishes ? withTowerFinishes(geometry,list) : geometry,list,opts.materials);
   if (chunkMeters <= 0) {
     const mesh = create(parts);
     if (!mesh) return [];
@@ -620,7 +620,7 @@ const addChunked = (
     // One resident atlas for both tiers. Delay the blend until it has decoded, so a slow
     // response never paints uninitialised black windows over the fully usable wall mass.
     const farFacadeReady = { value: 0 };
-    const shophouseAtlas = meshData.facadePanels.length
+    const shophouseAtlas = meshData.facadePanels.length || meshData.boxes.some(p=>p.distantFacade?.tubeHouse)
       ? facadeLoader.load(`${import.meta.env.BASE_URL}assets/saigon/textures/q10-shophouses-albedo.webp`, () => { farFacadeReady.value = 1; })
       : null;
     if (shophouseAtlas) {
@@ -689,7 +689,7 @@ const addChunked = (
     addCityChunks(cube,meshData.southSkyline.trims,{materials:trimMat,castShadow:false});
     addCityChunks(cube,meshData.southSkyline.roofs,{materials:roofMat,castShadow:false});
     if(opts.reserveVinfastShowroom) mountSouthBackdrop(root,city,skylineConcrete,roofMat);
-    if (shophouseAtlas) {
+    if (shophouseAtlas && meshData.facadePanels.length) {
       const atlas = shophouseAtlas;
       shophouseMaterial = new THREE.MeshLambertMaterial({
         map: atlas, emissiveMap: atlas, emissive: "#5d554b", emissiveIntensity: 0,
@@ -1070,9 +1070,12 @@ const addChunked = (
     gradeBoxes([...meshData.kerbs,...streetscape.kerbs,...bridgeKerbs],kerbMat,"thi-nghe-graded-kerb-and-divider");
     towerSkin = makeCityTowerSkin();
     if(city.apartmentClearance)addSongXanhFacadeBounce(towerSkin,sxSurroundings);
-    addShadowChunks(prism, meshData.prisms, CITY_DETAIL_CULL_METERS + 80, {
-      materials: [towerSkin, roofMat, roofMat], receiveShadow: true,
-    });
+    const towerMaterials = { materials:[towerSkin,roofMat,roofMat],receiveShadow:true,towerFinishes:true };
+    const towers = meshData.prisms.filter(p=>p.towerFinish);
+    addShadowChunks(prism, meshData.prisms.filter(p=>!p.towerFinish), CITY_DETAIL_CULL_METERS + 80, towerMaterials);
+    if(towers.length) {
+      addShadowChunks(makeChamferedShaft(prism),towers,CITY_DETAIL_CULL_METERS + 80,towerMaterials);
+    }
     addShadowChunks(gableGeometry(), meshData.gables, CITY_DETAIL_CULL_METERS + 80, { receiveShadow: true });
     // Chi tiết mặt tiền (cửa cuốn, biển hiệu, mái hiên, ban công): trước đây là **màu phẳng**, nên
     // cả dãy cửa cuốn đọc ra những khối xanh đen không rõ là gì. Nay dán tấm tôn cuốn của map chuẩn

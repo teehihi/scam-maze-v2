@@ -1,3 +1,4 @@
+import { isCityTubeHouse, towerFinishFor, type TowerFinish } from "./cityBuildingCharacter";
 import { planThiNgheBridgeMedian } from "./cityThiNgheBridge";
 import { hasMetroConstructionVisual } from "./cityMetroConstructionPlan";
 import { makeTransitionClearance } from "./cityTransitionClearance";
@@ -72,6 +73,7 @@ export interface Part {
   /** Source water feature for runtime material selection; preserved when tiled. */
   waterId?: string;
   distantFacade?: DistantFacade;
+  towerFinish?: TowerFinish;
   buildingAssetFallback?: string;
 }
 
@@ -260,6 +262,8 @@ const inset = (r: CityBuilding, k: number) => {
  * `maxParts` chặn trần để trang web không bao giờ dựng quá nặng (mặc định đủ cho ~4.400 toà).
  */
 export interface BuildCityMeshOptions {
+  /** Matched-camera review and regression control; production defaults to the new finishes. */
+  cityBuildingCharacter?: boolean;
   maxParts?: number;
   /** Existing solid building footprints from OpenWorldEngine and the attached core neighborhood. */
   protectedSolidRects?: readonly CityRect[];
@@ -294,6 +298,7 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
   const lampEmitters: CityMesh["lampEmitters"] = [];
   const facadePanels: CityMesh["facadePanels"] = [];
   const corridorFrontage: Part[] = [];
+  const tubeHouseRelief: Part[] = [];
   const retailBays: CityRetailBay[] = [];
   // Khối "phẳng": mặt đường, vỉa hè, mặt nước, sân, cột đèn, sạp, xe. Trước đây chúng nằm chung
   // `boxes` nên bị dán vân cửa sổ của toà nhà — mặt đường vì thế thành một tấm lưới đen.
@@ -893,7 +898,12 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
     const h = Math.min(b.heightM, heightCap);
     const visualFloors = transitionBuilding ? Math.min(b.floors, 3) : Math.min(b.floors, Math.ceil(heightCap / 3.15));
     if (transitionBuilding) transitionLowRiseBuildings += 1;
+    const tubeHouse = Boolean(opts.cityBuildingCharacter !== false && opts.surface && !buildingAssetFallback && !bank &&
+      !localQ10Front && isCityTubeHouse(b,h));
     const distantFacade = (height: number, ground = true): DistantFacade | undefined => {
+      if (tubeHouse) {
+        return { facing:b.facing, tile:distantTile, tubeHouse:true, ...(!ground ? {upperOnly:true} : {}) };
+      }
       if (bank && height >= 3.1) {
         return { facing:b.facing, tile:bank.tile, canalFacing:bank.side, ...(!ground ? {upperOnly:true} : {}) };
       }
@@ -913,6 +923,33 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
       const faceLen = Math.max(2, (alongX ? w : d) - 0.5);
       const wallPlane = side === "n" ? b.z0 : side === "s" ? b.z1 : side === "w" ? b.x0 : b.x1;
       const outDir = side === "n" || side === "w" ? -1 : 1;
+      if (tubeHouse && !secondary) {
+        // Existing atlas carries the window detail. Select a few slabs or canopies in depth
+        // on the street side only, with a close-distance budget and no gameplay geometry.
+        const width = alongX ? w : d;
+        const count = Math.max(1,Math.round(width / 4.45)), bay = width / count;
+        const baseFloor = Math.min(3.15,facadeH*.62);
+        const floors = Math.max(1,Math.round((facadeH-baseFloor)/2.85));
+        const slab = (shift:number, y:number, run:number, depth:number, tone:string) => {
+          if (tubeHouseRelief.length >= 540 || parts >= maxParts * .62) return;
+          const face = wallPlane + outDir * (depth*.5 + .006);
+          push(tubeHouseRelief,alongX
+            ? {x:cx+shift,y,z:face,sx:run,sy:.09,sz:depth,color:tone}
+            : {x:face,y,z:cz+shift,sx:depth,sy:.09,sz:run,color:tone});
+        };
+        for(let i=0;i<count;i++){
+          const k=hash01(b.x0*4.7+b.z1*2.1+i*19.7), shift=(i+.5)*bay-width*.5;
+          if (k < .28 && (b.kind === "shop" || b.kind === "food" || b.kind === "cafe")) {
+            slab(shift,baseFloor-.16,bay*.92,.34,["#68665b","#596961","#79766b"][distantTile%3]);
+          } else if (k > .49) {
+            for(let floor=0;floor<Math.min(2,floors);floor++){
+              const y=baseFloor+(facadeH-baseFloor)*(floor+.16)/floors;
+              slab(shift,y,bay*.91,k>.76?.26:.12,mixHex(base,"#756d5c",.42));
+            }
+          }
+        }
+        return; // No stretched duplicate façade plane over the shared wall material.
+      }
       // Apply one whole, rectified façade per frontage bay. Wall scans alone carry no
       // windows or doors, so unadorned boxes were still reading as blank in the foreground.
       if (opts.surface && facadePanels.length < 6400 && facadeH >= 3.1 && facadeH <= 19) {
@@ -1169,19 +1206,26 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
         towers += 1;
         continue;
       }
-      const shaftTop = podH + (h - podH) * (wide ? 0.62 : 0.8);
-      const s1 = inset(b, wide ? 0.05 : 0.025);
+      const towerFinish = b.anchor || opts.cityBuildingCharacter === false ? 0 : towerFinishFor(klass,roofPick);
+      const shaftFraction = towerFinish === 1 ? (wide ? .65 : .94)
+        : towerFinish === 2 ? (wide ? .77 : .88)
+        : towerFinish === 3 ? (wide ? .59 : .91) : (wide ? .62 : .8);
+      const shaftTop = podH + (h - podH) * shaftFraction;
+      const s1 = inset(b, towerFinish === 3 ? (wide ? .075 : .055) : (wide ? .05 : .025));
       push(prisms, {
         x: (s1.x0 + s1.x1) / 2, y: podH, z: (s1.z0 + s1.z1) / 2,
         sx: (s1.x1 - s1.x0) / 2, sy: shaftTop - podH, sz: (s1.z1 - s1.z0) / 2,
-        color: b.anchor === "bitexco" ? "#9fb0c0" : base,
+        color: b.anchor === "bitexco" ? "#9fb0c0" : towerFinish === 1 ? "#aab8c0"
+          : towerFinish === 2 ? "#c4b7a7" : towerFinish === 3 ? "#b4bfba" : base,
+        towerFinish,
       });
       if (wide) {
-        const t2 = podH + (h - podH) * 0.87;
+        const t2 = podH + (h - podH) * (towerFinish === 1 ? .95 : towerFinish === 2 ? .92 : towerFinish === 3 ? .94 : .87);
         const s2i = inset(b, 0.11);
         push(prisms, {
           x: (s2i.x0 + s2i.x1) / 2, y: shaftTop, z: (s2i.z0 + s2i.z1) / 2,
-          sx: (s2i.x1 - s2i.x0) / 2, sy: t2 - shaftTop, sz: (s2i.z1 - s2i.z0) / 2, color: base,
+          sx: (s2i.x1 - s2i.x0) / 2, sy: t2 - shaftTop, sz: (s2i.z1 - s2i.z0) / 2,
+          color: towerFinish === 1 ? "#bbc6ca" : towerFinish === 2 ? "#cfc4b3" : towerFinish === 3 ? "#bdc7c2" : base, towerFinish,
         });
         const s3i = inset(b, 0.165);
         box({ x: (s3i.x0 + s3i.x1) / 2, y: t2, z: (s3i.z0 + s3i.z1) / 2, sx: s3i.x1 - s3i.x0, sy: h - t2, sz: s3i.z1 - s3i.z0, color: CROWN });
@@ -1315,6 +1359,7 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
   let overhead = 0;
   const parkedBikeFootprints: Array<{ x: number; z: number; yaw: number; halfLength: number; halfWidth: number }> = [];
   addingFacades = false;
+  for (const part of tubeHouseRelief) corridorFrontage.push(part);
   buildingAssetFallback = undefined;
   const PARKED_BIKE_HALF_LENGTH = 0.8;
   const PARKED_BIKE_HALF_WIDTH = 0.31;
