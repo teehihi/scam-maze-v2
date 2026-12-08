@@ -1,3 +1,6 @@
+import { addThiNgheAlleyFinish } from "./thiNgheAlleyFinish";
+import {selectThiNgheFrontage} from "./thiNgheStreetArt/plan";
+import {mountThiNgheStreetArt} from "./thiNgheStreetArt/mount";
 import { hasThiNgheGrade, splitThiNghePavement, thiNgheDeckGrade, THI_NGHE_GRADE_CENTER_Z, THI_NGHE_GRADE_RADIUS } from "./cityThiNgheGrade";
 import { buildThiNgheGradeParts, thiNgheGradePart } from "./cityThiNgheGradeMesh";
 import { cityBroadleafSection, enableCityBroadleafPilot, HOA_HUNG_TREE_LIMIT, mountHoaHungTreePilot, type BroadleafSection, type HoaHungTree } from "./cityHoaHungTrees";
@@ -78,6 +81,8 @@ export function resolveCityChunkMeters(value?: number): number {
 
 export interface CityLayerOptions {
   meshData?: CityMesh;
+  thiNgheArt?: boolean;
+  thiNgheAlleyFinish?: boolean;
   /** Máy chạy renderer phần mềm: hạ chi tiết như map chuẩn tự hạ. */
   software?: boolean;
   /** Chia ô để cull theo khung nhìn (mỗi ô một lệnh vẽ). */
@@ -157,8 +162,10 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   const streetscape = buildCityStreetscape(city, surface, {crossings:streetCrossingClearance,props:generatedProps,protectedSolids:propProtection});
   const buildingSlots = opts.missionHouses && opts.stageAsset && !opts.meshData
     ? selectMissionHouseSlots(city.buildings, surface, propProtection) : [];
+  const rowSites=opts.thiNgheArt&&!opts.meshData?selectThiNgheFrontage(city,surface,new Set(buildingSlots.map(s=>s.building.id))):[];
+  const fallbackIds=new Set([...buildingSlots.map(s=>s.building.id),...rowSites.map(s=>s.lot.id)]);
   const meshData = opts.meshData ?? buildCityMesh(city, {
-    ...(buildingSlots.length ? { buildingAssetLots: new Set(buildingSlots.map(s => s.building.id)) } : {}),
+    ...(fallbackIds.size ? { buildingAssetLots: fallbackIds } : {}),
     surface,
     protectedSolidRects: opts.protectedSolidRects,
     streetCrossings:streetCrossingClearance,
@@ -203,7 +210,7 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   );
   const chunkWithMissionFallback = (geometry: THREE.BufferGeometry, parts: Part[], meters: number,
     materials: ChunkMaterials) => {
-    if (!buildingSlots.length) return addChunked(root, geometry, parts, meters, materials);
+    if (!fallbackIds.size) return addChunked(root, geometry, parts, meters, materials);
     const ordinary: Part[] = [], perLot = new Map<string, Part[]>();
     for (const part of parts) {
       const id = part.buildingAssetFallback;
@@ -772,6 +779,7 @@ const addChunked = (
       roadMat.normalMap = null;
       roadMat.roughnessMap = null;
     }
+    if(opts.thiNgheAlleyFinish)addThiNgheAlleyFinish(roadMat,"asphalt");
     cityRoadMaterial = roadMat;
     const addSurface = (
       kind: keyof SurfaceTile, material: THREE.Material, pitch: number, elevation: number,
@@ -1035,6 +1043,7 @@ const addChunked = (
       mat.map?.dispose();
       mat.dispose();
     }
+    if(opts.thiNgheAlleyFinish)addThiNgheAlleyFinish(apron,"sidewalk");
     sidewalkApronMaterial = apron;
     if (SOFT_GL) sidewalkApronMaterial.bumpMap = null;
     addSurface("sidewalk", sidewalkApronMaterial, 1, CURB_HEIGHT, "street");
@@ -1056,8 +1065,9 @@ const addChunked = (
       x:560+side*10.63,y:.0805,z:THI_NGHE_GRADE_CENTER_Z,sx:.06,sy:.159,
       sz:THI_NGHE_GRADE_RADIUS*2,color:"#a5a093",
     })):[];
-    gradeBoxes([...meshData.kerbs,...streetscape.kerbs,...bridgeKerbs],
-      new THREE.MeshLambertMaterial({color:"#ffffff"}),"thi-nghe-graded-kerb-and-divider");
+    const kerbMat=new THREE.MeshLambertMaterial({color:"#ffffff"});
+    if(opts.thiNgheAlleyFinish)addThiNgheAlleyFinish(kerbMat,"kerb");
+    gradeBoxes([...meshData.kerbs,...streetscape.kerbs,...bridgeKerbs],kerbMat,"thi-nghe-graded-kerb-and-divider");
     towerSkin = makeCityTowerSkin();
     if(city.apartmentClearance)addSongXanhFacadeBounce(towerSkin,sxSurroundings);
     addShadowChunks(prism, meshData.prisms, CITY_DETAIL_CULL_METERS + 80, {
@@ -1325,10 +1335,11 @@ const addChunked = (
     ? mountCityBuildingAssets(root, allHouseSlots, fallbackGroups, opts.stageAsset, undefined, opts.onRescueHouseMounted) : undefined;
   const broadleafPilot = allowBroadleaf && opts.stageAsset
     ? mountHoaHungTreePilot(root,broadleaf,SOFT_GL,opts.stageAsset) : undefined;
+  const streetArt=mountThiNgheStreetArt(root,rowSites,generatedFallbacks);
   return {
     root,
     surface,
-    disposeBuildingAssets: authoredBuildings?.stop,
+    disposeBuildingAssets: () => {streetArt?.stop();authoredBuildings?.stop();},
     disposeMetroAsset: metroAsset?.stop,
     disposeBroadleaf: broadleafPilot?.stop,
     disposeCanalReflection: canalView?.disposeReflection,
@@ -1351,6 +1362,7 @@ const addChunked = (
     update(cameraX, cameraZ, nightFactor = 0, wetness = 0, waterTime = 0, rain = 0, sun) {
       if (!Number.isFinite(cameraX) || !Number.isFinite(cameraZ)) return;
       authoredBuildings?.update(cameraX, cameraZ);
+      streetArt?.update(cameraX,cameraZ,nightFactor);
       metroAsset?.update(cameraX, cameraZ);
       broadleafPilot?.update(cameraX,cameraZ);
       riverView?.setNight(nightFactor);

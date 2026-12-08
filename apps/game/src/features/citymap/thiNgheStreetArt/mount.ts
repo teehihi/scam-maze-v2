@@ -1,0 +1,93 @@
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {cafeLightMix} from './cafeMaterials';
+import {frontage,preparePlaster} from './models';
+import {thiNgheFront,type RowSite} from './plan';
+
+export function mountThiNgheStreetArt(root:T.Group,sites:readonly RowSite[],fallback:ReadonlyMap<string,T.Group>){
+ if(!sites.length)return undefined;
+ const matte=new T.MeshStandardMaterial({roughness:.88,vertexColors:true});
+ const metal=new T.MeshStandardMaterial({roughness:.60,metalness:.27,vertexColors:true});
+ const rows:{site:RowSite;art:T.Group;legacy:T.Group;x:number;z:number;lamps:T.MeshStandardMaterial[]}[]=[];
+ // Build one material batch per opaque row (not one mesh per window or shop prop).
+ // Glass remains split by individual building, so it can sort against its neighbors.
+ const mountRow=(site:RowSite)=>{
+   const {lot,kinds}=site,legacy=fallback.get(lot.id);
+   if(!legacy)return;
+   const art=new T.Group();art.name=site.id;
+   const langs=lot.facing==='s'||lot.facing==='n';
+   const wd=((langs?lot.x1-lot.x0:lot.z1-lot.z0)-.018)/kinds.length;
+   const d=(langs?lot.z1-lot.z0:lot.x1-lot.x0);
+   const rot=lot.facing==='s'?0:lot.facing==='n'?Math.PI:lot.facing==='e'?Math.PI/2:-Math.PI/2;
+   const swapped=lot.facing==='e'||lot.facing==='n';
+   const buckets=new Map<T.Material,{geometry:T.BufferGeometry;shadow:boolean}[]>();
+   const keyByLamp: T.MeshStandardMaterial[]=[];
+   for(const [i,kind] of kinds.entries()){
+     const variant=frontage(kind,false,kind===0,kind===0||kind===1||i%2===0);
+     const [x,z]=thiNgheFront(lot,lot.facing,((swapped?kinds.length-1-i:i)+.5)/kinds.length,0);
+     variant.group.updateMatrixWorld(true);
+     const depth=d/7, sx=(wd-.012)/variant.width;
+     variant.group.traverse(o=>{
+      if(!(o instanceof T.Mesh))return;
+      const original=o.geometry as T.BufferGeometry, g=original.index?original.toNonIndexed():original.clone();
+      if(!g.getAttribute('normal'))g.computeVertexNormals();
+      if(!g.getAttribute('uv'))g.setAttribute('uv',new T.BufferAttribute(new Float32Array(2*g.getAttribute('position').count),2));
+      g.applyMatrix4(o.matrixWorld);
+      const a=g.getAttribute('position'),normal=g.getAttribute('normal'),n=new T.Vector3();
+      for(let j=0;j<a.count;j++){
+       const lz=a.getZ(j)-3.5;
+       a.setXYZ(j,a.getX(j)*sx,a.getY(j),lz<=0?lz*depth:lz*.60);
+       n.set(normal.getX(j)/sx,normal.getY(j),normal.getZ(j)/(lz<=0?depth:.60)).normalize();
+       normal.setXYZ(j,n.x,n.y,n.z);
+      }
+      g.rotateY(rot);g.translate(x,0,z);
+      const material=o.material as T.MeshStandardMaterial;
+      let mat:T.Material=material;
+      // Larger population reuses opaque paint and metal batches. Baked UV maps, foliage,
+      // signs, glass and lamps keep their authored material properties.
+      if(!material.map&&!material.transparent&&material.side===T.FrontSide&&
+          material.name!=='thi-nghe-street-lamp'&&!material.vertexColors){
+       const colors=new Float32Array(a.count*3), c=material.color;
+       for(let j=0;j<a.count;j++)colors.set([c.r,c.g,c.b],j*3);
+       g.setAttribute('color',new T.BufferAttribute(colors,3));
+       mat=material.metalness>.12?metal:matte;
+      }
+      // Decorative lights receive no shadows, and alpha panes remain individually sorted.
+      if(mat.name==='thi-nghe-street-lamp')keyByLamp.push(mat as T.MeshStandardMaterial);
+      if(mat.transparent||mat.name==='thi-nghe-street-lamp'){
+       const mesh=new T.Mesh(g,mat);mesh.castShadow=false;mesh.receiveShadow=false;art.add(mesh);
+      }else{
+       const bucket=buckets.get(mat)??[];bucket.push({geometry:g,shadow:o.castShadow});
+       buckets.set(mat,bucket);
+      }
+      original.dispose();
+     });
+   }
+   for(const [m,items] of buckets){
+    const geom=mergeGeometries(items.map(a=>a.geometry),false);items.forEach(a=>a.geometry.dispose());
+    if(geom){const mesh=new T.Mesh(geom,m);mesh.castShadow=items.some(a=>a.shadow);mesh.receiveShadow=true;art.add(mesh);}
+   }
+   art.visible=false;root.add(art);
+   rows.push({site,art,legacy,x:(lot.x0+lot.x1)/2,z:(lot.z0+lot.z1)/2,lamps:keyByLamp});
+ };
+ let disposed=false;
+ void preparePlaster().catch(()=>{}).then(()=>{
+   if(!disposed) sites.forEach(mountRow);
+ });
+ return {
+  update(x:number,z:number,nightFactor:number){
+   cafeLightMix.value=T.MathUtils.smoothstep(nightFactor,.12,.76);
+   for(const row of rows){
+    const depth=Math.hypot(x-row.x,z-row.z);
+    const visible=depth<(row.art.visible?64:56);
+    row.art.visible=visible;row.legacy.visible=!visible;
+    for(const o of row.lamps)o.emissiveIntensity=.10+Math.max(0,nightFactor)*1.45;
+   }
+  },
+  stop(){
+   disposed=true;for(const row of rows){row.legacy.visible=true;row.art.removeFromParent();
+    row.art.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();const m=o.material as T.MeshStandardMaterial;if(m.userData.rowOwned){m.map?.dispose();m.dispose();}}});
+   }rows.length=0;matte.dispose();metal.dispose();
+  },
+ };
+}
