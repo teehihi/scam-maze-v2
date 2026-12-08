@@ -1,4 +1,4 @@
-import { isCityTubeHouse, towerFinishFor, type TowerFinish } from "./cityBuildingCharacter";
+import { isCityTubeHouse, towerFinishFor, towerCharacterFor, tubeCharacterFor, TUBE_CHARACTERS, type TowerFinish } from "./cityBuildingCharacter";
 import { planThiNgheBridgeMedian } from "./cityThiNgheBridge";
 import { hasMetroConstructionVisual } from "./cityMetroConstructionPlan";
 import { makeTransitionClearance } from "./cityTransitionClearance";
@@ -264,6 +264,7 @@ const inset = (r: CityBuilding, k: number) => {
 export interface BuildCityMeshOptions {
   /** Matched-camera review and regression control; production defaults to the new finishes. */
   cityBuildingCharacter?: boolean;
+  districtCharacter?: boolean;
   maxParts?: number;
   /** Existing solid building footprints from OpenWorldEngine and the attached core neighborhood. */
   protectedSolidRects?: readonly CityRect[];
@@ -879,7 +880,7 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
     const pickIdx = Math.floor(hash01(b.x0 * 3.1 + b.z0 * 7.7) * palette.length) % palette.length;
     const distantTile = Math.floor(hash01(b.x0 * 8.6 + b.z1 * 5.1) * 6);
     const bank = !buildingAssetFallback ? canalFacadeFor(b,distantTile) : undefined;
-    const base = bank?.plaster ?? (b.anchor ? "#9aa3ad" : palette[pickIdx]);
+    let base = bank?.plaster ?? (b.anchor ? "#9aa3ad" : palette[pickIdx]);
     const w = b.x1 - b.x0;
     const d = b.z1 - b.z0;
     const mapGap = transitionEnabled
@@ -900,9 +901,14 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
     if (transitionBuilding) transitionLowRiseBuildings += 1;
     const tubeHouse = Boolean(opts.cityBuildingCharacter !== false && opts.surface && !buildingAssetFallback && !bank &&
       !localQ10Front && isCityTubeHouse(b,h));
+    const houseType = tubeHouse && opts.districtCharacter !== false
+      ? tubeCharacterFor(b.district,b.kind,b.on,frontageVariation) : undefined;
+    const houseCharacter = houseType === undefined ? undefined : TUBE_CHARACTERS[houseType];
+    if(houseCharacter) base = mixHex(base,houseCharacter.wall,.60);
     const distantFacade = (height: number, ground = true): DistantFacade | undefined => {
       if (tubeHouse) {
-        return { facing:b.facing, tile:distantTile, tubeHouse:true, ...(!ground ? {upperOnly:true} : {}) };
+        return { facing:b.facing, tile:houseCharacter?.tiles[distantTile%3] ?? distantTile, tubeHouse:true,
+          tubeCharacter:houseType, ...(!ground ? {upperOnly:true} : {}) };
       }
       if (bank && height >= 3.1) {
         return { facing:b.facing, tile:bank.tile, canalFacing:bank.side, ...(!ground ? {upperOnly:true} : {}) };
@@ -927,19 +933,27 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
         // Existing atlas carries the window detail. Select a few slabs or canopies in depth
         // on the street side only, with a close-distance budget and no gameplay geometry.
         const width = alongX ? w : d;
-        const count = Math.max(1,Math.round(width / 4.45)), bay = width / count;
-        const baseFloor = Math.min(3.15,facadeH*.62);
-        const floors = Math.max(1,Math.round((facadeH-baseFloor)/2.85));
-        const slab = (shift:number, y:number, run:number, depth:number, tone:string) => {
+        const count = Math.max(1,Math.round(width / (houseCharacter?.bay ?? 4.45))), bay = width / count;
+        const baseFloor = Math.min(houseType === 1 ? 3.62 : houseType === 2 ? 3.42 : houseType === 3 ? 2.74 : 3.15,facadeH*.62);
+        const floors = Math.max(1,Math.round((facadeH-baseFloor)/(houseCharacter?.pitch??2.85)));
+        const slab = (shift:number, y:number, run:number, depth:number, tone:string, height=.09) => {
           if (tubeHouseRelief.length >= 540 || parts >= maxParts * .62) return;
           const face = wallPlane + outDir * (depth*.5 + .006);
           push(tubeHouseRelief,alongX
-            ? {x:cx+shift,y,z:face,sx:run,sy:.09,sz:depth,color:tone}
-            : {x:face,y,z:cz+shift,sx:depth,sy:.09,sz:run,color:tone});
+            ? {x:cx+shift,y,z:face,sx:run,sy:height,sz:depth,color:tone}
+            : {x:face,y,z:cz+shift,sx:depth,sy:height,sz:run,color:tone});
         };
         for(let i=0;i<count;i++){
           const k=hash01(b.x0*4.7+b.z1*2.1+i*19.7), shift=(i+.5)*bay-width*.5;
-          if (k < .28 && (b.kind === "shop" || b.kind === "food" || b.kind === "cafe")) {
+          if(houseType === 1 && k < .80) {
+            slab(shift,baseFloor-.24,bay*.94,k>.34?.65:.37,["#735247","#647666","#736955"][distantTile%3],.14);
+          } else if(houseType === 2 && k > .23) {
+            // The low-profile metal frame follows the new glass opening, not a flat photo balcony.
+            slab(shift,baseFloor-.06,bay*.90,.17,"#4b5857",.13);
+            slab(shift+bay*.41,baseFloor+.10,.075,.08,"#586364",Math.min(2.63,facadeH-baseFloor-.1));
+          } else if(houseType === 3 && k > .34) {
+            slab(shift,baseFloor+.17,bay*.69,.38,mixHex(base,"#7e8174",.42),.17);
+          } else if (k < .28 && (b.kind === "shop" || b.kind === "food" || b.kind === "cafe")) {
             slab(shift,baseFloor-.16,bay*.92,.34,["#68665b","#596961","#79766b"][distantTile%3]);
           } else if (k > .49) {
             for(let floor=0;floor<Math.min(2,floors);floor++){
@@ -1207,31 +1221,40 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
         continue;
       }
       const towerFinish = b.anchor || opts.cityBuildingCharacter === false ? 0 : towerFinishFor(klass,roofPick);
-      const shaftFraction = towerFinish === 1 ? (wide ? .65 : .94)
+      const towerCharacter = towerFinish && opts.districtCharacter !== false
+        ? towerCharacterFor(klass,roofPick,frontageVariation) : undefined;
+      const shaftFraction = towerCharacter ? (wide ? towerCharacter.tiers[0] : towerCharacter.cap)
+        : towerFinish === 1 ? (wide ? .65 : .94)
         : towerFinish === 2 ? (wide ? .77 : .88)
         : towerFinish === 3 ? (wide ? .59 : .91) : (wide ? .62 : .8);
       const shaftTop = podH + (h - podH) * shaftFraction;
-      const s1 = inset(b, towerFinish === 3 ? (wide ? .075 : .055) : (wide ? .05 : .025));
+      const fitted = (insets:readonly [number,number], shift=0) => {
+        const dx=w*Math.max(-insets[0],Math.min(insets[0],(towerCharacter?.bias[0]??0)*shift));
+        const dz=d*Math.max(-insets[1],Math.min(insets[1],(towerCharacter?.bias[1]??0)*shift));
+        return { x0:b.x0+w*insets[0]+dx, x1:b.x1-w*insets[0]+dx,
+          z0:b.z0+d*insets[1]+dz, z1:b.z1-d*insets[1]+dz };
+      };
+      const s1 = towerCharacter ? fitted(towerCharacter.body) : inset(b, towerFinish === 3 ? (wide ? .075 : .055) : (wide ? .05 : .025));
       push(prisms, {
         x: (s1.x0 + s1.x1) / 2, y: podH, z: (s1.z0 + s1.z1) / 2,
         sx: (s1.x1 - s1.x0) / 2, sy: shaftTop - podH, sz: (s1.z1 - s1.z0) / 2,
-        color: b.anchor === "bitexco" ? "#9fb0c0" : towerFinish === 1 ? "#aab8c0"
+        color: b.anchor === "bitexco" ? "#9fb0c0" : towerCharacter ? towerCharacter.tone : towerFinish === 1 ? "#aab8c0"
           : towerFinish === 2 ? "#c4b7a7" : towerFinish === 3 ? "#b4bfba" : base,
-        towerFinish,
+        towerFinish:towerCharacter?.glass ?? towerFinish,
       });
       if (wide) {
-        const t2 = podH + (h - podH) * (towerFinish === 1 ? .95 : towerFinish === 2 ? .92 : towerFinish === 3 ? .94 : .87);
-        const s2i = inset(b, 0.11);
+        const t2 = podH + (h - podH) * (towerCharacter?.tiers[1] ?? (towerFinish === 1 ? .95 : towerFinish === 2 ? .92 : towerFinish === 3 ? .94 : .87));
+        const s2i = towerCharacter ? fitted(towerCharacter.upper,.42) : inset(b, 0.11);
         push(prisms, {
           x: (s2i.x0 + s2i.x1) / 2, y: shaftTop, z: (s2i.z0 + s2i.z1) / 2,
           sx: (s2i.x1 - s2i.x0) / 2, sy: t2 - shaftTop, sz: (s2i.z1 - s2i.z0) / 2,
-          color: towerFinish === 1 ? "#bbc6ca" : towerFinish === 2 ? "#cfc4b3" : towerFinish === 3 ? "#bdc7c2" : base, towerFinish,
+          color: towerCharacter ? mixHex(towerCharacter.tone,"#e2ded5",.18) : towerFinish === 1 ? "#bbc6ca" : towerFinish === 2 ? "#cfc4b3" : towerFinish === 3 ? "#bdc7c2" : base, towerFinish:towerCharacter?.glass ?? towerFinish,
         });
-        const s3i = inset(b, 0.165);
-        box({ x: (s3i.x0 + s3i.x1) / 2, y: t2, z: (s3i.z0 + s3i.z1) / 2, sx: s3i.x1 - s3i.x0, sy: h - t2, sz: s3i.z1 - s3i.z0, color: CROWN });
+        const s3i = towerCharacter ? fitted(towerCharacter.crown,1) : inset(b, 0.165);
+        box({ x: (s3i.x0 + s3i.x1) / 2, y: t2, z: (s3i.z0 + s3i.z1) / 2, sx: s3i.x1 - s3i.x0, sy: h - t2, sz: s3i.z1 - s3i.z0, color: towerCharacter ? mixHex(towerCharacter.tone,"#666459",.53) : CROWN });
       } else {
-        const s2i = inset(b, 0.1);
-        box({ x: (s2i.x0 + s2i.x1) / 2, y: shaftTop, z: (s2i.z0 + s2i.z1) / 2, sx: s2i.x1 - s2i.x0, sy: h - shaftTop, sz: s2i.z1 - s2i.z0, color: CROWN });
+        const s2i = towerCharacter ? fitted(towerCharacter.crown,1) : inset(b, 0.1);
+        box({ x: (s2i.x0 + s2i.x1) / 2, y: shaftTop, z: (s2i.z0 + s2i.z1) / 2, sx: s2i.x1 - s2i.x0, sy: h - shaftTop, sz: s2i.z1 - s2i.z0, color: towerCharacter ? mixHex(towerCharacter.tone,"#666459",.53) : CROWN });
       }
       // Sân bay trực thăng của Bitexco: tấm sàn nhô ra khỏi thân ở 85 % độ cao.
       if (b.anchor === "bitexco") {
@@ -1293,8 +1316,9 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
     streetFront(h);
     addCornerFront(h);
     const wantGable = b.kind === "market"
-      || ((klass === "residential" || klass === "market") && visualFloors <= 3 && w > 3 && d > 3 && w < 26 && roofPick < 0.55);
-    const sheetRoof = !wantGable && (klass === "residential" || klass === "market") && visualFloors <= 3 && roofPick > 0.85;
+      || (houseType !== 2 && houseType !== 0 && (klass === "residential" || klass === "market")
+        && visualFloors <= 3 && w > 3 && d > 3 && w < 26 && roofPick < (houseType===1?.77:.55));
+    const sheetRoof = !wantGable && houseType !== 2 && (klass === "residential" || klass === "market") && visualFloors <= 3 && roofPick > (houseType === 3 ? .63 : .85);
     if (wantGable) {
       const desiredRise = b.kind === "market" ? Math.min(5.5, Math.min(w, d) * 0.14) : Math.min(2.4, Math.min(w, d) * 0.2);
       const rise = transitionBuilding ? Math.min(desiredRise, Math.max(0, 12 - h)) : desiredRise;
@@ -1303,7 +1327,7 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
         x: cx, y: h, z: cz,
         sx: alongX ? w : d, sy: rise, sz: alongX ? d : w,
         ry: alongX ? 0 : Math.PI / 2,
-        color: b.kind === "market" ? mixHex(tileC, "#ffffff", 0.16) : tileC,
+        color: b.kind === "market" ? mixHex(tileC, "#ffffff", 0.16) : houseCharacter?.roof ?? tileC,
       });
       // Chợ thật không phải một cái lều: mái có **dãy cửa trời** chạy dọc sống mái, và tường hồi
       // lộ ra dưới mái. Thiếu chi tiết này, chợ đọc ra "kim tự tháp bìa cứng".
@@ -1339,9 +1363,11 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
       // Mái bê tông/tôn sáng màu: mái tối om đọc ra "toà nhà không có mái, chỉ có lòng chảo".
       // Mỗi lô một sắc độ: cả quận mà cùng một màu mái thì nhìn từ trên xuống thành "tấm thảm".
       const jit = hash01(b.x0 * 1.7 + b.z1 * 9.1);
-      const plateC = mixHex(mixHex("#a39684", tileC, 0.4), jit > 0.5 ? "#6f685e" : "#f2ece1", 0.1 + jit * 0.24);
-      box({ x: cx, y: h, z: cz, sx: Math.max(0.5, w - t), sy: 0.12, sz: Math.max(0.5, d - t), color: plateC });
-      if (h > 4.5) {
+      const plateC = mixHex(mixHex("#a39684", houseCharacter?.roof ?? tileC, 0.4), jit > 0.5 ? "#6f685e" : "#f2ece1", 0.1 + jit * 0.24);
+      const compactRoof = houseType === 0 || houseType === 2 || houseType === 3;
+      box({ x: cx, y: h, z: cz, sx: Math.max(0.5, w - (compactRoof ? .12 : t)),
+        sy: compactRoof ? (houseType===2?.28:.19) : .12, sz: Math.max(0.5, d - (compactRoof ? .12 : t)), color: plateC });
+      if (h > 4.5 && !compactRoof) {
         const c = mixHex(base, "#ffffff", 0.06);
         box({ x: cx, y: h, z: b.z0 + t / 2, sx: w, sy: 0.34, sz: t, color: c });
         box({ x: cx, y: h, z: b.z1 - t / 2, sx: w, sy: 0.34, sz: t, color: c });

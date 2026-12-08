@@ -24,3 +24,11 @@ The current materials are used by the generated portion of the actual `/saigon` 
   [ALPHA Tower, V Design Studio](https://vdesignstudio.vn/en/project/alpha-tower-vdesignstudios/),
   and [25 NTMK, DCM Studios](https://dcmstudios.com.vn/wp-content/uploads/2024/12/241216_2024-Selected-Projects-210x210-1.pdf#page=32).
   No reference photographs or Khoa Nguyen models are bundled.
+
+## District follow-up
+The `before` comparison now uses the first citywide building review as its baseline.
+For the development street view, `style=0` favors older boarding houses, `style=1`
+wholesale storefronts, `style=2` modern infill, and `style=3` compact alley houses.
+Frontage character changes the ground-storey height, window spacing, signs of use,
+roof form and relief. Six tower profiles fit six skins into the same atlas dimensions and reuse the
+same main shaft/crown primitive count. No new images or reflection passes are loaded.

@@ -8,6 +8,8 @@ function paintTowerAtlas(): [THREE.CanvasTexture, THREE.CanvasTexture] {
   albedo.height = emission.height = 512;
   const c = albedo.getContext("2d")!;
   const light = emission.getContext("2d")!;
+  // Eight cells in the same two 512-square textures; 32 texels per floor vertically.
+  c.scale(1,.5); light.scale(1,.5);
   c.fillStyle = "#8a8c89";
   light.fillStyle = "#000";
   c.fillRect(0, 0, 256, 256);
@@ -39,7 +41,7 @@ function paintTowerAtlas(): [THREE.CanvasTexture, THREE.CanvasTexture] {
     c.fillStyle = "#a2a499";
     c.fillRect(0, row * 64 + 62, 256, 2);
   }
-  // Three contemporary vernaculars: cool office glazing, occupied concrete apartments,
+  // Three original contemporary vernaculars: cool office glazing, occupied concrete apartments,
   // and pale screened blocks. No baked full-scene reflections or exterior photographs.
   const finishes = [
     { shell:"#55616a", frame:"#37434b", top:"#849aa4", bottom:"#435762", cap:"#626d73", bays:8 },
@@ -85,6 +87,45 @@ function paintTowerAtlas(): [THREE.CanvasTexture, THREE.CanvasTexture] {
       }
     }
   });
+  // Alternate façades are structured differently, not recoloured copies of the three above.
+  // 4: bright vertical fins and dark slot windows; 5: concrete gallery balconies;
+  // 6: warm aggregate piers with alternating full windows and shaded vents.
+  for(let tile=4;tile<=6;tile++){
+    const ox=(tile%2)*256, oy=Math.floor(tile/2)*256;
+    const bases=["#99aab0","#9a826e","#a59079"];
+    c.fillStyle=bases[tile-4]; c.fillRect(ox,oy,256,256);
+    light.fillStyle="#000"; light.fillRect(ox,oy,256,256);
+    const bays=tile===4?8:tile===5?4:6, step=256/bays;
+    for(let row=0;row<4;row++){
+      const y=oy+row*64;
+      for(let bay=0;bay<bays;bay++){
+        const x=ox+bay*step, n=(tile*19+row*11+bay*7+row*bay*5)%31;
+        if(tile===4){
+          c.fillStyle="#526777"; c.fillRect(x+4,y+3,step-7,57);
+          c.fillStyle=n%3===0?"#79939e":"#637b8d"; c.fillRect(x+6,y+4,step-10,43);
+          c.fillStyle="#d0d6d3"; c.fillRect(x+1,y,3,64);
+          c.fillStyle="#515c61"; c.fillRect(x+4,y+53,step-5,4);
+          if(n<5){ light.fillStyle="#c1b891"; light.fillRect(x+7,y+5,step-13,33); }
+        }else if(tile===5){
+          c.fillStyle="#544c45"; c.fillRect(x+5,y+6,step-10,43);
+          c.fillStyle=n%3===0?"#858b80":"#626e69"; c.fillRect(x+9,y+11,step*.53,24);
+          c.fillStyle="#847664"; c.fillRect(x+step*.62,y+13,step*.22,25);
+          c.fillStyle="#b7a892"; c.fillRect(x+3,y+39,step-6,5);
+          c.fillStyle="#8d7965"; c.fillRect(x+3,y+44,step-6,8);
+          for(let k=1;k<8;k++){c.fillStyle="#ad9f89";c.fillRect(x+6+k*6,y+43,1,8);}
+          if(n<5){ light.fillStyle="#a7865e"; light.fillRect(x+11,y+12,step*.31,20); }
+        }else{
+          const large=(row+bay)%4!==0;
+          c.fillStyle="#706656"; c.fillRect(x+6,y+7,step-12,47);
+          c.fillStyle=large?"#6b8186":"#7d8377"; c.fillRect(x+8,y+10,step-16,large?39:22);
+          c.fillStyle="#c0a68b"; c.fillRect(x+2,y,4,63);
+          if(!large) for(let k=0;k<5;k++){ c.fillStyle="#56584f"; c.fillRect(x+9,y+11+k*4,step-18,1); }
+          if(large&&n<4){ light.fillStyle="#c2ad89"; light.fillRect(x+11,y+12,step-24,27); }
+        }
+      }
+      if(tile!==4){ c.fillStyle=tile===5?"#b6a58e":"#85765f"; c.fillRect(ox,y+55,256,tile===5?5:3); }
+    }
+  }
   return [albedo, emission].map((canvas) => {
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -146,19 +187,20 @@ export function makeCityTowerSkin(): THREE.MeshStandardMaterial {
       attribute float aTowerFinish;
       #endif
     `).replace("#include <uv_vertex>", `#include <uv_vertex>
-      vTowerTile = vec2(0.0,0.5);
+      vTowerTile = vec2(0.0,.75);
       vTowerPhase = 0.0;
       #ifdef USE_INSTANCING
       float towerX = length(instanceMatrix[0].xyz);
       float towerY = length(instanceMatrix[1].xyz);
       float towerZ = length(instanceMatrix[2].xyz);
-      float span = mix(12.8, mix(11.6, 15.8, step(1.5,aTowerFinish)), step(.5,aTowerFinish));
+      float span = aTowerFinish < .5 ? 12.8 : aTowerFinish < 1.5 ? 11.6 :
+        aTowerFinish < 3.5 ? 15.8 : aTowerFinish < 4.5 ? 19.4 : aTowerFinish < 5.5 ? 14.2 : 17.1;
       // Whole horizontal repeats close the cylinder seam. Keep the story pitch proportional to world height.
       vec2 towerRepeat = vec2(max(1.0, floor(3.06 * (towerX + towerZ) / span + 0.5)),
         max(0.5, floor(towerY / 3.15 + 0.5) * 0.25));
       vMapUv *= towerRepeat;
       vEmissiveMapUv *= towerRepeat;
-      vTowerTile = vec2(mod(aTowerFinish,2.0),1.0-floor(aTowerFinish*.5))*.5;
+      vTowerTile = vec2(mod(aTowerFinish,2.0),3.0-floor(aTowerFinish*.5))*vec2(.5,.25);
       // Rotate occupancy by complete floors, not fractional rows. A different shaft offset does not
       // turn its window pattern upside down or cut a new floor through the top of the podium.
       vTowerPhase = step(.5,aTowerFinish) * mod(floor(abs(instanceMatrix[3].x) * .19 + abs(instanceMatrix[3].z) * .11),4.0) * .25;
@@ -168,8 +210,8 @@ export function makeCityTowerSkin(): THREE.MeshStandardMaterial {
       varying vec2 vTowerTile;
       varying float vTowerPhase;
       vec4 sampleTower(sampler2D atlas, vec2 uv){
-        vec2 p = (vec2(1.5)+fract(uv+vec2(0.0,vTowerPhase))*253.0)/512.0;
-        return textureGrad(atlas,vTowerTile+p,dFdx(uv)*.49414,dFdy(uv)*.49414);
+        vec2 p = (vec2(1.5)+fract(uv+vec2(0.0,vTowerPhase))*vec2(253.0,125.0))/512.0;
+        return textureGrad(atlas,vTowerTile+p,dFdx(uv)*vec2(.49414,.24414),dFdy(uv)*vec2(.49414,.24414));
       }
     `).replace("#include <map_fragment>", THREE.ShaderChunk.map_fragment.replace(
       "texture2D( map, vMapUv )", "sampleTower( map, vMapUv )"
@@ -177,6 +219,6 @@ export function makeCityTowerSkin(): THREE.MeshStandardMaterial {
       "texture2D( emissiveMap, vEmissiveMapUv )", "sampleTower( emissiveMap, vEmissiveMapUv )"
     ));
   };
-  material.customProgramCacheKey = () => "saigon-tower-curtain-wall-v2";
+  material.customProgramCacheKey = () => "saigon-tower-curtain-wall-district-v3";
   return material;
 }

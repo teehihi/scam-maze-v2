@@ -4,7 +4,7 @@ import type { CityBuilding } from "./cityGen";
 import { buildSaigonLayout } from "./cityLayoutData";
 import { buildCityMesh } from "./cityMesh";
 import { buildCitySurface } from "./citySurface";
-import { isCityTubeHouse, towerFinishFor } from "./cityBuildingCharacter";
+import { isCityTubeHouse, towerFinishFor, towerCharacterFor, tubeCharacterFor } from "./cityBuildingCharacter";
 import { makeChamferedShaft, withTowerFinishes } from "./cityTowerSkin";
 
 const house: CityBuilding = { id:"bd-11", district:"sample", x0:0,x1:5,z0:0,z1:18,
@@ -43,6 +43,37 @@ describe("Saigon building character", () => {
     decorated.dispose();
   });
 
+  it("gives wholesale streets, deep alleys and modern districts different default structures", () => {
+    expect(tubeCharacterFor("cho-lon","shop","street",.45)).toBe(1);
+    expect(tubeCharacterFor("vuon-lai","boarding","hem",.45)).toBe(3);
+    expect(tubeCharacterFor("sai-gon","shop","street",.45)).toBe(2);
+    expect(tubeCharacterFor("hoa-hung","house","street",.20)).toBe(0);
+    const massings = (["corporate","residential","tourist"] as const).flatMap(
+      (kind,i)=>[.24,.71].map(alt=>towerCharacterFor(kind,[.1,.2,.85][i],alt)));
+    expect(new Set(massings.map(p=>[...p.body,...p.upper,...p.crown].join(","))).size).toBe(6);
+    expect(massings.every(p=>p.tiers[1]>p.tiers[0] && p.crown[0]>=Math.abs(p.bias[0]) && p.crown[1]>=Math.abs(p.bias[1]))).toBe(true);
+  });
+
+  it("reallocates the roof budget without adding high-rise render parts or shrinking protected sites", () => {
+    const city=buildSaigonLayout([]);
+    const surface=buildCitySurface(city,{coreAttached:true});
+    const old=buildCityMesh(city,{surface,districtCharacter:false});
+    const next=buildCityMesh(city,{surface});
+    expect(next.prisms).toHaveLength(old.prisms.length);
+    expect(next.boxes.length+next.gables.length+next.corridorFrontage.length).toBeLessThanOrEqual(
+      old.boxes.length+old.gables.length+old.corridorFrontage.length);
+    const houses=next.boxes.filter(p=>p.y===0 && p.distantFacade?.tubeHouse);
+    const types=[0,1,2,3].map(i=>houses.filter(p=>p.distantFacade?.tubeCharacter===i).length);
+    expect(types.every(total=>total>30),JSON.stringify(types)).toBe(true);
+    expect(next.pedestrianAwnings).toEqual(old.pedestrianAwnings);
+    expect(next.flat).toEqual(old.flat);
+    process.stdout.write("Night budget "+JSON.stringify({
+      houses:types, facadeAndRoofs:[old.boxes.length+old.gables.length+old.corridorFrontage.length,
+      next.boxes.length+next.gables.length+next.corridorFrontage.length],
+      shafts:[old.prisms.length,next.prisms.length],
+    })+"\n");
+  }, 25000);
+
   it("reaches multiple districts and preserves the locations, roof heights and anchors", () => {
     const city = buildSaigonLayout([]);
     const surface = buildCitySurface(city,{coreAttached:true});
@@ -65,7 +96,7 @@ describe("Saigon building character", () => {
       city.buildings.some(b=>Boolean(b.anchor)&&p.x>=b.x0&&p.x<=b.x1&&p.z>=b.z0&&p.z<=b.z1);
     expect(next.prisms.filter(atAnchors).map(({towerFinish:_,...p})=>p)).toEqual(
       old.prisms.filter(atAnchors).map(({towerFinish:_,...p})=>p));
-    expect(new Set(next.prisms.map(p=>p.towerFinish).filter(Boolean))).toEqual(new Set([1,2,3]));
+    expect(new Set(next.prisms.map(p=>p.towerFinish).filter(Boolean))).toEqual(new Set([1,2,3,4,5,6]));
     process.stdout.write("Character coverage "+JSON.stringify({
       tubeHouses:houses.length, districts:districts.size, towerShafts:next.prisms.filter(p=>p.towerFinish).length,
       towers:new Set(next.prisms.filter(p=>p.towerFinish).map(p=>`${p.x.toFixed(4)}|${p.z.toFixed(4)}`)).size,
