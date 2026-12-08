@@ -49,6 +49,7 @@ import { CURB_HEIGHT } from "../testbus/openworld/simulation/boarding";
 export interface SaigonCityOptions {
   city?: boolean;
   attachCore?: boolean;
+  thiNgheArt?: boolean;
   chunkMeters?: number;
   forceHighQuality?: boolean;
   /** Isolated local capture of the High canal effect with a software renderer. */
@@ -264,6 +265,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           canReflectCanal: () => engine.canalReflectionsHigh || options.forceCanalReflection === true,
           canalReflectionCamera: engine.camera,
           missionHouses: true,
+          thiNgheArt: options.thiNgheArt,
           onRescueHouseMounted: ({x0,x1,z0,z1}) => {
             if (cancelled) return;
             engine.citySolids.push({x0,x1,z0,z1});
