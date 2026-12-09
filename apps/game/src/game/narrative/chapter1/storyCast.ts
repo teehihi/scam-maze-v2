@@ -898,6 +898,8 @@ function resolveBaseStoryNpcDialogue(
         role: npc.role,
         missionBadge: "M03 · THE RENTAL",
         mood: "urgent",
+        openingVoiceId: "m03.landlord.opening",
+        ambientVoiceId: "m03.landlord.proximity",
         ambientBark: {
           en: "Alex! Down in the courtyard? Stop by the notice board — quick word about Room 6.07!",
           vi: "Alex xuống sân rồi hả? Ghé bảng thông báo anh dặn chuyện phòng 6.07 xíu!",
@@ -911,6 +913,7 @@ function resolveBaseStoryNpcDialogue(
         replies: [
           {
             id: "landlord_deposit_tip",
+            voiceId: "m03.landlord.deposit_tip",
             tone: "inquire",
             label: { en: "Any advice if I hunt for a cheaper room online?", vi: "Tìm phòng rẻ hơn trên mạng cần tránh gì anh?" },
             response: {
@@ -925,6 +928,7 @@ function resolveBaseStoryNpcDialogue(
           },
           {
             id: "landlord_extend",
+            voiceId: "m03.landlord.extend",
             tone: "inquire",
             label: { en: "Can I extend Room 6.07 until Sunday?", vi: "Anh cho em gia hạn phòng 6.07 tới Chủ nhật được không?" },
             response: {
@@ -935,6 +939,7 @@ function resolveBaseStoryNpcDialogue(
           },
           {
             id: "landlord_leave",
+            voiceId: "m03.landlord.leave",
             tone: "leave",
             label: { en: "Thanks Mr. Tuấn — I'll check back Thursday!", vi: "Dạ cảm ơn chú Tuấn — thứ Năm em báo lại ạ!" },
             response: {

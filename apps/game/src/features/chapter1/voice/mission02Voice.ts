@@ -55,6 +55,13 @@ export const MISSION02_VOICE_STEMS: Readonly<Record<string, string>> = {
   "m02.minh.street.casual": "minh_21",
   "m02.minh.interview.recovery": "minh_22",
 
+  // --- Anh Tuấn: notice-board conversation (Mission 03) ---------------------------------------
+  "m03.landlord.proximity": "tuan_01",
+  "m03.landlord.opening": "tuan_02",
+  "m03.landlord.deposit_tip": "tuan_03",
+  "m03.landlord.extend": "tuan_04",
+  "m03.landlord.leave": "tuan_05",
+
   // --- Cô Ba: the phone confirmation of the appointment --------------------------------------
   "m02.coba.confirm.0": "coba.confirm.0",
   "m02.coba.confirm.1": "coba.confirm.1",
