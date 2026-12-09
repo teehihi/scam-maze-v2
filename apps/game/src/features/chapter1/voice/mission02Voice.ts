@@ -59,6 +59,10 @@ export const MISSION02_VOICE_STEMS: Readonly<Record<string, string>> = {
   "m02.coba.confirm.0": "coba.confirm.0",
   "m02.coba.confirm.1": "coba.confirm.1",
   // --- Cô Ba: recordings that match the current market dialogue -----------------------------
+  "m02.coba.waiting.proximity": "coba.waiting.ambient.0",
+  "m02.coba.waiting.opening": "coba.waiting.opening.0",
+  "m02.coba.waiting.notes": "coba.waiting.where.0",
+  "m02.coba.waiting.leave": "coba.waiting.slot.0",
   "m02.coba.waiting.ledger": "coba.waiting.ledger.0",
   "m02.coba.interview.ambient": "coba.interview.ambient.0",
   "m02.coba.interview.opening": "coba.interview.opening.0",
@@ -70,6 +74,13 @@ export const MISSION02_VOICE_STEMS: Readonly<Record<string, string>> = {
   "m02.coba.after.thanks": "coba.after.thanks.0",
   "m02.coba.after.recap": "coba.after.recap.0",
   "m02.coba.after.leave": "coba.after.leave.0",
+  "m02.coba.rescheduled.proximity": "coba.rescheduled.ambient.0",
+  "m02.coba.rescheduled.opening": "coba.rescheduled.opening.0",
+  "m02.coba.rescheduled.start": "coba.rescheduled.start.0",
+  // Late-arrival branch: the market-office recordings answer Alex's missed-slot greeting and response.
+  "m02.coba.late.greeting": "coba.rescheduled.confirm.0",
+  "m02.coba.late.acknowledgment": "coba.rescheduled.leave.0",
+  // Resolved cancellation.
   "m02.coba.canceled.opening": "coba.canceled.opening.0",
   "m02.coba.canceled.thanks": "coba.canceled.thanks.0",
 };

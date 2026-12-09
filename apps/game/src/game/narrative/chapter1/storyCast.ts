@@ -1131,6 +1131,7 @@ function resolveBaseStoryNpcDialogue(
           role: npc.role,
           missionBadge: "M02 · RESCHEDULED INTERVIEW",
           openingVoiceId: "m02.coba.rescheduled.opening",
+          ambientVoiceId: "m02.coba.rescheduled.proximity",
           mood: "supportive",
           ambientBark: {
             en: "Alex, I'm free now if you still want to talk.",
@@ -1166,14 +1167,14 @@ function resolveBaseStoryNpcDialogue(
           npcId, speaker: npc.name, role: npc.role, missionBadge: "M02 · MISSED APPOINTMENT",
           mood: "calm",
           ambientBark: line,
-          ambientVoiceId: interviewClosed ? "m02.coba.canceled.opening" : undefined,
-          openingVoiceId: interviewClosed ? "m02.coba.canceled.opening" : undefined,
+          ambientVoiceId: interviewClosed ? "m02.coba.canceled.opening" : "m02.coba.late.greeting",
+          openingVoiceId: interviewClosed ? "m02.coba.canceled.opening" : "m02.coba.late.greeting",
           lines: [line],
           replies: [{
             id: "coba_acknowledge_missed", tone: "leave", nextMood: "calm",
             label: interviewClosed ? { en: "I understand.", vi: "Dạ, cháu hiểu rồi." } : { en: "I'll send you a message.", vi: "Dạ, để cháu nhắn cô." },
             response: interviewClosed ? { en: "Thank you for understanding.", vi: "Cảm ơn cháu thông cảm nha." } : { en: "Okay, I'll check when I have a moment.", vi: "Ừ, lát rảnh cô coi nha cháu." },
-            voiceId: interviewClosed ? "m02.coba.canceled.thanks" : undefined,
+            voiceId: interviewClosed ? "m02.coba.canceled.thanks" : "m02.coba.late.acknowledgment",
           }],
         };
       }
@@ -1190,6 +1191,7 @@ function resolveBaseStoryNpcDialogue(
           en: "Alex, over here by the stall.",
           vi: "Alex ơi, cô ở bên sạp này nè.",
         },
+        ambientVoiceId: "m02.coba.waiting.proximity",
         lines: [
           {
             en: "Hi Alex. You're at the right stall. I'm still tending the shop, but we can get the notes ready while you wait.",

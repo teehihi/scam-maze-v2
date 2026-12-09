@@ -130,6 +130,8 @@ interface SpawnedStoryNpc {
   lastBarkTime: number;
   /** Keep greetings to one per approach, including when Alex opened the dialogue first. */
   greetedNearby: boolean;
+  /** Voice already delivered for this approach; a matching dialogue opening must not replay it. */
+  lastGreetingVoiceId: string | null;
 }
 
 const DEFAULT_CONTEXT: StoryNpcRuntimeContext = {
@@ -394,6 +396,7 @@ export function createStoryNpcDirector(
         handProp,
         lastBarkTime: -999,
         greetedNearby: false,
+        lastGreetingVoiceId: null,
       });
     }
   };
@@ -425,7 +428,10 @@ export function createStoryNpcDirector(
         const dx = playerPos.x - npc.root.position.x;
         const dz = playerPos.z - npc.root.position.z;
         const dist = Math.hypot(dx, dz);
-        if (dist >= 8.2) npc.greetedNearby = false;
+        if (dist >= 8.2) {
+          npc.greetedNearby = false;
+          npc.lastGreetingVoiceId = null;
+        }
         const visible = dist < 78;
         npc.root.visible = visible;
         if (!visible) continue;
@@ -480,6 +486,7 @@ export function createStoryNpcDirector(
             npc.lastBarkTime = time;
             const turn = resolveStoryNpcDialogue(npc.profile.id, context);
             activeBark = { npcId: npc.profile.id, speaker: turn.speaker, text: turn.ambientBark, voiceId: turn.ambientVoiceId ?? null };
+            npc.lastGreetingVoiceId = turn.ambientVoiceId ?? null;
             barkExpiresAt = time + voiceHold(turn.ambientVoiceId, 4.8);
           }
           // Idle and walk blend with the speed; the walk plays at the speed he really moves (no foot sliding).
@@ -560,6 +567,7 @@ export function createStoryNpcDirector(
         const npcId = closestGreeting.profile.id;
         const turn = resolveStoryNpcDialogue(npcId, context);
         activeBark = { npcId, speaker: turn.speaker, text: turn.ambientBark, voiceId: turn.ambientVoiceId ?? null };
+        closestGreeting.lastGreetingVoiceId = turn.ambientVoiceId ?? null;
         barkExpiresAt = time + voiceHold(turn.ambientVoiceId, 4.8);
       }
     },
@@ -582,14 +590,17 @@ export function createStoryNpcDirector(
       const npc = spawned.find((candidate) => candidate.profile.id === npcId);
       if (npc) npc.greetedNearby = true;
       const turn = resolveStoryNpcDialogue(npcId, context);
+      const openingVoiceId = npc?.lastGreetingVoiceId === turn.openingVoiceId
+        ? undefined
+        : turn.openingVoiceId;
       const firstLine = turn.lines[0] ?? turn.ambientBark;
       lineStartedAt = currentTime;
-      lineDurationSec = voiceHold(turn.openingVoiceId, Math.max(2.6, Math.min(6.0, (npcId === "unverified_driver" ? firstLine.en : firstLine.vi).length * 0.042)));
+      lineDurationSec = voiceHold(openingVoiceId, Math.max(2.6, Math.min(6.0, (npcId === "unverified_driver" ? firstLine.en : firstLine.vi).length * 0.042)));
       activeDialogue = {
         npcId,
         turn,
         currentText: firstLine,
-        currentVoiceId: turn.openingVoiceId ?? null,
+        currentVoiceId: openingVoiceId ?? null,
         lastPlayerReply: null,
         lastPlayerReplyVoiceId: null,
         currentMood: turn.mood,
