@@ -18,6 +18,7 @@ import {
   cashForDeviceAction, isSaigonDogAmount, SAIGON_DOG_BITTEN_LABEL, SAIGON_DOG_ESCAPED_LABEL, SAIGON_DOG_LEDGER_ID,
 } from "./saigonDogLedger";
 import { canPayStreetCart, CART_LEDGER_ID, CART_PRICE } from "./streetCartLedger";
+import { canPayRepeatStreetCart, CART_REPEAT_LEDGER_ID } from "./streetCartRepeatLedger";
 import { CHAPTER_1_SCENARIO } from "./chapter1/scenario";
 import {
   CALL_IDS,
@@ -250,7 +251,9 @@ export function isCoreAction(value: unknown): value is CoreAction {
     case "RESOLVE_SUPER_CUB_STOP":
       return value.choice === "walk" || value.choice === "pay-extra";
     case "PAY_STREET_CART":
-      return value.method === "transfer" || value.method === "cash";
+      return (value.method === "transfer" || value.method === "cash") &&
+        (value.orderNumber === undefined || (typeof value.orderNumber === "number" &&
+          Number.isSafeInteger(value.orderNumber) && value.orderNumber > 0));
     case "RESOLVE_SAIGON_STRAY_DOG":
       return isSaigonDogAmount(value.outcome, value.amount);
     default:
@@ -1134,10 +1137,15 @@ export function chapterReducer(
 
   // This optional street transaction is replayable but never advances the main story.
   if (action.type === "PAY_STREET_CART") {
-    if (!canPayStreetCart(state, action.method)) return { state, accepted: false, reason: "Cannot pay for the coffee right now." };
+    const { method, orderNumber } = action;
+    const canPay = orderNumber === undefined
+      ? canPayStreetCart(state, method)
+      : canPayRepeatStreetCart(state, method, orderNumber);
+    if (!canPay) return { state, accepted: false, reason: "Cannot pay for the coffee right now." };
     const settled = recordTransaction(state, scenario,
-      action.method === "transfer" ? "street-cart-transfer" : "street-cart-cash",
-      -CART_PRICE, null, CART_LEDGER_ID, action.method);
+      method === "transfer" ? "street-cart-transfer" : "street-cart-cash", -CART_PRICE, null,
+      orderNumber === undefined ? CART_LEDGER_ID : CART_REPEAT_LEDGER_ID,
+      orderNumber === undefined ? method : `${orderNumber}:${method}`);
     const entry: EventLogEntry = {
       seq: state.events.length, action,
       derived: { evidence: [], flags: [], resources: resourceChanges(state, settled),

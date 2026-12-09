@@ -1,4 +1,4 @@
-import { CART_VENDOR, isCartCustomerPavement } from "./cartInteraction";
+import { CART_RETURN_RADIUS, CART_VENDOR, isCartCustomerPavement } from "./cartInteraction";
 
 export const CART_VENDOR_INVITATION = {
   vi: "Cà phê hong anh ơi..? Ghé em làm một ly nè!",
@@ -13,7 +13,6 @@ interface CalloutInput {
 }
 
 const ENTER_RADIUS = 4.6;
-const EXIT_RADIUS = 6;
 const MIN_TURN_TIME_MS = 400;
 const REAPPROACH_COOLDOWN_MS = 12_000;
 const NEARBY_REPEAT_COOLDOWN_MS = 26_000;
@@ -26,7 +25,7 @@ export function createCartVendorCallout() {
       const dx = CART_VENDOR.x - position.x;
       const dz = CART_VENDOR.z - position.z;
       const distance = Math.hypot(dx, dz);
-      if (distance > EXIT_RADIUS) invitedThisApproach = false;
+      if (distance > CART_RETURN_RADIUS) invitedThisApproach = false;
 
       // Call to people on the pavement, not those in the road or behind the cart.
       const approaching = available && isCartCustomerPavement(position) && distance <= ENTER_RADIUS;

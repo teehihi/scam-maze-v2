@@ -41,7 +41,8 @@ interface RoomDogEncounterHost {
 /** Coffee-cart wallet port, independent of the street implementation. */
 interface RoomCartHost {
   payment(): "unpaid" | "cash-owed" | "settled" | null;
-  pay(method: "cash" | "transfer"): boolean;
+  pay(method: "cash" | "transfer", orderNumber?: number): boolean;
+  repeatOrder?(): { next: number; pending: number | null } | null;
 }
 
 /**
@@ -169,7 +170,8 @@ export class RoomStoryBridge implements RoomStoryPort {
 
   readonly streetCart: RoomCartHost = {
     payment: () => this.handlers?.streetCart?.payment() ?? null,
-    pay: (method) => this.handlers?.streetCart?.pay(method) ?? false,
+    pay: (method, orderNumber) => this.handlers?.streetCart?.pay(method, orderNumber) ?? false,
+    repeatOrder: () => this.handlers?.streetCart?.repeatOrder?.() ?? null,
   };
 
   cartPhoneStopsWalking(): boolean {

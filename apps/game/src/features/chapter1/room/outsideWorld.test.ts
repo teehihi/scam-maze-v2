@@ -435,9 +435,10 @@ describe("Chapter 1 embedded Saigon map", () => {
   });
 
   it.each([
-    { x: CART_SITE.x - 1.5, z: CART_VENDOR.z },
-    { x: CART_VENDOR.x - .1, z: CART_BODY.z1 + .45 },
-  ])("waits until Continue reveals the saved approach at $x/$z before greeting and accepting E", async ({ x, z }) => {
+    { x: CART_SITE.x - 1.5, z: CART_VENDOR.z, paid: false },
+    { x: CART_VENDOR.x - .1, z: CART_BODY.z1 + .45, paid: false },
+    { x: CART_SITE.x - 1.5, z: CART_VENDOR.z, paid: true },
+  ])("waits until Continue reveals the saved approach at $x/$z before greeting and accepting E (previously paid: $paid)", async ({ x, z, paid }) => {
     const fixture = makeRoom();
     fixture.room.isEntryCovered = true;
     fixture.room.outdoors = true;
@@ -451,7 +452,9 @@ describe("Chapter 1 embedded Saigon map", () => {
     const onSnapshot = vi.fn();
     const timeline = new ChapterTimeline();
     const pay = vi.fn();
-    bridge.attach({ streetCart: { payment: () => "unpaid", pay } } as Parameters<RoomStoryBridge["attach"]>[0]);
+    bridge.attach({ streetCart: {
+      payment: () => paid ? "settled" : "unpaid", repeatOrder: () => ({ next: 1, pending: null }), pay,
+    } } as Parameters<RoomStoryBridge["attach"]>[0]);
     vi.mocked(mocks.nativeDialogue).mockReturnValue(null);
     mocks.mountStreetCart.mockReturnValue({
       ready: true, step: vi.fn(), stepDelivery: vi.fn(), stepQrInspection: vi.fn(), lookAtReceipt: vi.fn(),
