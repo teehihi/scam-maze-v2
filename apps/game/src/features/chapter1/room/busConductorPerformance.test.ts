@@ -3,11 +3,15 @@ import { conductorHandoff, conductorVisemes } from "./busConductorPerformance";
 import { createBusTicketVisit } from "./busTicketVisit";
 
 describe("conductor performance", () => {
-  it("reaches for the fare and only then extends the paper ticket", () => {
-    expect(conductorHandoff(.24)).toEqual({ collect: 1, present: 0, ticket: false });
-    expect(conductorHandoff(.58)).toEqual({ collect: 0, present: 0, ticket: false });
-    expect(conductorHandoff(.99)).toEqual({ collect: 0, present: 1, ticket: true });
-    expect(conductorHandoff(2)).toEqual({ collect: 0, present: 0, ticket: false });
+  it("collects, draws from the stack, holds for Alex, then lowers the ticket", () => {
+    expect(conductorHandoff(.24)).toMatchObject({ collect: 1, present: 0, ticket: false });
+    expect(conductorHandoff(.37)).toMatchObject({ drawn: 0, ticket: true, pickup: 0 });
+    expect(conductorHandoff(.64).drawn).toBeGreaterThan(0);
+    expect(conductorHandoff(.64).drawn).toBeLessThan(1);
+    expect(conductorHandoff(1.17)).toMatchObject({ collect: 0, drawn: 1, present: 1, ticket: true, pickup: 0 });
+    expect(conductorHandoff(1.54).pickup).toBeCloseTo(.5);
+    expect(conductorHandoff(1.76)).toMatchObject({ pickup: 1, ticket: true });
+    expect(conductorHandoff(2)).toMatchObject({ present: 0, ticket: false });
   });
 
   it("fits the viseme animation to a recording duration and rests at the ends", () => {

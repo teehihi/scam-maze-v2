@@ -30,11 +30,14 @@ const smooth = (n: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** Two distinct reaches: take the fare, pull back, then present the paper ticket. */
+/** Keep payment and dialogue authoritative; these cues animate props only. */
 export function conductorHandoff(seconds: number) {
   const collect = smooth(seconds / .22) * (1 - smooth((seconds - .31) / .24));
-  const present = smooth((seconds - .60) / .28) * (1 - smooth((seconds - 1.57) / .26));
-  return { collect, present, ticket: seconds >= .72 && seconds < 1.57 };
+  const draw = smooth((seconds - .39) / .20) * (1 - smooth((seconds - .76) / .22));
+  const drawn = smooth((seconds - .57) / .22);
+  const present = smooth((seconds - .77) / .27) * (1 - smooth((seconds - 1.58) / .32));
+  const pickup = smooth((seconds - 1.44) / .20);
+  return { collect, draw, drawn, present, pickup, ticket: seconds >= .34 && seconds < 1.87 };
 }
 
 /** Low-cost viseme approximation; use the clip playback clock when a real voice is playing. */
