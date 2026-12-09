@@ -32,6 +32,9 @@ const harness = vi.hoisted(() => ({
   layerProps: null as null | { session: ChapterSession; bridge: unknown; engineReady?: boolean; modelAllowed?: boolean },
   /** True: a built room is waiting (the background preloader finished). False: preloading is not available. */
   preloadedRoomReady: false as boolean,
+  allowRoomPreload: false as boolean,
+  startRoomPreload: vi.fn(),
+  finishMenuCurtain: null as (() => void) | null,
   resumeCheckpointControls: vi.fn(),
   firstFrame: null as Promise<void> | null,
 }));
@@ -74,14 +77,19 @@ vi.mock("../features/chapter1/room/roomPreloader", async (importOriginal) => {
   const { RoomStoryBridge: Bridge } = await import("../features/chapter1/room/roomStoryBridge");
   return {
     ...original,
-    canPreloadRoom: () => harness.preloadedRoomReady,
-    startRoomPreload: () => undefined,
+    canPreloadRoom: () => harness.allowRoomPreload || harness.preloadedRoomReady,
+    startRoomPreload: harness.startRoomPreload,
     discardRoomPreload: () => undefined,
     peekReadyRoom: () => (harness.preloadedRoomReady ? { engine: {} as never, bridge: new Bridge() } : null),
     consumeRoomPreload: () => true,
   };
 });
-vi.mock("../features/loading/MenuStartupLoading", () => ({ MenuStartupLoading: () => null }));
+vi.mock("../features/loading/MenuStartupLoading", () => ({
+  MenuStartupLoading: ({ onFinished }: { onFinished: () => void }) => {
+    harness.finishMenuCurtain = onFinished;
+    return null;
+  },
+}));
 vi.mock("../features/testmove", () => ({ TestMovePage: () => null }));
 vi.mock("../features/citymap/CityPage", () => ({
   CityPage: () => <div data-testid="saigon-legacy-page" />,
@@ -131,6 +139,7 @@ vi.mock("../game/chapters/chapterRegistry", async (importOriginal) => {
 });
 
 import { App } from "./App";
+import { ROOM_PRELOAD_DELAY_MS } from "./useInstantNewGame";
 
 /** A valid version 3 save that replays: the chapter was started. */
 function writeV3Save() {
@@ -169,6 +178,9 @@ beforeEach(() => {
   harness.loadingRequest = null;
   harness.sessionOrigin = "new-game";
   harness.preloadedRoomReady = false;
+  harness.allowRoomPreload = false;
+  harness.startRoomPreload.mockClear();
+  harness.finishMenuCurtain = null;
   harness.roomProps = null;
   harness.layerProps = null;
   harness.firstFrame = null;
@@ -179,6 +191,31 @@ afterEach(() => {
 });
 
 describe("App chapter routing", () => {
+  it.each([true, false])("waits for both startup signals before warming the room (backdrop first: %s)", (backdropFirst) => {
+    vi.useFakeTimers();
+    vi.stubGlobal("requestIdleCallback", undefined);
+    harness.allowRoomPreload = true;
+    const { unmount } = render(<App />);
+    try {
+      const settleBackdrop = () => {
+        for (const image of screen.getByTestId("menu-backdrop").querySelectorAll("img")) fireEvent.load(image);
+      };
+      const finishCurtain = () => act(() => harness.finishMenuCurtain?.());
+      (backdropFirst ? settleBackdrop : finishCurtain)();
+      act(() => void vi.advanceTimersByTime(ROOM_PRELOAD_DELAY_MS * 2));
+      expect(harness.startRoomPreload).not.toHaveBeenCalled();
+      (backdropFirst ? finishCurtain : settleBackdrop)();
+      act(() => void vi.advanceTimersByTime(ROOM_PRELOAD_DELAY_MS - 1));
+      expect(harness.startRoomPreload).not.toHaveBeenCalled();
+      act(() => void vi.advanceTimersByTime(1));
+      expect(harness.startRoomPreload).toHaveBeenCalledTimes(1);
+    } finally {
+      unmount();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
   it("stops menu music at Continue, ignores late audio unlocks, and resumes once per menu return", async () => {
     writeV3Save();
     harness.sessionOrigin = "saved-game";

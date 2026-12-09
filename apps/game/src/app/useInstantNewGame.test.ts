@@ -67,12 +67,83 @@ describe("useInstantNewGame", () => {
     preload.started = [];
     preload.listeners.clear();
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
 
-  it("starts building in the background once the menu has settled", () => {
+  function stubIdle() {
+    const pending = new Map<number, IdleRequestCallback>();
+    let next = 0;
+    const request = vi.fn((callback: IdleRequestCallback) => {
+      const id = ++next;
+      pending.set(id, callback);
+      return id;
+    });
+    const cancel = vi.fn((id: number) => pending.delete(id));
+    vi.stubGlobal("requestIdleCallback", request);
+    vi.stubGlobal("cancelIdleCallback", cancel);
+    return {
+      request,
+      cancel,
+      flush() {
+        for (const [id, callback] of pending) {
+          pending.delete(id);
+          callback({ didTimeout: false, timeRemaining: () => 12 });
+        }
+      },
+    };
+  }
+
+  it("leaves the opening seconds alone and waits for browser idle without a forced timeout", () => {
+    const idle = stubIdle();
     setup();
+    act(() => void vi.advanceTimersByTime(1_500));
+    expect(idle.request).not.toHaveBeenCalled();
     expect(preload.started).toHaveLength(0);
+    act(() => void vi.advanceTimersByTime(ROOM_PRELOAD_DELAY_MS - 1_500));
+    expect(idle.request).toHaveBeenCalledExactlyOnceWith(expect.any(Function));
+    expect(preload.started).toHaveLength(0);
+    act(() => idle.flush());
+    expect(preload.started).toHaveLength(1);
+  });
+
+  it("starts after the grace period in browsers without an idle callback", () => {
+    vi.stubGlobal("requestIdleCallback", undefined);
+    setup();
+    act(() => void vi.advanceTimersByTime(ROOM_PRELOAD_DELAY_MS - 1));
+    expect(preload.started).toHaveLength(0);
+    act(() => void vi.advanceTimersByTime(1));
+    expect(preload.started).toHaveLength(1);
+  });
+
+  it("cancels an idle callback when leaving the menu", () => {
+    const idle = stubIdle();
+    const { unmount } = setup();
     act(() => void vi.advanceTimersByTime(ROOM_PRELOAD_DELAY_MS));
+    expect(idle.request).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(idle.cancel).toHaveBeenCalledWith(1);
+    act(() => idle.flush());
+    expect(preload.started).toHaveLength(0);
+  });
+
+  it("cancels when hidden and waits a fresh grace period after returning", () => {
+    const idle = stubIdle();
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    setup();
+    act(() => void vi.advanceTimersByTime(ROOM_PRELOAD_DELAY_MS));
+    hidden.mockReturnValue(true);
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    expect(idle.cancel).toHaveBeenCalledWith(1);
+    act(() => { idle.flush(); vi.advanceTimersByTime(ROOM_PRELOAD_DELAY_MS * 2); });
+    expect(preload.started).toHaveLength(0);
+    hidden.mockReturnValue(false);
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    act(() => void vi.advanceTimersByTime(ROOM_PRELOAD_DELAY_MS - 1));
+    expect(idle.request).toHaveBeenCalledTimes(1);
+    act(() => { vi.advanceTimersByTime(1); idle.flush(); });
     expect(preload.started).toHaveLength(1);
   });
 
@@ -91,7 +162,7 @@ describe("useInstantNewGame", () => {
     expect(onFallback).not.toHaveBeenCalled();
   });
 
-  it("goes to the loading screen at once while the room is still being built", () => {
+  it("goes to the loading screen at once before the speculative preload starts", () => {
     const { result, onEnterDirect, onFallback } = setup();
     act(() => result.current.requestNewGame());
     expect(onFallback).toHaveBeenCalledTimes(1);

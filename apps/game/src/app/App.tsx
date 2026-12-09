@@ -193,7 +193,7 @@ const AppRuntime: React.FC<MobileViewport> = ({ touchMode, orientationBlocked })
   const directNewGameAllowed =
     !!getChapter(DEFAULT_CHAPTER_ID)?.gameplayAvailable;
   const instantNewGame = useInstantNewGame({
-    enabled: route === "menu" && screen.kind === "menu" && !showLoading && directNewGameAllowed,
+    enabled: route === "menu" && screen.kind === "menu" && sceneReady && !showLoading && directNewGameAllowed,
     available: route === "menu" && screen.kind === "menu" && directNewGameAllowed,
     quality: settings.graphicsQuality === "high" ? "high" : "low",
     language: settings.language,
