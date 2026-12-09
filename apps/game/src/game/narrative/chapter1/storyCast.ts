@@ -468,6 +468,7 @@ function resolveBaseStoryNpcDialogue(
           replies: [
             {
               id: "minh_admit",
+              voiceId: "m02.minh.account.containment",
               tone: "support",
               label: { en: "I clicked it — what do we lock first?", vi: "Mình lỡ bấm rồi — giờ khóa gì trước?" },
               response: {
@@ -482,6 +483,7 @@ function resolveBaseStoryNpcDialogue(
             },
             {
               id: "minh_check_backup",
+              voiceId: "m02.minh.backup.reassurance",
               tone: "inquire",
               label: { en: "Is our Chapter 3 draft safe?", vi: "Bản thảo Chương 3 của tụi mình còn an toàn không?" },
               response: {
@@ -492,6 +494,7 @@ function resolveBaseStoryNpcDialogue(
             },
             {
               id: "minh_leave",
+              voiceId: "m02.minh.training-office",
               tone: "leave",
               label: { en: "Heading back to Room 6.07 now.", vi: "Mình lên phòng 6.07 xử lý ngay." },
               response: {
@@ -588,6 +591,7 @@ function resolveBaseStoryNpcDialogue(
         replies: [
           {
             id: "minh_focus_tip",
+            voiceId: "m02.minh.thesis.flow",
             tone: "inquire",
             label: { en: "How do I push past writer's block?", vi: "Làm sao viết nhanh mà không bị đuối?" },
             response: {
@@ -598,6 +602,7 @@ function resolveBaseStoryNpcDialogue(
           },
           {
             id: "minh_scam_warn",
+            voiceId: "m02.minh.email.warning",
             tone: "challenge",
             label: { en: "Did you get a 'clearance' email too?", vi: "Cậu có nhận được mail 'xác nhận tốt nghiệp' không?" },
             response: {
@@ -612,6 +617,7 @@ function resolveBaseStoryNpcDialogue(
           },
           {
             id: "minh_leave",
+            voiceId: "m02.minh.thesis.encouragement",
             tone: "leave",
             label: { en: "Back to Room 6.07 to write.", vi: "Mình về phòng 6.07 viết tiếp đây." },
             response: {

@@ -81,6 +81,36 @@ describe("Mission 02 recorded voice map", () => {
   });
 });
 
+describe("Minh's 22 delivered bilingual recordings", () => {
+  const ids = [
+    "m02.minh.proximity.first", "m02.minh.interview.reminder", "m02.minh.thesis.flow",
+    "m02.minh.email.warning", "m02.minh.thesis.encouragement", "m02.minh.after-call",
+    "m02.minh.account.status", "m02.minh.backup.reminder", "m02.minh.route.follow-up",
+    "m02.minh.receipt.follow-up", "m02.minh.thesis.check-in", "m02.minh.email.follow-up",
+    "m02.minh.proximity.repeat", "m02.minh.account.breach", "m02.minh.account.containment",
+    "m02.minh.backup.reassurance", "m02.minh.training-office", "m02.minh.account.after-call",
+    "m02.minh.conversation.goodbye", "m02.minh.interview.completed", "m02.minh.street.casual",
+    "m02.minh.interview.recovery",
+  ];
+
+  it("maps every supplied recording to one distinct locale-specific clip without replacing existing Mission 02 lines", () => {
+    expect(ids).toHaveLength(22);
+    expect(new Set(ids).size).toBe(22);
+    for (const [index, id] of ids.entries()) {
+      const stem = `minh_${String(index + 1).padStart(2, "0")}`;
+      expect(MISSION02_VOICE_STEMS[id], id).toBe(stem);
+      expect(mission02VoiceUrl(id, "en"), `${id} EN`).toBe(`/audio/mission02/en/lines/${stem}.mp3`);
+      expect(mission02VoiceUrl(id, "vi"), `${id} VI`).toBe(`/audio/mission02/vi/lines/${stem}.mp3`);
+      expect(existsSync(lineFile("en", stem)), `${id} EN asset`).toBe(true);
+      expect(existsSync(lineFile("vi", stem)), `${id} VI asset`).toBe(true);
+    }
+    expect(MISSION02_VOICE_STEMS["m02.minh.setup"]).toBe("minh.setup.0");
+    expect(MISSION02_VOICE_STEMS["m02.minh.minh_m02_route"]).toBe("minh.m02_route.0");
+    expect(MISSION02_VOICE_STEMS["m02.minh.minh_m02_coba"]).toBe("minh.m02_coba.0");
+    expect(MISSION02_VOICE_STEMS["m02.minh.minh_leave"]).toBe("minh.leave.0");
+  });
+});
+
 describe("Super Cub recordings", () => {
   it.each(["ask_fare", "board", "stop", "walk", "pay_extra"])("plays %s only in Vietnamese", (cue) => {
     const id = `m02.driver.${cue}`;

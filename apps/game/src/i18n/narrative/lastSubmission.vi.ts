@@ -26,6 +26,7 @@ export const LAST_SUBMISSION_NARRATIVE_VI: NarrativeOverlay = {
   "device/street.minh/actions/minh_focus_tip/label": "Hỏi cách tập trung khi viết",
   "device/street.minh/actions/minh_scam_warn/label": "Hỏi Minh về email đáng ngờ",
   "device/street.minh/actions/minh_leave/label": "Chào Minh rồi đi",
+  "device/street.minh/actions/minh_leave_return/label": "Tạm biệt Minh rồi quay lại làm tiếp",
   "device/street.linh/title": "Linh",
   "device/street.linh/body": "Trò chuyện ngoài đường với Linh",
   "device/street.linh/actions/linh_stop/label": "Khuyên Linh dừng nạp tiền",
