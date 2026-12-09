@@ -166,6 +166,22 @@ describe("Phin Nhỏ vendor voice", () => {
     ].map((name) => `/audio/chapter1/phin-nho/${locale}/${name}.mp3`));
   });
 
+  it("plays one new invitation on return, without replaying it on nearby frame updates", async () => {
+    setup();
+    const view = renderHook(({ cue }: { cue: "callout" | null }) => useStreetVoice(null, null, "vi", undefined, cue),
+      { initialProps: { cue: "callout" } });
+    await ready(0);
+    view.rerender({ cue: "callout" });
+    expect(created).toHaveLength(1);
+    view.rerender({ cue: null });
+    expect(lineVoiceKey()).toBeNull();
+    view.rerender({ cue: "callout" });
+    await ready(1);
+    view.rerender({ cue: "callout" });
+    expect(created).toHaveLength(2);
+    expect(created[1].src).toBe(created[0].src);
+  });
+
   it("does not play a delayed recording after the vendor subtitle closes", async () => {
     setup();
     const view = renderHook(() => useStreetVoice(null, null, "vi", undefined, "callout"));

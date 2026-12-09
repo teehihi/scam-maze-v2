@@ -106,7 +106,6 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
   let radarMap: SaigonMinimapMap | undefined;
   const cart = hooks.cubBridge ? createCartInteraction(hooks.cubBridge.streetCart) : null;
   const vendorCallout = createCartVendorCallout();
-  const vendorMayInvite = () => hooks.cubBridge?.streetCart.payment() === "unpaid";
   let cartInviteUntil = 0;
   let serving: { elapsed: number; putAway: boolean } | null = null;
   const cartLocale = () => i18n.language?.startsWith("vi") ? "vi" : "en";
@@ -152,8 +151,7 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       if (cart && streetCart?.ready && room.outdoors && !room.isEntryCovered && !world.onBus) {
         const scene = cartRange(cartPose());
         const view = cart.view(scene);
-        const available = hooks.cubBridge?.streetCart.payment() === "unpaid" &&
-          !view.bank && !view.turn && !dialogue && !hooks.cubBridge?.overlayOpen();
+        const available = cart.canInvite() && !dialogue && !hooks.cubBridge?.overlayOpen();
         const now = performance.now();
         const invitation = available && now < cartInviteUntil
           ? CART_VENDOR_INVITATION[cartLocale()] : null;
@@ -323,12 +321,11 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       if (pose && cartScene && cart && !world.onBus) {
         const now = performance.now();
         const nearCart = Math.abs(pose.x - CART_SITE.x) < 5 && Math.abs(pose.z - CART_SITE.z) < 7;
-        const view = nearCart ? cart.view(cartScene) : null;
+        if (delta > 0 && room.outdoors && !room.isEntryCovered) cart.observePosition(pose);
         const invite = vendorCallout.step({
           position: pose, yaw: pose.yaw, nowMs: now,
-          available: view !== null && delta > 0 && Math.abs(pose.y - CART_SITE.y) < .65 && room.outdoors && !room.isEntryCovered &&
-            !cub?.active && !hooks.cubBridge?.overlayOpen() && !view.bank && !view.turn &&
-            vendorMayInvite() && !world.storyNpcs.getActiveDialogue(),
+          available: nearCart && delta > 0 && Math.abs(pose.y - CART_SITE.y) < .65 && room.outdoors && !room.isEntryCovered &&
+            !cub?.active && !hooks.cubBridge?.overlayOpen() && cart.canInvite() && !world.storyNpcs.getActiveDialogue(),
         });
         if (invite.showInvitation) cartInviteUntil = now + CART_VENDOR_CALL_MS[cartLocale()];
       }
@@ -377,7 +374,11 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       if (cart && streetCart?.ready && room.outdoors && !room.isEntryCovered && !world.onBus && !hooks.cubBridge?.overlayOpen()
         && !world.storyNpcs.getActiveDialogue()) {
         const scene = cartRange(cartPose());
-        if (cart.view(scene).turn || cart.interact(scene)) return;
+        if (cart.view(scene).turn) return;
+        if (cart.interact(scene)) {
+          cartInviteUntil = 0;
+          return;
+        }
       }
       if (world.hudPrompt !== null || !dog?.interact()) world.interact();
     },

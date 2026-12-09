@@ -1,4 +1,5 @@
-import { CART_PRICE, cartPaymentState } from "../../../game/narrative/streetCartLedger";
+import { CART_PRICE } from "../../../game/narrative/streetCartLedger";
+import { cartRepeatOrder, repeatAwareCartPaymentState } from "../../../game/narrative/streetCartRepeatLedger";
 import { chapterStreetPeers, isChapterStreetPeer, isChapterStreetPeerReply, STREET_PEER_ITEM } from "../../../game/narrative/chapter1/chapterStreetPeers";
 import { chapterTransit } from "./chapterTransit";
 /**
@@ -889,10 +890,11 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
       streetCart: {
         payment: () => {
           const state = store.getState();
-          return state.status === "playing" && state.outcome === null ? cartPaymentState(state) : null;
+          return state.status === "playing" && state.outcome === null ? repeatAwareCartPaymentState(state) : null;
         },
-        pay: (method) => {
-          const result = store.dispatch({ type: "PAY_STREET_CART", method });
+        repeatOrder: () => cartRepeatOrder(store.getState()),
+        pay: (method, orderNumber) => {
+          const result = store.dispatch({ type: "PAY_STREET_CART", method, ...(orderNumber !== undefined ? { orderNumber } : {}) });
           if (result.accepted) saveNow();
           return result.accepted;
         },

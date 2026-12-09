@@ -1,7 +1,11 @@
 import type { CartPayment, CartPaymentState } from "../../../../game/narrative/streetCartLedger";
 import { CART_MENU, type CartDrink, type CartTurn } from "./cartDialogue";
 
-export type CartHost = { payment: () => CartPaymentState | null; pay: (method: CartPayment) => boolean };
+export type CartHost = {
+  payment: () => CartPaymentState | null;
+  pay: (method: CartPayment, orderNumber?: number) => boolean;
+  repeatOrder?: () => { next: number; pending: number | null } | null;
+};
 export type CartPosition = { x: number; y: number; z: number };
 type CartPose = { x: number; y: number; z: number; yaw: number; pitch: number };
 export type CartScene = { near: boolean; counter: boolean; scan: boolean };
@@ -10,6 +14,7 @@ export type CartView = { invitation?: string | null; inspectionPending?: boolean
 export const CART_SITE = { x: 3.75, y: 0.147, z: -135.25, yaw: Math.PI / 2 };
 // Uniformly scale both 3 m carts to about 2.2 m; keep the vendor and plaque full-size.
 export const CART_SCALE = .73;
+export const CART_RETURN_RADIUS = 6;
 export const CART_SIGN = {
   x: CART_SITE.x - .52 * CART_SCALE,
   y: CART_SITE.y + 1.27 * CART_SCALE + .16,
@@ -62,8 +67,21 @@ export function cartReturnLook(pose: CartPose, dt: number, target = { ...CART_VE
 
 export function createCartInteraction(host: CartHost) {
   let drink: CartDrink | null = null, scanned = false, insufficient = false, turn: CartTurn | null = null;
-  const view = (scene: CartScene): CartView => {
+  let repeatArmed = true;
+  let repeatOrderNumber: number | null = null;
+  const paymentState = () => {
     const payment = host.payment();
+    // A new menu is an unpaid order only in this interaction. The original
+    // lesson stays settled and its ledger is untouched.
+    return payment === "settled" && repeatOrderNumber !== null ? "unpaid" : payment;
+  };
+  const canOfferRepeat = () => repeatArmed && (host.repeatOrder?.() ?? null) !== null;
+  const pay = (method: CartPayment) => {
+    const orderNumber = repeatOrderNumber ?? host.repeatOrder?.()?.pending ?? undefined;
+    return orderNumber === undefined ? host.pay(method) : host.pay(method, orderNumber);
+  };
+  const view = (scene: CartScene): CartView => {
+    const payment = paymentState();
     return {
       turn, drink, insufficient, scanned,
       bank: scene.near && ((drink !== null && turn !== "serve" && payment === "unpaid") || payment === "cash-owed"),
@@ -72,17 +90,34 @@ export function createCartInteraction(host: CartHost) {
     };
   };
   const canInteract = (scene: CartScene) => {
-    const payment = host.payment();
-    return scene.counter && !turn && payment !== null && payment !== "settled" &&
-      (payment === "cash-owed" || drink === null || scanned);
+    const payment = paymentState();
+    return scene.counter && !turn && (
+      payment === "settled" ? canOfferRepeat() :
+        payment !== null && (payment === "cash-owed" || drink === null || scanned)
+    );
   };
   return {
     view, canInteract,
+    canInvite() {
+      const payment = paymentState();
+      return !turn && (payment === "unpaid" && drink === null || payment === "settled" && canOfferRepeat());
+    },
+    observePosition({ x, z }: Pick<CartPosition, "x" | "z">) {
+      if (!repeatArmed && !turn && Math.hypot(x - CART_VENDOR.x, z - CART_VENDOR.z) > CART_RETURN_RADIUS) {
+        repeatArmed = true;
+      }
+    },
     interact(scene: CartScene) {
-      const payment = host.payment();
-      if (!scene.counter || turn || payment === null || payment === "settled") return false;
+      if (!canInteract(scene)) return false;
+      const payment = paymentState();
       insufficient = false;
-      if (payment === "cash-owed") turn = "call-back";
+      if (payment === "settled") {
+        repeatOrderNumber = host.repeatOrder?.()?.next ?? null;
+        if (repeatOrderNumber === null) return false;
+        drink = null;
+        scanned = false;
+        turn = "order";
+      } else if (payment === "cash-owed") turn = "call-back";
       else if (drink === null) turn = "order";
       else if (scanned) turn = "question";
       else return false;
@@ -94,13 +129,13 @@ export function createCartInteraction(host: CartHost) {
       return true;
     },
     transfer(scene: CartScene) {
-      return scene.near && !turn && scanned && host.pay("transfer");
+      return scene.near && !turn && scanned && paymentState() === "unpaid" && pay("transfer");
     },
     /** Return to face the vendor before the player can walk away from an unpaid order. */
     hold(scene: CartScene, hasInput: boolean, deviceOpen: boolean) {
       if (deviceOpen) return false;
       if (turn) return true;
-      if (scene.near && hasInput && host.payment() === "cash-owed") {
+      if (scene.near && hasInput && paymentState() === "cash-owed") {
         turn = "call-back";
         return true;
       }
@@ -118,7 +153,12 @@ export function createCartInteraction(host: CartHost) {
         case "call-back": turn = "check-payment"; break;
         case "question": case "check-payment": {
           const twice = turn === "check-payment";
-          if (host.pay("cash")) { insufficient = false; turn = twice ? "cash-twice" : "cash-safe"; }
+          if (pay("cash")) {
+            repeatArmed = false;
+            repeatOrderNumber = null;
+            insufficient = false;
+            turn = twice ? "cash-twice" : "cash-safe";
+          }
           else insufficient = true;
           break;
         }
@@ -129,7 +169,10 @@ export function createCartInteraction(host: CartHost) {
     },
     close() {
       // Pause/Escape can close optional conversation, but cannot skip the pending payment.
-      if (turn !== "serve" && turn !== "call-back" && turn !== "check-payment") turn = null;
+      if (turn !== "serve" && turn !== "call-back" && turn !== "check-payment") {
+        if (turn === "order") repeatOrderNumber = null;
+        turn = null;
+      }
       insufficient = false;
     },
   };

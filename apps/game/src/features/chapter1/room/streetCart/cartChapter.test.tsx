@@ -19,7 +19,7 @@ vi.mock("../RoomPhoneModelLayer", () => ({
 vi.mock("../../../../game/narrative/activeScenario", async (importOriginal) => importOriginal());
 vi.mock("../../../../i18n/narrative/lastSubmission.vi", async (importOriginal) => importOriginal());
 
-it("lets a street Continue use P and saves the actual phone and cash debits", () => {
+it.each([false, true])("lets a street Continue use P and saves the actual phone and cash debits (repeat order: %s)", (repeat) => {
   act(() => applyLocale("en"));
   const bridge = new RoomStoryBridge();
   bridge.commands = fakeCommands();
@@ -27,7 +27,8 @@ it("lets a street Continue use P and saves the actual phone and cash debits", ()
   const scene = { near: true, counter: true, scan: true };
   const save = vi.fn(() => true);
   const scenario = LAST_SUBMISSION_SCENARIO;
-  const started = chapterReducer(createInitialState(scenario), { type: "START_CHAPTER" }, scenario).state;
+  const first = chapterReducer(createInitialState(scenario), { type: "START_CHAPTER" }, scenario).state;
+  const started = repeat ? chapterReducer(first, { type: "PAY_STREET_CART", method: "cash" }, scenario).state : first;
   let readCash = () => started.resources.cash;
   let setShowingReceipt: (value: boolean) => void = () => undefined;
   function Layer() {
@@ -80,7 +81,7 @@ it("lets a street Continue use P and saves the actual phone and cash debits", ()
   fireEvent.click(screen.getByRole("button", { name: /scan qr/i }));
   expect(screen.getByText("LE QUOC KHANH")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: /confirm transfer/i }));
-  expect(bridge.streetCart.payment()).toBe("unpaid");
+  expect(bridge.streetCart.payment()).toBe(repeat ? "settled" : "unpaid");
   expect(readCash()).toBe(started.resources.cash);
   fireEvent.click(screen.getByRole("button", { name: /auto fill/i }));
   expect(readCash()).toBe(started.resources.cash);
