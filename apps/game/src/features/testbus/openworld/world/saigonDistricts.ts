@@ -2455,7 +2455,7 @@ export function buildSaigonDistricts(
   for (const ch of [chunkNorthView, chunkEastBlvd, chunkEastBlvdLod, chunkBitexco, chunkLandmark, chunkHorizon, choLon.root]) {
     // These curb covers can disappear after the expansion is ready; never bake their
     // visible geometry into the permanent chunk batch.
-    mergeStaticMeshesByMaterial(ch,node=>node===lttWestMouthCover||node===benSongMouthCover);
+    mergeStaticMeshesByMaterial(ch,node=>node===lttWestMouthCover||node===benSongMouthCover||node.userData.binhTayMutable === true);
     freezeStaticMatrices(ch);
   }
 

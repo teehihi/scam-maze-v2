@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BINH_TAY } from "./binhTayMarket";
+import { BINH_TAY, BINH_TAY_PLANTERS } from "./binhTaySite";
 import { BINH_TAY_UMBRELLAS, BINH_TAY_UMBRELLA_FOOTPRINT } from "./binhTayUmbrellaPlan";
 
 describe("Bình Tây outdoor umbrellas", () => {
@@ -17,8 +17,9 @@ describe("Bình Tây outdoor umbrellas", () => {
       expect(Math.abs(z - entry)).toBeGreaterThan(BINH_TAY_UMBRELLA_FOOTPRINT / 2 + .4);
       expect(z + radius < memorialNear || z - radius > memorialFar).toBe(true);
       // Existing 0.92 m-wide planters align at these X coordinates; fabric must clear both.
-      expect(Math.abs(x + 33.12)).toBeGreaterThan(radius + .46);
-      expect(Math.abs(x + 28.55)).toBeGreaterThan(radius + .46);
+      for (const planter of BINH_TAY_PLANTERS) {
+        expect(Math.max(Math.abs(x - planter.x), Math.abs(z - planter.z))).toBeGreaterThan(radius + .46);
+      }
     }
   });
 });

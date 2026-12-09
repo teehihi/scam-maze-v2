@@ -79,14 +79,14 @@ describe("open world footprint", () => {
     expect((bbox.width * bbox.depth) / 1e6).toBeCloseTo(0.0833, 4);
   });
 
-  it("is 0.0364 km² of walkable ground, 43.7% of that box", () => {
+  it("is 0.0376 km² of walkable ground, 45.1% of that box", () => {
     // Fair band, not a snapshot: an edit that moves more than ~1% of the map must come with a
     // fresh audit and a doc update, which is exactly the drift this test is here to stop.
-    expect(walkableAreaM2).toBeGreaterThan(35_500);
-    expect(walkableAreaM2).toBeLessThan(37_500);
+    expect(walkableAreaM2).toBeGreaterThan(36_700);
+    expect(walkableAreaM2).toBeLessThan(38_600);
     const share = (100 * walkableAreaM2) / (bbox.width * bbox.depth);
-    expect(share).toBeGreaterThan(42);
-    expect(share).toBeLessThan(45);
+    expect(share).toBeGreaterThan(44);
+    expect(share).toBeLessThan(46.5);
   });
 
   it("has no split-off islands", () => {

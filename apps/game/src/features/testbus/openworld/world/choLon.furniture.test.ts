@@ -1,3 +1,9 @@
+import { pooledLightViewWeight } from "./AtmosphereSystem";
+import { BINH_TAY_WEST_RIG, BINH_TAY_WEST_LIGHT_SPECS } from "./binhTayWestInfrastructure";
+import { binhTayAisleTint } from "./binhTayAisleLight";
+import { BINH_TAY_FACING, BINH_TAY_FACING_EDGE } from "./binhTayFacingAisle";
+import { BINH_TAY_REAR_BYPASS_X } from "../../../citymap/cityBinhTayRearAisle";
+import { binhTayWestGalleryX } from "./binhTaySite";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import * as T from "three";
 import { buildChoLon } from "./choLon";
@@ -158,7 +164,7 @@ describe("Bình Tây playable hall", () => {
     const hall = root.getObjectByName("BinhTay-hall");
     expect(hall).toBeDefined();
     const bounds = new T.Box3().setFromObject(hall!);
-    const westAlleyEastEdge = -40.893 + 3.163 / 2;
+    const westAlleyEastEdge = BINH_TAY_REAR_BYPASS_X + 3.163 / 2;
     const northAlleySouthEdge = -104.068 - 3.163 / 2;
     expect(bounds.min.x).toBeGreaterThan(westAlleyEastEdge + 0.5);
     expect(bounds.max.x).toBeLessThan(-18.5);
@@ -171,8 +177,22 @@ describe("Bình Tây playable hall", () => {
     }
     // A clear route continues alongside the protected memorial into the open court.
     for (let z = -135.9; z <= -128.70; z += 0.05) expect(free(-28.2, z)).toBe(true);
-    expect(free(-31.1, -132)).toBe(false);
-    expect(free(-38.1, -128)).toBe(false);
+    expect(free((BINH_TAY.court.x0 + BINH_TAY.court.x1) / 2, -132)).toBe(false);
+    expect(free(-34, -132)).toBe(true);
+    expect(free(BINH_TAY.x0 + .22, -128)).toBe(false);
+  });
+
+  it("registers the new cart as one floor obstacle, with the neighboring paths staying open", () => {
+    const root = new T.Group();
+    const { handles } = run(root);
+    const visual = root.getObjectByName("BinhTay-service-end")!;
+    expect(visual.children).toHaveLength(4);
+    expect(visual.children.some((mesh) => mesh.castShadow)).toBe(false);
+    const blocked = (x: number, z: number) => handles.solids.some(b =>
+      x > b.x0 - .26 && x < b.x1 + .26 && z > b.z0 - .26 && z < b.z1 + .26);
+    expect(blocked(-34.8, -108.7)).toBe(true);
+    for (let x = -37.35; x <= -21.8; x += .11) expect(blocked(x, -110.1), `x=${x}`).toBe(false);
+    for (let z = -113.2; z <= -108.4; z += .11) expect(blocked(-32.82, z), `z=${z}`).toBe(false);
   });
 
   it("retains the story checkpoint, receipt and both transit stops", () => {
@@ -237,10 +257,112 @@ describe("Bình Tây playable hall", () => {
     expect(extras).toHaveLength(3);
     for(const prop of extras){
       const solid=marketFixtureSolid(prop)!;
-      expect(solid.x1).toBeLessThan(-35.55);
-      expect(solid.x0).toBeGreaterThan(BINH_TAY.x0+.65);
+      expect(solid.x1).toBeLessThan(BINH_TAY_FACING.back+.02);
+      expect(solid.x0).toBeGreaterThan(BINH_TAY_FACING.front);
       expect(handles.solids).toContainEqual(solid);
     }
+  });
+
+  it("leaves a continuous two-way aisle and does not block either cross passage", () => {
+    const { handles } = run(new T.Group());
+    const c = .36;
+    const walk = (x: number, z: number) => expect(handles.solids.some(box =>
+      x+c>box.x0 && x-c<box.x1 && z+c>box.z0 && z-c<box.z1), `collider at ${x.toFixed(2)},${z.toFixed(2)}`).toBe(false);
+    expect(BINH_TAY_FACING_EDGE - BINH_TAY_FACING.leftStockEdge).toBeGreaterThan(2.45);
+    for(let z=-113.1;z>=-126.76;z-=.15){
+      walk(BINH_TAY_FACING.pathX-.39,z);
+      walk(BINH_TAY_FACING.pathX+.39,z);
+    }
+    for(let x=BINH_TAY_FACING.pathX; x< -20.2; x+=.2)walk(x,-113.02);
+    for(let x=BINH_TAY_FACING.pathX; x < -31.55; x+=.2)walk(x,-126.74);
+  });
+  it("closes the new bays from the same clock without moving collision", () => {
+    const root = new T.Group(), { handles } = run(root);
+    const stock = root.getObjectByName("BinhTay-facing-stock-C12")!;
+    const blind = root.getObjectByName("BinhTay-facing-blind-C12")!;
+    const original = structuredClone(handles.solids);
+    handles.setTradingHour(9);
+    expect(stock.visible).toBe(true);
+    expect(blind.scale.y).toBeLessThan(.1);
+    handles.setTradingHour(19);
+    expect(stock.visible).toBe(false);
+    expect(blind.scale.y).toBe(1);
+    expect(handles.solids).toEqual(original);
+  });
+
+  it("mounts the distinct stock behind the shutter line and hides it on closure", () => {
+    const root = new T.Group(), { handles } = run(root);
+    root.updateMatrixWorld(true);
+    const shoes = root.getObjectByName("BinhTay-facing-stock-C12")!;
+    const preserves = root.getObjectByName("BinhTay-facing-stock-C14")!;
+    const west = root.getObjectByName("BinhTay-trading-stock-9")!;
+    for (const [stock, kind] of [[shoes, "shoes"], [preserves, "dry"], [west, "dry"]] as const) {
+      const display = stock.getObjectByName(`BinhTay-display-${kind}`)!;
+      const bounds = new T.Box3().setFromObject(display);
+      expect(bounds.max.y).toBeLessThan(2.65);
+      if (stock === west) expect(bounds.max.x).toBeLessThan(BINH_TAY_FACING.leftStockEdge);
+      else {
+        expect(bounds.min.x).toBeGreaterThan(BINH_TAY_FACING_EDGE);
+        expect(bounds.max.x).toBeLessThan(BINH_TAY_FACING.back);
+      }
+      expect(stock.visible).toBe(true);
+    }
+    handles.setTradingHour(19);
+    expect([shoes, preserves, west].every(stock => !stock.visible)).toBe(true);
+    handles.setTradingHour(9);
+    expect([shoes, preserves, west].every(stock => stock.visible)).toBe(true);
+  });
+
+  it("shares one opaque scanned material and does not split stock triangles across atlas tiles", () => {
+    const root = new T.Group();
+    run(root);
+    const displays = ["BinhTay-facing-stock-C12","BinhTay-facing-stock-C14","BinhTay-trading-stock-9"]
+      .map((name,i)=>root.getObjectByName(name)!.getObjectByName(`BinhTay-display-${i?"dry":"shoes"}`) as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>);
+    const { material } = displays[0];
+    expect(material.transparent).toBe(false);
+    expect(material.map?.colorSpace).toBe(T.SRGBColorSpace);
+    expect(material.normalMap?.colorSpace).toBe(T.NoColorSpace);
+    expect(material.roughnessMap).toBeTruthy();
+    for (const display of displays) {
+      expect(display.material).toBe(material);
+      const uv=display.geometry.attributes.uv, index=display.geometry.index!;
+      const tile=(n:number)=>Math.floor(uv.getX(n)*4)+4*Math.floor(uv.getY(n)*2);
+      for(let i=0;i<index.count;i+=3){
+        const first=tile(index.getX(i));
+        if(first!==tile(index.getX(i+1))||first!==tile(index.getX(i+2)))throw new Error(`Atlas triangle crosses tile: ${i}`);
+      }
+    }
+  });
+
+  it("puts the west gallery infrastructure above the walkable aisle with localized baked light", () => {
+    const root = new T.Group(), { handles } = run(root);
+    root.updateMatrixWorld(true);
+    const rig = root.getObjectByName("BinhTay-west-building-services")!;
+    expect(new T.Box3().setFromObject(rig).min.y).toBeGreaterThan(2.55);
+    let liveLights=0;
+    rig.traverse(node=>{if(node instanceof T.Light)liveLights++;});
+    expect(liveLights).toBe(0);
+    const {x,z}=BINH_TAY_WEST_RIG.lamps[1];
+    expect(binhTayAisleTint(x,z)[1]).toBeGreaterThan(binhTayAisleTint(x,-117.66)[1]+.07);
+    expect(binhTayAisleTint(x,z)[1]).toBeGreaterThan(binhTayAisleTint(binhTayWestGalleryX(-37.8),z)[1]+.07);
+    expect(handles.cobaStall).toEqual(expect.objectContaining({x:expect.any(Number),z:expect.any(Number)}));
+  });
+
+  it("aligns the west fluorescents with pooled sources that do not take slots outside the passage",()=>{
+    const {handles}=run(new T.Group());
+    for(const [i,spec] of BINH_TAY_WEST_LIGHT_SPECS.entries()){
+      const fixture=BINH_TAY_WEST_RIG.lamps[i];
+      expect(handles.lightSpecs).toContain(spec);
+      expect(spec.x).toBe(fixture.x);
+      expect(spec.z).toBe(fixture.z);
+      expect(spec.y).toBeCloseTo(fixture.y-.11,8);
+      expect(pooledLightViewWeight(spec.viewZone,binhTayWestGalleryX(-36),-119)).toBe(1);
+      expect(pooledLightViewWeight(spec.viewZone,binhTayWestGalleryX(-36),-113.24)).toBeGreaterThan(0);
+      expect(pooledLightViewWeight(spec.viewZone,binhTayWestGalleryX(-36),-113.24)).toBeLessThan(1);
+      expect(pooledLightViewWeight(spec.viewZone,binhTayWestGalleryX(-33),-119)).toBe(0);
+      expect(pooledLightViewWeight(spec.viewZone,binhTayWestGalleryX(-36),-109)).toBe(0);
+    }
+    expect(pooledLightViewWeight(undefined,-33,-119)).toBe(1);
   });
 
   it("registers fixture detail for on-approach hydration separately from the shell", () => {

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T05:14:50.112Z",
+  "generatedAt": "2026-12-08T07:41:32.672Z",
   "units": "metres",
   "bbox": {
     "x0": -54,
@@ -11,13 +11,13 @@
     "areaKm2": 0.0833
   },
   "walkable": {
-    "areaM2": 37064,
-    "areaKm2": 0.0371,
-    "percentOfBbox": 44.5,
+    "areaM2": 37577,
+    "areaKm2": 0.0376,
+    "percentOfBbox": 45.1,
     "components": 1,
-    "largestComponentM2": 37064,
-    "rectAreaSumM2": 38804,
-    "doubleCountedM2": 1740
+    "largestComponentM2": 37577,
+    "rectAreaSumM2": 39318,
+    "doubleCountedM2": 1741
   },
   "rectGraph": {
     "nodes": 9,
@@ -88,17 +88,17 @@
     }
   },
   "farthestFromRoomMetres": 498,
-  "poiDensityPerKm2": 134.9,
-  "meanPoiSpacingMetres": 86,
+  "poiDensityPerKm2": 133.1,
+  "meanPoiSpacingMetres": 87,
   "poiCoverage": {
     "fortyFiveSecondsMetres": 63,
-    "within30mM2": 6715,
-    "within45sM2": 19454,
-    "within90mM2": 28848,
-    "pctWithin45s": 52,
+    "within30mM2": 6842,
+    "within45sM2": 19967,
+    "within90mM2": 29361,
+    "pctWithin45s": 53,
     "uncoveredM2": 17610,
-    "medianNearestPoiMetres": 60.5,
-    "meanNearestPoiMetres": 64.8,
+    "medianNearestPoiMetres": 60,
+    "meanNearestPoiMetres": 64.4,
     "worstNearestPoiMetres": 202
   },
   "roads": {
