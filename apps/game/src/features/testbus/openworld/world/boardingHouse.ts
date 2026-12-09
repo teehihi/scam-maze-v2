@@ -24,6 +24,7 @@ import {
 } from "./pbrTextures";
 import { buildRealisticPottedPlants } from "./foliageAndProps";
 import { freezeStaticMatrices, mergeStaticMeshesByMaterial } from "./meshBatcher";
+import { mountBoardingHouseGate } from "./boardingHouseGate";
 
 /**
  * World-space anchor for "The Room" (Phòng 6.07) — exact untouched apartment.ts geometry.
@@ -62,6 +63,7 @@ export interface BoardingHouse {
   solidsGround: Solid[];
   solidsUpper: Solid[];
   lightSpecs: PooledLightSpec[];
+  gate: ReturnType<typeof mountBoardingHouseGate>;
   setEnvironment: (nightFactor: number, wetness: number, windStrength: number) => void;
   update: (time: number) => void;
   dispose: () => void;
@@ -211,14 +213,7 @@ export function buildBoardingHouse(
   box(root, [13.25, 1.65, -12.48], [0.38, 3.0, 0.28], wallMint);
   box(root, [13.25, 1.65, -10.02], [0.38, 3.0, 0.28], wallMint);
   box(root, [13.25, 3.12, -11.25], [0.42, 0.42, 2.86], wallMint);
-  // Open folding iron gate leaves folded flat against the courtyard side
-  for (const side of [-1, 1]) {
-    const leafZ = -11.25 + side * 1.05;
-    box(root, [13.78, 1.38, leafZ], [0.85, 2.25, 0.05], greenIron);
-    for (let k = 0; k < 5; k++) {
-      box(root, [13.42 + k * 0.17, 1.38, leafZ], [0.025, 2.1, 0.06], darkIron);
-    }
-  }
+  const gate = mountBoardingHouseGate(root);
   // Glowing Vietnamese house-number & boarding house sign above the gate (both sides!)
   const gateSign = label(640, 144, (ctx) => {
     ctx.fillStyle = "#16466d";
@@ -589,8 +584,9 @@ export function buildBoardingHouse(
   };
 
   // Batch ~260 static boarding-house meshes by material down to ~16 GPU draw calls (ZERO visual change!)
-  mergeStaticMeshesByMaterial(root);
-  freezeStaticMatrices(root);
+  const isMovingGate = (object: T.Object3D) => object === gate.group;
+  mergeStaticMeshesByMaterial(root,isMovingGate);
+  freezeStaticMatrices(root,isMovingGate);
 
   void Promise.all([
     // Realistic open-source PBR motorbike parked right in the boarding house courtyard!
@@ -620,6 +616,7 @@ export function buildBoardingHouse(
     solidsGround,
     solidsUpper,
     lightSpecs,
+    gate,
     setEnvironment(nightFactor: number, wetness: number, windStrength: number) {
       windUniforms.amp.value = 0.4 + windStrength * 2.2;
       // Wet ceramic courtyard & balcony tiles become glossy in tropical rain
@@ -652,6 +649,7 @@ export function buildBoardingHouse(
       }
     },
     dispose() {
+      gate.dispose();
       disposed = true;
     },
   };
