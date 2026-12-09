@@ -76,6 +76,7 @@ export class CharacterArmsViewmodel {
   private isPunching = false;
   private isBlocking = false;
   private isInteracting = false;
+  private seatedTicketReach = false;
   private isInspecting = false;
   private wasHandsActive = false;
 
@@ -516,13 +517,23 @@ export class CharacterArmsViewmodel {
     }, ms);
   }
 
-  public triggerInteract() {
+  /** Reuse the game viewmodel's reach and anatomically named tips for a prop handed to Alex. */
+  public get activeRightGrip() {
+    if (!this.group.visible || !this.isInteracting || !this.seatedTicketReach) return null;
+    const hand = this.handBones.R;
+    const thumb = this.fingertips.R.find(node => node.name.startsWith('DEF-thumb03R'));
+    const index = this.fingertips.R.find(node => node.name.startsWith('DEF-f_index03R'));
+    return hand && thumb && index ? { hand, thumb, index } : null;
+  }
+
+  public triggerInteract(seatedTicketReach = false) {
     if (!this.isLoaded || !this.mixer || this.isInteracting) return;
     const takeStart = this.actions['rig|Take_Start'];
     const takeStop = this.actions['rig|Take_Stop'];
     if (!takeStart || !takeStop) return;
 
     this.isInteracting = true;
+    this.seatedTicketReach = seatedTicketReach;
     this.targetY = -1.08;
     this.combatReadyUntil = performance.now() + 800;
 
@@ -547,6 +558,7 @@ export class CharacterArmsViewmodel {
 
       this.interactTimer = window.setTimeout(() => {
         this.isInteracting = false;
+        this.seatedTicketReach = false;
         this.interactTimer = null;
       }, 260);
     }, 220);
@@ -567,7 +579,7 @@ export class CharacterArmsViewmodel {
     this.group.position.z += (REST_Z - this.group.position.z) * (1 - Math.exp(-12 * dt));
 
     // In vehicle / boat ride or cinematic mode, stow arms away completely below screen
-    if (isStowed) {
+    if (isStowed && !(this.seatedTicketReach && this.isInteracting)) {
       this.targetY = -1.75;
       this.currentY += (-1.75 - this.currentY) * (1 - Math.exp(-12 * dt));
       this.group.position.y = this.currentY;

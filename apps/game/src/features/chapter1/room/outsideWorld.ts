@@ -237,7 +237,10 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       // The Chapter 1 timetable exclusively controls arrival. Preserve all other E
       // interactions and the original TestBus/Saigon preview routes.
       world.callBus = () => false;
-      if (world.bus?.root) conductor = mountBusConductor(world.bus.root, () => ride?.payOnboard() === true);
+      if (world.bus?.root) conductor = mountBusConductor(world.bus.root, () => ride?.payOnboard() === true, {
+        begin: () => room.arms.triggerInteract(true),
+        grip: () => room.arms.activeRightGrip,
+      });
     }
   }
   if (hooks.cubBridge) {
