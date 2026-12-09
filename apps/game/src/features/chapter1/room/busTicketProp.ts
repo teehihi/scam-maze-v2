@@ -69,11 +69,17 @@ export function makeTicketGripProjector() {
   const thumb = new T.Vector3(), index = new T.Vector3(), wrist = new T.Vector3();
   const across = new T.Vector3(), forward = new T.Vector3(), normal = new T.Vector3();
   const inv = new T.Matrix4(), frame = new T.Matrix4();
-  return (grip: NonNullable<TicketGripBones>, parent: T.Object3D, position: T.Vector3, rotation: T.Quaternion) => {
+  return (grip: NonNullable<TicketGripBones>, parent: T.Object3D, position: T.Vector3, rotation: T.Quaternion, worldOrigin?: T.Vector3) => {
     inv.copy(parent.matrixWorld).invert();
-    grip.thumb.getWorldPosition(thumb).applyMatrix4(inv);
-    grip.index.getWorldPosition(index).applyMatrix4(inv);
-    grip.hand.getWorldPosition(wrist).applyMatrix4(inv);
+    grip.thumb.getWorldPosition(thumb);
+    grip.index.getWorldPosition(index);
+    grip.hand.getWorldPosition(wrist);
+    // The room renderer (Alex) and street renderer (the bus) share orientation
+    // but not an origin. Convert all three viewmodel points before bus-local math.
+    if (worldOrigin) {
+      thumb.add(worldOrigin); index.add(worldOrigin); wrist.add(worldOrigin);
+    }
+    thumb.applyMatrix4(inv); index.applyMatrix4(inv); wrist.applyMatrix4(inv);
     position.copy(thumb).lerp(index, .5);
     normal.subVectors(thumb, index);
     forward.subVectors(position, wrist);

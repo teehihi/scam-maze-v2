@@ -34,6 +34,7 @@ import type { DogEncounterHost, DogEncounterHud } from "./saigonDog/dogEncounter
 import { loadStreetFurniture } from "../../khupho/world/streetFurniture";
 import type { Engine as RoomEngine } from "../../roomv2/game/engine";
 import { waitForRoomPresentation } from "../../roomv2/game/roomEntryTimeout";
+import { ROOM_ANCHOR } from "../../testbus/openworld/world/boardingHouse";
 import type { OpenWorldEngine, OpenWorldSnapshot } from "../../testbus/openworld/world/OpenWorldEngine";
 import type { TransitHost, TransitEvent } from "../../testbus/openworld/simulation/transit";
 import type { StoryNpcRuntimeContext } from "../../../game/narrative/chapter1/storyCast";
@@ -238,6 +239,7 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       // interactions and the original TestBus/Saigon preview routes.
       world.callBus = () => false;
       if (world.bus?.root) conductor = mountBusConductor(world.bus.root, () => ride?.payOnboard() === true, {
+        worldOrigin: ROOM_ANCHOR,
         begin: () => room.arms.triggerInteract(true),
         grip: () => room.arms.activeRightGrip,
       });

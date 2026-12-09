@@ -10,6 +10,8 @@ import { createBusTicketVisit, type BusTicketPassenger } from "./busTicketVisit"
 const MODEL = import.meta.env.BASE_URL + "assets/saigon/bus06/conductor.glb";
 
 interface BusTicketReceiver {
+  /** Offset from the receiver scene origin to the bus world origin. */
+  worldOrigin: T.Vector3;
   begin(): void;
   grip(): { hand: T.Object3D; thumb: T.Object3D; index: T.Object3D } | null;
 }
@@ -165,7 +167,7 @@ export function mountBusConductor(bus: T.Object3D, payFare: () => boolean, recei
         props.ticket.position.add(offset);
       }
       const receive = action.pickup > 0 && startedPickup ? receiver?.grip() : null;
-      if (receive && project(receive, anchor, playerPos, playerRot) && playerPos.distanceToSquared(destPos) < .36) {
+      if (receive && receiver && project(receive, anchor, playerPos, playerRot, receiver.worldOrigin) && playerPos.distanceToSquared(destPos) < .36) {
         props.ticket.quaternion.slerp(playerRot, action.pickup * .55);
         // The viewmodel grips the far edge, not the corner held by the conductor.
         offset.set(.058, 0, 0).applyQuaternion(props.ticket.quaternion);

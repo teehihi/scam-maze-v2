@@ -5,6 +5,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mountBusConductor } from "./mountBusConductor";
+import { ROOM_ANCHOR } from "../../testbus/openworld/world/boardingHouse";
 
 // Decode the existing production rig, not an approximate test skeleton.
 // Only remove image/material references so this geometry test can run in Node.
@@ -29,7 +30,7 @@ async function loadConductorRig() {
 afterEach(() => vi.restoreAllMocks());
 
 describe("Chapter 1 Bus 06 onboard ticket", () => {
-  it("animates the original conductor from left-hand stack to right-hand offer after one fare", async () => {
+  it("passes the original rig’s ticket to Alex across the nonzero room/street scene origins after one fare", async () => {
     const rig = await loadConductorRig();
     vi.spyOn(GLTFLoader.prototype, "loadAsync").mockResolvedValue(rig);
     const bus = new T.Group();
@@ -37,9 +38,13 @@ describe("Chapter 1 Bus 06 onboard ticket", () => {
     const fare = vi.fn(() => true), take = vi.fn();
     const hand=new T.Bone(), thumb=new T.Bone(), index=new T.Bone();
     thumb.position.set(0,.008,.074); index.position.set(0,-.008,.074);
-    hand.add(thumb,index); bus.add(hand);
+    const roomScene = new T.Scene();
+    const roomCamera = new T.PerspectiveCamera();
+    roomScene.add(roomCamera); roomCamera.add(hand);
+    hand.add(thumb,index);
     let accepting = false;
     const actor = mountBusConductor(bus,fare,{
+      worldOrigin: ROOM_ANCHOR,
       begin: take,
       grip: () => accepting ? {hand,thumb,index} : null,
     });
@@ -61,10 +66,14 @@ describe("Chapter 1 Bus 06 onboard ticket", () => {
     expect(sheet.visible).toBe(true);
     expect(sheet.position.distanceTo(stack.position)).toBeGreaterThan(.04);
     const offered = sheet.getWorldPosition(new T.Vector3());
-    hand.position.copy(bus.worldToLocal(offered.clone())).add(new T.Vector3(.14,0,-.074));
+    roomCamera.position.copy(offered).sub(ROOM_ANCHOR);
+    roomCamera.rotation.y = .37;
+    hand.position.set(.14,0,-.074);
     accepting=true;
     for (let i=0;i<25;i++) actor.update(.02,true,passenger);
-    const playerEdge = thumb.getWorldPosition(new T.Vector3()).lerp(index.getWorldPosition(new T.Vector3()),.5);
+    const rawPlayerEdge = thumb.getWorldPosition(new T.Vector3()).lerp(index.getWorldPosition(new T.Vector3()),.5);
+    expect(rawPlayerEdge.distanceTo(offered)).toBeGreaterThan(20);
+    const playerEdge = rawPlayerEdge.add(ROOM_ANCHOR);
     const ticketEdge = sheet.localToWorld(new T.Vector3(.058,0,0));
     expect(ticketEdge.distanceTo(playerEdge)).toBeLessThan(.011);
     expect(take).toHaveBeenCalledTimes(1);
@@ -74,6 +83,7 @@ describe("Chapter 1 Bus 06 onboard ticket", () => {
     actor.update(.02,true,null);
     expect(actor.view).toBe(null);
     actor.dispose();
-    expect(bus.children).toEqual([hand]);
+    expect(bus.children).toHaveLength(0);
+    expect(roomCamera.children).toEqual([hand]);
   });
 });
