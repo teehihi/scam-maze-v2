@@ -81,19 +81,35 @@ describe("Thị Nghè reflection passes", () => {
     } finally { f.dispose(); }
   });
 
-  it("refreshes moving, turning, and zooming views at the previous 125 ms cadence", () => {
+  it("refreshes a translated, turned or zoomed view in about 67 ms at 60 FPS", () => {
     const f = fixture();
     try {
       f.at(0);
-      f.camera.position.x += .8;
-      f.at(100);
+      const initialMatrix = f.mesh.material.uniforms.reflectionMatrix.value.clone();
+      f.camera.position.x += .15;
+      for (const frame of [1, 2, 3]) f.at(frame * 1000 / 60);
       expect(f.render).toHaveBeenCalledTimes(1);
-      f.at(125);
-      f.camera.rotation.y += .1;
-      f.at(250);
+      f.at(4 * 1000 / 60);
+      expect(f.render).toHaveBeenCalledTimes(2);
+      expect(f.mesh.material.uniforms.reflectionMatrix.value.equals(initialMatrix)).toBe(false);
+      f.camera.rotation.y += .02;
+      for (const frame of [5, 6, 7, 8]) f.at(frame * 1000 / 60);
+      expect(f.render).toHaveBeenCalledTimes(3);
       f.camera.fov += 4;
       f.camera.updateProjectionMatrix();
-      f.at(375);
+      for (const frame of [9, 10, 11, 12, 13]) f.at(frame * 1000 / 60);
+      expect(f.render).toHaveBeenCalledTimes(4);
+    } finally { f.dispose(); }
+  });
+
+  it("only refreshes every third visible primary frame on a heavy 20 FPS scene", () => {
+    const f = fixture();
+    try {
+      for (let ms = 0; ms <= 450; ms += 50) {
+        f.camera.position.x += .2;
+        f.at(ms, f.other);
+        f.at(ms);
+      }
       expect(f.render).toHaveBeenCalledTimes(4);
     } finally { f.dispose(); }
   });
@@ -104,12 +120,25 @@ describe("Thị Nghè reflection passes", () => {
       f.render.mockImplementationOnce(() => { f.now.mockReturnValue(85); });
       f.at(0);
       f.camera.position.x += 1;
-      f.at(125);
-      f.at(300);
+      for (let ms = 100; ms <= 325; ms += 25) f.at(ms);
       expect(f.render).toHaveBeenCalledTimes(1);
       expect(f.mesh.material.uniforms.reflectionReady.value).toBe(1);
-      f.at(340);
+      f.at(350);
       expect(f.render).toHaveBeenCalledTimes(2);
+    } finally { f.dispose(); }
+  });
+
+  it("refreshes immediately when re-entering the nearby High views after moving out of range", () => {
+    const f = fixture();
+    try {
+      f.at(0);
+      f.camera.position.z = -100;
+      f.at(16);
+      expect(f.mesh.material.uniforms.reflectionReady.value).toBe(0);
+      f.camera.position.z = -285;
+      f.at(32);
+      expect(f.render).toHaveBeenCalledTimes(2);
+      expect(f.mesh.material.uniforms.reflectionReady.value).toBe(1);
     } finally { f.dispose(); }
   });
 
