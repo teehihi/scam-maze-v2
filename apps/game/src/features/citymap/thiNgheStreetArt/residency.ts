@@ -12,3 +12,14 @@ export function selectDetailedFrontages<T extends Centre>(
  }).sort((a,b)=>a.priority-b.priority||a.s.id.localeCompare(b.s.id))
   .slice(0,rule.maxDetailed).map(({s})=>s);
 }
+
+/** Medium/High hardware use near-resident detail. Low/compatibility keep the original batches. */
+export function useThiNgheFrontage(compatibility:boolean,override?:boolean):boolean {
+ return override??!compatibility;
+}
+
+/** Match cameras in development without exposing a production renderer bypass. */
+export function readThiNgheFrontageOverride(params:URLSearchParams,development:boolean):boolean|undefined {
+ const value=development?params.get('thiNgheArt'):null;
+ return value==='1'?true:value==='0'?false:undefined;
+}

@@ -30,6 +30,7 @@ import { mountCityShowroom } from "./cityShowroom";
 import { mountCityPetrolimex } from "./cityPetrolimex";
 import { layoutAuthoredStreetNameSigns, layoutStreetNameSigns, mountStreetNameSigns } from "./cityStreetNameSigns";
 import { addCityLayer, resolveCityChunkMeters } from "./cityLayer";
+import { useThiNgheFrontage } from "./thiNgheStreetArt/residency";
 import { addCityCrosswalkVisuals, extendTrafficGraph, spawnCityVehicles } from "./cityTraffic";
 import { installCityMotoTurnGuard } from "./cityMotoTurnGuard";
 import { installCityTrafficRecovery } from "./cityTrafficRecovery";
@@ -262,10 +263,13 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           },
           reserveVinfastShowroom: true,
           stageAsset: assetReveal.stage,
+          // Start from a bounded High rollout; lowering the Chapter preset turns off
+          // the finish at once through the existing live graphics policy.
+          thiNgheAlleyFinish: software ? false : () => engine.canalReflectionsHigh,
           canReflectCanal: () => engine.canalReflectionsHigh || options.forceCanalReflection === true,
           canalReflectionCamera: engine.camera,
           missionHouses: true,
-          thiNgheArt: options.thiNgheArt,
+          thiNgheArt: useThiNgheFrontage(software, options.thiNgheArt),
           onRescueHouseMounted: ({x0,x1,z0,z1}) => {
             if (cancelled) return;
             engine.citySolids.push({x0,x1,z0,z1});

@@ -420,7 +420,7 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
           recoverAuthoredTraffic: true,
           skyPresentation: "chapter",
           deferAmbient: true,
-          ...(room.quality === "low" ? { lowPoolDetail: true } : {}),
+          ...(room.quality === "low" ? { lowPoolDetail: true, thiNgheArt: false } : {}),
           ...(feet ? { deferResumeResidence: true, resumePosition: { x: feet[0], z: feet[2], ...(feet[1] > 12 ? { y: feet[1] + 1.62 } : {}) } } : {}),
         });
         if (feet && !await city.prepareResumeResidence(cityLayoutSignal)) return;

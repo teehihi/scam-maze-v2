@@ -2,7 +2,7 @@ import { isCityTubeHouse, towerFinishFor, towerCharacterFor, tubeCharacterFor, T
 import { planThiNgheBridgeMedian } from "./cityThiNgheBridge";
 import { hasMetroConstructionVisual } from "./cityMetroConstructionPlan";
 import { makeTransitionClearance } from "./cityTransitionClearance";
-import { distantFacadeFor, thiNgheFacadeBank, type DistantFacade } from "./cityDistantFacades";
+import { distantFacadeFor, thiNgheFacadeBank, thiNghePlasterPlan, type DistantFacade } from "./cityDistantFacades";
 import { boundsAt as propBoundsAt, generatedPropFootprint, makeClearanceIndex, makeRoadMouthIndex, planGeneratedProps, type PlannedCityProp, type StreetCrossingClearance, type TreeCrownClearance } from "./cityRoadFurnitureClearance";
 import { songXanhStreetLightWeight } from "./citySongXanhNight";
 import { isSouthSkylineTower, southTowerParts } from "./citySouthSkyline";
@@ -267,6 +267,7 @@ export interface BuildCityMeshOptions {
   districtCharacter?: boolean;
   midriseCharacter?: boolean;
   podiumCharacter?: boolean;
+  thiNghePlaster?: boolean;
   maxParts?: number;
   /** Existing solid building footprints from OpenWorldEngine and the attached core neighborhood. */
   protectedSolidRects?: readonly CityRect[];
@@ -868,6 +869,8 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
       ...REAL_WORLD_RECTS.map((r) => rectGap(b, r))),
   })).sort((a, b) => a.distance - b.distance);
   const canalFacadeFor = thiNgheFacadeBank(city.streets);
+  const plasterFor = thiNghePlasterPlan(city.streets);
+  const venueIds = new Set(city.pois.filter(p => p.tier === "venue").map(p => p.id));
   for (const { b } of visualBuildingOrder) {
     buildingAssetFallback = opts.buildingAssetLots?.has(b.id) ? b.id : undefined;
     if (b.walkable) continue; // mặt công viên / sân: đã có ở lớp nền
@@ -913,7 +916,9 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
       ? (b.kind === "kho" ? 2 : midriseCharacterFor(b.district,klass,frontageVariation)) : undefined;
     const midrise = midriseType === undefined ? undefined : MIDRISE_CHARACTERS[midriseType];
     if (midrise) base = mixHex(base,midrise.wall,.56);
-    const distantFacade = (height: number, ground = true): DistantFacade | undefined => {
+    const usePlaster = opts.thiNghePlaster !== false && !buildingAssetFallback &&
+      (!b.poi || !venueIds.has(b.poi)) && plasterFor(b);
+    const originalDistantFacade = (height: number, ground: boolean): DistantFacade | undefined => {
       if (midrise && midriseType !== undefined) {
         return { facing:b.facing, tile:midrise.tile, midriseCharacter:midriseType,
           ...(!ground ? {upperOnly:true} : {}) };
@@ -926,6 +931,10 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
         return { facing:b.facing, tile:bank.tile, canalFacing:bank.side, ...(!ground ? {upperOnly:true} : {}) };
       }
       return distantFacadeFor(b,height,distantTile);
+    };
+    const distantFacade = (height: number, ground = true) => {
+      const finish = originalDistantFacade(height,ground);
+      return finish && usePlaster ? { ...finish, plaster:true as const } : finish;
     };
     const tileC = TILE[Math.floor(hash01(b.x1 + b.z1) * TILE.length) % TILE.length];
 

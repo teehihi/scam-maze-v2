@@ -20,21 +20,48 @@ export interface DistantFacade {
   tubeCharacter?: TubeCharacter;
   midriseCharacter?: MidriseCharacter;
   frontOnly?: boolean;
+  /** Use the local matte base, keeping this instance's existing door/window atlas. */
+  plaster?: true;
 }
 
 const CANAL_PLASTER = ["#e9e4dc", "#c7d3d0", "#d9d8d4", "#ced9df", "#dfd3cb", "#d4cbca"] as const;
 const CANAL_TILES = [1, 2, 5, 0, 2, 5] as const;
 
-/** Dress the canal side even where the original entrance faces an alley or cross street. */
-export function thiNgheFacadeBank(streets: readonly CityStreet[]) {
-  const collectors = streets.flatMap<{ side: "n" | "s"; z: number; x0: number; x1: number; halfWidth: number }>((street) => {
+function isGeneratedFacade(lot: CityBuilding) {
+  return /^bd-\d+$/.test(lot.id) && !lot.anchor && !lot.walkable && lot.on !== "anchor" &&
+    !["park", "market", "bridge", "metro-site"].includes(lot.kind);
+}
+
+function thiNgheCollectors(streets: readonly CityStreet[]) {
+  return streets.flatMap<{ side: "n" | "s"; z: number; x0: number; x1: number; halfWidth: number }>((street) => {
     const side: "n" | "s" | undefined = street.id === THI_NGHE_NORTH_ID ? "s" : street.id === THI_NGHE_COLLECTOR_ID ? "n" : undefined;
     if (!side || street.points.length !== 2) return [];
-    const [[a,z],[b]] = street.points;
+    const [[a,z],[b,zEnd]] = street.points;
+    if (z !== zEnd || a === b) return [];
     return [{ side, z, x0: Math.min(a,b), x1: Math.max(a,b), halfWidth: street.widthM / 2 }];
   });
+}
+
+/** A material-only reach behind the collector rows, including the north bridge sightline.
+ * The narrower canal façade selector below still controls the actual façade treatment. */
+export function thiNghePlasterPlan(streets: readonly CityStreet[]) {
+  const collectors = thiNgheCollectors(streets);
+  return (lot: CityBuilding): boolean => {
+    if (!isGeneratedFacade(lot)) return false;
+    const x = (lot.x0 + lot.x1) / 2;
+    return collectors.some(({side, z, x0, x1, halfWidth}) => {
+      const setback = side === "n" ? lot.z0 - z : z - lot.z1;
+      return setback <= 68 && ((x >= x0 && x <= x1 && setback >= halfWidth) ||
+        (side === "s" && x >= 485 && x <= 696 && setback >= -1.2));
+    });
+  };
+}
+
+/** Dress the canal side even where the original entrance faces an alley or cross street. */
+export function thiNgheFacadeBank(streets: readonly CityStreet[]) {
+  const collectors = thiNgheCollectors(streets);
   return (lot: CityBuilding, variation: number) => {
-    if (!/^bd-\d+$/.test(lot.id) || lot.anchor || lot.walkable || lot.on === "anchor" || ["park", "market", "bridge", "metro-site"].includes(lot.kind)) return;
+    if (!isGeneratedFacade(lot)) return;
     const x = (lot.x0 + lot.x1) / 2;
     for (const collector of collectors) {
       if (x < collector.x0 || x > collector.x1) continue;
@@ -85,9 +112,10 @@ export function addDistantFacadeLayer(
   material: T.MeshStandardMaterial,
   atlas: T.Texture,
   ready: T.IUniform<number>,
+  localPlaster = false,
 ) {
   const previous = material.onBeforeCompile.bind(material);
-  material.customProgramCacheKey = () => "city-facade-coarse-atlas-district-v8";
+  material.customProgramCacheKey = () => localPlaster ? "city-facade-coarse-atlas-matte-v1" : "city-facade-coarse-atlas-district-v8";
   material.onBeforeCompile = (shader, renderer) => {
     previous(shader,renderer);
     shader.uniforms.uCityDistantAtlas = { value: atlas };
@@ -239,7 +267,13 @@ export function addDistantFacadeLayer(
           float sill = (1.0-smoothstep(.0,.036+aa.y,abs(f.y-(left-.045))))*wide*readable;
           faceAlbedo = mix(plaster, dark*(.63+.33*mullion+.29*reveal),wide*slot*readable) + sill*.058;
         }
-        sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb,faceAlbedo,vCityDistantAmount * ((blindBase && lowerBand) ? 0.0 : 1.0));
+        float facadeBlend = vCityDistantAmount * ((blindBase && lowerBand) ? 0.0 : 1.0);
+        ${localPlaster ? `// Let the scanned stucco show on pale wall areas, but keep the existing
+        // dark windows/gates, including the newer district-specific glazing.
+        float wallTone = dot(faceAlbedo,vec3(.2126,.7152,.0722));
+        float wallMask = smoothstep(.20,.55,wallTone);
+        facadeBlend *= mix(1.0,.48,wallMask);` : ""}
+        sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb,faceAlbedo,facadeBlend);
       }
       diffuseColor *= sampledDiffuseColor;`,
     ));

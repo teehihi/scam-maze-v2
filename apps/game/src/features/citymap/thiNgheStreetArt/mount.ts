@@ -1,9 +1,12 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {browserFrameWork} from '../../../game/world/streaming/frameWorkQueue';
 import {cafeLightMix} from './cafeMaterials';
 import {frontage,preparePlaster} from './models';
 import {thiNgheFront,type RowSite} from './plan';
-import {selectDetailedFrontages} from './residency';
+import {selectDetailedFrontages,THI_NGHE_FRONTAGE_LOD} from './residency';
+
+const PLASTER_PREFETCH_METERS=THI_NGHE_FRONTAGE_LOD.acquireM+30;
 
 export function mountThiNgheStreetArt(root:T.Group,sites:readonly RowSite[],fallback:ReadonlyMap<string,T.Group>){
  if(!sites.length)return undefined;
@@ -12,7 +15,8 @@ export function mountThiNgheStreetArt(root:T.Group,sites:readonly RowSite[],fall
  const rows=new Map<string,{site:RowSite;art:T.Group;legacy:T.Group;lamps:T.MeshStandardMaterial[]}>();
  const centers=sites.filter(s=>fallback.has(s.lot.id)).map(site=>({site,id:site.id,x:(site.lot.x0+site.lot.x1)/2,z:(site.lot.z0+site.lot.z1)/2}));
  let previous:ReadonlySet<string>=new Set();
- let ready=false,disposed=false;
+ let ready=false,disposed=false,loading=false;
+ let cancelBuild:(()=>void)|undefined;
  // Build one material batch per opaque row (not one mesh per window or shop prop).
  // Glass remains split by individual building, so it can sort against its neighbors.
  const mountRow=(site:RowSite)=>{
@@ -74,19 +78,29 @@ export function mountThiNgheStreetArt(root:T.Group,sites:readonly RowSite[],fall
    art.visible=false;root.add(art);
    rows.set(site.id,{site,art,legacy,lamps:keyByLamp});
  };
- void preparePlaster().catch(()=>{}).then(()=>{if(!disposed)ready=true;});
  return {
   update(x:number,z:number,nightFactor:number){
+   if(disposed)return;
+   if(!ready){
+    if(!loading&&centers.some(s=>(s.x-x)**2+(s.z-z)**2<PLASTER_PREFETCH_METERS**2)){
+     loading=true;
+     void preparePlaster().catch(()=>{}).then(()=>{if(!disposed)ready=true;});
+    }
+    return;
+   }
    cafeLightMix.value=T.MathUtils.smoothstep(nightFactor,.12,.76);
-   if(!ready||disposed)return;
    const wanted=selectDetailedFrontages(centers,x,z,previous);
    previous=new Set(wanted.map(s=>s.id));
-   // Cold travel should never synchronously build the entire district. Warm rows
-   // remain cached; there is no rebuilding on head turns or across the back/forth threshold.
-   const need=wanted.find(s=>!rows.has(s.id));
-   if(need){
-     const found=centers.find(s=>s.id===need.id);
+   // At most one queued row per city. Recheck priority when the shared post-paint
+   // queue runs, so movement or a teleport cannot build stale off-screen rows.
+   if(!cancelBuild&&wanted.some(s=>!rows.has(s.id))){
+    cancelBuild=browserFrameWork.enqueue('hydrate',()=>{
+     cancelBuild=undefined;
+     if(disposed)return;
+     const id=[...previous].find(id=>!rows.has(id));
+     const found=centers.find(s=>s.id===id);
      if(found)mountRow(found.site);
+    });
    }
    for(const [id,row] of rows){
     const visible=previous.has(id);
@@ -95,7 +109,7 @@ export function mountThiNgheStreetArt(root:T.Group,sites:readonly RowSite[],fall
    }
   },
   stop(){
-   disposed=true;for(const row of rows.values()){row.legacy.visible=true;row.art.removeFromParent();
+   disposed=true;cancelBuild?.();cancelBuild=undefined;for(const row of rows.values()){row.legacy.visible=true;row.art.removeFromParent();
     row.art.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();const m=o.material as T.MeshStandardMaterial;if(m.userData.rowOwned){m.map?.dispose();m.dispose();}}});
    }rows.clear();matte.dispose();metal.dispose();
   },
