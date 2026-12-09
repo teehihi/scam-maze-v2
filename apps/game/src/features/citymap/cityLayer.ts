@@ -1,5 +1,5 @@
 import { setSaigonRoadWetness } from "../testbus/openworld/world/saigonRoadWeather";
-import { addThiNgheAlleyFinish } from "./thiNgheAlleyFinish";
+import { addThiNgheAlleyFinish, thiNgheAlleyFinishStrength } from "./thiNgheAlleyFinish";
 import {selectThiNgheFrontage} from "./thiNgheStreetArt/plan";
 import {mountThiNgheStreetArt} from "./thiNgheStreetArt/mount";
 import { hasThiNgheGrade, splitThiNghePavement, thiNgheDeckGrade, THI_NGHE_GRADE_CENTER_Z, THI_NGHE_GRADE_RADIUS } from "./cityThiNgheGrade";
@@ -89,7 +89,8 @@ export function resolveCityChunkMeters(value?: number): number {
 export interface CityLayerOptions {
   meshData?: CityMesh;
   thiNgheArt?: boolean;
-  thiNgheAlleyFinish?: boolean;
+  /** true = deterministic dev preview; callback = gated live effect. */
+  thiNgheAlleyFinish?: boolean | (() => boolean);
   /** Máy chạy renderer phần mềm: hạ chi tiết như map chuẩn tự hạ. */
   software?: boolean;
   /** Chia ô để cull theo khung nhìn (mỗi ô một lệnh vẽ). */
@@ -169,6 +170,7 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   const streetscape = buildCityStreetscape(city, surface, {crossings:streetCrossingClearance,props:generatedProps,protectedSolids:propProtection});
   const buildingSlots = opts.missionHouses && opts.stageAsset && !opts.meshData
     ? selectMissionHouseSlots(city.buildings, surface, propProtection) : [];
+  const alleyFinishStrength = { value: opts.thiNgheAlleyFinish === true ? 1 : 0 };
   const rowSites=opts.thiNgheArt&&!opts.meshData?selectThiNgheFrontage(city,surface,new Set(buildingSlots.map(s=>s.building.id))):[];
   const fallbackIds=new Set([...buildingSlots.map(s=>s.building.id),...rowSites.map(s=>s.lot.id)]);
   const meshData = opts.meshData ?? buildCityMesh(city, {
@@ -587,7 +589,7 @@ const addChunked = (
      * Sửa UV theo kích thước THẬT của từng instance để texture vật liệu phủ theo nhịp tường, không
      * kéo một ảnh scan lên cả khối nhà cao. Cửa sổ được dựng thành hình học riêng trong cityMesh.
      */
-    const facadeUvPatch = (m: THREE.MeshStandardMaterial) => {
+    const facadeUvPatch = (m: THREE.MeshStandardMaterial, localPlaster = false) => {
       m.onBeforeCompile = (shader) => {
         shader.vertexShader = shader.vertexShader
           .replace(
@@ -603,7 +605,15 @@ const addChunked = (
             float fSY = length(instanceMatrix[1].xyz);
             float fSZ = length(instanceMatrix[2].xyz);
             float fU = abs(normal.x) > 0.5 ? fSZ : fSX;
-            vMapUv *= vec2(facadePitch(fU, 4.2), facadePitch(fSY, 3.6));
+            vec2 facadeUvScale = vec2(facadePitch(fU, 4.2), facadePitch(fSY, 3.6));
+            vMapUv *= facadeUvScale;
+            ${localPlaster ? `
+            #ifdef USE_NORMALMAP
+              vNormalMapUv *= facadeUvScale;
+            #endif
+            #ifdef USE_ROUGHNESSMAP
+              vRoughnessMapUv *= facadeUvScale;
+            #endif` : ""}
           #endif`,
           );
       };
@@ -623,11 +633,13 @@ const addChunked = (
       "clay_plaster",
       "painted_worn_brick",
     ];
+    const originalFacadeCount = facadeVariants.length;
+    if (meshData.boxes.some(p => p.distantFacade?.plaster)) facadeVariants.push("thi_nghe_plaster_001");
     const facadeLoader = new THREE.TextureLoader();
     // One resident atlas for both tiers. Delay the blend until it has decoded, so a slow
     // response never paints uninitialised black windows over the fully usable wall mass.
     const farFacadeReady = { value: 0 };
-    const shophouseAtlas = meshData.facadePanels.length || meshData.boxes.some(p=>p.distantFacade?.tubeHouse || p.distantFacade?.midriseCharacter !== undefined)
+    const shophouseAtlas = meshData.facadePanels.length || meshData.boxes.some(p=>p.distantFacade?.tubeHouse || p.distantFacade?.midriseCharacter !== undefined || p.distantFacade?.plaster)
       ? facadeLoader.load(`${import.meta.env.BASE_URL}assets/saigon/textures/q10-shophouses-albedo.webp`, () => { farFacadeReady.value = 1; })
       : null;
     if (shophouseAtlas) {
@@ -635,29 +647,31 @@ const addChunked = (
       shophouseAtlas.anisotropy = SOFT_GL ? 1 : 4;
     }
     const facadeMaps = (id: string, suffix: "map" | "normal" | "rough") => {
-      const texture = facadeLoader.load(`/assets/testbus/ow/images/q1/${id}-${suffix}.webp`);
+      const texture = facadeLoader.load(`${import.meta.env.BASE_URL}assets/testbus/ow/images/q1/${id}-${suffix}.webp`);
       texture.colorSpace = suffix === "map" ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.RepeatWrapping;
       texture.anisotropy = 4;
       return texture;
     };
-    const facadeMats = facadeVariants.map((id) => {
+    const facadeMats = facadeVariants.map((id, i) => {
+      const localPlaster = i === originalFacadeCount;
       const map = facadeMaps(id, "map");
       const material = facadeUvPatch(new THREE.MeshStandardMaterial({
         map,
         normalMap: SOFT_GL ? null : facadeMaps(id, "normal"),
         roughnessMap: SOFT_GL ? null : facadeMaps(id, "rough"),
         roughness: 0.9,
-        metalness: 0.02,
-        envMapIntensity: 0.85,
+        metalness: localPlaster ? 0 : 0.02,
+        envMapIntensity: localPlaster ? 0.33 : 0.85,
+        normalScale: new THREE.Vector2().setScalar(localPlaster ? .52 : 1),
         // Keep the scanned plaster readable under the night exposure even on software renderers,
         // where the shared engine deliberately disables real-time outdoor point lights.
         emissive: "#746a60",
         emissiveMap: map,
         emissiveIntensity: 0,
-      }));
-      if(shophouseAtlas)addDistantFacadeLayer(material,shophouseAtlas,farFacadeReady);
+      }),localPlaster);
+      if(shophouseAtlas)addDistantFacadeLayer(material,shophouseAtlas,farFacadeReady,localPlaster);
       if(city.apartmentClearance)addSongXanhFacadeBounce(material,sxSurroundings);
       nightFacadeMaterials.push(material);
       return material;
@@ -670,7 +684,8 @@ const addChunked = (
     for (const p of meshData.boxes) {
       const cellX = Math.floor(p.x / 160);
       const cellZ = Math.floor(p.z / 160);
-      const b = Math.min(facadeVariants.length - 1, Math.floor(hF(cellX * 31.7 + cellZ * 97.3) * facadeVariants.length));
+      const b = p.distantFacade?.plaster ? originalFacadeCount :
+        Math.min(originalFacadeCount - 1, Math.floor(hF(cellX * 31.7 + cellZ * 97.3) * originalFacadeCount));
       buckets[b].push(p);
     }
     buckets.forEach((parts, i) => {
@@ -786,7 +801,7 @@ const addChunked = (
       roadMat.normalMap = null;
       roadMat.roughnessMap = null;
     }
-    if(opts.thiNgheAlleyFinish)addThiNgheAlleyFinish(roadMat,"asphalt");
+    if(opts.thiNgheAlleyFinish)addThiNgheAlleyFinish(roadMat,"asphalt",alleyFinishStrength);
     cityRoadMaterial = roadMat;
     const addSurface = (
       kind: keyof SurfaceTile, material: THREE.Material, pitch: number, elevation: number,
@@ -1050,7 +1065,7 @@ const addChunked = (
       mat.map?.dispose();
       mat.dispose();
     }
-    if(opts.thiNgheAlleyFinish)addThiNgheAlleyFinish(apron,"sidewalk");
+    if(opts.thiNgheAlleyFinish)addThiNgheAlleyFinish(apron,"sidewalk",alleyFinishStrength);
     sidewalkApronMaterial = apron;
     if (SOFT_GL) sidewalkApronMaterial.bumpMap = null;
     addSurface("sidewalk", sidewalkApronMaterial, 1, CURB_HEIGHT, "street");
@@ -1073,7 +1088,7 @@ const addChunked = (
       sz:THI_NGHE_GRADE_RADIUS*2,color:"#a5a093",
     })):[];
     const kerbMat=new THREE.MeshLambertMaterial({color:"#ffffff"});
-    if(opts.thiNgheAlleyFinish)addThiNgheAlleyFinish(kerbMat,"kerb");
+    if(opts.thiNgheAlleyFinish)addThiNgheAlleyFinish(kerbMat,"kerb",alleyFinishStrength);
     gradeBoxes([...meshData.kerbs,...streetscape.kerbs,...bridgeKerbs],kerbMat,"thi-nghe-graded-kerb-and-divider");
     towerSkin = makeCityTowerSkin();
     if(city.apartmentClearance)addSongXanhFacadeBounce(towerSkin,sxSurroundings);
@@ -1385,6 +1400,9 @@ const addChunked = (
     medianLengthM: meshData.stats.medianLengthM,
     chunks,
     update(cameraX, cameraZ, nightFactor = 0, wetness = 0, waterTime = 0, rain = 0, sun) {
+      if (typeof opts.thiNgheAlleyFinish === "function") {
+        alleyFinishStrength.value = thiNgheAlleyFinishStrength(cameraX, cameraZ, opts.thiNgheAlleyFinish());
+      }
       if (!Number.isFinite(cameraX) || !Number.isFinite(cameraZ)) return;
       authoredBuildings?.update(cameraX, cameraZ);
       streetArt?.update(cameraX,cameraZ,nightFactor);

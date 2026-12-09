@@ -11,6 +11,7 @@ import { inRealWorld } from "./realWorldFootprint";
 import type { CityRect } from "./cityGen";
 import { coreWorldBuildingFootprints } from "./coreWorldFootprints";
 import { mountSaigonCity, prepareSaigonCityLayout } from "./mountSaigonCity";
+import { readThiNgheFrontageOverride } from "./thiNgheStreetArt/residency";
 import { SaigonNavigation, useSaigonNavigation } from "../chapter1/hud/SaigonNavigation";
 import { SaigonMinimap, type SaigonRadarData } from "../chapter1/hud/SaigonMinimap";
 import { createSaigonMinimapMap, type SaigonMinimapMap } from "../chapter1/hud/saigonMinimapMap";
@@ -193,7 +194,7 @@ export function SaigonEnginePage({ onBackToMenu }: { onBackToMenu?: () => void }
           preparedCity,
           city: qs.get("city") !== "0",
           attachCore: qs.get("core") !== "0",
-          thiNgheArt: import.meta.env.DEV && qs.get("thiNgheArt") === "1",
+          thiNgheArt: readThiNgheFrontageOverride(qs, import.meta.env.DEV),
           chunkMeters: qs.has("chunk") ? Number(qs.get("chunk")) : undefined,
           forceHighQuality: qs.get("hq") === "1",
           forceCanalReflection: debugEnabled && qs.get("canalReflection") === "1",
