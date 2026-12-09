@@ -5,6 +5,7 @@
  * hooks and subtle world-space tropical weathering (rising wall dampness, plaster variation, wet puddles).
  */
 import * as T from "three";
+import { installSaigonRoadWeather, setSaigonRoadWetness } from "./saigonRoadWeather";
 
 const loader = new T.TextureLoader();
 
@@ -112,7 +113,7 @@ export const SAIGON_SHADER_UNIFORMS = {
  */
 function injectTropicalWeathering(
   mat: T.MeshStandardMaterial,
-  mode: "wall" | "floor" | "asphalt",
+  mode: "wall" | "floor",
   strength = 1.0,
 ) {
   mat.customProgramCacheKey = () => `saigon-weather-v2-${mode}-${strength.toFixed(1)}`;
@@ -179,13 +180,8 @@ function injectTropicalWeathering(
           float fineGrain = sNoise(vSaigonWorld.xz * 14.0) * 0.6 + sNoise(vSaigonWorld.xz * 31.0) * 0.4;
           float puddleRaw = smoothstep(0.42, 0.76, fbmPuddle * 0.78 + detailPuddle * 0.22);
           float puddleMask = puddleRaw * smoothstep(0.08, 0.85, uSaigonWet);
-          // Photorealistic Saigon road wheel-rut tire wear + subtle tar cracks + oil patches
-          float wheelTrackX = pow(abs(sin(vSaigonWorld.z * 0.88)), 2.2);
-          float wheelTrackZ = pow(abs(sin(vSaigonWorld.x * 0.88)), 2.2);
-          float tireWear = ${mode === "asphalt" ? "mix(0.84, 1.04, 0.5 * (wheelTrackX + wheelTrackZ))" : "1.0"};
-          float tarCrack = ${mode === "asphalt" ? "1.0 - smoothstep(0.955, 0.992, 1.0 - abs(sNoise(vSaigonWorld.xz * 1.4) - 0.5) * 2.0) * 0.32" : "1.0"};
-          float wetDark = mix(1.0, ${mode === "asphalt" ? "0.50" : "0.64"}, uSaigonWet * 0.55 + puddleMask * 0.45);
-          float dryVar = (${mode === "asphalt" ? "1.06" : "0.94"} + (fbmPuddle - 0.5) * 0.24 + (fineGrain - 0.5) * 0.14) * tireWear * tarCrack;
+          float wetDark = mix(1.0, 0.64, uSaigonWet * 0.55 + puddleMask * 0.45);
+          float dryVar = 0.94 + (fbmPuddle - 0.5) * 0.24 + (fineGrain - 0.5) * 0.14;
           diffuseColor.rgb *= dryVar * mix(1.0, wetDark, ${strength.toFixed(2)});
         `;
 
@@ -193,7 +189,7 @@ function injectTropicalWeathering(
       .replace("#include <common>", `#include <common>\n${noiseLib}`)
       .replace("#include <map_fragment>", `#include <map_fragment>\n${fragPatch}`);
 
-    if (mode === "floor" || mode === "asphalt") {
+    if (mode === "floor") {
       shader.fragmentShader = shader.fragmentShader
         .replace(
           "#include <roughnessmap_fragment>",
@@ -203,7 +199,7 @@ function injectTropicalWeathering(
           float rDet = sNoise(vSaigonWorld.xz * 0.95);
           float rPuddle = smoothstep(0.42, 0.76, rFbm * 0.78 + rDet * 0.22) * smoothstep(0.08, 0.85, uSaigonWet);
           float dryRough = roughnessFactor;
-          float wetRough = mix(${mode === "asphalt" ? "0.46" : "0.38"}, 0.08, rPuddle);
+          float wetRough = mix(0.38, 0.08, rPuddle);
           roughnessFactor = clamp(mix(dryRough, wetRough, uSaigonWet), 0.07, 0.96);
           `,
         )
@@ -225,7 +221,7 @@ function injectTropicalWeathering(
             float glint2 = pow(sNoise(vec2(projXZ.x * 0.16, projXZ.y * 0.55 + ripWave * 0.15)), 5.0);
             float warmMix = sNoise(projXZ * 0.18);
             vec3 lampTint = mix(vec3(1.0, 0.78, 0.46), vec3(0.76, 0.86, 1.0), smoothstep(0.62, 0.88, warmMix));
-            float streakInt = (glint1 + glint2) * microGrain * fresnelW * (0.14 + streakPuddle * 0.65) * uSaigonNight * ${mode === "asphalt" ? "0.34" : "0.22"};
+            float streakInt = (glint1 + glint2) * microGrain * fresnelW * (0.14 + streakPuddle * 0.65) * uSaigonNight * 0.22;
             reflectedLight.indirectSpecular += lampTint * streakInt;
           }
           `,
@@ -373,7 +369,7 @@ export function createCorrugatedTinPBR(
 }
 
 /** Real scanned Ho Chi Minh City asphalt (exact Bus Station survey road PBR!) */
-export function createSaigonAsphaltPBR(repeatX = 4, repeatY = 14): T.MeshStandardMaterial {
+export function createSaigonAsphaltPBR(repeatX = 4, repeatY = 14, animateRain = true): T.MeshStandardMaterial {
   const map = loadPhotoTex("survey/map.webp", true, repeatX, repeatY);
   const normalMap = loadPhotoTex("survey/normal.webp", false, repeatX, repeatY);
   const roughnessMap = loadPhotoTex("survey/rough.webp", false, repeatX, repeatY);
@@ -386,7 +382,8 @@ export function createSaigonAsphaltPBR(repeatX = 4, repeatY = 14): T.MeshStandar
     roughness: 0.84,
     metalness: 0.05,
   });
-  injectTropicalWeathering(mat, "asphalt", 0.92);
+  setSaigonRoadWetness(mat, 0);
+  installSaigonRoadWeather(mat, SAIGON_SHADER_UNIFORMS, { animateRain });
   return mat;
 }
 

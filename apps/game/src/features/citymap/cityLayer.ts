@@ -1,3 +1,4 @@
+import { setSaigonRoadWetness } from "../testbus/openworld/world/saigonRoadWeather";
 import { addThiNgheAlleyFinish } from "./thiNgheAlleyFinish";
 import {selectThiNgheFrontage} from "./thiNgheStreetArt/plan";
 import {mountThiNgheStreetArt} from "./thiNgheStreetArt/mount";
@@ -780,7 +781,7 @@ const addChunked = (
     ).map((p) => p.color === "#12414d" ? { ...p, y: -0.20, sy: 0.14 } : p);
     // Keep the same tint, weather shader and wet response as the authored boulevards.
     // The generated mesh already carries world UVs, so don't multiply the texture repeat twice.
-    const roadMat = createSaigonAsphaltPBR(1, 1);
+    const roadMat = createSaigonAsphaltPBR(1, 1, !SOFT_GL);
     if (SOFT_GL) {
       roadMat.normalMap = null;
       roadMat.roughnessMap = null;
@@ -1420,10 +1421,7 @@ const addChunked = (
       if (towerSkin) towerSkin.emissiveIntensity = lampLit * 0.78;
       if (shophouseMaterial) shophouseMaterial.emissiveIntensity = lampLit * 0.32;
       if (retailSignLight) retailSignLight.emissiveIntensity = 0.09 + lampLit * .41;
-      if (cityRoadMaterial) {
-        cityRoadMaterial.roughness = THREE.MathUtils.lerp(0.84, 0.14, wetness);
-        cityRoadMaterial.metalness = THREE.MathUtils.lerp(0.06, 0.42, wetness);
-      }
+      if (cityRoadMaterial) setSaigonRoadWetness(cityRoadMaterial, wetness);
       if (sidewalkApronMaterial) sidewalkApronMaterial.roughness = THREE.MathUtils.lerp(1, 0.48, wetness);
       if (sidewalkLandingMaterial) {
         sidewalkLandingMaterial.roughness = THREE.MathUtils.lerp(0.64, 0.16, wetness);

@@ -11,6 +11,8 @@ import {DISTRICT_START, DISTRICT_BLOCK} from './q10-plan';
 import {districtFinishes} from './q10-materials';
 import {makeSurveyKit,SURVEY} from './survey462';
 import {freezeStaticMatrices} from '../world/meshBatcher';
+import { SAIGON_SHADER_UNIFORMS } from "../world/pbrTextures";
+import { installSaigonRoadWeather, setSaigonRoadWetness } from "../world/saigonRoadWeather";
 import {streetVehicles, VAN_LENGTH, type ParkedBikeSlot, type LoadedVehicleRigInfo} from './vehicles';
 import { attachDynamicLamps } from './vehicleLights';
 import { type SaigonTrafficManager } from '../traffic';
@@ -210,6 +212,13 @@ export function buildStreet(
 
   const wallMap = granular([174, 171, 154], [1.7, 2.8], false, 913);
   const asphalt = new T.MeshStandardMaterial({ map:roadTex("map",true),roughnessMap:roadTex("rough"),normalMap:roadTex("normal"),normalScale:new T.Vector2(.45,.45),roughness:.94 });
+  // The offline comparison renderer never calls street.wet(); its surveyed preview stays dry
+  // here instead of inheriting the last live world's global wetness.
+  const roadWet = { value: 0 };
+  installSaigonRoadWeather(asphalt, { ...SAIGON_SHADER_UNIFORMS, uWetness: roadWet }, {
+    dryFinish: "survey",
+    animateRain: !software,
+  });
   const paving=driveSurface(loader,'brick',!software,3.4,ROAD_LENGTH/2,true), slab=driveSurface(loader,'slab',!software,3.4,ROAD_LENGTH/2,true);
   const skyline=[3,5].map(n=>{const key='shop'+n,m=driveSurface(loader,key,!software,1,1,true);m.emissive.set(0xffd49c);m.emissiveMap=driveTexture(loader,key+'-emissive');return m;});
   const concrete = material(0x88877e, 0.90);
@@ -1009,8 +1018,8 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
           m.emissiveIntensity = m === periodFacade ? 0.14 : shopfronts.includes(m) ? (m.map ? 0.32 : 0.0) : 1.35;
         }
       }
-      asphalt.roughness = 0.89 - wetness * 0.57;
-      asphalt.metalness = 0.02 + wetness * 0.36;
+      roadWet.value = wetness;
+      setSaigonRoadWetness(asphalt, wetness, "survey");
       asphalt.color.set(value ? 0x8a9aa8 : 0xd4d8dc);
       balconyGlass.emissive.set(value ? 0xa17b44 : 0x000000);
       balconyGlass.emissiveIntensity = 0.45;

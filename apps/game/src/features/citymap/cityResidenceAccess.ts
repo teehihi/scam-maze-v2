@@ -75,7 +75,7 @@ export function makeResidenceApproachGeometry(parcel:CityRect) {
 }
 
 export function residenceStreetMaterial(software:boolean) {
-  const m=createSaigonAsphaltPBR(1,1);
+  const m=createSaigonAsphaltPBR(1,1,!software);
   if(software){m.normalMap=null;m.roughnessMap=null;}
   return m;
 }

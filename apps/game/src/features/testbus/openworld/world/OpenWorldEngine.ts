@@ -2502,7 +2502,7 @@ export class OpenWorldEngine {
       this.atmosphere.setTimeOfDay(clockHours);
     }
     this.atmosphere.setReflectorSuppressed(indoors || this.outdoorWarmupFrames < 5);
-    this.atmosphere.update(dt, this.elapsed, this.camera.position);
+    this.atmosphere.update(dt, this.elapsed, this.camera.position, this.camera);
     const atm = this.atmosphere.state;
 
     // Sync GTA 6 Global Tropical Weathering & Wet-Asphalt Anisotropic Specular Shader Uniforms!
