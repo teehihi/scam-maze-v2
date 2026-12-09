@@ -53,6 +53,8 @@ export interface PooledLightSpec {
   distance: number;
   decay: number;
   intensity: number;
+  /** A light inside an enclosed passage should not take pool slots from the street or another hall. */
+  viewZone?: Readonly<{x0:number;x1:number;z0:number;z1:number;fade:number}>;
 }
 
 export interface BoardingHouse {

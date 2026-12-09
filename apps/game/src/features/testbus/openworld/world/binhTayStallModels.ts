@@ -5,6 +5,7 @@ import { BINH_TAY_STALLS, MARKET_ASSETS } from "./binhTayMarket";
 import { planBinhTayInterior, type MarketModel } from "./binhTayInteriorFixtures";
 import { contactMaterial, disposeScene } from "../simulation/scene-kit";
 import { mountBinhTayDryGoods } from "./binhTayDryGoods";
+import { mountBinhTayWholesaleStock } from "./binhTayWholesaleStock";
 import { browserFrameWork } from "../../../../game/world/streaming/frameWorkQueue";
 
 function prepareFixture(scene:T.Object3D,signal:AbortSignal|undefined,attach:()=>boolean):Promise<boolean> {
@@ -42,8 +43,15 @@ export async function mountBinhTayStallModels(root: T.Group, signal?:AbortSignal
   const loaded: MarketModel[]=[];
   let next=0;
   async function buildKind(kind:MarketModel) {
+    let wornCarton:T.Object3D|null = null, cartonMounted = false;
     try {
-      const { scene } = await loader.loadAsync(`${MARKET_ASSETS}${MODEL_FILE[kind]}`);
+      const [shelfResult, cartonResult] = await Promise.allSettled([
+        loader.loadAsync(`${MARKET_ASSETS}${MODEL_FILE[kind]}`),
+        kind === "stock-shelf" ? loader.loadAsync(`${MARKET_ASSETS}fixtures/wholesale-worn-carton.glb`) : Promise.resolve(null),
+      ]);
+      if (cartonResult.status === "fulfilled") wornCarton = cartonResult.value?.scene ?? null;
+      if (shelfResult.status === "rejected") throw shelfResult.reason;
+      const { scene } = shelfResult.value;
       const mounted=await prepareFixture(scene,signal,()=>{
         if(kind==="clothes-rack")scene.rotation.y=Math.PI/2;
         scene.updateMatrixWorld(true);
@@ -92,12 +100,17 @@ export async function mountBinhTayStallModels(root: T.Group, signal?:AbortSignal
           each.matrixAutoUpdate = false;
           pack.add(each);
         });
-        if (pack.children.length) root.add(pack);
+        if (pack.children.length) {
+          if (kind === "stock-shelf") cartonMounted = mountBinhTayWholesaleStock(pack, slots, wornCarton);
+          root.add(pack);
+        }
         return pack.children.length>0;
       });
       if(mounted)loaded.push(kind);
     } catch (error) {
       if(!signal?.aborted)console.warn(`[Bình Tây] couldn't load ${kind} stall`, error);
+    } finally {
+      if (wornCarton && !cartonMounted) disposeScene(wornCarton);
     }
   }
   // Bound model fetch/decode concurrency inside this one chunk. Each completed model

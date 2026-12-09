@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CITY_CHUNK_METERS, cityChunkWithin, resolveCityChunkMeters, resolveCityTreeLod } from "./cityLayer";
+import { CITY_CHUNK_METERS, cityChunkWithin, resolveCityChunkMeters, resolveCityTreeLod, inThiNgheCanopyPilot, THI_NGHE_CANOPY_PILOT_LIMIT } from "./cityLayer";
 
 describe("city mesh spatial chunk budget", () => {
   it("defaults to spatial 320 m cells and treats the old chunk=1 flag safely", () => {
@@ -36,5 +36,15 @@ describe("city chunk visibility", () => {
     }
     expect(cityChunkWithin(bounds, 18, 42, 5)).toBe(true);
     expect(cityChunkWithin(bounds, 18, 42, 4.99)).toBe(false);
+  });
+});
+
+describe("Thị Nghè canopy shadow preview", () => {
+  it("bounds the optional canopy caster batch to eight south-bank trees", () => {
+    expect(inThiNgheCanopyPilot(509, -279)).toBe(true);
+    expect(inThiNgheCanopyPilot(550, -301)).toBe(false); // canal
+    expect(inThiNgheCanopyPilot(600, -279)).toBe(false);
+    expect(inThiNgheCanopyPilot(117, -70.8)).toBe(false); // Long Q9
+    expect(THI_NGHE_CANOPY_PILOT_LIMIT).toBe(8);
   });
 });

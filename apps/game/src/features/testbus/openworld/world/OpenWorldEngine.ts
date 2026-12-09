@@ -2554,6 +2554,7 @@ export class OpenWorldEngine {
 
     this.atmosphere.updateOutdoorLightPool(this.outdoorLightSpecs, this.camera.position, indoors);
     if (!sealExterior) {
+      this.districts.choLon.setTradingHour(atm.timeOfDay);
       this.districts.update(dt, this.elapsed, this.feet.x, this.feet.z);
     }
 

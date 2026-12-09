@@ -51,21 +51,21 @@ diện tích bị tô đỏ**.
 | Chỉ số | Giá trị | Ghi chú |
 |---|---|---|
 | Bao vùng chơi | x ∈ [−54, 132], z ∈ [−400, 48] → **186 × 448 m = 0,0833 km²** | |
-| Đi được | **37.064 m² = 0,0371 km² (44,5 % bao)** | cận trên, chưa trừ toà nhà |
+| Đi được | **37.577 m² = 0,0376 km² (45,1 % bao)** | cận trên, chưa trừ toà nhà |
 | Vùng rời rạc | **1** | không có đảo |
 | Hình chữ nhật / cạnh / vòng | 9 / 10 / **2** | bản đồ gần như một đường thẳng |
 | Chồng lấn giữa các vùng | 1.740 m² | chỗ nối, không tính trùng diện tích |
-| POI | 5 (phòng, trạm buýt, Chợ Lớn, Bitexco, Landmark 81) | 135 POI/km², cách nhau TB 86 m |
+| POI | 5 (phòng, trạm buýt, Chợ Lớn, Bitexco, Landmark 81) | 133 POI/km², cách nhau TB 87 m |
 | Đi bộ từ phòng 6.07 | buýt 36 m · Chợ Lớn 154 m · Bitexco 272 m · Landmark 374 m | 0,4 / 1,8 / 3,2 / 4,5 phút |
 | Điểm xa nhất từ phòng | **498 m** | |
-| Trong 45 s tới được POI | **52 % diện tích** (19.454 m²) | mục tiêu ≥ 80 % |
-| Ngoài 45 s | **17.610 m² = 48 %** | chính là vùng đỏ trong ảnh |
-| Khoảng cách tới POI gần nhất | trung vị **60,5 m**, xấu nhất **202 m** | |
-| Đường minimap vẽ | 8 đoạn, **0 đoạn bị chặn** | sau khi sửa D1–D3 |
+| Trong 45 s tới được POI | **53 % diện tích** (19.967 m²) | mục tiêu ≥ 80 % |
+| Ngoài 45 s | **17.610 m² = 47 %** | chính là vùng đỏ trong ảnh |
+| Khoảng cách tới POI gần nhất | trung vị **60 m**, xấu nhất **202 m** | |
+| Đường minimap vẽ | 11 đoạn, **0 đoạn bị chặn** | sau khi sửa D1–D3 |
 
-Diện tích từng vùng: `landmark-plaza` 13.376 m² (**36,1 % toàn bộ chỗ đi được**) · `ly-thai-to` 9.646 ·
+Diện tích từng vùng: `landmark-plaza` 13.376 m² (**35,6 % toàn bộ chỗ đi được**) · `ly-thai-to` 9.646 ·
 `hai-trieu` 3.408 · `east-boulevard` 3.136 · `dai-lo-1` / `dai-lo-2` 2.798 mỗi bên · `riverside` 2.371 ·
-`courtyard` 344 · `market-pocket` 926 m².
+`courtyard` 344 · `market-pocket` 1.440 m².
 
 ## 3. Lỗi tìm thấy
 
@@ -75,8 +75,8 @@ Diện tích từng vùng: `landmark-plaza` 13.376 m² (**36,1 % toàn bộ ch�
 | **D2** | sai sự thật | Đại lộ Lý Thái Tổ vẽ tới z = −365, nhưng nhựa đường dừng ở −312 → **53 m đường vẽ xuyên qua công viên cỏ** của Landmark 81 | **đã sửa**: dừng ở −312 |
 | **D3** | sai sự thật | Một "đại lộ" 9,5 m ở z = −348 chạy **xuyên qua chân tháp Landmark 81** (sàn đá 64 × 62 m tại 26, −356) rồi 68 m trên cỏ | **đã sửa**: thay bằng lối vào thật 8,6 m ở x = 26, z −316,4 → −325 |
 | **D4** | usability | Khu chợ cũ chỉ có 5,5 × 48 m, mặt tiền chặn lối vào. | **Đã sửa**: footprint 19,3 × 48 m có ba lối mở, quầy nhiệm vụ, các sạp bán sỉ và sân trong. Giữ nguyên điểm gặp Cô Ba và trạm tuyến 06. |
-| **D5** | đẹp / usable | `landmark-plaza` 13.376 m² (**36,1 %** diện tích đi được) chỉ có **1** POI. Một phần ba bản đồ là sân trống | chưa — V0.2 |
-| **D6** | nhịp chơi | **48 %** diện tích nằm ngoài 45 s tới POI; hai đại lộ 126 m **không có một điểm dừng nào**; trung vị 60,5 m | chưa — V0.3 |
+| **D5** | đẹp / usable | `landmark-plaza` 13.376 m² (**35,6 %** diện tích đi được) chỉ có **1** POI. Một phần ba bản đồ là sân trống | chưa — V0.2 |
+| **D6** | nhịp chơi | **48 %** diện tích nằm ngoài 45 s tới POI; hai đại lộ 126 m **không có một điểm dừng nào**; trung vị 60 m | chưa — V0.3 |
 | **D7** | tài liệu sai | Brief ghi "4 quận: Q10, Q5, Q1, Bình Thạnh"; dữ liệu thật **không có Q5** (có `Q10 → Q1`, `Q3 → Q1`) | chưa — sửa nhãn ở V0.3 |
 | **D8** | đo lường | Footprint không chứa **khối đặc** (toà nhà), nên audit không trừ được vật cản; diện tích đi được thật thấp hơn 37.064 m² | chưa — V0.4 |
 
@@ -96,7 +96,7 @@ tin vào mắt người vẽ.
 | POI ngoài footprint / không tới được | 0 | = 0 |
 | Diện tích đi được | 37.064 m² | 34.000–39.000 m² (lệch > 1 % phải audit lại + sửa doc) |
 | Đi bộ tới POI trong 45 s | 52 % | **≥ 80 %** (thêm ở V0.5) |
-| Khoảng cách tới POI gần nhất (trung vị) | 60,5 m | **≤ 40 m** |
+| Khoảng cách tới POI gần nhất (trung vị) | 60 m | **≤ 40 m** |
 | Một địa danh chiếm > 20 % diện tích đi được mà < 2 POI | vi phạm (D5) | không còn |
 
 ## 5. Việc tiếp theo, đúng thứ tự

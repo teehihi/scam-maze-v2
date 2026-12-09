@@ -1,5 +1,7 @@
 import { CURB_HEIGHT, rect, type Solid } from "../simulation/boarding";
 
+import { BINH_TAY_REAR_WALL } from "./binhTaySite";
+
 type Stall = { id: string; x: number; z: number; yaw: number; width: number; depth: number; kind: "cloth" | "bakery" | "produce" | "meat" };
 export type MarketModel = "produce-crate-stall" | "foam-spring-onions" | "meat" | "rau-a" | "rau-b" | "clothes-rack" | "produce" | "bakery" | "cloth" | "display-case" | "stock-shelf" | "crate" | "sack" | "apples" | "wall-fan";
 export interface MarketFixture {
@@ -15,6 +17,8 @@ export interface MarketFixture {
   centerY?: boolean;
   solid?: boolean;
   tint?: string;
+  /** A dry-goods stand, not fresh produce, can stock sealed cartons above its bins. */
+  wholesaleDry?: boolean;
 }
 export interface MarketJar {
   x: number;
@@ -52,11 +56,12 @@ export function planBinhTayInterior(stalls: readonly Stall[]) {
       localFixture(glassCounter ? "display-case" : vegetables ?? stall.kind, 0, glassCounter ? 0.07 : 0,
         stall.width - (glassCounter ? 0.16 : 0.08), glassCounter ? 1.06 : stall.depth - 0.08,
         glassCounter ? 1.17 : vegetables ? .64 : stall.kind==="meat" ? 1.92 : undefined,
-        y, vegetables==="rau-b" ? Math.PI : 0);
+        y, vegetables==="rau-b" ? Math.PI : 0, false, vegetables ? "#decbb6" : undefined);
     }
     if (stall.kind === "bakery" || stall.id === "B2") {
       localFixture("stock-shelf", 0, -1.71, 2.40, 0.65, 2.19, y, 0, true,
         ["#e0dbce", "#dfded2", "#cecab8"][i%3]);
+      if (stall.kind === "bakery") fixtures[fixtures.length-1].wholesaleDry = true;
     }
     if (stall.id === "B5") {
       // Restock below the shutters, behind the original low vegetable bowls.
@@ -105,9 +110,12 @@ export function planBinhTayInterior(stalls: readonly Stall[]) {
       }
     }
   }
+  const fanDepth = .22;
+  // The mount meets the inside face, with 1 cm inset to hide the seam.
+  const fanX = BINH_TAY_REAR_WALL.x + (BINH_TAY_REAR_WALL.thickness + fanDepth) / 2 - .01;
   for (const z of [-147.4,-141.1,-134.9,-129.9,-123.4,-117.5,-110.6]) {
-    fixtures.push({ model:"wall-fan", x:-37.98, y:3.08,z, yaw:Math.PI/2,
-      width:.56,depth:.22,height:.56,centerY:true });
+    fixtures.push({ model:"wall-fan", x:fanX, y:3.39,z, yaw:Math.PI/2,
+      width:.56,depth:fanDepth,height:.56,centerY:true });
   }
   return { fixtures, jars };
 }

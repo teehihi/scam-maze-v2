@@ -30,6 +30,13 @@ const WEATHER_TARGETS: Record<WeatherPreset, { rain: number; wet: number; wind: 
   monsoon: { rain: 1.0, wet: 1.0, wind: 1.0, clouds: 0.96 },
 };
 
+/** Portal-edge attenuation keeps enclosed fixtures from illuminating adjacent districts. */
+export function pooledLightViewWeight(zone: PooledLightSpec["viewZone"], x: number, z: number): number {
+  if (!zone) return 1;
+  const gap=Math.min(x-zone.x0,zone.x1-x,z-zone.z0,zone.z1-z);
+  return T.MathUtils.smoothstep(gap,0,zone.fade);
+}
+
 export class AtmosphereSystem {
   private scene: T.Scene;
   private software: boolean;
@@ -608,7 +615,7 @@ export class AtmosphereSystem {
     const remSlots = poolCount - aveSlotCount;
     for (let i = 0; i < specs.length; i++) {
       const sp = specs[i];
-      if (sp.intensity < 0.05) continue;
+      if (sp.intensity < 0.05 || pooledLightViewWeight(sp.viewZone, focusPos.x, focusPos.z) === 0) continue;
       const dx = focusPos.x - sp.x;
       const dz = focusPos.z - sp.z;
       const d2 = dx * dx + dz * dz;
@@ -636,7 +643,7 @@ export class AtmosphereSystem {
         l.color.setHex(sp.color);
         l.distance = sp.distance;
         l.decay = sp.decay;
-        l.intensity = sp.intensity;
+        l.intensity = sp.intensity * pooledLightViewWeight(sp.viewZone, focusPos.x, focusPos.z);
       } else {
         l.intensity = 0;
       }

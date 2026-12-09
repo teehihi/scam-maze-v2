@@ -6,9 +6,12 @@ import { buildRealisticPottedPlants, type SaigonBotanicalBatch } from "./foliage
 import { hasProp, propSize, queueWorldProp } from "../../../khupho/world/streetFurniture";
 import type { PooledLightSpec } from "./boardingHouse";
 import type { WorldStreamer } from "./WorldStreamer";
+import { BINH_TAY_PLANTERS } from "./binhTaySite";
 import { BINH_TAY_STALLS, buildBinhTayHall } from "./binhTayMarket";
 import { BINH_TAY_UMBRELLAS, BINH_TAY_UMBRELLA_FOOTPRINT } from "./binhTayUmbrellaPlan";
+import { mountBinhTayForegroundMerch } from "./binhTayMerchandise";
 import { marketFixtureSolid, planBinhTayInterior } from "./binhTayInteriorFixtures";
+import { BINH_TAY_WEST_LIGHT_SPECS } from "./binhTayWestInfrastructure";
 
 export const CHO_LON_Z = -128;
 export const CHO_LON_X = -20.6;
@@ -25,6 +28,7 @@ export interface ChoLonHandles {
   root: T.Group;
   solids: Solid[];
   lightSpecs: PooledLightSpec[];
+  setTradingHour(hour: number): void;
   /** Customer's side of Cô Ba's counter, aimed toward her; a story checkpoint. */
   cobaStall: { x: number; z: number; yaw: number };
   receiptNail: { x: number; y: number; z: number };
@@ -42,7 +46,7 @@ export function buildChoLon(
   const chunk = new T.Group();
   chunk.name = "ChoLonMarket";
   root.add(chunk);
-  const lightSpecsLocal: PooledLightSpec[] = [];
+  const lightSpecsLocal: PooledLightSpec[] = [...BINH_TAY_WEST_LIGHT_SPECS];
   const rand = random(seed);
   const hall = buildBinhTayHall(chunk, solids);
   // Uses the engine's fixed-size outdoor light pool; no new persistent Three point lights.
@@ -81,9 +85,9 @@ export function buildChoLon(
     if (solid) solids.push(solid);
   }
   if (botanicals) {
-    buildRealisticPottedPlants(stalls, [-33.12, -28.55].flatMap((x) => [-127.61, -137.17].map((z) => ({
+    buildRealisticPottedPlants(stalls, BINH_TAY_PLANTERS.map(({x,z}) => ({
       pos: [x, CURB_HEIGHT + 0.40, z] as [number, number, number], scale: 1.12, hasFlowers: x > -30,
-    }))), botanicals.potWind);
+    })), botanicals.potWind);
   }
   // The small model bases occupy the court's ends, away from gates and main circulation.
   // Register before OpenWorldEngine snapshots the static solids.
@@ -96,8 +100,10 @@ export function buildChoLon(
     hydrate: async (signal) => {
       if(signal.aborted)return;
       hall.signStalls(stalls);
+      mountBinhTayForegroundMerch(stalls, BINH_TAY_STALLS);
       await Promise.allSettled([
         hall.applyFinishes(signal),
+        import("./binhTayRealProps").then(({ mountBinhTayRealProps }) => mountBinhTayRealProps(hall.group, signal)),
         import("./binhTayUmbrellas").then(({ mountBinhTayUmbrellas }) => mountBinhTayUmbrellas(stalls,signal)),
         import("./binhTayStallModels").then(({ mountBinhTayStallModels }) => mountBinhTayStallModels(stalls,signal)),
       ]);
@@ -284,6 +290,7 @@ export function buildChoLon(
   lightSpecs.push(...lightSpecsLocal);
   return {
     root: chunk, solids, lightSpecs: lightSpecsLocal,
+    setTradingHour: hall.setHour,
     cobaStall: { x: FRONT_X + 1.15, z: cobaZ, yaw: -Math.PI / 2 },
     receiptNail: { x: nailX, y: 1.6, z: nailZ },
     busStops: [

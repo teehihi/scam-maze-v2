@@ -1,3 +1,4 @@
+import { planBinhTayRearAisle } from "./cityBinhTayRearAisle";
 import { planBenSongConnector } from "./cityBenSongConnector";
 import { planLttLandmarkBypass } from "./cityLttLandmarkBypass";
 import { planBuiThiXuanBank } from "./cityBuiThiXuan";
@@ -2442,6 +2443,11 @@ export function generateCity(seedOverride?: string, options: CityGenOptions = {}
       const links=planShortPedestrianLinks({streets,buildings,pois,props,water,protectedBounds,propBounds:footprint});
       if(links)({streets,props}=links);
     }
+  }
+
+  if (strictRoads && realWorldOn) {
+    const market = planBinhTayRearAisle({streets,buildings,props});
+    if (market) ({streets,buildings,props}=market);
   }
 
   // --- 7. Đo bằng raster -----------------------------------------------------------------------

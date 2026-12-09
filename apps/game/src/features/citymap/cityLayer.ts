@@ -56,6 +56,12 @@ import { buildCitySurface, CITY_ASPHALT_TILE_METERS, CITY_SURFACE_CELL_METERS, p
 export const CITY_CHUNK_METERS = 320;
 export const CITY_DETAIL_CULL_METERS = 260;
 export const CITY_PROP_CULL_METERS = 180;
+export const THI_NGHE_CANOPY_PILOT_LIMIT = 8;
+
+/** Roadside strip on the south bank. No extra sun or shadow pass. */
+export function inThiNgheCanopyPilot(x: number, z: number): boolean {
+  return x >= 476 && x <= 576 && z >= -288 && z <= -256;
+}
 
 /** Bounds and radius are in world meters. Squared comparison keeps the same
  * culled footprint without an expensive hypot for each chunk on every frame. */
@@ -1102,6 +1108,10 @@ const addChunked = (
     let renderedTreeCount = 0;
     if ((meshData.trunks.length && meshData.trunks.length === meshData.canopies.length) || streetscape.shadeTrees.length) {
       const batch = new SaigonBotanicalBatch();
+      const pilotParams = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+      const canopyPilot = import.meta.env.DEV && pilotParams.get("debug") === "1" &&
+        pilotParams.get("thiNgheShadows") === "1" ? new SaigonBotanicalBatch() : null;
+      let pilotCount = 0;
       const sections=new Map<string,{fallback:SaigonBotanicalBatch;trees:HoaHungTree[]}>();
       const treeLod = resolveCityTreeLod(SOFT_GL);
       for (let i = 0; i < Math.min(meshData.trunks.length, meshData.canopies.length); i += treeLod.stride) {
@@ -1126,6 +1136,11 @@ const addChunked = (
             entry.trees.push({x:t.x,y:plantedY,z:t.z,scale,halfX:crown.halfWidthX,halfZ:crown.halfWidthZ});
             target=entry.fallback;
           }
+        }
+        if (target === batch && canopyPilot && pilotCount < THI_NGHE_CANOPY_PILOT_LIMIT &&
+            inThiNgheCanopyPilot(t.x, t.z)) {
+          target = canopyPilot;
+          pilotCount += 1;
         }
         target.addShadeTree(t.x,plantedY,t.z,scale,treeLod.leafCards,crown?{
           x:Math.min(1,crown.halfWidthX/radius),z:Math.min(1,crown.halfWidthZ/radius),
@@ -1160,6 +1175,12 @@ const addChunked = (
         entry.fallback.commit(fallback,bark,wind,treeLod.castTrunkShadow,{castLeafShadow:false});
         trees.add(fallback);
         broadleaf.push({id,trees:entry.trees,fallbacks:[fallback]});
+      }
+      if (canopyPilot && pilotCount) {
+        const pilotTrees = new THREE.Group();
+        pilotTrees.name = "thi-nghe-shadow-pilot-trees";
+        canopyPilot.commit(pilotTrees, bark, wind, treeLod.castTrunkShadow, { castLeafShadow: true });
+        trees.add(pilotTrees);
       }
       root.add(trees);
       // The camera looks along this curb for the entire Long Q9 reveal. Batch the hero trees

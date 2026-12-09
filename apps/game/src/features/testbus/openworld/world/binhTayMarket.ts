@@ -3,7 +3,11 @@ import { CURB_HEIGHT, rect, type Solid } from "../simulation/boarding";
 import { batch, box, label, material, plane, polygon, rod } from "../simulation/scene-kit";
 import { createWorldFacadePBR } from "./pbrTextures";
 
-import { BINH_TAY } from "./binhTaySite";
+import { BINH_TAY, BINH_TAY_WEST_SHUTTERS, BINH_TAY_REAR_WALL, binhTayBackX, BINH_TAY_PLANTERS } from "./binhTaySite";
+import { BINH_TAY_FACING, buildBinhTayFacingAisle } from "./binhTayFacingAisle";
+import { buildBinhTayTradingBays, isBinhTayTradingBay, updateBinhTayTrading } from "./binhTayTrading";
+import { buildBinhTayServiceEnd } from "./binhTayServiceEnd";
+import { binhTayFloorGeometry, BINH_TAY_TASK_TUBES, BINH_TAY_TASK_X } from "./binhTayAisleLight";
 export { BINH_TAY } from "./binhTaySite";
 
 export const MARKET_ASSETS = `${import.meta.env.BASE_URL}assets/saigon/binh-tay/`;
@@ -21,15 +25,15 @@ export const BINH_TAY_STALLS: readonly {
   { id: "A5", x: -22.28, z: -120.60, yaw: -Math.PI / 2, width: 2.55, depth: 1.50, kind: "bakery", title: "PHÚC HƯNG", stock: "BÁNH · ĐỒ KHÔ" },
   { id: "A6", x: -22.28, z: -116.88, yaw: -Math.PI / 2, width: 2.55, depth: 1.50, kind: "produce", title: "KIM LIÊN", stock: "RAU CỦ · TRÁI CÂY" },
   { id: "B1", x: -29.72, z: -147.42, yaw: Math.PI / 2, width: 2.55, depth: 1.50, kind: "bakery", title: "KIM BIÊN", stock: "BÁNH MỨT · HÀNG KHÔ" },
-  { id: "B2", x: -34.76, z: -144.8, yaw: Math.PI / 2, width: 2.55, depth: 1.50, kind: "produce", title: "TÂN HƯNG", stock: "TRÁI CÂY · BÁN SỈ" },
+  { id: "B2", x: binhTayBackX(-34.76), z: -144.8, yaw: Math.PI / 2, width: 2.55, depth: 1.50, kind: "produce", title: "TÂN HƯNG", stock: "TRÁI CÂY · BÁN SỈ" },
   { id: "B3", x: -29.72, z: -121.4, yaw: Math.PI / 2, width: 2.55, depth: 1.50, kind: "meat", title: "HÀNG THỊT CÔ TƯ", stock: "THỊT TƯƠI · BÁN LẺ" },
   { id: "B4", x: -29.72, z: -116.96, yaw: Math.PI / 2, width: 2.55, depth: 1.50, kind: "cloth", title: "VẠN PHÚC", stock: "VẢI SỢI · ĐỒ MAY" },
-  { id: "B5", x: -34.72, z: -119.28, yaw: Math.PI / 2, width: 2.55, depth: 1.50, kind: "produce", title: "THUẬN PHÁT", stock: "RAU CỦ · BÁN SỈ" },
+  { id: "B5", x: BINH_TAY_FACING.front + .82, z: BINH_TAY_FACING.bays[1].z, yaw: -Math.PI / 2, width: 2.55, depth: 1.50, kind: "produce", title: "THUẬN PHÁT", stock: "RAU CỦ · BÁN SỈ" },
 ];
 
 const loader = new T.TextureLoader();
-function fileTexture(file: string, srgb: boolean) {
-  return loader.loadAsync(MARKET_ASSETS + file).then((tex) => {
+function fileTexture(file: string, srgb: boolean, base = MARKET_ASSETS) {
+  return loader.loadAsync(base + file).then((tex) => {
     tex.wrapS = tex.wrapT = T.RepeatWrapping;
     tex.anisotropy = 4;
     tex.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace;
@@ -183,6 +187,7 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[]) {
   group.name = "BinhTay-hall";
   root.add(group);
   const gold = createWorldFacadePBR("painted_plaster_wall", "#dcab69", 2.7, 0.79, 0.86);
+  const aislePlaster = createWorldFacadePBR("painted_plaster_wall", "#c3b8a1", 2.2, 0.53, 0.94);
   const ivory = material(0xe7cc96, 0.73);
   const carved = material(0xc58e4b, 0.84);
   const damp = createWorldFacadePBR("concrete_wall_007", "#a9a399", 1.8, 0.65, 0.95);
@@ -191,10 +196,12 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[]) {
   const roofCladding = new T.MeshStandardMaterial({ color: 0x976044, roughness: 0.88, side: T.DoubleSide });
   const tileEdge = material(0xb99050, 0.75, 0.02);
   const ridge = material(0x744632, 0.78, 0.04);
-  const terrazzo = material(0xaaa89a, 0.68, 0.015);
+  const terrazzo = new T.MeshStandardMaterial({ color: 0xb3aa98, roughness: .69, vertexColors: true });
   const plaza = material(0xb9afa1, 0.85);
+  const skyCourtPaving = material(0xbab9b5, 0.92);
+  skyCourtPaving.name = "Binh Tay sky court gray stone pavers";
   const steel = material(0x4a5050, 0.43, 0.5);
-  const stepBorder = material(0x733e31, 0.78);
+  const stepBorder = material(0x74685a, 0.86);
 
   const slab = (xa: number, xb: number, za: number, zb: number, y: number, mat: T.Material, repeat: number) => {
     const geometry = new T.PlaneGeometry(xb - xa, zb - za);
@@ -204,21 +211,35 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[]) {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (xb - xa) * uv.getX(i) / repeat, (zb - za) * uv.getY(i) / repeat);
     return receive(group, geometry, mat);
   };
-  slab(x0 - 0.02, x1 + 0.75, z0, z1, Y + 0.011, terrazzo, 2.05);
-  slab(court.x0, court.x1, court.z0, court.z1, Y + 0.018, createWorldFacadePBR("concrete_wall_007", "#b4aca0", 1.8, 0.55, 0.84), 2.05);
+  const hallFloor = receive(group, binhTayFloorGeometry(Y + 0.011), terrazzo);
+  hallFloor.name = "BinhTay-wholesale-terrazzo";
+  // The exposed courtyard uses long, staggered stone flags, not the indoor
+  // terrazzo or a wall-weathering shader. Eight columns per atlas repeat.
+  slab(court.x0, court.x1, court.z0, court.z1, Y + 0.018, skyCourtPaving, 4.8).name = "BinhTay-sky-court-paving";
   slab(x1, -18.85, z0 + 0.15, z1 - 0.15, Y + 0.022, plaza, 2.3);
   for (const x of [court.x0 + 0.12, court.x1 - 0.12, -26.02, -23.97]) {
     slab(x - 0.045, x + 0.045, z0 + 0.38, z1 - 0.38, Y + 0.016, stepBorder, 1);
   }
 
-  const walls = (x: number, a: number, b: number, h: number, thick: number, face = gold, solid = true) => {
+  const walls = (x: number, a: number, b: number, h: number, thick: number, face = gold, solid = true, skirting = true) => {
     box(group, [x, Y + h / 2, (a + b) / 2], [thick, h, b - a], face);
-    box(group, [x, Y + 0.19, (a + b) / 2], [thick + 0.055, 0.36, b - a], damp, false);
+    if (skirting) box(group, [x, Y + 0.19, (a + b) / 2], [thick + 0.055, 0.36, b - a], damp, false);
     if (solid) solids.push(rect(x, (a + b) / 2, thick, b - a));
   };
-  walls(x0 + 0.22, z0, z1, 4.55, 0.42);
+  // Carve shallow visual recesses into the west wall without changing its continuous collider.
+  let westZ = z0;
+  for (const [i, z] of BINH_TAY_WEST_SHUTTERS.entries()) {
+    if (!isBinhTayTradingBay(i)) continue;
+    walls(BINH_TAY_REAR_WALL.x, westZ, z - 1.585, 4.55, BINH_TAY_REAR_WALL.thickness, aislePlaster, false, false);
+    box(group, [BINH_TAY_REAR_WALL.x, Y + 3.63, z], [BINH_TAY_REAR_WALL.thickness, 1.84, 3.17], aislePlaster);
+    westZ = z + 1.585;
+  }
+  walls(BINH_TAY_REAR_WALL.x, westZ, z1, 4.55, BINH_TAY_REAR_WALL.thickness, aislePlaster, false, false);
+  solids.push(rect(BINH_TAY_REAR_WALL.x, (z0 + z1) / 2, BINH_TAY_REAR_WALL.thickness, z1 - z0));
+  buildBinhTayTradingBays(group);
+  buildBinhTayFacingAisle(group, solids);
   for (const z of [z0 + 0.18, z1 - 0.18]) {
-    box(group, [(x0 + x1) / 2, Y + 2.27, z], [x1 - x0, 4.54, 0.34], gold);
+    box(group, [(x0 + x1) / 2, Y + 2.27, z], [x1 - x0, 4.54, 0.34], aislePlaster);
     box(group, [(x0 + x1) / 2, Y + 0.2, z], [x1 - x0, 0.4, 0.37], damp, false);
     solids.push(rect((x0 + x1) / 2, z, x1 - x0, 0.34));
   }
@@ -265,9 +286,38 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[]) {
     hipRoof(group, -23.86, cz, 2.46, length - 0.36, 6.88, 0.72, 0.25, roofCladding, tileEdge, ridge);
   }
   hipRoof(group, -26.04, entry, 5.82, 2 * gateHalf + 0.22, 4.83, 1.92, 0.25, roofCladding, tileEdge, ridge);
-  hipRoof(group, -36.33, roofZ, 4.82, d, 4.70, 1.31, 0.25, roofCladding, tileEdge, ridge);
-  hipRoof(group, -30.91, (z0 + court.z0) / 2, 7.70, court.z0 - z0 + 0.12, 4.73, 1.43, 0.24, roofCladding, tileEdge, ridge);
-  hipRoof(group, -30.91, (court.z1 + z1) / 2, 7.70, z1 - court.z1 + 0.1, 4.73, 1.43, 0.24, roofCladding, tileEdge, ridge);
+  hipRoof(group, x0 + 1.99, roofZ, 4.82, d, 4.70, 1.31, 0.25, roofCladding, tileEdge, ridge);
+  const courtMidX = (court.x0 + court.x1) / 2;
+  const endWingWidth = court.x1 - court.x0 + .45;
+  hipRoof(group, courtMidX, (z0 + court.z0) / 2, endWingWidth, court.z0 - z0 + 0.12, 4.73, 1.43, 0.24, roofCladding, tileEdge, ridge);
+  hipRoof(group, courtMidX, (court.z1 + z1) / 2, endWingWidth, z1 - court.z1 + 0.1, 4.73, 1.43, 0.24, roofCladding, tileEdge, ridge);
+
+  // Cool corrugated soffit beneath the clay roof on the covered west passage.
+  // Repeated profiles are merged; the courtyard and both access paths stay open.
+  const soffit = new T.Group();
+  soffit.name = "BinhTay-west-aisle-soffit";
+  soffit.position.y = -.33; // Clear the hipped ends and the existing eave trim.
+  group.add(soffit);
+  const sheet = material(0xa7a69c, .87, .11);
+  const seam = material(0x626760, .88, .10);
+  const frame = material(0xaaa596, .94);
+  const lo = z0 + .55, hi = z1 - .55, center = (lo + hi) / 2, length = hi - lo;
+  for (const side of [-1, 1]) {
+    const x = -36.33 + side * 1.01;
+    const angle = -side * .345;
+    const slab = box(soffit, [x, 4.96, center], [2.17, .043, length], sheet, false);
+    slab.rotation.z = angle;
+    for (let z = lo + .16; z < hi - .1; z += .32) {
+      const rib = box(soffit, [x, 4.928, z], [2.17, .047, .041], seam, false);
+      rib.rotation.z = angle;
+    }
+    for (let z = lo + 2.45; z < hi; z += 6.8) {
+      const tie = box(soffit, [x, 4.87, z], [2.21, .105, .139], frame, false);
+      tie.rotation.z = angle;
+    }
+  }
+  box(soffit, [-36.33, 5.24, center], [.09, .14, length], frame, false);
+  batch(soffit);
 
   // The lower tiled visor marks wholesale shop bays at the street edge, as at the real main gate.
   // The dimensions keep all props behind the existing kerb/sidewalk line.
@@ -302,7 +352,11 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[]) {
   // are unique, so leave them in the parent instead of copying their geometry.
   const streetShutters = new T.Group();
   const serviceShutters = new T.Group();
+  serviceShutters.userData.binhTayMutable = true;
+  serviceShutters.name = "BinhTay-service-shutter-fallback";
   const endShutters = new T.Group();
+  endShutters.userData.binhTayMutable = true;
+  endShutters.name = "BinhTay-shutter-fallback";
   group.add(streetShutters, serviceShutters, endShutters);
   for (const { z, sign, code, painted } of shutters) {
     box(streetShutters, [x1 + 0.244, 1.53, z], [0.096, 2.72, 2.58], storefrontBack, false);
@@ -314,13 +368,17 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[]) {
 
   // Recessed storeroom doors, brick-sized trims and cross ties give a plausible interior back
   // wall; the playable north passage ends at that wall, not a fictitious stairs-to-nowhere prop.
-  for (const z of [-147, -143.1, -137.4, -130.0, -122.6, -118.2, -111.15]) {
-    box(serviceShutters, [x0 + 0.45, 1.67, z], [0.12, 2.80, 2.9], storefrontBack, false);
-    box(serviceShutters, [x0 + 0.52, 1.58, z], [0.05, 2.63, 2.63], shutterB, false);
-    for (let i = 0; i < 12; i++) box(serviceShutters, [x0 + 0.56, 0.35 + i * 0.205, z], [0.021, 0.025, 2.62], shutterRib, false);
+  for (const [i, z] of BINH_TAY_WEST_SHUTTERS.entries()) {
+    if (isBinhTayTradingBay(i)) continue;
+    box(serviceShutters, [x0 + 0.45, 1.55, z], [0.064, 2.77, 3.21], storefrontBack, false);
+    box(serviceShutters, [x0 + 0.50, 1.52, z], [0.035, 2.66, 3.10], shutterB, false);
+    for (let i = 0; i < 13; i++) box(serviceShutters, [x0 + 0.526, 0.29 + i * 0.20, z], [0.021, 0.023, 3.09], shutterRib, false);
+    box(serviceShutters, [x0 + 0.53, 2.99, z], [0.17, 0.19, 3.4], aislePlaster, false);
+    for (const side of [-1, 1]) box(serviceShutters, [x0 + 0.52, 1.57, z + side * 1.63],
+      [0.16, 2.82, 0.14], aislePlaster, false);
   }
   for (const [edgeZ, toInterior] of [[z0, 1], [z1, -1]]) {
-    for (const [i, xx] of [-34.8, -29.1, -23.3].entries()) {
+    for (const [i, xx] of [binhTayBackX(-34.8), binhTayBackX(-29.1), -23.3].entries()) {
       const z = (offset: number) => edgeZ + toInterior * offset;
       box(endShutters, [xx, 1.55, z(0.38)], [2.70, 2.58, 0.15], storefrontBack, false);
       box(endShutters, [xx, 1.52, z(0.47)], [2.48, 2.42, 0.046], i === 1 ? shutterB : shutterA, false);
@@ -334,6 +392,7 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[]) {
   }
 
   for (const shutters of [streetShutters, serviceShutters, endShutters]) batch(shutters);
+  buildBinhTayServiceEnd(group, Y + .011, solids);
 
   // The street-facing 13.1 m clock gate: wide lower eave, pale lattice, four clock faces and a
   // small tiled upper roof. Portal is physically open at ground height.
@@ -397,7 +456,7 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[]) {
   for (const x of [court.x0 - 0.15, court.x1 + 0.10]) {
     for (const z of [court.z0 - 0.25, -134.04, -129.63, court.z1 + 0.04]) {
       if (x > -30 && z === -134.04) continue; // main 4 m access, aligned with clock-gate axis
-      box(group, [x, 2.36, z], [0.28, 4.45, 0.31], gold);
+      box(group, [x, 2.36, z], [0.28, 4.45, 0.31], aislePlaster);
       box(group, [x, 0.34, z], [0.43, 0.33, 0.48], damp, false);
       box(group, [x, 4.46, z], [0.51, 0.13, 0.53], ivory, false);
       solids.push(rect(x, z, 0.32, 0.34));
@@ -405,7 +464,7 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[]) {
     box(group, [x, 4.51, (court.z0 + court.z1) * 0.5], [0.44, 0.30, court.z1 - court.z0 + 0.45], redBeam, false);
   }
   // Glazed memorial enclosure: stone railing, rust-bronze vessel, framed planting in the sky court.
-  const courtX = -31.1, courtZ = -132.0;
+  const courtX = courtMidX, courtZ = -132.0;
   const stone = createWorldFacadePBR("concrete_wall_007", "#c7c1af", 0.9, 0.42, 0.73);
   const bronze = material(0x4f4c35, 0.46, 0.52);
   const earth = material(0x6b6655, 0.96);
@@ -429,30 +488,40 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[]) {
   for (const x of [-1.06, 1.06]) if (x < 0) box(group, [courtX + x, Y + 0.87, courtZ], [0.10, 0.30, 2.19], stone);
   for (const z of [-1.1, 1.1]) box(group, [courtX, Y + 0.87, courtZ + z], [2.1, 0.30, 0.10], stone);
   solids.push(rect(courtX, courtZ, 2.73, 3.26));
-  for (const x of [-33.12, -28.55]) for (const z of [-127.61, -137.17]) {
+  for (const {x,z} of BINH_TAY_PLANTERS) {
     box(group, [x, Y + 0.20, z], [0.92, 0.40, 0.88], stone);
     box(group, [x, Y + 0.405, z], [0.80, 0.017, 0.77], earth, false);
     solids.push(rect(x, z, 0.92, 0.88));
   }
 
-  // Cable trays, trusses, warm-white tubes, and compact ceiling spill; no new per-frame lights.
-  const tubeWhite = new T.MeshBasicMaterial({ color: 0xfaedcf, toneMapped: false });
-  const spillWhite = new T.MeshStandardMaterial({ color: 0xd4ba8b, emissive: 0xe3c78b, emissiveIntensity: 0.2, roughness: 0.75 });
-  for (const z of [-148.5, -144.0, -139.0, -134.3, -129.4, -124.4, -119.4, -114.4, -109.6]) {
-    box(group, [-23.85, 4.36, z], [8.68, 0.13, 0.12], redBeam, false);
-    box(group, [-24.68, 3.66, z], [0.13, 0.07, 1.50], steel, false);
-    box(group, [-24.68, 3.618, z], [0.086, 0.033, 1.37], tubeWhite, false);
-    box(group, [-24.68, 3.66, z], [0.19, 0.049, 1.59], spillWhite, false);
-    for (const d of [-1, 1]) rod(group, [-24.68, 3.68, z + d * 0.57], [-24.68, 4.45, z + d * 0.57], 0.012, steel, 0.012, 5);
+  // Older cream reflectors are common over these dry-goods counters. Lamps are
+  // batched together and the small patch of warm spill is on the existing floor, not live lights.
+  const lighting = new T.Group();
+  lighting.name = "BinhTay-task-light-batches";
+  group.add(lighting);
+  const tubeWhite = new T.MeshBasicMaterial({ color: 0xf4eee3, toneMapped: false });
+  const housing = material(0xc0b5a1, .87, 0.06);
+  const x = BINH_TAY_TASK_X;
+  for (const [i, z] of BINH_TAY_TASK_TUBES.entries()) {
+    box(lighting, [-23.85, 4.36, z], [8.68, 0.13, 0.12], redBeam, false);
+    box(lighting, [x, 3.686, z], [0.21, 0.058, 1.58], housing, false);
+    box(lighting, [x, 3.634, z], [0.058, 0.036, i % 4 === 1 ? 1.16 : 1.37], tubeWhite, false);
+    for (const d of [-1, 1]) {
+      box(lighting, [x, 3.648, z + d * .70], [0.117, 0.051, 0.11], housing, false);
+      rod(lighting, [x, 3.71, z + d * .57], [x, 4.42, z + d * .57], 0.012, steel, 0.012, 5);
+    }
   }
+  batch(lighting);
   return {
     group,
+    setHour: (hour: number) => updateBinhTayTrading(group, hour),
     async applyFinishes(signal?:AbortSignal) {
-      const [roof, normals, floor] = await Promise.allSettled([
-        fileTexture("roof.webp", true), fileTexture("roof-normal.webp", false), fileTexture("terrazzo.webp", true),
+      const [roof, normals, floor, paving] = await Promise.allSettled([
+        fileTexture("roof.webp", true), fileTexture("roof-normal.webp", false), fileTexture("terrazzo-hall.webp", true),
+        fileTexture("garden-pavers-color.webp", true, `${import.meta.env.BASE_URL}assets/saigon/park/`),
       ]);
       if(signal?.aborted){
-        for(const result of [roof,normals,floor])if(result.status==="fulfilled")result.value.dispose();
+        for(const result of [roof,normals,floor,paving])if(result.status==="fulfilled")result.value.dispose();
         return;
       }
       if (roof.status === "fulfilled") {
@@ -466,17 +535,24 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[]) {
       roofCladding.needsUpdate = true;
       if (floor.status === "fulfilled") {
         terrazzo.map = floor.value;
-        terrazzo.color.set(0xaaa595);
+        terrazzo.color.set(0xc3b8a4);
         terrazzo.needsUpdate = true;
+      }
+      if (paving.status === "fulfilled") {
+        skyCourtPaving.map = paving.value;
+        skyCourtPaving.color.set(0xf4f5f7);
+        skyCourtPaving.needsUpdate = true;
       }
     },
     signStalls(props: T.Group) {
       const backing = material(0x6f6a5c, 0.71, 0.15);
       const zAxis = new T.Vector3(0, 0, 1), yAxis = new T.Vector3(0, 1, 0);
-      const hangers = new T.InstancedMesh(new T.CylinderGeometry(0.009, 0.009, 1.52, 5), steel, BINH_TAY_STALLS.length * 2);
+      // B5 has an enamel board built into the facing row.
+      const signedStalls = BINH_TAY_STALLS.filter(stall => stall.id !== "B5");
+      const hangers = new T.InstancedMesh(new T.CylinderGeometry(0.009, 0.009, 1.52, 5), steel, signedStalls.length * 2);
       const trs = new T.Matrix4(), unit = new T.Vector3(1, 1, 1);
       const location = new T.Vector3(), orientation = new T.Quaternion();
-      for (const [i, stall] of BINH_TAY_STALLS.entries()) {
+      for (const [i, stall] of signedStalls.entries()) {
         const yaw = stall.yaw, face = zAxis.clone().applyAxisAngle(yAxis, yaw);
         const x = stall.x + 0.42 * face.x;
         const z = stall.z + 0.42 * face.z;
