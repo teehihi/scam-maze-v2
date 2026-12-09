@@ -1417,8 +1417,8 @@ export class OpenWorldEngine {
 
     // 3. Ground Courtyard, Hẻm & Open World Saigon Streets
     const col = resolveSolids(x, z, r, this.solidsGround);
-    x = col.x;
     z = col.z;
+    x = this.boardingHouse.gate.constrainX(this.feet.x,col.x,z,y,r);
     // Khối nhà của thành phố thủ tục: cùng phép đẩy hình tròn–chữ nhật với map chuẩn.
     if (this.citySolids.length) {
       const indexed = this.citySolidResolver?.source === this.citySolids ? this.citySolidResolver.index : undefined;
@@ -2373,6 +2373,7 @@ export class OpenWorldEngine {
       (this.keys.has("KeyA") || this.keys.has("ArrowLeft") ? 1 : 0);
 
     this.busWalked = 0;
+    this.boardingHouse.gate.step(dt,this.feet);
     if (!viewMode && !this.onBus && !this.benchSeat?.vehicleName) this.cityStructure?.step(dt,this.feet);
     // Walking into the open front door at the stop steps straight up onto the bus.
     if (!viewMode && !this.onBus && !this.activeModal && (forward !== 0 || strafe !== 0)) this.tryWalkOnBus(forward, strafe, dt);

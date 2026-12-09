@@ -6,11 +6,12 @@ export const THI_NGHE_WATER_ID = "thi-nghe";
 // Between the city ground (-.12) and every bridge driving surface (>= 0).
 export const THI_NGHE_WATER_Y = -.10;
 
-const MOVING_REFLECTION_INTERVAL_MS = 125;
+const MOVING_REFLECTION_INTERVAL_MS = 1000 / 15;
+const MIN_MOVING_REFLECTION_FRAME_GAP = 3;
 const IDLE_REFLECTION_INTERVAL_MS = 250;
 const MAX_REFLECTION_COOLDOWN_MS = 500;
-const REFLECTION_POSITION_EPSILON_SQ = .2 ** 2;
-const REFLECTION_LOOK_DOT = Math.cos(2 * Math.PI / 180);
+const REFLECTION_POSITION_EPSILON_SQ = .12 ** 2;
+const REFLECTION_LOOK_DOT = Math.cos(.8 * Math.PI / 180);
 const REFLECTION_RANGE_M = 85;
 
 export function canalReflectionInRange(bounds: CityRect, eye: T.Vector3) {
@@ -142,6 +143,9 @@ export function mountThiNgheWater(
   let mirror: Reflector | undefined;
   let lastCapture = -Infinity;
   let captureCooldownMs = 0;
+  let lastVisibleFrame = -Infinity;
+  let visibleFrameIntervalMs = 0;
+  let framesSinceCapture = 0;
   let failed = false;
   const eye = new T.Vector3();
   const look = new T.Vector3();
@@ -158,11 +162,27 @@ export function mountThiNgheWater(
       uniforms.reflectionReady.value=0;
       lastCapture=-Infinity;
       captureCooldownMs=0;
+      lastVisibleFrame=-Infinity;
+      visibleFrameIntervalMs=0;
+      framesSinceCapture=0;
       return;
     }
     const now = performance.now();
+    const visibleGap = now - lastVisibleFrame;
+    lastVisibleFrame = now;
+    framesSinceCapture++;
+    // Ignore a visibility/tab-resume gap, but slow down capture when the
+    // main render already struggles to deliver regularly spaced frames.
+    if (visibleGap > 0 && visibleGap < IDLE_REFLECTION_INTERVAL_MS) {
+      visibleFrameIntervalMs ||= visibleGap;
+      visibleFrameIntervalMs += (visibleGap-visibleFrameIntervalMs)*.25;
+    } else if (visibleGap >= IDLE_REFLECTION_INTERVAL_MS) {
+      visibleFrameIntervalMs=0;
+    }
     const sinceCapture = now - lastCapture;
-    if (sinceCapture < Math.max(MOVING_REFLECTION_INTERVAL_MS, captureCooldownMs)) return;
+    if (Number.isFinite(lastCapture) && framesSinceCapture < MIN_MOVING_REFLECTION_FRAME_GAP) return;
+    const motionIntervalMs = Math.max(MOVING_REFLECTION_INTERVAL_MS,visibleFrameIntervalMs*MIN_MOVING_REFLECTION_FRAME_GAP);
+    if (sinceCapture < Math.max(motionIntervalMs,captureCooldownMs)) return;
     look.setFromMatrixColumn(camera.matrixWorld, 2).normalize();
     const sameView = eye.distanceToSquared(capturedEye) <= REFLECTION_POSITION_EPSILON_SQ &&
       look.dot(capturedLook) >= REFLECTION_LOOK_DOT && capturedProjection.equals(camera.projectionMatrix);
@@ -184,6 +204,7 @@ export function mountThiNgheWater(
       uniforms.reflectionMatrix.value.copy(mirrorMaterial.uniforms.textureMatrix.value);
       uniforms.reflectionReady.value=1;
       lastCapture=now;
+      framesSinceCapture=0;
       // An expensive submission should not cause back-to-back mirror renders
       // merely because that work already consumed the normal interval.
       captureCooldownMs=Math.min(MAX_REFLECTION_COOLDOWN_MS,(performance.now()-now)*4);
