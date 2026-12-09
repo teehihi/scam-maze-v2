@@ -1,3 +1,4 @@
+import { ROAD_MIRROR_BOULEVARD_GROUP, SURVEY_ROAD_MIRROR, roadMirrorEnabled, selectRoadMirror, type RoadMirrorRegion } from "./saigonRoadMirrors";
 import { SunShadowFrame, SUN_SHADOW_SETBACK } from "./sunShadowFrame";
 import type { SaigonStreetEffects } from "../../../citymap/saigonRenderBudget";
 import { saigonLightBalance } from "../../../citymap/saigonLightBalance";
@@ -60,6 +61,9 @@ export class AtmosphereSystem {
   private rainSystem: RealisticRainSystem;
   private wetReflector: Reflector;
   private wetMat: T.ShaderMaterial;
+  private roadMirrorRegion: RoadMirrorRegion | undefined;
+  private roadMirrorCamera: T.Camera | undefined;
+  private readonly roadMirrorPilot: boolean;
   private poolMask: T.Texture;
   private streetLamps: T.PointLight[] = [];
 
@@ -112,6 +116,7 @@ export class AtmosphereSystem {
     this.scene = scene;
     this.software = software;
     this.streetEffects = effects;
+    this.roadMirrorPilot = cityExpansion && !software;
     this.onThunder = onThunder;
     // These probes bake from the procedural sky scene, not an equirectangular input.
     // Compiling the equirectangular conversion here adds startup work for an unused shader.
@@ -300,15 +305,16 @@ export class AtmosphereSystem {
       color: 0x9aa4b4,
     });
     this.wetReflector.rotation.x = -Math.PI / 2;
-    this.wetReflector.position.set(-SURVEY.width / 2, 0.011, -52);
+    this.wetReflector.visible = false;
+    this.wetReflector.position.set(SURVEY_ROAD_MIRROR.x, SURVEY_ROAD_MIRROR.surfaceY, SURVEY_ROAD_MIRROR.z);
     scene.add(this.wetReflector);
 
     this.wetMat = this.wetReflector.material as T.ShaderMaterial;
     this.wetMat.transparent = true;
     this.wetMat.depthWrite = false;
     this.wetMat.vertexShader = this.wetMat.vertexShader
-      .replace("varying vec4 vUv;", "varying vec4 vUv; varying vec2 pavement;")
-      .replace("vUv = textureMatrix", "pavement = position.xy; vUv = textureMatrix");
+      .replace("varying vec4 vUv;", "varying vec4 vUv; varying vec2 pavement; uniform vec2 uRoadMirrorScale;")
+      .replace("vUv = textureMatrix", "pavement = position.xy * uRoadMirrorScale; vUv = textureMatrix");
     this.wetMat.fragmentShader = this.wetMat.fragmentShader
       .replace(
         "varying vec4 vUv;",
@@ -351,6 +357,7 @@ export class AtmosphereSystem {
           0.16 * smoothstep(4.6, 6.4, abs(pavement.x))
         ))`,
       );
+    this.wetMat.uniforms.uRoadMirrorScale = { value: new T.Vector2(1, 1) };
     this.wetMat.uniforms.uRain = { value: 0 };
     this.wetMat.uniforms.uWet = { value: this.state.wetness };
     this.wetMat.uniforms.uRainAmp = { value: this.state.rainIntensity };
@@ -370,27 +377,53 @@ export class AtmosphereSystem {
       "AAARealisticRainSystem",
     ];
     let reflHide: T.Object3D[] = [];
+    let authoredDistrict: T.Object3D | undefined;
+    let generatedDistrict: T.Object3D | undefined;
     let reflHideAge = Infinity;
+    const hidden: T.Object3D[] = [];
+    const hide = (o: T.Object3D) => {
+      if (!o.visible) return;
+      o.visible = false;
+      hidden.push(o);
+    };
     this.wetReflector.onBeforeRender = (...args) => {
-      const stride = this.streetEffects?.reflectionFrameStride ?? (this.software ? 6 : 3);
+      const [renderer, , camera] = args;
+      // A canal/pool/other auxiliary camera may sample the last result, never launch another render.
+      if (camera !== this.roadMirrorCamera || !this.roadMirrorRegion) return;
+      const pilot = this.roadMirrorRegion.pilot === true;
+      const stride = Math.max(this.streetEffects?.reflectionFrameStride ?? (this.software ? 6 : 3), pilot ? 6 : 0);
       if (this.reflFrame++ % stride !== 0) return;
-      // Re-resolve the hide list rarely: scene.traverse every reflection pass was a stutter source.
+      // Re-resolve the hide list rarely: a scene walk per reflection draw causes stutters.
       if (reflHideAge++ > 240) {
         reflHideAge = 0;
         reflHide = [];
+        authoredDistrict = undefined;
+        generatedDistrict = undefined;
         this.scene.traverse((o) => {
+          if (o.name === "SaigonOpenWorldDistricts") authoredDistrict = o;
+          if (o.name === "saigon-city-expansion") generatedDistrict = o;
           if (heavyHideNames.includes(o.name)) reflHide.push(o);
         });
       }
-      const hidden: T.Object3D[] = [];
       for (const o of reflHide) {
-        if (o.visible) {
-          o.visible = false;
-          hidden.push(o);
-        }
+        if (pilot && o === authoredDistrict) {
+          for (const chunk of o.children) {
+            if (chunk.name !== ROAD_MIRROR_BOULEVARD_GROUP) hide(chunk);
+          }
+        } else hide(o);
       }
-      origBeforeRender(...args);
-      for (const o of hidden) o.visible = true;
+      if (pilot && generatedDistrict) hide(generatedDistrict);
+
+      const shadows = renderer.shadowMap;
+      const oldShadowDirty = shadows.needsUpdate;
+      try {
+        shadows.needsUpdate = false;
+        origBeforeRender(...args);
+      } finally {
+        shadows.needsUpdate = oldShadowDirty;
+        for (const o of hidden) o.visible = true;
+        hidden.length = 0;
+      }
     };
     if (!deferSkyProbes) {
       while (this.skyProbePending) this.bakeNextSkyProbe();
@@ -656,7 +689,7 @@ export class AtmosphereSystem {
     }
   }
 
-  update(dt: number, elapsed: number, cameraPos: T.Vector3) {
+  update(dt: number, elapsed: number, cameraPos: T.Vector3, primaryCamera: T.Camera) {
     const s = this.state;
     this.updateAutoWeather(dt);
     // Advance dynamic Day/Night clock
@@ -680,10 +713,23 @@ export class AtmosphereSystem {
     // Instant 0ms swap between pre-baked Day / Golden-Hour / Night PMREM cubemaps (ZERO runtime stutter!)
     this.selectPMREM();
 
-    // Update Planar Wet-Surface Reflector (auto-suppressed indoors, inside Dãy Trọ courtyard, or during cityRT pass!)
-    this.wetReflector.visible =
-      !this.reflectorSuppressed && this.streetEffects?.tier !== "low" && this.reflectionsEnabled && s.wetness > 0.08 && cameraPos.x < 13.0 && cameraPos.z > -205;
-    if (this.wetReflector.visible) {
+    // Reuse the one existing target on wet, near roads. No citywide mirror or render while dry.
+    this.roadMirrorCamera = primaryCamera;
+    const eligible = roadMirrorEnabled(this.reflectorSuppressed, this.reflectionsEnabled,
+      this.streetEffects?.tier, s.wetness, cameraPos.y);
+    const road = eligible
+      ? selectRoadMirror(cameraPos.x, cameraPos.z, this.roadMirrorRegion, this.roadMirrorPilot)
+      : undefined;
+    this.wetReflector.visible = road !== undefined;
+    if (road && road !== this.roadMirrorRegion) {
+      this.wetReflector.position.set(road.x, road.surfaceY, road.z);
+      this.wetReflector.rotation.z = road.eastWest ? Math.PI / 2 : 0;
+      this.wetReflector.scale.set(road.width / SURVEY_ROAD_MIRROR.width, road.length / SURVEY_ROAD_MIRROR.length, 1);
+      this.wetMat.uniforms.uRoadMirrorScale.value.set(this.wetReflector.scale.x, this.wetReflector.scale.y);
+      this.reflFrame = 0; // Refresh before drawing: the previous road's captured view is invalid.
+    }
+    this.roadMirrorRegion = road;
+    if (road) {
       this.wetMat.uniforms.uRain.value = elapsed;
       this.wetMat.uniforms.uWet.value = s.wetness;
       this.wetMat.uniforms.uRainAmp.value = s.rainIntensity;
@@ -705,6 +751,7 @@ export class AtmosphereSystem {
     this.pmrem.dispose();
     this.poolMask.dispose();
     this.wetReflector.dispose();
+    this.wetReflector.geometry.dispose();
     this.rainSystem.dispose();
     this.skyMesh.geometry.dispose();
     this.skyMat.dispose();

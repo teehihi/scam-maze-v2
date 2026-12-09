@@ -1,3 +1,5 @@
+import { setSaigonRoadWetness } from "./saigonRoadWeather";
+import { ROAD_MIRROR_BOULEVARD_GROUP } from "./saigonRoadMirrors";
 import { BEN_SONG_LANDING, BEN_SONG_WALK_FLANKS, inBenSongLanding } from "../../../citymap/cityBenSongConnector";
 import { createCityAmbientQueue } from "../../../citymap/cityAmbientQueue";
 import { atThdMouth, THD_LINK_Z, THD_LINK_HALF, THD_LINK_WALK, THD_FORECOURTS, THD_PLANT_BEDS, THD_FORECOURT_LIGHTS } from "./tranHungDaoLink";
@@ -290,7 +292,7 @@ export function buildSaigonDistricts(
   // =========================================================================
   // ARCHITECTURAL PBR MATERIAL LIBRARY
   // =========================================================================
-  const roadMat = createSaigonAsphaltPBR(2, 18);
+  const roadMat = createSaigonAsphaltPBR(2, 18, !software);
   const plazaMat = createGranitePlazaPBR(16);
   const { reflectingPool: waterMat, landmark: landmarkWaterMat } = createSaigonRiverWaterMaterials();
   const tinRoofMat = createCorrugatedTinPBR("#3c515c", "#6c3f28", 2, 2);
@@ -798,6 +800,7 @@ export function buildSaigonDistricts(
   // =========================================================================
   const chunkEastBlvd = new T.Group();
   const chunkEastBlvdLod = new T.Group();
+  chunkEastBlvd.name = chunkEastBlvdLod.name = ROAD_MIRROR_BOULEVARD_GROUP;
   root.add(chunkEastBlvd, chunkEastBlvdLod);
 
   // --- Boulevard 1: Đường 3/2 (Z ∈ [-82, -70], X ∈ [0, 128]) ---
@@ -2614,8 +2617,7 @@ export function buildSaigonDistricts(
       for (const tm of taillightMats) tm.emissiveIntensity = 0.35 + lit * 2.6;
       setVehicleLightLevel(lit, wetness);
 
-      roadMat.roughness = T.MathUtils.lerp(0.84, 0.14, wetness);
-      roadMat.metalness = T.MathUtils.lerp(0.06, 0.42, wetness);
+      setSaigonRoadWetness(roadMat, wetness);
       plazaMat.roughness = T.MathUtils.lerp(0.64, 0.16, wetness);
       plazaMat.metalness = T.MathUtils.lerp(0.08, 0.34, wetness);
 
