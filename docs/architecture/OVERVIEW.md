@@ -459,6 +459,11 @@ because its image loader reports no byte progress. Drei `useProgress`, which fol
 the only thing loading), is still the source of load errors. The screen offers "Continue to
 menu" after 30 s without progress or on error.
 
+Speculative apartment preloading waits for the menu backdrop to be ready and the startup curtain
+to finish. It then waits five visible seconds and starts on a browser idle turn when supported.
+Hiding the tab cancels queued work and restarts the grace period when it becomes visible again.
+New Game does not wait on this schedule: it uses the normal chapter loader if the room is not ready.
+
 Status of items from the 7 Nov brief: main menu and loading screens `IMPLEMENTED`; Chapter 1
 gameplay `IMPLEMENTED`, later chapters `PLANNED`; level selection replaced by chapter progression in one world `PLANNED`; character
 customization `PROPOSED`, future scope, not in the MVP. A *full* or open 3D world and
