@@ -1,3 +1,4 @@
+import { findDraftNativePlot, flagDraftNativePlot } from '../../../citymap/draftCityView';
 import { strips } from "./q10-plan";
 /** Local model axes: curb at X=0, median at X=-6.4. Not geodetic measurements.
  * Block rhythm, setbacks and silhouettes estimated from the two June 2024 views.
@@ -144,6 +145,7 @@ export function makeSurveyKit(
     near: T.Group,
     far: T.Group,
     solids: Solid[],
+    skipLot?: (z:number,width:number)=>boolean,
   ) {
     const strip = strips[index];
     if (!strip) return false;
@@ -151,6 +153,7 @@ export function makeSurveyKit(
     for (const [w, h, k, setback] of strip[side === 1 ? 0 : 1]) {
       const z = edge + w / 2;
       edge += w;
+      if(skipLot?.(z,w))continue;
       const front = (side > 0 ? 4.85 : -SURVEY.width - 3.85) + side * setback,
         face = (d: number) => front - side * d,
         yaw = (-side * Math.PI) / 2;
@@ -185,8 +188,15 @@ export function makeSurveyKit(
               : k === "balcony"
                 ? cream
                 : fog;
-      for (const g of [near, far]) {
-        const low = g === far;
+      const surveyPlot=rect(front + side * 5.3, z, 7.8, w);
+      const draftPlot=k==="hem"?undefined:findDraftNativePlot(surveyPlot);
+      const detail=draftPlot?new T.Group():near,lod=draftPlot?new T.Group():far;
+      if(draftPlot){
+        flagDraftNativePlot(detail,draftPlot.id);flagDraftNativePlot(lod,draftPlot.id);
+        (near.userData.draftPlotPairs??=[]).push({near:detail,far:lod});
+      }
+      for (const g of [detail, lod]) {
+        const low = g === lod;
         apron(g, finishes.apron, side, front, z, w);
         if (k === "hem") {
           const openToBoardingHouse = index === 8 && side === 1;

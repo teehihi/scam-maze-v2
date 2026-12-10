@@ -744,7 +744,7 @@ export class OpenWorldEngine {
     this.traffic = new SaigonTrafficManager();
 
     // 5b. FOUNDATIONAL BUS STATION HUB (ĐƯỜNG LÝ THÁI TỔ — EXACT SOURCE HUB + UNIFIED TRAFFIC FLEET)
-    this.street = buildStreet(streetScene, this.software, undefined, onAssetLoaded, this.traffic, { lttSouthSetback: cityExpansion, thdLink: cityExpansion, pasteurThroughRoad: cityExpansion, missionHouses: cityExpansion });
+    this.street = buildStreet(streetScene, this.software, undefined, onAssetLoaded, this.traffic, { lttSouthSetback: cityExpansion, thdLink: cityExpansion, pasteurThroughRoad: cityExpansion, missionHouses: cityExpansion, marketWestMouths:cityExpansion });
     this.street.blocks.forEach((blk, idx) => {
       this.streamer.register({
         id: `ly-thai-to-block-${idx}`,

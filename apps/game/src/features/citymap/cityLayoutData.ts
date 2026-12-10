@@ -15,8 +15,8 @@ export const SAIGON_GAMEPLAY_LAYOUT_OPTIONS = {
   buiThiXuanBank: true,
 } as const;
 
-export function buildSaigonLayout(protectedSolidRects: readonly CityRect[], onPhase?: (label: string, elapsedMs: number) => void): City {
-  return generateCity(undefined, { ...SAIGON_GAMEPLAY_LAYOUT_OPTIONS, protectedSolidRects, onPhase });
+export function buildSaigonLayout(protectedSolidRects: readonly CityRect[], onPhase?: (label: string, elapsedMs: number) => void, marketWestMouths=false): City {
+  return generateCity(undefined, { ...SAIGON_GAMEPLAY_LAYOUT_OPTIONS, protectedSolidRects, onPhase, marketWestMouths });
 }
 
 /** Only plain data crosses the worker boundary. The spatial query closes over its local index. */

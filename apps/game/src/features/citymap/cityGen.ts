@@ -1,3 +1,4 @@
+import { joinMarketWestRoad,marketWestMouth } from './cityMarketWestLinks';
 import { planBinhTayRearAisle } from "./cityBinhTayRearAisle";
 import { planBenSongConnector } from "./cityBenSongConnector";
 import { planLttLandmarkBypass } from "./cityLttLandmarkBypass";
@@ -464,6 +465,7 @@ export interface CityGenOptions {
   reserveVinfastShowroom?: boolean;
   thdLink?: boolean;
   retireBlockedSpans?: boolean;
+  marketWestMouths?: boolean;
   /** Use the shared clearance-aware plan for generated parcels in the expanded playable map. */
   urbanStandardization?: boolean;
   /** Retire the one duplicate frontage behind the native Lý Thái Tổ south row. */
@@ -2446,11 +2448,16 @@ export function generateCity(seedOverride?: string, options: CityGenOptions = {}
   }
 
   if (strictRoads && realWorldOn) {
-    const market = planBinhTayRearAisle({streets,buildings,props});
-    if (market) ({streets,buildings,props}=market);
+    const market = planBinhTayRearAisle({streets,buildings,props,pois});
+    if (market) ({streets,buildings,props,pois}=market);
   }
 
   // --- 7. Đo bằng raster -----------------------------------------------------------------------
+  if(strictRoads && realWorldOn && options.marketWestMouths){
+    const mouthBlockers=[...protectedSolidRects,...buildings.filter(b=>!b.walkable)];
+    streets=streets.map(street=>joinMarketWestRoad(street,mouthBlockers));
+    for(const street of streets)if(marketWestMouth(street))authoringRoads.add(street.id);
+  }
   const walk = rasterize({ frame, water, buildings, decks });
   // Bất biến cuối: điểm POI phải đứng được theo CẢ HAI cách đo — hình học chính xác (không nằm trong
   // hình chữ nhật toà nào) và lưới 0,5 m của engine. POI được nắn lúc đặt, nhưng lô mọc sau vẫn đè

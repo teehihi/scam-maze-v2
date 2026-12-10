@@ -1,0 +1,153 @@
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { HOUSES, isHouseType } from '../map-editor/houses';
+import { crosswalkStripes } from '../map-editor/crosswalk';
+import type { City, CityRect } from './cityGen';
+import { isAlexDraftStreetFrontage, makeDraftStreetFinish } from './draftStreetFinish';
+import { draftHouseVisual } from './draftHouseSet';
+import type { AlexSun } from './draftAlexSun';
+import { footprintBounds, type DraftCityPlan } from './draftCityPlan';
+
+/** Local review payload is never committed or loaded by the normal story route. */
+const payloads=import.meta.glob<DraftCityPlan>('./draftCityPayload.local.json',{eager:true,import:'default'});
+export const activeDraftReview=():DraftCityPlan|undefined=>import.meta.env.VITE_SCAMMAZE_DRAFT_REVIEW==='1'&&typeof location!=='undefined'&&
+ new URLSearchParams(location.search).get('draftReview')==='1' ? payloads['./draftCityPayload.local.json'] : undefined;
+
+export const rectMatches=(a:CityRect,b:CityRect,t=.05)=>Math.max(
+ Math.abs(a.x0-b.x0),Math.abs(a.x1-b.x1),Math.abs(a.z0-b.z0),Math.abs(a.z1-b.z1))<t;
+
+export function findDraftNativePlot(rect:CityRect){
+ return activeDraftReview()?.edits.find(e=>e.before?.kind==='building'&&e.id.startsWith('base:building:')
+   &&rectMatches(footprintBounds(e.before.points),rect));
+}
+export function flagDraftNativePlot(group:T.Group,id:string){group.userData.draftNativePlot=id;}
+
+/** Match native objects conservatively; unresolved authored assets are reported rather than hiding a whole block. */
+export function editDraftNativeHouses(roots:T.Object3D[],plan:DraftCityPlan){
+ const targets=plan.edits.filter(e=>e.before?.kind==='building'&&e.id.startsWith('base:building:'))
+  .map(e=>({e,rect:footprintBounds(e.before!.points)}));
+ const tagged=new Map<string,T.Object3D[]>();
+ const choices=new Map<string,{object:T.Object3D;box:T.Box3;error:number}>();
+ for(const root of roots){
+  root.updateWorldMatrix(true,true);
+  root.traverse(o=>{
+   const tag=o.userData.draftNativePlot;
+   if(typeof tag==='string'){const list=tagged.get(tag)??[];list.push(o);tagged.set(tag,list);return;}
+   if(o===root||(!(o instanceof T.Mesh)&&!(o instanceof T.Group))||o instanceof T.InstancedMesh)return;
+   const box=new T.Box3().setFromObject(o);
+   if(!Number.isFinite(box.min.x)||box.min.y<-.5||box.min.y>1||box.max.y-box.min.y<2.6)return;
+   const r={x0:box.min.x,x1:box.max.x,z0:box.min.z,z1:box.max.z};
+   if(r.x1-r.x0<2.4||r.z1-r.z0<2.4)return;
+   for(const {e,rect} of targets){
+    if(!rectMatches(rect,r,.36))continue;
+    const error=Math.abs(rect.x0-r.x0)+Math.abs(rect.x1-r.x1)+Math.abs(rect.z0-r.z0)+Math.abs(rect.z1-r.z1)
+      +(o instanceof T.Mesh ? .12 : 0);
+    if(error<(choices.get(e.id)?.error??Infinity))choices.set(e.id,{object:o,box,error});
+   }
+  });
+ }
+ const restore:(()=>void)[]=[], matched=new Set<string>();
+ const used=new Set<T.Object3D>();
+ const patches:{old:CityRect;next?:CityRect}[]=[];
+ for(const {e,rect} of targets){
+  const match=choices.get(e.id);
+  const objects=tagged.get(e.id)??(match?[match.object]:[]);
+  const usable=objects.filter(o=>!used.has(o));
+  if(!usable.length)continue;
+  matched.add(e.id);
+  const next=e.after?footprintBounds(e.after.points):undefined;
+  for(const o of usable){
+   const saved=o.position.clone(), visible=o.visible;
+   used.add(o);
+   if(next&&o.parent){
+    const dx=(next.x0+next.x1-rect.x0-rect.x1)/2,dz=(next.z0+next.z1-rect.z0-rect.z1)/2;
+    const world=o.getWorldPosition(new T.Vector3()).add(new T.Vector3(dx,0,dz));
+    o.position.copy(o.parent.worldToLocal(world));o.updateMatrix();
+   }else{o.visible=false;}
+   restore.push(()=>{o.position.copy(saved);o.updateMatrix();o.visible=visible;});
+  }
+  patches.push({old:rect,next});
+ }
+ return {matched,patches,dispose:()=>restore.reverse().forEach(fn=>fn())};
+}
+
+const markMaterial=()=>new T.MeshStandardMaterial({color:'#dccda5',roughness:.86,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+
+export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:((x:number,z:number)=>number), localLight?: {city:Pick<City,"buildings"|"props">;night:()=>number;sun?:AlexSun}){
+ const group=new T.Group();group.name='saigon-draft-review-details';root.add(group);
+ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+ const templates=new Map<string,Promise<T.Object3D>>();
+ const assetUrls=import.meta.glob<string>('../../../map-editor-assets/houses/*.glb',{eager:true,query:'?url',import:'default'});
+ const loaded:string[]=[],failed:string[]=[],pending:Promise<void>[]=[];
+ const visualModels: Record<string,string> = {};
+ const newHouses = new URLSearchParams(location.search).get('hy3dStreets') !== '0';
+ const loadTemplate=(url:string)=>{
+  let pending=templates.get(url);
+  if(!pending){pending=loader.loadAsync(url).then(x=>x.scene);templates.set(url,pending);}
+  return pending;
+ };
+ let disposed=false;
+ const finish=localLight&&makeDraftStreetFinish(localLight.city.buildings,localLight.city.props,localLight.night,localLight.sun, new URLSearchParams(window.location.search).get('alexReflection')!=='single');
+ const paint=markMaterial();
+ const pole=new T.MeshStandardMaterial({color:'#77756c',roughness:.73,metalness:.35});
+ const housing=new T.MeshStandardMaterial({color:'#272b25',roughness:.82});
+ const lit=new T.MeshStandardMaterial({color:'#bd3430',emissive:'#b10907',emissiveIntensity:.37});
+ const shade=new T.MeshStandardMaterial({color:'#36372a',roughness:1});
+ const solids:CityRect[]=[];
+ const box=(x:number,y:number,z:number,w:number,h:number,d:number,mat:T.Material)=>{
+  const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);return m;
+ };
+ for(const {after:f,before} of plan.edits){
+  if(!f)continue;
+  if(f.kind==='crosswalk'&&f.geometry==='line'){
+   for(const [a,b] of crosswalkStripes(f.points)){
+    const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,dx=b[0]-a[0],dz=b[1]-a[1];
+    const m=new T.Mesh(new T.PlaneGeometry(Math.hypot(dx,dz),f.width??2.8),paint);
+    m.rotation.order='YXZ';m.rotation.set(-Math.PI/2,-Math.atan2(dz,dx),0);m.position.set(x,.025+positions(x,z),z);
+    m.receiveShadow=true;group.add(m);
+   }
+  }
+  if(f.kind==='signal'&&f.geometry==='point'&&!before){
+   const [x,z]=f.points[0],m=new T.Group();m.name=f.id;
+   m.position.set(x,.13+positions(x,z),z);
+   const nearby=plan.edits.flatMap(e=>e.after?.kind==='crosswalk'?[e.after]:[]).map(c=>{
+    const [a,b]=[c.points[0],c.points.at(-1)!];return {cx:(a[0]+b[0])/2,cz:(a[1]+b[1])/2};
+   }).sort((a,b)=>Math.hypot(a.cx-x,a.cz-z)-Math.hypot(b.cx-x,b.cz-z))[0];
+   if(nearby)m.rotation.y=Math.atan2(nearby.cx-x,nearby.cz-z);
+   m.add(box(0,1.72,0,.13,3.44,.13,pole),box(0,.15,0,.26,.3,.26,pole),
+     box(0,3.04,.06,.26,.66,.23,housing),box(0,3.24,.187,.13,.13,.03,lit),
+     box(0,3.04,.187,.13,.13,.03,shade),box(0,2.84,.187,.13,.13,.03,shade));
+   group.add(m);solids.push({x0:x-.14,x1:x+.14,z0:z-.14,z1:z+.14});
+  }
+  if(f.kind!=='building'||before||!isHouseType(f.houseType))continue;
+  const spec=HOUSES[f.houseType],bounds=footprintBounds(f.points);
+  const centerX=f.points.reduce((s,p)=>s+p[0],0)/f.points.length,centerZ=f.points.reduce((s,p)=>s+p[1],0)/f.points.length;
+  const template=assetUrls['../../../map-editor-assets/houses/'+f.houseType+'.glb'];
+  const choice=draftHouseVisual(f,newHouses);
+  const replacement=choice&&assetUrls['../../../map-editor-assets/houses/'+choice.model+'.glb'];
+  if(!template){failed.push(f.id);continue;}
+  const place=new T.Group();place.name='draft-game-house:'+f.id;
+  place.position.set(centerX,.012+positions(centerX,centerZ),centerZ);
+  // Match the Map Editor's GLB facing convention, without modifying the saved footprint.
+  place.rotation.y=Math.PI-(f.houseAngle??0)*Math.PI/180;
+  const fill=box(0,(f.height??spec.h)/2,0,spec.w,f.height??spec.h,spec.d,new T.MeshStandardMaterial({color:spec.color,roughness:.92}));
+  place.add(fill);group.add(place);solids.push(bounds);
+  const original=()=>loadTemplate(template).then(asset=>({asset,key:f.houseType, height:f.height??spec.h}));
+  const load=replacement&&choice
+    ? loadTemplate(replacement).then(asset=>({asset,key:choice.model,height:choice.visualHeight??f.height??spec.h}),original)
+    : original();
+  pending.push(load.then(({asset,key,height})=>{
+   if(disposed)return;
+   const model=asset.clone(true), a=new T.Box3().setFromObject(model,true), size=a.getSize(new T.Vector3()),center=a.getCenter(new T.Vector3());
+   if(Math.min(size.x,size.y,size.z)<.01)throw new Error('empty building');
+   model.position.sub(new T.Vector3(center.x,a.min.y,center.z));
+   const scale=new T.Group();scale.scale.set(spec.w/size.x,height/size.y,spec.d/size.z);scale.add(model);
+   model.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;if(isAlexDraftStreetFrontage(centerX,centerZ))finish?.apply(o,place.position.y,centerZ);}});
+   fill.removeFromParent();fill.geometry.dispose();(fill.material as T.Material).dispose();place.add(scale);
+   loaded.push(f.id);
+   if(key)visualModels[f.id]=key;
+  }).catch(()=>{failed.push(f.id);}));
+ }
+ return {solids,loaded,failed,visualModels,ready:Promise.all(pending),stop:()=>{disposed=true;finish?.dispose();}};
+}

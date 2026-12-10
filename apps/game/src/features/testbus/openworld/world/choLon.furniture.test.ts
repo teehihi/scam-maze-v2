@@ -3,6 +3,7 @@ import { BINH_TAY_WEST_RIG, BINH_TAY_WEST_LIGHT_SPECS } from "./binhTayWestInfra
 import { binhTayAisleTint } from "./binhTayAisleLight";
 import { BINH_TAY_FACING, BINH_TAY_FACING_EDGE } from "./binhTayFacingAisle";
 import { BINH_TAY_REAR_BYPASS_X } from "../../../citymap/cityBinhTayRearAisle";
+import { BINH_TAY_SOUTH_HALL_ENTRY, BINH_TAY_TON_THAT_TUNG_ENTRY } from "./binhTayExpansionPlan";
 import { binhTayWestGalleryX } from "./binhTaySite";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import * as T from "three";
@@ -97,7 +98,7 @@ vi.mock("../../../khupho/world/streetFurniture", async () => {
 });
 
 /** The market needs a streamer, a solid list and a light list; none of them matter to furniture. */
-function run(root: T.Group) {
+function run(root: T.Group, showExpansion = false) {
   const chunks: StreamChunk[] = [];
   const streamer = { register: (chunk: StreamChunk) => chunks.push(chunk) };
   const handles = buildChoLon(
@@ -105,6 +106,9 @@ function run(root: T.Group) {
     streamer as unknown as Parameters<typeof buildChoLon>[1],
     [],
     [],
+    undefined,
+    undefined,
+    showExpansion,
   );
   return { handles, chunks };
 }
@@ -195,6 +199,37 @@ describe("Bình Tây playable hall", () => {
     for (let z = -113.2; z <= -108.4; z += .11) expect(blocked(-32.82, z), `z=${z}`).toBe(false);
   });
 
+  it("does not register the overlapping expansion in normal play", () => {
+    const { chunks } = run(new T.Group());
+    expect(chunks.some(c => c.id === "binh-tay-expansion")).toBe(false);
+  });
+
+  it("has a walk-through side entrance on Tôn Thất Tùng and a connection into the old hall", () => {
+    const world = new T.Group();
+    const { handles, chunks } = run(world, true);
+    const annex = chunks.find(c=>c.id==="binh-tay-expansion")!;
+    expect(annex.near.visible).toBe(false);
+    const wings = annex.near.getObjectByName("BinhTay-market-expansion-wings")!;
+    const bounds = new T.Box3().setFromObject(wings);
+    expect(bounds.max.z).toBeLessThan(-34.2014); // clear of surveyed sidewalk + road-mouth band
+    expect(bounds.min.z).toBeGreaterThan(-167.8883);
+    expect(bounds.min.x).toBeGreaterThan(-78.35);
+    const blocked = (x:number,z:number) => handles.solids.some(r =>
+      x > r.x0-.26 && x < r.x1+.26 && z > r.z0-.26 && z < r.z1+.26);
+    const a=BINH_TAY_TON_THAT_TUNG_ENTRY.x, b=BINH_TAY_SOUTH_HALL_ENTRY.x;
+    const points = [[a,-34.41],[a,-102],[b,-104],[b,-110.75]];
+    for(let i=1;i<points.length;i++) {
+      const [x0,z0]=points[i-1], [x1,z1]=points[i];
+      const samples=Math.ceil(Math.hypot(x1-x0,z1-z0)/.15);
+      for(let j=0;j<=samples;j++) {
+        const t=j/samples, x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;
+        expect(blocked(x,z),`walkable from the side street at ${x}, ${z}`).toBe(false);
+      }
+    }
+    expect(blocked(a+4.5,-37.25)).toBe(true); // wall beside the door remains solid
+    expect(blocked(b+2.6,BINH_TAY.z1-.18)).toBe(true); // original hall is not missing a wall
+  });
+
   it("retains the story checkpoint, receipt and both transit stops", () => {
     const { handles } = run(new T.Group());
     expect(handles.cobaStall.x).toBeCloseTo(-19.45, 6);
@@ -276,6 +311,24 @@ describe("Bình Tây playable hall", () => {
     for(let x=BINH_TAY_FACING.pathX; x< -20.2; x+=.2)walk(x,-113.02);
     for(let x=BINH_TAY_FACING.pathX; x < -31.55; x+=.2)walk(x,-126.74);
   });
+  it("keeps paired annex market fronts, a raised roof and a signed path to the actual hall", () => {
+    const root = new T.Group();
+    const { chunks, handles } = run(root, true);
+    const expansion = chunks.find(c => c.id === "binh-tay-expansion")!.near;
+    const signs = expansion.getObjectByName("BinhTay-expansion-wayfinding")!;
+    expect(signs.children).toHaveLength(3); // two entry signs and one batched 24-shop atlas
+    const boards = signs.getObjectByName("BinhTay-annex-shopboards")!;
+    expect(boards.children).toHaveLength(1);
+    expect((boards.children[0] as T.Mesh).geometry.index!.count).toBe(24 * 6);
+    expect(signs.getObjectByName("BinhTay-TonThatTung-side-door-sign")).toBeTruthy();
+    expect(signs.getObjectByName("BinhTay-original-hall-wayfinding")).toBeTruthy();
+    expect(new T.Box3().setFromObject(expansion).max.y).toBeGreaterThan(7.75);
+    expect(expansion.getObjectsByProperty("isLight", true)).toHaveLength(0);
+    expect(handles.root.getObjectByName("BinhTay-facing-aisle-structure")).toBeTruthy();
+    expect(handles.root.getObjectByName("BinhTay-facing-stock-C12")).toBeTruthy();
+    expect(handles.root.getObjectByName("BinhTay-trading-stock-9")).toBeTruthy();
+  });
+
   it("closes the new bays from the same clock without moving collision", () => {
     const root = new T.Group(), { handles } = run(root);
     const stock = root.getObjectByName("BinhTay-facing-stock-C12")!;

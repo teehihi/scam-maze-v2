@@ -1,3 +1,5 @@
+import { MARKET_WEST_JOIN_X } from './cityMarketWestLinks';
+import { MARKET_WEST_MOUTHS } from '../testbus/openworld/world/lttMarketMouths';
 import { planVinfastCurbHoarding } from "./cityDeadEndHoarding";
 import { createSaigonMinimapMap } from "../chapter1/hud/saigonMinimapMap";
 import { findSaigonRoute } from "../chapter1/hud/saigonRoutePlanner";
@@ -116,6 +118,58 @@ describe("Trần Hưng Đạo surveyed connector",()=>{
       expect(surface.onSurface(x,z),`asphalt at ${x},${z}`).toBe(true);
     }
   });
+
+
+  it("paves both marked Bình Tây west junctions to the physical native Lý Thái Tổ kerb",()=>{
+    const scene=new THREE.Scene();
+    const withMouths=buildStreet(scene,true,undefined,noop,undefined,{
+      lttSouthSetback:true,thdLink:true,pasteurThroughRoad:true,marketWestMouths:true,
+    });
+    try {
+      const physical=[...withMouths.solids,...district.solids];
+      const expanded=buildSaigonLayout([...withMouths.layoutSolids,...district.solids].filter(width),undefined,true);
+      const realSurface=buildCitySurface(expanded,{protectedSolids:physical.filter(width),coreAttached:true});
+      const map=createSaigonMinimapMap(expanded,realSurface,physical.filter(width));
+      const graph=new SaigonTrafficManager().graph;
+      const originalBusEdges=BUS06_ROUTE_EDGES.map(id=>graph.edges.get(id));
+      const generated=extendTrafficGraph(graph,expanded,{hasAsphalt:realSurface.onSurface,
+        hasSidewalk:(x,z)=>realSurface.onSurface(x,z,"sidewalk")});
+      expect(BUS06_ROUTE_EDGES.map(id=>graph.edges.get(id))).toEqual(originalBusEdges);
+      expect(expanded.streets.find(s=>s.id===THD_LINK_ID)?.points.every(p=>p[1]===THD_LINK_Z)).toBe(true);
+      scene.updateMatrixWorld(true);
+      const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0));
+      const contains=(polygon:readonly (readonly [number,number])[],x:number,z:number)=>
+        polygon.reduce((hit,[a,b],i)=>{
+          const [c,d]=polygon[(i+1)%polygon.length];
+          return ((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)?!hit:hit;
+        },false);
+      for (const {streetId,z,widthM} of MARKET_WEST_MOUTHS) {
+        const modeled=expanded.streets.find(s=>s.id===streetId);
+        expect(modeled?.widthM).toBe(widthM);
+        expect(modeled?.points.at(-1)).toEqual([MARKET_WEST_JOIN_X,z]);
+        expect(generated.corridorStreetIds).toContain(streetId);
+        const tile=map.neighborhood(-22,z,25);
+        for (const across of [-.4,0,.4]) {
+          const pz=z+widthM*across;
+          for(let i=0;i<=101;i++){
+            const x=-33+(.2*i);
+            expect(realSurface.onSurface(x,pz),`${streetId} asphalt ${x},${pz}`).toBe(true);
+            expect(physical.some(r=>hits(r,x,pz)),`${streetId} solid ${x},${pz}`).toBe(false);
+          }
+          for (const x of [-12.91,-12.8,-12.79]) {
+            expect([...tile.road].some(p=>contains(p,x,pz)),`${streetId} radar seam ${x},${pz}`).toBe(true);
+            expect([...tile.sidewalk].some(p=>contains(p,x,pz))).toBe(false);
+          }
+          ray.ray.origin.set(-12.79,.12,pz);
+          expect(ray.intersectObject(scene,true).some(hit=>Math.abs(hit.point.y+.001)<.00015)).toBe(true);
+          ray.ray.origin.set(-15,.2,pz);
+          expect(ray.intersectObject(scene,true).some(hit=>Math.abs(hit.point.y-CURB_HEIGHT)<.00015)).toBe(false);
+        }
+      }
+    } finally {
+      withMouths.dispose();
+    }
+  }, 35_000);
 
   it("audits the generated city against the native footprint and playable traffic graph", () => {
     const graph = new SaigonTrafficManager().graph;
@@ -260,8 +314,25 @@ describe("Trần Hưng Đạo surveyed connector",()=>{
     expect(oldHits[1]).toBeCloseTo(7.73,2);
     expect(oldHits[2]).toBeCloseTo(8.23,2);
     expect([102.8,110,117.2].map(z=>eastward(newDressing,z))).toEqual([undefined,undefined,undefined]);
-    // Preserve the neighboring silhouette and leave all native physics intact here.
-    expect(eastward(newDressing,128)).toBeCloseTo(eastward(oldDressing,128)!,3);
+    // Keep the three southeast backdrop shells, but no longer on the curb or in
+    // the actual shop row. The west carriageway loses only its two blocking shells.
+    function westward(root:THREE.Object3D,z:number) {
+      return new THREE.Raycaster(new THREE.Vector3(-11,3,z),new THREE.Vector3(-1,0,0),0,18)
+        .intersectObject(root,true)[0]?.point.x;
+    }
+    for (const z of [103.8,106,110,114.8]) {
+      expect(westward(oldDressing,z)).toBeDefined();
+      expect(westward(newDressing,z)).toBeUndefined();
+    }
+    expect(westward(oldDressing,117.6)).toBeDefined();
+    expect(westward(newDressing,117.6)).toBeUndefined();
+    expect(westward(newDressing,121)).toBeCloseTo(westward(oldDressing,121)!,3);
+    expect(westward(newDressing,128)).toBeCloseTo(westward(oldDressing,128)!,3);
+    for (const z of [128,136,144]) {
+      expect(eastward(oldDressing,z)).toBeDefined();
+      const ray=new THREE.Raycaster(new THREE.Vector3(0,3,z),new THREE.Vector3(1,0,0),0,36);
+      expect(ray.intersectObject(newDressing,true)[0]?.point.x).toBeCloseTo(27.73,2);
+    }
     const cornerSolids=(list:readonly CityRect[])=>list.filter(r=>r.z0<124&&r.z1>100);
     expect(cornerSolids(street.solids)).toEqual(cornerSolids(original.solids));
   });

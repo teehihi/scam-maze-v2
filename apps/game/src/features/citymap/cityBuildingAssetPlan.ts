@@ -1,8 +1,9 @@
 import type { CityBuilding, CityRect } from "./cityGen";
 import type { CitySurface } from "./citySurface";
 import { AUTHORED_LOT_RESERVATIONS, Q10_POCKET_PARK } from "./cityAuthoredSiteBounds";
+import { PASTEUR_HOUSE_KIT, type PasteurHouseAsset } from "./pasteurHouseKitPlan";
 
-export type CityBuildingAssetId = "saigon-loggia" | "saigon-limestone-office" | "modern-villa";
+export type CityBuildingAssetId = "saigon-loggia" | "saigon-limestone-office" | "modern-villa" | `pasteur-${PasteurHouseAsset}`;
 
 // Optical swaps only: the VinFast/petrol corridor, the public side of
 // Sông Xanh. Match reviewed
@@ -58,6 +59,35 @@ export function selectMissionHouseSlots(
         maxHeight: Math.min(site.height, building.heightM), yaw: YAW[building.facing] }];
     }
     return [];
+  });
+}
+
+// An optical swap only. Match the generated ID AND the observed footprint, scale,
+// orientation and safe building category; do not silently move to a different lot.
+const EDITOR_ANGLE = { e: 90, w: 270, n: 0, s: 180 } as const;
+const FIT_EPSILON = .001;
+export function selectPasteurHouseKitSlots(
+  buildings: readonly CityBuilding[],
+  surface: Pick<CitySurface, "intersectsReservation">,
+  additionalReserved: readonly CityRect[] = [],
+): CityBuildingAssetSlot[] {
+  const reserved = [...AUTHORED_LOT_RESERVATIONS, Q10_POCKET_PARK, ...additionalReserved];
+  const plans = new Map(PASTEUR_HOUSE_KIT.map(lot => [lot.id, lot]));
+  return buildings.flatMap(building => {
+    const plan = plans.get(building.id);
+    if (!plan || building.walkable || building.anchor || building.poi || building.shuttered ||
+        (building.kind !== "house" && building.kind !== "kho" && building.kind !== "room") ||
+        EDITOR_ANGLE[building.facing] !== plan.editorAngle ||
+        reserved.some(r => overlaps(building, r)) || surface.intersectsReservation(building)) return [];
+    const frontAlongX = building.facing === "n" || building.facing === "s";
+    const w = building.x1 - building.x0, d = building.z1 - building.z0;
+    const width = frontAlongX ? w : d, depth = frontAlongX ? d : w;
+    if ([
+      (building.x0 + building.x1) / 2 - plan.x, (building.z0 + building.z1) / 2 - plan.z,
+      width - plan.width, depth - plan.depth, building.heightM - plan.height,
+    ].some(delta => !Number.isFinite(delta) || Math.abs(delta) > FIT_EPSILON)) return [];
+    return [{ asset: `pasteur-${plan.asset}` as const, building, width, depth, maxHeight: building.heightM,
+      yaw: YAW[building.facing] }];
   });
 }
 

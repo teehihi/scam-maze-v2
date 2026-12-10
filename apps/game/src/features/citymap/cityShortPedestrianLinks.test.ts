@@ -36,9 +36,13 @@ describe("measured local public footways",()=>{
     expect(live.pois).toEqual(before.pois);
     expect(live.water).toEqual(before.water);
     expect(live.decks).toEqual(before.decks);
-    const links=live.streets.filter(s=>s.pedestrianOnly);
+    const existingIds=new Set(before.streets.map(s=>s.id));
+    const links=live.streets.filter(s=>!existingIds.has(s.id));
     expect(links.map(s=>s.id)).toEqual(ids);
-    expect(live.streets.filter(s=>!s.pedestrianOnly)).toEqual(before.streets);
+    expect(links.every(s=>s.pedestrianOnly)).toBe(true);
+    // The Bình Tây market has pre-existing footways of its own: the three
+    // surveyed additions must not alter them or any other authored streets.
+    expect(live.streets.filter(s=>existingIds.has(s.id))).toEqual(before.streets);
     for(const id of ids){
       expect(live.urbanRoadPlan?.ends.filter(e=>e.streetId===id).map(e=>e.kind)).toEqual(["pedestrian-handoff","pedestrian-handoff"]);
     }
@@ -107,6 +111,8 @@ describe("measured local public footways",()=>{
     const base={ ...before,propBounds:({x,z}: { x:number; z:number })=>({x0:x-.2,x1:x+.2,z0:z-.2,z1:z+.2}) };
     const blocker={x0:466,x1:468,z0:-140.4,z1:-139.6};
     const next=planShortPedestrianLinks({ ...base, protectedBounds:[blocker] })!;
-    expect(next.streets.filter(s=>s.pedestrianOnly).map(s=>s.id)).toEqual(ids.slice(1));
+    const existingIds=new Set(before.streets.map(s=>s.id));
+    expect(next.streets.filter(s=>!existingIds.has(s.id)).map(s=>s.id)).toEqual(ids.slice(1));
+    expect(next.streets.filter(s=>existingIds.has(s.id))).toEqual(before.streets);
   });
 });

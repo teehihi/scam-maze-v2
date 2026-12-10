@@ -12,6 +12,7 @@ import { BINH_TAY_UMBRELLAS, BINH_TAY_UMBRELLA_FOOTPRINT } from "./binhTayUmbrel
 import { mountBinhTayForegroundMerch } from "./binhTayMerchandise";
 import { marketFixtureSolid, planBinhTayInterior } from "./binhTayInteriorFixtures";
 import { BINH_TAY_WEST_LIGHT_SPECS } from "./binhTayWestInfrastructure";
+import { buildBinhTayExpansion } from "./binhTayExpansion";
 
 export const CHO_LON_Z = -128;
 export const CHO_LON_X = -20.6;
@@ -42,13 +43,26 @@ export function buildChoLon(
   lightSpecs: PooledLightSpec[],
   seed = 5173,
   botanicals?: { batch: SaigonBotanicalBatch; potWind: { time: { value: number }; amp: { value: number } } },
+  showExpansion = false,
 ): ChoLonHandles {
   const chunk = new T.Group();
   chunk.name = "ChoLonMarket";
   root.add(chunk);
   const lightSpecsLocal: PooledLightSpec[] = [...BINH_TAY_WEST_LIGHT_SPECS];
   const rand = random(seed);
-  const hall = buildBinhTayHall(chunk, solids);
+  const hall = buildBinhTayHall(chunk, solids, showExpansion);
+  // The review annex still overlaps existing district scenery; never mount it in normal play.
+  if (showExpansion) {
+    const expansion = new T.Group();
+    expansion.name = "BinhTay-market-expansion";
+    expansion.visible = false; // Wait for the normal district-streaming visit.
+    root.add(expansion);
+    buildBinhTayExpansion(expansion, solids, hall.roofMaterial, hall.courtPavingMaterial, hall.interiorFloorMaterial);
+    streamer.register({
+      id: "binh-tay-expansion", name: "Nhà lồng Chợ Bình Tây", district: "Quận 6",
+      cx: -49, cz: -102, near: expansion, nearDist: 160, lodDist: 0,
+    });
+  }
   // Uses the engine's fixed-size outdoor light pool; no new persistent Three point lights.
   for (const z of [-147.2, -138.6, -124.4, -115.0]) {
     lightSpecsLocal.push({ x: -24.68, y: 3.49, z, color: 0xffe6bc, intensity: 18, distance: 10.5, decay: 2 });

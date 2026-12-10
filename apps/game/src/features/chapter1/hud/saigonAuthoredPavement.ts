@@ -1,3 +1,4 @@
+import { marketWestWalkSpans } from '../../testbus/openworld/world/lttMarketMouths';
 import type { CityRect } from "../../citymap/cityGen";
 import { LTT_SOUTH_FRONTAGE, lttSouthCurbX, lttSouthWalkBackX } from "../../testbus/openworld/simulation/lttSouthFrontage";
 
@@ -25,13 +26,17 @@ function traced(layer:AuthoredPavedArea["layer"],start:number,end:number,
 
 /** Map M/minimap paint for the actual native Lý Thái Tổ apron. Headless
  * footprint audit remains limited to the genuinely walkable standalone area. */
-export function authoredLttPavement(nativeSouthTail:boolean): readonly AuthoredPavedArea[] {
-  if(!nativeSouthTail) return [...fixedFootways,flat("sidewalk",0,WALK,47,WORLD_EDGE_Z)];
+export function authoredLttPavement(nativeSouthTail:boolean,westMarketMouths=false): readonly AuthoredPavedArea[] {
+  const footways=westMarketMouths ? [
+    ...marketWestWalkSpans(-195,WORLD_EDGE_Z).map(([a,b])=>flat("sidewalk",ROAD_X0-WALK,ROAD_X0,a,b)),
+    ...fixedFootways.slice(1),
+  ] : fixedFootways;
+  if(!nativeSouthTail) return [...footways,flat("sidewalk",0,WALK,47,WORLD_EDGE_Z)];
   const {taperStartZ,endZ}=LTT_SOUTH_FRONTAGE;
   // Use the same 0.5m samples as the rendering mesh taper. The surveyed native
   // plane and shoulder really exist to Z 99; generated roads join over them.
   return [
-    ...fixedFootways,
+    ...footways,
     flat("road",ROAD_X0,0,WORLD_EDGE_Z,endZ),
     flat("sidewalk",ROAD_X0-WALK,ROAD_X0,WORLD_EDGE_Z,endZ),
     traced("road",taperStartZ,endZ,()=>0,lttSouthCurbX),

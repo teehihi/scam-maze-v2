@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BINH_TAY, BINH_TAY_KEEP_CLEAR, BINH_TAY_REAR_WALL, overlapsBinhTayParcel, planWestSkyline } from "./binhTaySite";
 
+import { overlapsBinhTayExpansion } from "./binhTayExpansionPlan";
 import { planBinhTayInterior } from "./binhTayInteriorFixtures";
 
 describe("Bình Tây's authored hall has first claim on its parcel", () => {
@@ -10,18 +11,17 @@ describe("Bình Tây's authored hall has first claim on its parcel", () => {
     expect(overlapsBinhTayParcel(oldInside)).toBe(true);
     expect(overlapsBinhTayParcel(oldSliver)).toBe(true);
     const parcels = planWestSkyline();
-    expect(parcels).toHaveLength(12);
-    expect(parcels.filter(p => overlapsBinhTayParcel(p.bounds))).toEqual([]);
-    expect(parcels[3].bounds.x1).toBeLessThan(BINH_TAY_KEEP_CLEAR.x0);
-    expect(parcels[2].bounds.x1).toBeLessThan(BINH_TAY_KEEP_CLEAR.x0);
+    expect(parcels.filter(p => overlapsBinhTayParcel(p.bounds) || overlapsBinhTayExpansion(p.bounds))).toEqual([]);
+    expect(parcels.length).toBeLessThan(12);
+    expect(parcels.some(p => p.z > -34)).toBe(true);
     expect(BINH_TAY_KEEP_CLEAR.x1).toBeGreaterThan(BINH_TAY.x1);
   });
 
-  it("does not move unaffected street art or change the appearance or count of the skyline blocks", () => {
+  it("does not move unaffected street art or change the appearance of the surviving skyline blocks", () => {
     const layout = planWestSkyline();
-    expect(layout.filter((p, i) => p.x !== -29 - (i % 3) * 6).map(p => p.z)).toEqual([-155.5, -136, -116.5]);
-    for (const [i, p] of layout.entries()) {
-      expect([p.width, p.height, p.depth, p.z]).toEqual([8 + (i % 3) * 2.5, 11 + (i % 4) * 3.5, 10, -175 + i * 19.5]);
+    for (const p of layout) {
+      const i = (p.z + 175) / 19.5;
+      expect([p.width, p.height, p.depth, p.x]).toEqual([8 + (i % 3) * 2.5, 11 + (i % 4) * 3.5, 10, -29 - (i % 3) * 6]);
     }
   });
 });

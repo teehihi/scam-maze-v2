@@ -35,3 +35,7 @@ apps/game/.private-assets/
 
 # Generated Vitest run artifacts.
 apps/game/.vitest/
+
+# Local-only map review inputs. Never publish an owner's editor draft.
+apps/game/src/features/citymap/draftCityPayload.local.json
+apps/game/public/map-editor/saigon-v2.json

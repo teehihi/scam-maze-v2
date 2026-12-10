@@ -3,6 +3,7 @@ import { CURB_HEIGHT, rect, type Solid } from "../simulation/boarding";
 import { batch, box, label, material, plane, polygon, rod } from "../simulation/scene-kit";
 import { createWorldFacadePBR } from "./pbrTextures";
 
+import { BINH_TAY_SOUTH_HALL_ENTRY } from "./binhTayExpansionPlan";
 import { BINH_TAY, BINH_TAY_WEST_SHUTTERS, BINH_TAY_REAR_WALL, binhTayBackX, BINH_TAY_PLANTERS } from "./binhTaySite";
 import { BINH_TAY_FACING, buildBinhTayFacingAisle } from "./binhTayFacingAisle";
 import { buildBinhTayTradingBays, isBinhTayTradingBay, updateBinhTayTrading } from "./binhTayTrading";
@@ -53,8 +54,8 @@ const lerp = T.MathUtils.lerp;
  * not by placing detached horns on an otherwise flat slab. Per-metre UVs keep the clay scan
  * consistent on all four faces and at the scale of real overlapping tiles.
  */
-function hipRoof(root: T.Group, cx: number, cz: number, w: number, d: number, eave: number, rise: number, upturn: number,
-  tile: T.Material, trim: T.Material, ridge: T.Material) {
+export function buildBinhTayHipRoof(root: T.Group, cx: number, cz: number, w: number, d: number, eave: number, rise: number, upturn: number,
+  tile: T.Material, trim: T.Material, ridge: T.Material, opts?: { castShadow: boolean; ventZ?: readonly [number, number] }) {
   const alongZ = d >= w, dx = w / 2, dz = d / 2;
   const tip = Math.min(0.42 * Math.min(w, d), Math.abs(w - d) * 0.25 + 0.18);
   const tx = alongZ ? 0 : tip, tz = alongZ ? tip : 0;
@@ -70,7 +71,7 @@ function hipRoof(root: T.Group, cx: number, cz: number, w: number, d: number, ea
     const ua = upper[side], ub = upper[(side + 1) % 4];
     const width = Math.hypot(a[0] - b[0], a[1] - b[1]);
     const avgRun = Math.hypot((a[0] + b[0] - ua[0] - ub[0]) / 2, (a[1] + b[1] - ua[1] - ub[1]) / 2, rise);
-    const slices = Math.max(8, Math.ceil(width / 0.55)), runs = 5;
+    const slices = Math.max(8, Math.ceil(width / 0.55)), runs = opts?.ventZ ? 12 : 5;
     const off = pn.length / 3;
     const eavePath: P[] = [];
     for (let j = 0; j <= runs; j++) for (let i = 0; i <= slices; i++) {
@@ -84,7 +85,14 @@ function hipRoof(root: T.Group, cx: number, cz: number, w: number, d: number, ea
       if (j === 0) eavePath.push([x, y + 0.025, z]);
       if (i < slices && j < runs) {
         const q = off + j * (slices + 1) + i;
-        is.push(q, q + slices + 1, q + 1, q + 1, q + slices + 1, q + slices + 2);
+        const upperFootZ = cz + lerp(
+          lerp(a[1], b[1], (i + .5) / slices), lerp(ua[1], ub[1], (i + .5) / slices), (j + .5) / runs,
+        );
+        // The elevated cap keeps the slot in shade, while real gaps in the
+        // tile below it admit light from the upper ventilator on the long sides.
+        const slot = opts?.ventZ && alongZ && Math.abs(a[1] - b[1]) > dz
+          && j === runs - 1 && upperFootZ > opts.ventZ[0] && upperFootZ < opts.ventZ[1];
+        if (!slot) is.push(q, q + slices + 1, q + 1, q + 1, q + slices + 1, q + slices + 2);
       }
     }
     // The hips use a continuous ochre cap. Curvature is shared with the rendered tile faces.
@@ -101,8 +109,9 @@ function hipRoof(root: T.Group, cx: number, cz: number, w: number, d: number, ea
   roof.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
   roof.setIndex(is);
   roof.computeVertexNormals();
-  receive(root, roof, tile);
-  if (tip > 0.05) rod(root, [cx - tx, eave + rise + 0.055, cz - tz], [cx + tx, eave + rise + 0.055, cz + tz], 0.124, ridge, 0.1, 6);
+  const surface = receive(root, roof, tile);
+  if (opts) surface.castShadow = opts.castShadow;
+  if (tip > 0.05 && !opts?.ventZ) rod(root, [cx - tx, eave + rise + 0.055, cz - tz], [cx + tx, eave + rise + 0.055, cz + tz], 0.124, ridge, 0.1, 6);
 }
 
 function plaque(title: string, subtitle: string, dark = "#51291c") {
@@ -181,7 +190,7 @@ function fretPanel(root: T.Group, x: number, y: number, z: number, yaw: number, 
 
 // Compact recreation: the clock gate and an accessible ring around the open memorial court,
 // rather than squeezing the IRL 25,000 m² site over the authored road and source-game POIs.
-export function buildBinhTayHall(root: T.Group, solids: Solid[]) {
+export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = false) {
   const { x0, x1, z0, z1, entry, court, sideEntrances } = BINH_TAY;
   const group = new T.Group();
   group.name = "BinhTay-hall";
@@ -238,10 +247,21 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[]) {
   solids.push(rect(BINH_TAY_REAR_WALL.x, (z0 + z1) / 2, BINH_TAY_REAR_WALL.thickness, z1 - z0));
   buildBinhTayTradingBays(group);
   buildBinhTayFacingAisle(group, solids);
+  const sidePassage = BINH_TAY_SOUTH_HALL_ENTRY;
   for (const z of [z0 + 0.18, z1 - 0.18]) {
-    box(group, [(x0 + x1) / 2, Y + 2.27, z], [x1 - x0, 4.54, 0.34], aislePlaster);
-    box(group, [(x0 + x1) / 2, Y + 0.2, z], [x1 - x0, 0.4, 0.37], damp, false);
-    solids.push(rect((x0 + x1) / 2, z, x1 - x0, 0.34));
+    const segments = !sideAnnex || z===z0+.18 ? [[x0,x1]] : [[x0,sidePassage.x-sidePassage.half],[sidePassage.x+sidePassage.half,x1]];
+    for (const [a,b] of segments) {
+      box(group, [(a+b)/2,Y+2.27,z],[b-a,4.54,.34],aislePlaster);
+      box(group, [(a+b)/2,Y+.2,z],[b-a,.40,.37],damp,false);
+      solids.push(rect((a+b)/2,z,b-a,.34));
+    }
+  }
+  if (sideAnnex) {
+    const sideZ=z1-.18;
+    box(group,[sidePassage.x,Y+3.92,sideZ],[sidePassage.half*2,1.24,.42],aislePlaster);
+    box(group,[sidePassage.x,Y+3.28,sideZ],[sidePassage.half*2+.45,.23,.52],carved);
+    plane(group,[sidePassage.x,Y+3.77,sideZ+.221],[2.82,.47],
+      plaque("LỐI NHÀ LỒNG", "CỬA BÊN · TÔN THẤT TÙNG"));
   }
 
   const openings = [
@@ -281,16 +301,16 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[]) {
   for (const [a, b] of [[z0 - 0.27, entry - gateHalf], [entry + gateHalf, z1 + 0.27]]) {
     const cz = (a + b) / 2;
     const length = b - a;
-    hipRoof(group, -23.81, cz, 10.38, length, 4.86, 1.83, 0.38, roofCladding, tileEdge, ridge);
+    buildBinhTayHipRoof(group, -23.81, cz, 10.38, length, 4.86, 1.83, 0.38, roofCladding, tileEdge, ridge);
     box(group, [-23.86, 6.68, cz], [1.76, 0.39, length - 1.04], redBeam, false);
-    hipRoof(group, -23.86, cz, 2.46, length - 0.36, 6.88, 0.72, 0.25, roofCladding, tileEdge, ridge);
+    buildBinhTayHipRoof(group, -23.86, cz, 2.46, length - 0.36, 6.88, 0.72, 0.25, roofCladding, tileEdge, ridge);
   }
-  hipRoof(group, -26.04, entry, 5.82, 2 * gateHalf + 0.22, 4.83, 1.92, 0.25, roofCladding, tileEdge, ridge);
-  hipRoof(group, x0 + 1.99, roofZ, 4.82, d, 4.70, 1.31, 0.25, roofCladding, tileEdge, ridge);
+  buildBinhTayHipRoof(group, -26.04, entry, 5.82, 2 * gateHalf + 0.22, 4.83, 1.92, 0.25, roofCladding, tileEdge, ridge);
+  buildBinhTayHipRoof(group, x0 + 1.99, roofZ, 4.82, d, 4.70, 1.31, 0.25, roofCladding, tileEdge, ridge);
   const courtMidX = (court.x0 + court.x1) / 2;
   const endWingWidth = court.x1 - court.x0 + .45;
-  hipRoof(group, courtMidX, (z0 + court.z0) / 2, endWingWidth, court.z0 - z0 + 0.12, 4.73, 1.43, 0.24, roofCladding, tileEdge, ridge);
-  hipRoof(group, courtMidX, (court.z1 + z1) / 2, endWingWidth, z1 - court.z1 + 0.1, 4.73, 1.43, 0.24, roofCladding, tileEdge, ridge);
+  buildBinhTayHipRoof(group, courtMidX, (z0 + court.z0) / 2, endWingWidth, court.z0 - z0 + 0.12, 4.73, 1.43, 0.24, roofCladding, tileEdge, ridge);
+  buildBinhTayHipRoof(group, courtMidX, (court.z1 + z1) / 2, endWingWidth, z1 - court.z1 + 0.1, 4.73, 1.43, 0.24, roofCladding, tileEdge, ridge);
 
   // Cool corrugated soffit beneath the clay roof on the covered west passage.
   // Repeated profiles are merged; the courtyard and both access paths stay open.
@@ -410,7 +430,7 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[]) {
   for (const pz of [-2.13, -0.72, 0.72, 2.13]) {
     fretPanel(group, tx + 2.396, 6.78, entry + pz, Math.PI / 2, 0.92, 0.61, ivory, lattice);
   }
-  hipRoof(group, tx, entry, 6.81, 7.12, 7.35, 1.55, 0.44, roofCladding, tileEdge, ridge);
+  buildBinhTayHipRoof(group, tx, entry, 6.81, 7.12, 7.35, 1.55, 0.44, roofCladding, tileEdge, ridge);
   box(group, [tx, 8.65, entry], [3.62, 1.15, 3.78], gold);
   box(group, [tx, 8.75, entry], [3.76, 0.22, 4.02], ivory, false);
   box(group, [tx, 9.81, entry], [3.35, 2.64, 3.54], gold);
@@ -429,7 +449,7 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[]) {
   }
   box(group, [tx, 11.16, entry], [4.47, 0.21, 4.64], ivory);
   box(group, [tx, 11.33, entry], [4.65, 0.12, 4.87], carved, false);
-  hipRoof(group, tx, entry, 4.85, 5.11, 11.43, 1.52, 0.40, roofCladding, tileEdge, ridge);
+  buildBinhTayHipRoof(group, tx, entry, 4.85, 5.11, 11.43, 1.52, 0.40, roofCladding, tileEdge, ridge);
   const pearl = new T.Mesh(new T.SphereGeometry(0.14, 8, 6), tileEdge);
   pearl.position.set(tx, 13.15, entry);
   group.add(pearl);
@@ -514,6 +534,9 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[]) {
   batch(lighting);
   return {
     group,
+    roofMaterial: roofCladding,
+    courtPavingMaterial: skyCourtPaving,
+    interiorFloorMaterial: terrazzo,
     setHour: (hour: number) => updateBinhTayTrading(group, hour),
     async applyFinishes(signal?:AbortSignal) {
       const [roof, normals, floor, paving] = await Promise.allSettled([

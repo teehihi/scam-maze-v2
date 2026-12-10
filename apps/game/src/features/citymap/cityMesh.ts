@@ -277,6 +277,7 @@ export interface BuildCityMeshOptions {
   /** Props/landmarks fitted before secondary utility poles and curb parking. */
   furnitureExclusions?: readonly CityRect[];
   buildingAssetLots?: ReadonlySet<string>;
+  preserveBuildingAssetFacade?: ReadonlySet<string>;
 }
 
 export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): CityMesh => {
@@ -873,6 +874,7 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
   const venueIds = new Set(city.pois.filter(p => p.tier === "venue").map(p => p.id));
   for (const { b } of visualBuildingOrder) {
     buildingAssetFallback = opts.buildingAssetLots?.has(b.id) ? b.id : undefined;
+    const legacyFacade = !buildingAssetFallback || opts.preserveBuildingAssetFacade?.has(b.id);
     if (b.walkable) continue; // mặt công viên / sân: đã có ở lớp nền
     if (hasMetroConstructionVisual(b)) continue; // Authored construction batches are mounted by CityLayer.
     const klass = byDistrict.get(b.district)?.klass ?? "residential";
@@ -884,7 +886,7 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
     const palette = localQ10Front ? ["#bcb3a0","#b6bbb0","#aeb5bd","#c9bba8","#a2a6a4"] : WALL[klass] ?? WALL.residential;
     const pickIdx = Math.floor(hash01(b.x0 * 3.1 + b.z0 * 7.7) * palette.length) % palette.length;
     const distantTile = Math.floor(hash01(b.x0 * 8.6 + b.z1 * 5.1) * 6);
-    const bank = !buildingAssetFallback ? canalFacadeFor(b,distantTile) : undefined;
+    const bank = legacyFacade ? canalFacadeFor(b,distantTile) : undefined;
     let base = bank?.plaster ?? (b.anchor ? "#9aa3ad" : palette[pickIdx]);
     const w = b.x1 - b.x0;
     const d = b.z1 - b.z0;
@@ -904,19 +906,19 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
     const h = Math.min(b.heightM, heightCap);
     const visualFloors = transitionBuilding ? Math.min(b.floors, 3) : Math.min(b.floors, Math.ceil(heightCap / 3.15));
     if (transitionBuilding) transitionLowRiseBuildings += 1;
-    const tubeHouse = Boolean(opts.cityBuildingCharacter !== false && opts.surface && !buildingAssetFallback && !bank &&
+    const tubeHouse = Boolean(opts.cityBuildingCharacter !== false && opts.surface && legacyFacade && !bank &&
       !localQ10Front && isCityTubeHouse(b,h));
     const houseType = tubeHouse && opts.districtCharacter !== false
       ? tubeCharacterFor(b.district,b.kind,b.on,frontageVariation) : undefined;
     const houseCharacter = houseType === undefined ? undefined : TUBE_CHARACTERS[houseType];
     if(houseCharacter) base = mixHex(base,houseCharacter.wall,.60);
     const midriseType = opts.cityBuildingCharacter !== false && opts.districtCharacter !== false &&
-      opts.midriseCharacter !== false && opts.surface && !tubeHouse && !buildingAssetFallback && !bank &&
+      opts.midriseCharacter !== false && opts.surface && !tubeHouse && legacyFacade && !bank &&
       !localQ10Front && !transitionBuilding && isCityMidrise(b,h,visualFloors)
       ? (b.kind === "kho" ? 2 : midriseCharacterFor(b.district,klass,frontageVariation)) : undefined;
     const midrise = midriseType === undefined ? undefined : MIDRISE_CHARACTERS[midriseType];
     if (midrise) base = mixHex(base,midrise.wall,.56);
-    const usePlaster = opts.thiNghePlaster !== false && !buildingAssetFallback &&
+    const usePlaster = opts.thiNghePlaster !== false && legacyFacade &&
       (!b.poi || !venueIds.has(b.poi)) && plasterFor(b);
     const originalDistantFacade = (height: number, ground: boolean): DistantFacade | undefined => {
       if (midrise && midriseType !== undefined) {
@@ -1235,7 +1237,7 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
       // Pilot one contiguous, unprotected row. Put a usable-looking base under the towers
       // without inventing an entrance on the loading alley or shifting the player collision.
       const podiumPilot = opts.podiumCharacter !== false && opts.districtCharacter !== false &&
-        opts.cityBuildingCharacter !== false && opts.surface && !buildingAssetFallback && !bank &&
+        opts.cityBuildingCharacter !== false && opts.surface && legacyFacade && !bank &&
         /^bd-\d+$/.test(b.id) && !b.anchor && !b.poi && b.on === "street" && b.facing === "n" &&
         b.district === "thanh-my-tay" && b.street === "Hải Thượng Lãn Ông" &&
         cx >= 120 && cx <= 650 && cz >= -475 && cz <= -432 && !isSouthSkylineTower(b) &&

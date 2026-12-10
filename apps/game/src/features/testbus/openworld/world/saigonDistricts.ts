@@ -1,3 +1,4 @@
+import { activeDraftReview, findDraftNativePlot, flagDraftNativePlot } from '../../../citymap/draftCityView';
 import { setSaigonRoadWetness } from "./saigonRoadWeather";
 import { ROAD_MIRROR_BOULEVARD_GROUP } from "./saigonRoadMirrors";
 import { BEN_SONG_LANDING, BEN_SONG_WALK_FLANKS, inBenSongLanding } from "../../../citymap/cityBenSongConnector";
@@ -535,6 +536,12 @@ export function buildSaigonDistricts(
     const pd = d + 0.8;
     const retailMat = retailSignMats[matIdx % retailSignMats.length];
 
+    const draftPlot=findDraftNativePlot(rect(x,z,pw+.3,pd+.3));
+    if(draftPlot){
+      const near=new T.Group();flagDraftNativePlot(near,draftPlot.id);nearParent.add(near);nearParent=near;
+      if(lodParent){const far=new T.Group();flagDraftNativePlot(far,draftPlot.id);lodParent.add(far);lodParent=far;}
+    }
+
     if (isSaigonCoffeeTower(options.cityExpansion === true, x, z)) {
       specialtyRetail.coffee = mountSaigonCoffeeShop(nearParent, software, potWind);
     } else if (retailMat === trungNguyetSign) {
@@ -715,15 +722,18 @@ export function buildSaigonDistricts(
     const frontZ = z + sign * (d * 0.5);
     const backZ = z - sign * (d * 0.5);
 
+    const draftPlot=findDraftNativePlot(rect(x,z,w,d));
+    const parcel=draftPlot?new T.Group():chunkNorthView;
+    if(draftPlot){flagDraftNativePlot(parcel,draftPlot.id);chunkNorthView.add(parcel);}
     // Main masonry stucco volume
-    box(chunkNorthView, [x, h * 0.5, z], [w - 0.04, h, d], stuccoColors[i % stuccoColors.length]);
+    box(parcel, [x, h * 0.5, z], [w - 0.04, h, d], stuccoColors[i % stuccoColors.length]);
 
     // Side masonry party-wall parapets + neatly recessed corrugated tin roof sloping away from front!
     for (const sx of [-1, 1]) {
-      box(chunkNorthView, [x + sx * (w * 0.5 - 0.1), h + 0.32, z], [0.16, 0.64, d + 0.06], concrete, false);
+      box(parcel, [x + sx * (w * 0.5 - 0.1), h + 0.32, z], [0.16, 0.64, d + 0.06], concrete, false);
     }
-    box(chunkNorthView, [x, h + 0.36, frontZ - sign * 0.12], [w, 0.72, 0.2], concrete, false);
-    const roof = box(chunkNorthView, [x, h + 0.18, z - sign * 0.2], [w - 0.36, 0.12, d - 0.35], tinRoofMat, false);
+    box(parcel, [x, h + 0.36, frontZ - sign * 0.12], [w, 0.72, 0.2], concrete, false);
+    const roof = box(parcel, [x, h + 0.18, z - sign * 0.2], [w - 0.36, 0.12, d - 0.35], tinRoofMat, false);
     roof.rotation.x = sign * 0.06;
 
     // Rooftop Sơn Hà stainless steel water tank on steel legs
@@ -732,16 +742,16 @@ export function buildSaigonDistricts(
     const tank = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 1.1, 12), inox);
     tank.rotation.z = Math.PI / 2;
     tank.position.set(x + (i % 2 === 0 ? 0.6 : -0.6), tankY, tankZ);
-    chunkNorthView.add(tank);
-    box(chunkNorthView, [x + (i % 2 === 0 ? 0.6 : -0.6), h + 0.36, tankZ], [1.1, 0.55, 0.72], darkMetal, false);
+    parcel.add(tank);
+    box(parcel, [x + (i % 2 === 0 ? 0.6 : -0.6), h + 0.36, tankZ], [1.1, 0.55, 0.72], darkMetal, false);
 
     // Real photographic Saigon shophouse facade strictly on street front & rear (proper 1-bay proportion — NEVER stretched!)
     const shopMat = realShopMats[i % realShopMats.length];
-    plane(chunkNorthView, [x, h * 0.5, frontZ + sign * 0.03], [w - 0.14, h * 0.96], shopMat, facing === "+z" ? 0 : Math.PI);
-    plane(chunkNorthView, [x, h * 0.5, backZ - sign * 0.03], [w - 0.14, h * 0.96], shopMat, facing === "+z" ? Math.PI : 0);
+    plane(parcel, [x, h * 0.5, frontZ + sign * 0.03], [w - 0.14, h * 0.96], shopMat, facing === "+z" ? 0 : Math.PI);
+    plane(parcel, [x, h * 0.5, backZ - sign * 0.03], [w - 0.14, h * 0.96], shopMat, facing === "+z" ? Math.PI : 0);
 
     // 3D Vietnamese architectural relief strictly on the street-facing facade (ZERO sideways collisions!)
-    addVietnameseShophouseRelief(chunkNorthView, x, z, w - 0.08, h, d, facing, i + 7, true);
+    addVietnameseShophouseRelief(parcel, x, z, w - 0.08, h, d, facing, i + 7, true);
     solids.push(rect(x, z, w, d));
   };
 
@@ -1022,29 +1032,32 @@ export function buildSaigonDistricts(
     [-32.0, -286.0, 16.0, 17.0, 18.0, "+x"],
   ];
   infillBlocks.forEach(([x, z, w, h, d, side], i) => {
+    const draftPlot=findDraftNativePlot(rect(x,z,w+.2,d+.2));
+    const parcel=draftPlot?new T.Group():chunkEastBlvd;
+    if(draftPlot){flagDraftNativePlot(parcel,draftPlot.id);chunkEastBlvd.add(parcel);}
     const stone = i % 2 === 0 ? travertine : stuccoColors[i % stuccoColors.length];
     const tm = towerMats[i % towerMats.length];
     const shopM = realShopMats[i % realShopMats.length];
     const signM = retailSignMats[(i + 2) % retailSignMats.length];
     const cafe = signM === trungNguyetSign;
     const shellBottom = cafe ? TRUNG_NGUYET_GROUND_TOP : 0;
-    if (cafe) trungNguyet.mount(chunkEastBlvd, x, z, w, d, side, stone);
-    box(chunkEastBlvd, [x, (h + shellBottom) / 2, z], [w, h - shellBottom, d], stone);
+    if (cafe) trungNguyet.mount(parcel, x, z, w, d, side, stone);
+    box(parcel, [x, (h + shellBottom) / 2, z], [w, h - shellBottom, d], stone);
     // Preserve the upper facade while keeping the glass cladding out of the café opening.
     const windowBottom = Math.max(h * .23, shellBottom);
     const windowTop = h * .89;
-    box(chunkEastBlvd, [x, (windowBottom + windowTop) / 2, z],
+    box(parcel, [x, (windowBottom + windowTop) / 2, z],
       [w + .14, windowTop - windowBottom, d + .14], i < 13 ? shopM : tm, false);
-    box(chunkEastBlvd, [x, h + .28, z], [w + .22, .56, d + .22], concrete, false);
+    box(parcel, [x, h + .28, z], [w + .22, .56, d + .22], concrete, false);
     if (!cafe) {
-      box(chunkEastBlvd, [x, .24, z], [w + .16, .48, d + .16], darkGranite, false);
+      box(parcel, [x, .24, z], [w + .16, .48, d + .16], darkGranite, false);
       const s = side === "+z" || side === "+x" ? 1 : -1;
       if (side === "+z" || side === "-z") {
         const sw = Math.min(w * .62, 5.8);
-        plane(chunkEastBlvd, [x, 3.8, z + s * (d * .5 + .08)], [sw, signHeight(signM, sw, 1.2)], signM, s > 0 ? 0 : Math.PI);
+        plane(parcel, [x, 3.8, z + s * (d * .5 + .08)], [sw, signHeight(signM, sw, 1.2)], signM, s > 0 ? 0 : Math.PI);
       } else {
         const sw = Math.min(d * .62, 5.8);
-        plane(chunkEastBlvd, [x + s * (w * .5 + .08), 3.8, z], [sw, signHeight(signM, sw, 1.2)], signM, s > 0 ? Math.PI / 2 : -Math.PI / 2);
+        plane(parcel, [x + s * (w * .5 + .08), 3.8, z], [sw, signHeight(signM, sw, 1.2)], signM, s > 0 ? Math.PI / 2 : -Math.PI / 2);
       }
     }
     solids.push(rect(x, z, w + 0.2, d + 0.2));
@@ -2448,7 +2461,7 @@ export function buildSaigonDistricts(
   const choLon = buildChoLon(root, streamer, solids, [], 5173, {
     batch: botanicalBatch,
     potWind,
-  });
+  }, Boolean(activeDraftReview()));
   for (const spec of choLon.lightSpecs) districtLights.push({ spec, max: spec.intensity });
 
   // Phase 3: 1-Draw-Call Wet-Road Tire Spray Mist System for ALL moving Saigon traffic!

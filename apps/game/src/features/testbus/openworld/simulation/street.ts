@@ -1,6 +1,8 @@
+import { findDraftNativePlot, flagDraftNativePlot } from '../../../citymap/draftCityView';
 import { enableCityBroadleafPilot, HOA_HUNG_TREE_LIMIT, isMarketBroadleaf, type HoaHungTree } from "../../../citymap/cityHoaHungTrees";
 import { planNativeMarketHouse, type CityBuildingAssetSlot } from "../../../citymap/cityBuildingAssetPlan";
 import { atThdMouth, THD_LINK_HALF, THD_LINK_WALK, THD_LINK_Z } from "../world/tranHungDaoLink";
+import { atMarketWestMouth, marketWestWalkSpans } from '../world/lttMarketMouths';
 import { planWestSkyline } from "../world/binhTaySite";
 import { LTT_SOUTH_FRONTAGE, lttSouthCurbX, lttSouthWalkBackX, lttSouthWalkX } from "./lttSouthFrontage";
 import { curbRampTriangles, LTT_EAST_LANDING, LTT_EAST_RAMP_HALF, LTT_EAST_ZEBRAS, LTT_MIDBLOCK, LTT_MIDBLOCK_RAMP_HALF, lttEastJunctionHeightFraction, lttMidblockHeightFraction, lttMidblockTreeX } from "./lttMidblockCrossing";
@@ -180,7 +182,7 @@ export function buildStreet(
   manager?: T.LoadingManager,
   onAssetLoaded?: (obj: T.Object3D) => void,
   trafficMgr?: SaigonTrafficManager,
-  opts: { lttSouthSetback?: boolean; thdLink?: boolean; pasteurThroughRoad?: boolean; missionHouses?: boolean;
+  opts: { lttSouthSetback?: boolean; thdLink?: boolean; pasteurThroughRoad?: boolean; missionHouses?: boolean; marketWestMouths?: boolean;
     broadleafMarketPilot?: boolean; midblockCrossingRamps?: boolean; junctionCrossingRamps?: boolean } = {},
 ) {
   const environment = new T.Group(); scene.add(environment);
@@ -191,6 +193,8 @@ export function buildStreet(
   const layoutFootprints = new Map<Solid, Solid>();
   const setbacks = opts.lttSouthSetback === true;
   const thd = opts.thdLink === true;
+  const west = opts.marketWestMouths === true;
+  const westGap=(side:number,z:number,pad=0)=>west&&side===-1&&atMarketWestMouth(z,pad);
   const midblockRamps = opts.midblockCrossingRamps !== false;
   const junctionRamps = opts.junctionCrossingRamps !== false;
   const thdWalkZ = THD_LINK_HALF + THD_LINK_WALK;
@@ -391,7 +395,9 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     }
     flatWalk(x,from,z1,6.8,mat,source);
   };
-  sidewalk(-1,STREET_MIN,STREET_MAX,slab);
+  if (west) {
+    for(const [a,b] of marketWestWalkSpans(STREET_MIN,STREET_MAX)) sidewalk(-1,a,b,slab);
+  } else sidewalk(-1,STREET_MIN,STREET_MAX,slab);
   for (const [z0, z1] of [
     ...(thd ? [[STREET_MIN,THD_LINK_Z-thdWalkZ],[THD_LINK_Z+thdWalkZ,-153]] : [[STREET_MIN,-153]]),
     [-141,-82],[-70,STREET_MAX],
@@ -442,6 +448,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     for (const x of [0.075, -WIDTH - 0.075]) {
       if (x > 0 && inEastBlvd) continue;
       const curbFinish=rng() < 0.20 ? concrete : pale;
+      if(x<0&&westGap(-1,z,.345))continue;
       if(midblockRamps && Math.abs(z-LTT_MIDBLOCK.z)<LTT_MIDBLOCK_RAMP_HALF+.344)continue;
       if (x > 0 && thd && atThdMouth(z,THD_LINK_WALK+.345)) continue;
       const moved = x > 0 && setbacks && z >= taperStartZ;
@@ -524,7 +531,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
   }
 
   function frontageTree(g:T.Group,x:number,z:number,s:number){
-    if(thd && x>0 && atThdMouth(z,THD_LINK_WALK+1.45))withoutDressing(p=>tree(p,x,z,s));
+    if((thd && x>0 && atThdMouth(z,THD_LINK_WALK+1.45)) || (x<0 && westGap(-1,z,1.45)))withoutDressing(p=>tree(p,x,z,s));
     else tree(g,x,z,s);
   }
 
@@ -545,13 +552,15 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     const parent = g;
     const slot = opts.missionHouses && parent.parent && nativeMissionLots.length < 1 && sign !== 0 && sign !== 1 && sign !== 4
       ? planNativeMarketHouse(z, side, footprint, height) : undefined;
-    if (slot) {
+    const draftPlot=findDraftNativePlot(footprint);
+    if (slot||draftPlot) {
       const near = new T.Group(), far = new T.Group();
-      near.name = `${slot.building.id}:near-original`;
-      far.name = `${slot.building.id}:far-original`;
+      near.name = `${slot?.building.id??draftPlot!.id}:near-original`;
+      far.name = `${slot?.building.id??draftPlot!.id}:far-original`;
+      if(draftPlot){flagDraftNativePlot(near,draftPlot.id);flagDraftNativePlot(far,draftPlot.id);}
       near.userData.shell = far;
       g = near;
-      nativeMissionLots.push({ slot, legacy: [near, far] });
+      if(slot&&!draftPlot)nativeMissionLots.push({ slot, legacy: [near, far] });
     }
     box(g, [x + side * back / 2, height / 2 + 0.15, z], [back, height, w], facade);
     box(g, [face(0.065), 0.46, z], [0.20, 0.58, w + 0.02], floorColor);
@@ -624,7 +633,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     plane(far,[face(.02),1.61,z],[w-.17,2.89],shopfronts[sign%2],yaw);
     plane(far,[face(.024),3.23,z],[w-.12,.64],business,yaw);
     for(let n=0;n<floors;n++)plane(far,[face(.025),4.95+n*2.84,z],[w-.08,2.62],periodFacade,yaw);
-    if (slot) {
+    if (slot||draftPlot) {
       batch(g); batch(far);
       (parent.userData.missionFallbacks ??= []).push({ near: g, far });
     }
@@ -653,7 +662,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     const start = STREET_MIN + j * DISTRICT_BLOCK;
     const far=new T.Group();environment.add(far);block.userData.shell=far;blocks.push({ group:block,far,start });
     for (const side of [1, -1]) {
-      const authored=kit.block(j,start,side,block,far,solids);
+      const authored=kit.block(j,start,side,block,far,solids,(z,w)=>westGap(side,z,w/2+.33));
       if(!authored)for (let k = 0; k < 4; k++) {
         const z = start + 2.43 + k * 5.15;
         const roadGap = [-76, -96, -147].some((crossing) => Math.abs(z - crossing) < (side === 1 && (crossing === -76 || crossing === -147) ? 13.0 : 2.75));
@@ -666,15 +675,15 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
         const draw=(parent:T.Group)=>house(parent,x,z,sign,width,side,floors,
           setbacks && side === 1 && z >= startZ && z <= endZ ? shopSetback : 0);
         // Surveyed storefronts never enter this fallback loop; only anonymous lots can be retired.
-        if(thd && side===1 && atThdMouth(z,THD_LINK_WALK+width/2+.40))withoutDressing(draw);
+        if((thd && side===1 && atThdMouth(z,THD_LINK_WALK+width/2+.40))||westGap(side,z,width/2+.4))withoutDressing(draw);
         else draw(block);
       }
       const z = start + 3.0 + rng() * 5.3;
       const x = side === 1 ? (z > -12 && z < 8 || z > -139 && z < -121 ? 4.88 : 1.00 + rng() * 0.84) : -12.77 - rng();
       if(authored){const tx=side>0?(j===9?4.8:1.23):-WIDTH-1.15;
        // Irregular crowns open sightlines to the trading bays, not paired avenue trees.
-       const offset=side>0?0:2.7;tree(block,tx,start+4.1+offset,j%3===1?1.46:1.17);
-       if(side<0 || j!==7)tree(block,tx+side*.42,start+15.3-offset,j%2===0?.92:1.21);if(j%2===0){const lx=side>0?.85:-WIDTH-.85;kit.lampPost(block,lx,start+8,side);solids.push(rect(lx,start+8,.22,.22));}}
+       const offset=side>0?0:2.7;frontageTree(block,tx,start+4.1+offset,j%3===1?1.46:1.17);
+       if(side<0 || j!==7)frontageTree(block,tx+side*.42,start+15.3-offset,j%2===0?.92:1.21);if(j%2===0&&!westGap(side,start+8,.4)){const lx=side>0?.85:-WIDTH-.85;kit.lampPost(block,lx,start+8,side);solids.push(rect(lx,start+8,.22,.22));}}
       else if (!(side === 1 && (Math.abs(z + 76) < 11.2 || Math.abs(z + 147) < 11.2))) frontageTree(block, side>0 ? eastWalkX(x,z) : x, z, 0.78 + rng() * 0.53);
       if (!authored && (j % 2 === 0 || side === -1) && !(side === 1 && (Math.abs(z + 9 + 76) < 11.2 || Math.abs(z + 9 + 147) < 11.2))) frontageTree(block, side === -1 ? -13.62 : eastWalkX(4.55,z+9), z + 9, 0.62 + rng() * 0.56);
       if (z > -15 && z < 6 || z > -138 && z < -122 || (side === 1 && (Math.abs(z + 76) < 11.5 || Math.abs(z + 147) < 11.5))) continue;
@@ -684,7 +693,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
         if (side === 1 && (Math.abs(bz + 76) < 10.8 || Math.abs(bz + 147) < 10.8)) continue;
         // Replaced crude procedural box scooters with REAL 3D GLB motorbikes (PCX / Super Cub / PBR motorbike)!
         const ry=side * (1.11 + rng() * 0.42);
-        if(thd && side===1 && atThdMouth(bz,THD_LINK_WALK+.85))continue;
+        if((thd && side===1 && atThdMouth(bz,THD_LINK_WALK+.85))||westGap(side,bz,.85))continue;
         parkedBikeSlots.push({ parent: block, x: bx, y: 0.167, z: bz, ry });
         solids.push(rect(bx, bz, 1.53, 0.50));
         contact(block, bx, 0.176, bz, 1.87, 0.89, shade);
@@ -709,11 +718,13 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     for(const side of [1,-1]){
       const zz=start+6.2,xx=side===1?eastWalkX(1.7,zz):-12.95;
       if (side === 1 && (Math.abs(zz + 76) < 10.5 || Math.abs(zz + 147) < 10.5)) continue;
-      if(thd && side===1 && atThdMouth(zz,THD_LINK_WALK+1.45))continue;
+      if((thd && side===1 && atThdMouth(zz,THD_LINK_WALK+1.45))||westGap(side,zz,1.45))continue;
       rod(far,[xx,.16,zz],[xx,4.68,zz],.14,bark,.07,5);
       for(let i=0;i<3;i++){const card=plane(far,[xx,4.88,zz],[5.7,3.7],leaves,i*Math.PI/3);card.castShadow=false;}
     }
     batch(far);far.visible=false;batch(block);
+    const draftLotPairs=block.userData.draftPlotPairs as {near:T.Group;far:T.Group}[]|undefined;
+    if(draftLotPairs)for(const own of draftLotPairs){batch(own.near);batch(own.far);block.add(own.near);far.add(own.far);}
     const fallbacks = block.userData.missionFallbacks as { near: T.Group; far: T.Group }[] | undefined;
     if (fallbacks) for (const own of fallbacks) { block.add(own.near); far.add(own.far); }
     const broadleafFallback = block.userData.broadleafFallback as T.Group | undefined;
@@ -726,7 +737,8 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
   environment.add(dressing);
   // Distant frontage must also use the authored reservations: these visual-only meshes
   // have no colliders, so the collision/road audit cannot catch a block growing through a hall.
-  for (const [i, { x, z, width: w, height: h, depth }] of planWestSkyline().entries()) {
+  for (const { paletteIndex: i, x, z, width: w, height: h, depth } of planWestSkyline()) {
+    if (west && x+w*.5>-34 && atMarketWestMouth(z,depth*.5)) continue;
     box(dressing, [x, h * 0.50, z], [w, h, depth], pales[i % pales.length]);
     plane(dressing, [x + w * 0.5 + 0.04, h * 0.5, z], [depth, h], skyline[i % 2], Math.PI / 2);
   }
@@ -735,20 +747,35 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     if(thd && !(i%2) && atThdMouth(z,THD_LINK_WALK+.45))continue;
     plane(dressing,[i%2?-.4:eastWalkX(.67,z),.013+(i%2?0:.155),z],[.56,.68],scraps,0,X_ANGLE);
   }
-  // The standalone street originally ended before z=100. On the expanded map its
-  // old visual-only east skyline now covers both Pasteur zebra landings and the
-  // actual through lane. Reserve the surveyed junction, not the surrounding houses.
+  // These backdrop shells have no colliders. Test them against the real street
+  // geometry rather than letting visual-only houses stand in the walk or drive lanes.
   const pasteurJunction={x0:0,x1:16,z0:99.75,z1:123.45};
+  const pasteurWestWalkSouthEdge = 119.0;
+  const pasteurEastFrontageBack = 27.75;
   for (let i = 0; i < 6; i++) {
-    const z = 104 + i * 8;
+    const nominalZ = 104 + i * 8;
     for (const side of [-1, 1]) {
-      const x = side > 0 ? 10.5 + i * 0.5 : -23.5 - i * 0.5;
-      if(opts.pasteurThroughRoad && x+3.25>pasteurJunction.x0 && x-3.25<pasteurJunction.x1 &&
-        z+3.4>pasteurJunction.z0 && z-3.4<pasteurJunction.z1)continue;
+      let x = side > 0 ? 10.5 + i * 0.5 : -23.5 - i * 0.5;
+      let z0 = nominalZ - 3.4, z1 = nominalZ + 3.4;
+      if (opts.pasteurThroughRoad) {
+        if (side > 0) {
+          if (x+3.25>pasteurJunction.x0 && x-3.25<pasteurJunction.x1 &&
+            z0<pasteurJunction.z1 && z1>pasteurJunction.z0) continue;
+          // The blue/cream skyline is a backdrop, not the curbside frontage.
+          // Put its surveyed edge behind the persistent lower generated shop row.
+          x = Math.max(x, pasteurEastFrontageBack + 3.25);
+        } else {
+          // Exactly the two west shells whose footprints intersect the carriageway.
+          if (i === 0 || i === 1) continue;
+          // Preserve the neighboring third house, clearing just its protruding face.
+          if (i === 2) z0 = Math.max(z0, pasteurWestWalkSouthEdge);
+        }
+      }
+      const z = (z0 + z1) / 2, depth = z1 - z0;
       const h = 9 + ((i * 7 + (side + 1) * 3) % 14);
-      box(dressing, [x, h / 2, z], [6.5, h, 6.8], pales[(i + side + 2) % pales.length]);
-      plane(dressing, [x, h * 0.5, z - 3.42], [6.4, h], skyline[i % 2], Math.PI);
-      plane(dressing, [x - side * 3.27, h * 0.5, z], [6.7, h], skyline[i % 2], side * X_ANGLE);
+      box(dressing, [x, h / 2, z], [6.5, h, depth], pales[(i + side + 2) % pales.length]);
+      plane(dressing, [x, h * 0.5, z0 - 0.02], [6.4, h], skyline[i % 2], Math.PI);
+      plane(dressing, [x - side * 3.27, h * 0.5, z], [depth - 0.1, h], skyline[i % 2], side * X_ANGLE);
     }
   }
   const leafStain = [material(0x514d32), material(0x78694a), material(0x87805b)];
@@ -898,9 +925,14 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
   solids.push(rect(parkedMPV.position.x, -12.5, 1.87, 4.49));
 
   const van = new T.Group();
-  van.position.set(-WIDTH + 0.98, 0, -34);
+  const vanZ=west ? -39 : -34;
+  van.position.set(-WIDTH + 0.98, 0, vanZ);
+  if (west && trafficMgr) {
+    const obstruction=trafficMgr.graph.edges.get("LTT_S_SB")?.curbObstructions.find(o=>Math.abs(o.s-33.2)<.01);
+    if(obstruction)obstruction.s+=vanZ+34;
+  }
   environment.add(van);
-  solids.push(rect(van.position.x, -34, 2.1, VAN_LENGTH + 0.2));
+  solids.push(rect(van.position.x, vanZ, 2.1, VAN_LENGTH + 0.2));
 
   // Moving Saigon Delivery Van (slot 8)
   const truckRoot = new T.Group();
@@ -992,6 +1024,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     // Bake the seed against the original authored footprints so the setback cannot reseed other parcels.
     layoutSolids: layoutFootprints.size ? solids.map(s=>layoutFootprints.get(s)??s) : solids,
     nativeMissionLots,
+    marketWestMouths:west,
     nativeBroadleaf,
     blocks,
     environment,

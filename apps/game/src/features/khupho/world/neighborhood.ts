@@ -66,6 +66,8 @@ export interface NeighborhoodOptions {
   ground?: boolean | readonly GroundRect[];
   /** Dãy nhà xa 140–220 m bao quanh phố. Tắt khi đã có thành phố thật bao quanh. */
   skyline?: boolean;
+  /** Optional map review offset for this exact lot, before any meshes/colliders are built. */
+  adjustLot?: (index:number)=>{dx:number;dz:number}|null|undefined;
 }
 
 export function buildNeighborhood(ctx: Ctx, opts: NeighborhoodOptions = {}) {
@@ -120,14 +122,17 @@ export function buildNeighborhood(ctx: Ctx, opts: NeighborhoodOptions = {}) {
   const place = (s: HouseSpec, x: number, z: number, rot: number) => { placed.push(new House(s, { x, z, rot }, ctx)); };
   // Bố cục lấy từ `streetPlan.ts` — cùng dữ liệu mà `/saigon` dùng để đặt khu phố này vào giữa
   // thành phố. Ở đây chỉ còn việc dựng hình cho từng lô.
-  for (const lot of coreLots()) {
-    const { seq, side, x0, x1, z0, z1, rot, ...opts } = lot;
+  for (const [index,lot] of coreLots().entries()) {
+    const offset=opts.adjustLot?.(index);
+    if(offset===null)continue;
+    const dx=offset?.dx??0,dz=offset?.dz??0;
+    const { seq, side, x0, x1, z0, z1, rot, ...lotOpts } = lot;
     void seq;
     void side;
-    if (lot.side === 'S') place(spec(opts), x0, z0, rot);
-    else if (lot.side === 'N') place(spec(opts), x1, z1, rot);
-    else if (lot.side === 'alleyW') place(spec(opts), x1, z0, rot);
-    else place(spec(opts), x0, z0, rot);
+    if (lot.side === 'S') place(spec(lotOpts), x0+dx, z0+dz, rot);
+    else if (lot.side === 'N') place(spec(lotOpts), x1+dx, z1+dz, rot);
+    else if (lot.side === 'alleyW') place(spec(lotOpts), x1+dx, z0+dz, rot);
+    else place(spec(lotOpts), x0+dx, z0+dz, rot);
   }
 
   // ---------------- street furniture ----------------

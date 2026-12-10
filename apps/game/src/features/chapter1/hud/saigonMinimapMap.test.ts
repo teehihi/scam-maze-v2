@@ -59,6 +59,30 @@ describe("Saigon minimap", () => {
     expect([...view.road].some(poly=>inside(poly,120,-66))).toBe(false);
   });
 
+  it("shows the existing 3/2 sidewalks on both ends of the Hải Triều intersection", () => {
+    const view=createSaigonMinimapMap(undefined,null,[]).neighborhood(68,-76,64);
+    const walk=(x:number,z:number)=>[...view.sidewalk].some(poly=>inside(poly,x,z));
+    for(const x of [7,24,49.9,62.1,88,127.9]) {
+      expect(walk(x,-84.2)).toBe(true);
+      expect(walk(x,-67.8)).toBe(true);
+      expect(walk(x,-76)).toBe(false);
+    }
+    for(const z of [-84.2,-67.8])expect(walk(56,z)).toBe(false);
+    expect(walk(24,-86.5)).toBe(false);
+    expect(walk(88,-65.5)).toBe(false);
+  });
+
+  it("keeps the real Pechonimex driveway clear in the expanded 3/2 minimap", () => {
+    const view=createSaigonMinimapMap(base,null,[],false,undefined,true).neighborhood(117,-76,35);
+    const walk=(x:number,z:number)=>[...view.sidewalk].some(poly=>inside(poly,x,z));
+    const road=(x:number,z:number)=>[...view.road].some(poly=>inside(poly,x,z));
+    for(const x of [113.5,126.5])expect(walk(x,-84.2)).toBe(true);
+    expect(walk(120,-84.2)).toBe(false);
+    expect(road(120,-84.2)).toBe(true);
+    expect(walk(56,-84.2)).toBe(false);
+    expect(walk(88,-67.8)).toBe(true);
+  });
+
   it("uses the authored road fallback even before the procedural city is mounted", () => {
     const view=createSaigonMinimapMap(undefined,null,[]).neighborhood(-6,30,22);
     expect([...view.road].some(poly=>inside(poly,-6,30))).toBe(true);

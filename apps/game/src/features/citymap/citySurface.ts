@@ -1,3 +1,6 @@
+import { ShapeUtils, Vector2 } from 'three';
+import { marketWestMouth } from './cityMarketWestLinks';
+import { MARKET_WEST_CURB_X } from '../testbus/openworld/world/lttMarketMouths';
 import { BEN_SONG_CONNECTOR_ID } from "./cityBenSongConnector";
 import { hasLttLandmarkBypass, LTT_SOUTH_LINK } from "./cityLttLandmarkBypass";
 import { isBuiThiXuanBank } from "./cityBuiThiXuan";
@@ -124,6 +127,9 @@ export function buildCitySurface(
     authoredBounds?: readonly CityRect[];
     coreAttached?: boolean;
     cornerPads?: readonly CityRect[];
+    draftPavement?: readonly {kind:keyof SurfaceTile;points: readonly SurfacePoint[]}[];
+    /** Observe emitted pieces without keeping provenance in the runtime renderer. */
+    onPolygon?: (polygon: readonly SurfacePoint[], type: keyof SurfaceTile, streetId?: string, side?: -1|1) => void;
   } = {},
 ) {
   const segments: Segment[] = [];
@@ -152,8 +158,13 @@ export function buildCitySurface(
   const riversideWestAuthored = options.authoredBounds ? authored
     : [...REAL_WORLD_RECTS.map(r=>(r.id==="ly-thai-to" || r.id==="riverside")
       ? {...r,x0:-12.8}:r),AUTHORED_ROAD_TAIL].map(rectPoly);
+  const marketWestAuthored = options.authoredBounds ? authored : [
+    ...REAL_WORLD_RECTS.map(r=>r.id==="ly-thai-to"?{...r,x0:MARKET_WEST_CURB_X}:r),
+    AUTHORED_ROAD_TAIL,
+  ].map(rectPoly);
   const authoredFor = (s: Segment) => s.street.id === THD_LINK_ID ? []
     : s.street.id===LTT_SOUTH_LINK ? riversideWestAuthored
+    : marketWestMouth(s.street) ? marketWestAuthored
     : s.street.id === D32_EAST_LINK_ID ? d32Authored : s.street.id === "st-x-0" ? lttAuthored : authored;
   const blockers = (options.protectedSolids ?? []).map(rectPoly);
   const water = city.water.map(rectPoly);
@@ -184,7 +195,7 @@ export function buildCitySurface(
     list.push(part);
     reservations.set(id, list);
   });
-  const cover = (p: Polygon, type: keyof SurfaceTile, cuts: Polygon[]) =>
+  const cover = (p: Polygon, type: keyof SurfaceTile, cuts: Polygon[], streetId?: string, side?: -1|1) =>
     forCells(p, (part, tile) => {
       const partBounds = bounds(part);
       let out: Polygon[] | undefined;
@@ -201,8 +212,27 @@ export function buildCitySurface(
       if(out?.length!==0)apply(tile.asphalt);
       if(type==="sidewalk"&&out?.length!==0)apply(tile.sidewalk);
       if(out)tile[type].push(...out); else tile[type].push(part);
+      if (options.onPolygon) {
+        if(out)for(const piece of out)options.onPolygon(piece,type,streetId,side);
+        else options.onPolygon(part,type,streetId,side);
+      }
     });
 
+  if (options.draftPavement) {
+    const convexParts=(ring:Polygon)=>{
+      if(ring.every((p,i)=>cross(p,ring[(i+1)%ring.length],ring[(i+2)%ring.length])>=-EPS))return [ring];
+      return ShapeUtils.triangulateShape(ring.map(([x,z])=>new Vector2(x,z)),[])
+        .map(face=>ccw(face.map(i=>ring[i])));
+    };
+    for(const kind of ['asphalt','sidewalk'] as const) for(const {kind:type,points} of options.draftPavement){
+      if(kind!==type)continue;
+      const ring=ccw([...points]);if(!valid(ring))continue;
+      for(const part of convexParts(ring)){
+        if(kind==='asphalt')reserve(part);
+        cover(part,kind,[]);
+      }
+    }
+  } else {
   for (const street of city.streets) {
     let previous: Segment | undefined;
     const half = street.widthM / 2;
@@ -215,14 +245,14 @@ export function buildCitySurface(
       segments.push(s);
       const road = strip(s, -half, half);
       reserve(road);
-      if(!street.pedestrianOnly)cover(road, "asphalt", blockersFor(s));
+      if(!street.pedestrianOnly)cover(road, "asphalt", blockersFor(s),s.street.id);
       // Connect the outside shoulders at a bend using their actual endpoints.
       if (previous) {
         for (const side of [-1, 1]) {
           const bend = ccw([a, at(previous, previous.length, half * side), at(s, 0, half * side)]);
           if (valid(bend)) {
             reserve(bend);
-            if(!street.pedestrianOnly)cover(bend, "asphalt", blockersFor(s));
+            if(!street.pedestrianOnly)cover(bend, "asphalt", blockersFor(s),s.street.id);
           }
         }
       }
@@ -253,24 +283,24 @@ export function buildCitySurface(
     const cuts = driveApron ? [...blockersFor(s), driveApron] : blockersFor(s);
     if(s.street.pedestrianOnly){
       // All drivable strips are already placed; never tile over a lane at the landing.
-      cover(strip(s,-half,half),"sidewalk",cuts);
+      cover(strip(s,-half,half),"sidewalk",cuts,s.street.id);
       const prev=segments[index-1];
       if(prev?.street===s.street)for(const edge of [-1,1]){
         const bend=ccw([s.a,at(prev,prev.length,half*edge),at(s,0,half*edge)]);
-        if(valid(bend))cover(bend,"sidewalk",cuts);
+        if(valid(bend))cover(bend,"sidewalk",cuts,s.street.id);
       }
       continue;
     }
-    cover(strip(s, -half - walk, -half), "sidewalk", cuts);
-    cover(strip(s, half, half + walk), "sidewalk", cuts);
+    cover(strip(s, -half - walk, -half), "sidewalk", cuts,s.street.id,-1);
+    cover(strip(s, half, half + walk), "sidewalk", cuts,s.street.id,1);
     const before=segments[index-1];
     if((isBuiThiXuanBank(s.street)||s.street.id===BEN_SONG_CONNECTOR_ID)&&before?.street===s.street){
-      for(const side of [-1,1]){
+      for(const side of [-1,1] as const){
         const p=ccw([
           at(before,before.length,side*half),at(before,before.length,side*(half+walk)),
           at(s,0,side*(half+walk)),at(s,0,side*half),
         ]);
-        if(valid(p)){reserve(p);cover(p,"sidewalk",cuts);}
+        if(valid(p)){reserve(p);cover(p,"sidewalk",cuts,s.street.id,side);}
       }
     }
     // Cap deliberate ends using the same compositing owner as the two side strips.
@@ -293,6 +323,7 @@ export function buildCitySurface(
   }
   for (const corner of options.cornerPads ?? []) {
     cover(rectPoly(corner), "sidewalk", [...authored, ...blockers, ...water, ...(driveApron ? [driveApron] : [])]);
+  }
   }
   const onSurface = (x: number, z: number, type: keyof SurfaceTile = "asphalt") => {
     const p = point(x, z);

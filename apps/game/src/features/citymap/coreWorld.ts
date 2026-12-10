@@ -68,6 +68,7 @@ export interface CoreWorldOptions {
    * cần xem bố cục.
    */
   nolife?: boolean;
+  adjustLot?: (index:number)=>{dx:number;dz:number}|null|undefined;
 }
 
 const yieldFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
@@ -128,6 +129,7 @@ export async function buildCoreWorld(x: number, z: number, opts: CoreWorldOption
       { x0: -74, x1: 74, z0: 6, z1: 58, color: "#55544a" },
     ],
     skyline: false,
+    adjustLot:opts.adjustLot,
   });
   ctx.houses = houses;
 

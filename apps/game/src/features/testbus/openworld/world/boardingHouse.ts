@@ -25,6 +25,7 @@ import {
 import { buildRealisticPottedPlants } from "./foliageAndProps";
 import { freezeStaticMatrices, mergeStaticMeshesByMaterial } from "./meshBatcher";
 import { mountBoardingHouseGate } from "./boardingHouseGate";
+import { HY3D_BOARDING_GATE } from "./boardingHouseGateHy3d";
 
 /**
  * World-space anchor for "The Room" (Phòng 6.07) — exact untouched apartment.ts geometry.
@@ -210,10 +211,56 @@ export function buildBoardingHouse(
   // 2. IRON BOARDING HOUSE GATE ("KHU TRỌ 462/14") AT X=13.25, Z ∈ [-12.5, -10.0]
   // =========================================================================
   // Left & right masonry gate piers + lintel beam (high enough for comfortable clearance)
-  box(root, [13.25, 1.65, -12.48], [0.38, 3.0, 0.28], wallMint);
-  box(root, [13.25, 1.65, -10.02], [0.38, 3.0, 0.28], wallMint);
-  box(root, [13.25, 3.12, -11.25], [0.42, 0.42, 2.86], wallMint);
-  const gate = mountBoardingHouseGate(root);
+  // Review-only URL toggle. Normal gameplay keeps the existing entrance art.
+  const useHy3dGate = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("gateArt") === "hy3d";
+  const oldGateFrame = useHy3dGate ? new T.Group() : root;
+  box(oldGateFrame, [13.25, 1.65, -12.48], [0.38, 3.0, 0.28], wallMint);
+  box(oldGateFrame, [13.25, 1.65, -10.02], [0.38, 3.0, 0.28], wallMint);
+  box(oldGateFrame, [13.25, 3.12, -11.25], [0.42, 0.42, 2.86], wallMint);
+  const gate = mountBoardingHouseGate(root, useHy3dGate ? {
+    legacyFrame: oldGateFrame,
+    loadHy3d: async () => {
+      const source = await new GLTFLoader().loadAsync("/assets/saigon/props/boarding-house-gate-hy3d.glb");
+      // GLTF is a fresh asset here. Dispose it once, including shared atlas maps.
+      const geometries = new Set<T.BufferGeometry>();
+      const materials = new Set<T.Material>();
+      const textures = new Set<T.Texture>();
+      source.scene.traverse(obj => {
+        if (!(obj instanceof T.Mesh)) return;
+        geometries.add(obj.geometry);
+        for (const mat of Array.isArray(obj.material) ? obj.material : [obj.material]) {
+          materials.add(mat);
+          for (const item of Object.values(mat)) if (item instanceof T.Texture) textures.add(item);
+        }
+      });
+      return {
+        model: source.scene,
+        dispose: () => {
+          for (const g of geometries) g.dispose();
+          for (const t of textures) t.dispose();
+          for (const m of materials) m.dispose();
+        },
+      };
+    },
+    onHy3dReady: holder => {
+      // Reuse the original lettering on a thin two-sided sign, not the
+      // old structural-looking lintel. Only HY3D supplies the canopy.
+      const { signCenterY, signExteriorRise, signEdgeOffsetX, signFaceOffsetX } = HY3D_BOARDING_GATE;
+      for (const side of [-1, 1]) {
+        const x = 13.27 + side * signEdgeOffsetX;
+        const y = signCenterY + (side < 0 ? signExteriorRise : 0);
+        const backing = box(holder, [x, y, -11.25], [0.045, 0.46, 2.4], darkIron, false);
+        backing.name = "BoardingGate: thin sign backing";
+        plane(holder, [x + side * signFaceOffsetX, y, -11.25], [2.4, 0.46], gateSign, side * Math.PI / 2);
+        const roofAtBracket = side > 0 ? 3.12 : 3.19;
+        const bracketTop = y - 0.15;
+        for (const z of [-12.21, -10.29]) {
+          box(holder, [x, (bracketTop + roofAtBracket) / 2, z], [0.035, bracketTop - roofAtBracket, 0.045], darkIron, false);
+        }
+      }
+      onAssetLoaded?.(holder);
+    },
+  } : undefined);
   // Glowing Vietnamese house-number & boarding house sign above the gate (both sides!)
   const gateSign = label(640, 144, (ctx) => {
     ctx.fillStyle = "#16466d";
@@ -224,10 +271,10 @@ export function buildBoardingHouse(
     write(ctx, "KHU TRỌ 462/14 LÝ THÁI TỔ", 320, 66, 36, "#fff6d6", 800, "center");
     write(ctx, "PHÒNG CHO THUÊ · CÓ CHỖ ĐỂ XE · AN NINH 24/24", 320, 114, 19, "#bdd8ee", 600, "center");
   });
-  plane(root, [13.02, 3.12, -11.25], [2.4, 0.46], gateSign, -Math.PI / 2);
-  plane(root, [13.48, 3.12, -11.25], [2.4, 0.46], gateSign, Math.PI / 2);
+  plane(oldGateFrame, [13.02, 3.12, -11.25], [2.4, 0.46], gateSign, -Math.PI / 2);
+  plane(oldGateFrame, [13.48, 3.12, -11.25], [2.4, 0.46], gateSign, Math.PI / 2);
   // Small glowing alley lamp over the gate (fed into fixed outdoor PointLight pool -> ZERO shader recompiles!)
-  box(root, [12.95, 2.84, -11.25], [0.16, 0.08, 0.46], coolTubeMat);
+  box(oldGateFrame, [12.95, 2.84, -11.25], [0.16, 0.08, 0.46], coolTubeMat);
   const gateLight: PooledLightSpec = { x: 12.2, y: 2.7, z: -11.25, color: 0xdcebff, distance: 10.5, decay: 2, intensity: 2.4 };
   lightSpecs.push(gateLight);
 

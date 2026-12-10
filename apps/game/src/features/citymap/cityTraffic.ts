@@ -1,3 +1,4 @@
+import { marketWestMouth } from './cityMarketWestLinks';
 import { LTT_SOUTH_LINK, LTT_WEST_JOIN } from "./cityLttLandmarkBypass";
 import { browserFrameWork } from "../../game/world/streaming/frameWorkQueue";
 import { CITY_PICKUP_SIZE, CITY_TRAFFIC_BUDGET, cityPriorityCandidates, cityTrafficSlot, spawnSpotClear, trafficCityCategory, type CityTrafficCategory } from "./cityTrafficSupply";
@@ -268,7 +269,7 @@ export function extendTrafficGraph(
     .filter((c) => {
       // This named connector starts at the true asphalt boundary (x=128), not the
       // coarse walkable boundary (x=132). The next filter still checks rendered lanes.
-      if ((c.st.id === D32_EAST_LINK_ID || c.st.id===LTT_SOUTH_LINK) && options.hasAsphalt) return true;
+      if ((c.st.id === D32_EAST_LINK_ID || c.st.id===LTT_SOUTH_LINK || marketWestMouth(c.st)) && options.hasAsphalt) return true;
       const [ax, az] = c.st.points[0];
       const [bx, bz] = c.st.points[1];
       if (inRealWorld(ax, az, 6) || inRealWorld(bx, bz, 6) || inRealWorld((ax + bx) / 2, (az + bz) / 2, 6)) return false;

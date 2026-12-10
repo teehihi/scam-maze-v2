@@ -1,3 +1,5 @@
+import { overlapsBinhTayExpansion } from "./binhTayExpansionPlan";
+
 /* Authored hall bounds are shared by the market and the surrounding street scenery. */
 export const BINH_TAY = {
   x0: -50.32, x1: -19.86, z0: -151.1, z1: -107.65,
@@ -56,6 +58,6 @@ export function planWestSkyline() {
     const x = overlapsBinhTayParcel(boundsAt(originalX))
       ? BINH_TAY_KEEP_CLEAR.x0 - width / 2 - .4
       : originalX;
-    return { x, z, width, height, depth, bounds: boundsAt(x) };
-  });
+    return { paletteIndex: i, x, z, width, height, depth, bounds: boundsAt(x) };
+  }).filter(({ bounds }) => !overlapsBinhTayExpansion(bounds));
 }

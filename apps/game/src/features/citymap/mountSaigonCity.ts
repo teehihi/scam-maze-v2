@@ -1,4 +1,10 @@
+import { makeAlexSun } from './draftAlexSun';
+import { activeDraftReview, editDraftNativeHouses, findDraftNativePlot, mountDraftDetails, rectMatches } from './draftCityView';
+import { maskDraftNativePaving } from './draftNativePaving';
+import { footprintBounds, withDraftCity } from './draftCityPlan';
 import { benSongConnectorFloor, hasBenSongConnector } from "./cityBenSongConnector";
+import { marketWestMouth } from './cityMarketWestLinks';
+import { MARKET_WEST_CURB_X } from '../testbus/openworld/world/lttMarketMouths';
 import { LTT_SOUTH_LINK, LTT_WEST_JOIN_HALF_WIDTH, LTT_WEST_JOIN_Z } from "./cityLttLandmarkBypass";
 import { mountThiNgheBridgeAsset } from "./cityThiNgheBridgeAsset";
 import { hasThiNgheGrade, thiNgheGradeAt, thiNgheVehicleFloor, thiNgheWalkerFloor } from "./cityThiNgheGrade";
@@ -85,7 +91,7 @@ function captureAuthoredLayoutSolids(engine: OpenWorldEngine, physical = false) 
 }
 
 export function prepareSaigonCityLayout(engine: OpenWorldEngine, signal?: AbortSignal) {
-  return prepareSaigonLayout(captureAuthoredLayoutSolids(engine), { signal });
+  return prepareSaigonLayout(captureAuthoredLayoutSolids(engine), { signal, marketWestMouths:engine.street.marketWestMouths });
 }
 
 /** Add the same expansion to the preview or to Chapter 1's existing external room engine.
@@ -169,7 +175,9 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
   let disposeCanalReflection: (() => void) | undefined;
   let stopMetroAsset: (() => void) | undefined;
   let thiNgheBridge: ReturnType<typeof mountThiNgheBridgeAsset>;
+  let stopDraftReview:(()=>void)|undefined;
   function dispose() {
+    stopDraftReview?.();
     if (cancelled) return;
     cancelled = true;
     if(lttWestMouthOpen)engine.districts.setLttRiversideWestMouth?.(false);
@@ -222,17 +230,43 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     // The nine walkable bounds do not include every hand-built solid. Feed actual engine
     // colliders into generation as well as road rendering so no procedural building is placed
     // over an existing district façade, street solid, or the boarding house.
-    const city = options.preparedCity?.city ?? buildSaigonLayout(captureAuthoredLayoutSolids(engine));
+    const originalCity = options.preparedCity?.city ?? buildSaigonLayout(captureAuthoredLayoutSolids(engine),undefined,engine.street.marketWestMouths);
+    const review=activeDraftReview();
+    const layout=review&&withDraftCity(originalCity,review);
+    const city=layout?.city??originalCity;
+    const nativeRoots=[engine.street.environment,engine.districts.root];
+    const native=review&&editDraftNativeHouses(nativeRoots,review);
+    const nativePaving=review&&maskDraftNativePaving(nativeRoots,review);
+    let draftDetails:ReturnType<typeof mountDraftDetails>|undefined;
+    let alexSun:ReturnType<typeof makeAlexSun>|undefined, alexAssetsReady=false;
+    stopDraftReview=()=>{draftDetails?.stop();alexSun?.dispose();nativePaving?.dispose();native?.dispose();};
+    const nativeSolidRestores:(()=>void)[]=[];
+    if(native){
+      for(const list of [engine.street.solids,engine.districts.solids]){
+        const backup=[...list];let changed=false;
+        for(let i=list.length-1;i>=0;i--){
+          const patch=native.patches.find(p=>rectMatches(list[i],p.old));if(!patch)continue;
+          changed=true;
+          if(patch.next)list[i]={...list[i],...patch.next};else list.splice(i,1);
+        }
+        if(changed)nativeSolidRestores.push(()=>list.splice(0,list.length,...backup));
+      }
+      const stop=stopDraftReview;
+      stopDraftReview=()=>{nativeSolidRestores.forEach(fn=>fn());stop();};
+    }
     // Only generation uses the original reservations. Rendering/traffic use current physical façades.
     const mapSolidRects = captureAuthoredLayoutSolids(engine, true);
     const coreEnabled = Boolean(city.core.streetId && options.attachCore !== false);
-    // Share map colliders with road rendering too, plus the attached core houses from their
-    // canonical lot plan. CityGen separately reserves the full core footprint for its anchor pass.
-    const protectedSolidRects = [
-      ...mapSolidRects,
-      ...(coreEnabled ? coreWorldBuildingFootprints(city.core.x, city.core.z) : []),
-    ];
+    const coreLots=coreEnabled?coreWorldBuildingFootprints(city.core.x,city.core.z):[];
+    const coreReviewPlots=coreLots.map(f=>review&&findDraftNativePlot(f));
+    // Update the footprint and the actual core house placement together.
+    const coreFootprints=coreLots.flatMap((r,i)=>{
+      const e=coreReviewPlots[i];
+      return !e?[r]:e.after?[footprintBounds(e.after.points)]:[];
+    });
+    const protectedSolidRects = [...mapSolidRects,...coreFootprints];
     const cityEnabled = options.city !== false;
+    const editedCrosswalks=new Set(review?.edits.filter(e=>e.before?.kind==="crosswalk").map(e=>e.id.slice("crosswalk:".length)));
     const authoredTrafficEdges = options.recoverAuthoredTraffic ? [...engine.traffic.graph.edges.keys()] : undefined;
     let plannedExtension:ReturnType<typeof extendTrafficGraph>|undefined;
     const protectedJunctions=new Set([D32_PED_CROSSING_ID]);
@@ -243,6 +277,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           parent: root,
           protectedSolidRects,
           coreAttached: coreEnabled,
+          draftPavement:review?.pavement,
           prepareCrossings(surface){
             const graph=engine.traffic.graph;
             plannedExtension=extendTrafficGraph(graph,city,{near:{x:0,z:-60},hasAsphalt:surface.onSurface,
@@ -258,7 +293,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
             }
             return plannedExtension.crosswalkIds.flatMap(id=>{
               const crossing=graph.crosswalks.get(id);
-              return crossing&&!protectedJunctions.has(crossing.intersectionId)?[crossing]:[];
+              return crossing&&!editedCrosswalks.has(id)&&!protectedJunctions.has(crossing.intersectionId)?[crossing]:[];
             });
           },
           reserveVinfastShowroom: true,
@@ -329,6 +364,24 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       ];
       engine.indexCityBuildingSolids(buildingSolids.length);
     }
+    if(review && layer.surface){
+      const isBridge=hasThiNgheGrade(city);
+      if(new URLSearchParams(location.search).get("alexSun")!=="0"){
+        alexSun=makeAlexSun(engine.renderer,()=>engine.atmosphere.sunDir,()=>engine.atmosphere.skyMat.uniforms.uCloudCover.value);
+      }
+      draftDetails=mountDraftDetails(root,review,(x,z)=>isBridge?thiNgheGradeAt(x,z):0,{city,night:()=>engine.atmosphere.state.nightFactor,sun:alexSun});
+      engine.citySolids.push(...draftDetails.solids);
+      const info={edits:review.editCount,overlaps:review.conflicts.length,
+        pavement:review.pavement.length,parcelAndStreetIds:[...(layout?.found??[])],
+        nativeIds:[...(native?.matched??[])],corePlannedIds:coreReviewPlots.flatMap(e=>e?[e.id]:[]),maskedMeshes:nativePaving?.count??0,
+        loadedHouseIds:draftDetails.loaded,failedHouseIds:draftDetails.failed,visualHouseModels:draftDetails.visualModels,ready:false,alexSun:()=>alexSun?.stats(),previewAlexSun:(v:boolean)=>alexSun?.setPreview(v)};
+      void draftDetails.ready.then(()=>{info.ready=true;alexAssetsReady=true;});
+      Object.assign(window,{__scammazeDraftReview:info});
+      const fallback=engine.cityPedestrianGround;
+      engine.cityPedestrianGround=(x,z)=>layer.surface?.onSurface(x,z,'sidewalk')
+        ? CURB_HEIGHT+(isBridge?thiNgheGradeAt(x,z):0):layer.surface?.onSurface(x,z)
+        ?(isBridge?thiNgheGradeAt(x,z):0):fallback?.(x,z);
+    }
     lttWestMouthOpen=cityEnabled && !!layer.surface &&
       plannedExtension?.corridorStreetIds.includes(LTT_SOUTH_LINK)===true &&
       plannedExtension.edgeIds.some(id=>engine.traffic.graph.edges.get(id)?.toNode==="J_LTT_VH");
@@ -339,15 +392,21 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     if(bridgeGrade)restoreBridgeVehicleFloor=engine.traffic.installVisualRoadFloor(thiNgheVehicleFloor);
     const npcBridgeGround=bridgeGrade&&layer.surface ? ((surface)=>(x:number,z:number)=>
       thiNgheWalkerFloor(surface,x,z,undefined,false))(layer.surface) : undefined;
-    if((layer.streetCrossingClearance||engine.cityEdgePavement||bridgeGrade||lttWestMouthOpen||benSongOpen)&&layer.surface){
+    const marketMouths=cityEnabled ? city.streets.flatMap(s=>{const m=marketWestMouth(s);return m?[m]:[];}) : [];
+    if((layer.streetCrossingClearance||engine.cityEdgePavement||bridgeGrade||lttWestMouthOpen||benSongOpen||marketMouths.length)&&layer.surface){
       const crossings=layer.streetCrossingClearance,surface=layer.surface;
       engine.cityPedestrianGround=(x,z)=>{
         const ramp=crossings?.rampAt(x,z);
+        if(review&&!crossings?.onCrossing(x,z)){
+          if(surface.onSurface(x,z,"sidewalk"))return CURB_HEIGHT+(bridgeGrade?thiNgheGradeAt(x,z):0);
+          if(surface.onSurface(x,z))return bridgeGrade?thiNgheGradeAt(x,z):0;
+        }
         const lift=bridgeGrade?thiNgheGradeAt(x,z):0;
         if(ramp!==undefined)return ramp*CURB_HEIGHT+lift;
         if(crossings?.onCrossing(x,z)&&surface.onSurface(x,z))return lift;
         if(lttWestMouthOpen && x>=-100 && x<=-12.8 &&
             Math.abs(z-LTT_WEST_JOIN_Z)<LTT_WEST_JOIN_HALF_WIDTH && surface.onSurface(x,z))return 0;
+        if(x>=-100&&x<=MARKET_WEST_CURB_X&&marketMouths.some(m=>Math.abs(z-m.z)<m.widthM/2)&&surface.onSurface(x,z))return 0;
         const benSongGround=benSongOpen?benSongConnectorFloor(surface.onSurface,x,z,CURB_HEIGHT):undefined;
         if(benSongGround!==undefined)return benSongGround;
         if(engine.cityEdgePavement?.(x,z))return surface.onSurface(x,z,"sidewalk")?CURB_HEIGHT:0;
@@ -440,6 +499,12 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       const coreBuildStarted = performance.now();
       const attachment = coreAttachment;
       void buildCoreWorld(city.core.x, city.core.z, {
+        adjustLot:review?index=>{
+          const e=coreReviewPlots[index];if(!e)return undefined;
+          if(!e.after)return null;
+          const old=coreLots[index],next=footprintBounds(e.after.points);
+          return {dx:(next.x0+next.x1-old.x0-old.x1)/2,dz:(next.z0+next.z1-old.z0-old.z1)/2};
+        }:undefined,
         onWorldReady: (root) => {
           attachment?.attachRoot(root);
           if (!cancelled) engine.renderer.shadowMap.needsUpdate = true;
@@ -558,7 +623,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     updateTrafficStatics();
     trafficStaticsReady = true;
     if (extension.crosswalkIds.length) {
-      cityCrosswalks = addCityCrosswalkVisuals(root, engine.traffic.graph, extension.crosswalkIds, layer.surface?.onSurface);
+      cityCrosswalks = addCityCrosswalkVisuals(root, engine.traffic.graph, extension.crosswalkIds.filter(id=>!editedCrosswalks.has(id)), layer.surface?.onSurface);
       if(bridgeGrade)applyThiNgheMarkingGrade(cityCrosswalks);
     }
     if (cityEnabled && layer.surface) {
@@ -690,6 +755,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
         if (cancelled) return;
         coreAttachment.update(dt, elapsedSeconds);
         const { x, z } = engine.camera.position;
+        if(alexAssetsReady)alexSun?.update(x,z,elapsedSeconds);
         const { nightFactor, wetness, timeOfDay, rainIntensity } = engine.atmosphere.state;
         layer.update(x, z, nightFactor, wetness, elapsedSeconds, rainIntensity, engine.atmosphere.sunDir);
         thiNgheBridge?.update(x,z);

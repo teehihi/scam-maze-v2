@@ -1,6 +1,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { CURB_HEIGHT } from "../simulation/boarding";
+import { fitHy3dBoardingGate } from "./boardingHouseGateHy3d";
 
 export const BOARDING_GATE = { x: 13.27, z: -11.25, halfOpening: 1.08 } as const;
 const LEAF_WIDTH = BOARDING_GATE.halfOpening - 0.015;
@@ -87,31 +88,68 @@ function buildLeaf(direction: number, material: T.MeshStandardMaterial): T.Mesh 
   return leaf;
 }
 
-export function mountBoardingHouseGate(root:T.Object3D) {
+type GateVisualOptions = {
+  legacyFrame?: T.Object3D;
+  loadHy3d?: () => Promise<{ model: T.Object3D; dispose: () => void }>;
+  onHy3dReady?: (model: T.Object3D) => void;
+};
+
+export function mountBoardingHouseGate(root:T.Object3D, visual?: GateVisualOptions) {
   const group = new T.Group();
   group.name = "BoardingGate: inward hinges";
   const material = new T.MeshStandardMaterial({vertexColors:true,roughness:0.71,metalness:0.34});
   const left = buildLeaf(1,material);
   const right = buildLeaf(-1,material);
   group.add(left,right);
+  if (visual?.legacyFrame) group.add(visual.legacyFrame);
   root.add(group);
+  let disposed = false;
+  let disposeVisual: (() => void) | undefined;
+  // Keep the closed visual and opening logic active during load/failure. Install
+  // children underneath the live pivots, so the incoming model never jumps shut.
+  const visualReady = visual?.loadHy3d ? Promise.resolve().then(visual.loadHy3d).then(source => {
+    if (disposed) { source.dispose(); return false; }
+    const fit = fitHy3dBoardingGate(source.model, BOARDING_GATE.halfOpening, left.position.y);
+    if (!fit) { source.dispose(); return false; }
+    fit.frame.position.set(BOARDING_GATE.x, CURB_HEIGHT, BOARDING_GATE.z);
+    // A hidden Object3D parent also hides its children. Swap the geometry via
+    // explicitly separate live hinge groups, keeping the legacy leaves detached.
+    const leftHinge = new T.Group();
+    const rightHinge = new T.Group();
+    leftHinge.position.copy(left.position); rightHinge.position.copy(right.position);
+    leftHinge.rotation.copy(left.rotation); rightHinge.rotation.copy(right.rotation);
+    leftHinge.add(fit.left); rightHinge.add(fit.right);
+    left.removeFromParent(); right.removeFromParent();
+    group.add(leftHinge,rightHinge,fit.frame);
+    liveLeft = leftHinge; liveRight = rightHinge;
+    if (visual.legacyFrame) visual.legacyFrame.visible = false;
+    disposeVisual = () => { fit.dispose(); source.dispose(); };
+    visual.onHy3dReady?.(group);
+    return true;
+  }).catch(() => false) : Promise.resolve(false);
+  let liveLeft: T.Object3D = left;
+  let liveRight: T.Object3D = right;
   const state = initialBoardingGateState();
   let applied = 0;
   return {
     group,
+    visualReady,
     step(dt:number, feet:GateFeet) {
       stepBoardingGate(state,dt,feet);
       if (state.openness === applied) return;
       applied = state.openness;
       const eased = applied*applied*(3-2*applied);
       const angle = eased * Math.PI/2;
-      left.rotation.y = angle;
-      right.rotation.y = -angle;
+      liveLeft.rotation.y = angle;
+      liveRight.rotation.y = -angle;
     },
     constrainX(fromX:number,toX:number,z:number,y:number,radius:number) {
       return constrainBoardingGateX(state.openness,fromX,toX,z,y,radius);
     },
     dispose() {
+      if (disposed) return;
+      disposed = true;
+      disposeVisual?.();
       group.removeFromParent();
       left.geometry.dispose();
       right.geometry.dispose();

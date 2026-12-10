@@ -27,7 +27,10 @@ export function setBackPasteurCorner(buildings: CityBuilding[], protectedSolids:
       b.z0<118.3 || b.z1>127.15 || !intersects(b,PASTEUR_CORNER_WALK))return b;
     const delta=CORNER_FRONT_X-b.x0;
     const moved={...b,x0:CORNER_FRONT_X,x1:b.x1+delta};
-    return protectedSolids.some(q=>intersects(moved,q)) ||
-      buildings.some(q=>q!==b&&!q.walkable&&intersects(moved,q)) ? b : moved;
+    if (!protectedSolids.some(q=>intersects(moved,q)) &&
+      !buildings.some(q=>q!==b&&!q.walkable&&intersects(moved,q))) return moved;
+    // The next Pasteur lot can sit directly behind the corner house. Preserve the
+    // surveyed rear boundary instead of abandoning the public sidewalk setback.
+    return b.x1-CORNER_FRONT_X>=4 ? {...b,x0:CORNER_FRONT_X} : b;
   });
 }

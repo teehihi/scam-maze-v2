@@ -1,6 +1,11 @@
 import { BEN_SONG_LANDING, BEN_SONG_SOUTH_WALK, BEN_SONG_WALK_FLANKS, hasBenSongConnector } from "../../citymap/cityBenSongConnector";
+import { marketWestMouth } from '../../citymap/cityMarketWestLinks';
 import { lttPerimeterPavementBounds } from "../../citymap/cityLttPerimeterLink";
+import { D32_EAST_CENTER_Z, D32_EAST_SIDEWALK_M, D32_EAST_WIDTH_M } from "../../citymap/roadSpec";
 import { BINH_TAY } from "../../testbus/openworld/world/binhTaySite";
+import { D32_PECHONIMEX_MOUTH, d32SidewalkSpans } from "../../testbus/openworld/world/d32PechonimexMouth";
+import { BINH_TAY_EXPANSION_LABEL, BINH_TAY_EXPANSION_PARCELS, BINH_TAY_EXPANSION_WINGS } from "../../testbus/openworld/world/binhTayExpansionPlan";
+import { BINH_TAY_REAR_ALLEY_ID } from "../../citymap/cityBinhTayRearAisle";
 import type { City, CityRect } from "../../citymap/cityGen";
 import { CITY_SURFACE_CELL_METERS, type CitySurface, type SurfacePoint } from "../../citymap/citySurface";
 import { RESIDENCE_POOL, RESIDENCE_POOL_ISLANDS, residenceDriveFootprints } from "../../citymap/cityResidenceAmenitiesPlan";
@@ -58,10 +63,11 @@ export function createSaigonMinimapMap(
   authoredBuildings: readonly CityRect[],
   hasVinfastShowroom = false,
   graph?: NavGraph,
-  nativeThdMouths = false,
+  nativeCityExpansion = false,
 ): SaigonMinimapMap {
+  const marketExpanded = city?.streets?.some(street => street.id === BINH_TAY_REAR_ALLEY_ID && street.pedestrianOnly);
   const areaLabels:MapAreaLabel[]=city ? [
-    areaLabel("market",BINH_TAY),
+    marketExpanded ? { key:"market", ...BINH_TAY_EXPANSION_LABEL } : areaLabel("market",BINH_TAY),
     {key:"boarding",x:22,z:-16.8}, // Phòng 6.07 in the boarding-house frontage
     {key:"landmark",x:26,z:-356},
   ] : [];
@@ -84,10 +90,25 @@ export function createSaigonMinimapMap(
     for(const r of BEN_SONG_WALK_FLANKS)add(r,"sidewalk");
     add(BEN_SONG_LANDING,"road");
   }
-  for (const piece of authoredLttPavement(!!(nativeThdMouths&&city&&surface?.onSurface)))
+  for (const piece of authoredLttPavement(!!(nativeCityExpansion&&city&&surface?.onSurface),!!surface&&!!city?.streets?.some(marketWestMouth)))
     add(piece.rect,piece.layer,piece.polygon);
+  // The hand-built 3/2 corridor is excluded from the generated surface. Paint
+  // its real sidewalks on the map using the same spans as the 3D pavement.
+  const d32NorthCurb=D32_EAST_CENTER_Z-D32_EAST_WIDTH_M/2;
+  const d32SouthCurb=D32_EAST_CENTER_Z+D32_EAST_WIDTH_M/2;
+  for (const [x0,x1] of d32SidewalkSpans(true,nativeCityExpansion))
+    add({x0,x1,z0:d32NorthCurb-D32_EAST_SIDEWALK_M,z1:d32NorthCurb},"sidewalk");
+  for (const [x0,x1] of d32SidewalkSpans(false,nativeCityExpansion))
+    add({x0,x1,z0:d32SouthCurb,z1:d32SouthCurb+D32_EAST_SIDEWALK_M},"sidewalk");
+  if(nativeCityExpansion)add(D32_PECHONIMEX_MOUTH,"road");
   for (const rect of authoredBuildings) add(rect, "building");
   if (city) {
+    if (marketExpanded) {
+      for (const parcel of BINH_TAY_EXPANSION_PARCELS) add(parcel, "sidewalk");
+      // Large roofs are drawn as area footprints, not navigation obstacles.
+      for (const wing of [BINH_TAY,BINH_TAY_EXPANSION_WINGS.west,BINH_TAY_EXPANSION_WINGS.south])
+        add(wing,"building");
+    }
     for (const water of city.water) add(water, "water");
     for (const building of city.buildings) add(building, building.walkable ? "park" : "building");
     if (city.core.streetId) {
@@ -138,8 +159,8 @@ export function createSaigonMinimapMap(
     }
     return name;
   };
-  const walkSurvey = nativeThdMouths && city && surface?.onSurface
-    ? createSaigonThdWalk(city.streets ?? [], surface.onSurface, nativeThdMouths,
+  const walkSurvey = nativeCityExpansion && city && surface?.onSurface
+    ? createSaigonThdWalk(city.streets ?? [], surface.onSurface, nativeCityExpansion,
       [...authoredBuildings, ...city.buildings.filter(building=>!building.walkable)], city.water)
     : undefined;
   const perimeter = surface && city?.frame && city.streets

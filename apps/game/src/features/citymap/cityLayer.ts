@@ -7,7 +7,7 @@ import { buildThiNgheGradeParts, thiNgheGradePart } from "./cityThiNgheGradeMesh
 import { cityBroadleafSection, enableCityBroadleafPilot, HOA_HUNG_TREE_LIMIT, mountHoaHungTreePilot, type BroadleafSection, type HoaHungTree } from "./cityHoaHungTrees";
 import { mountCityMetroConstruction } from "./cityMetroConstruction";
 import { mountCityMetroQuixel } from "./cityMetroQuixel";
-import { planLongQ9Backfill, selectMissionHouseSlots, type CityBuildingAssetSlot } from "./cityBuildingAssetPlan";
+import { planLongQ9Backfill, selectMissionHouseSlots, selectPasteurHouseKitSlots, type CityBuildingAssetSlot } from "./cityBuildingAssetPlan";
 import { mountCityBuildingAssets } from "./cityBuildingAssets";
 import { addDistantFacadeLayer, withDistantFacadeData } from "./cityDistantFacades";
 import { buildCityRetailSurfaceGeometry } from "./cityRetailSurfaceGeometry";
@@ -88,6 +88,7 @@ export function resolveCityChunkMeters(value?: number): number {
 
 export interface CityLayerOptions {
   meshData?: CityMesh;
+  draftPavement?: NonNullable<Parameters<typeof buildCitySurface>[1]>["draftPavement"];
   thiNgheArt?: boolean;
   /** true = deterministic dev preview; callback = gated live effect. */
   thiNgheAlleyFinish?: boolean | (() => boolean);
@@ -156,6 +157,7 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   const surface = buildCitySurface(city, {
     protectedSolids: opts.protectedSolidRects,
     coreAttached: opts.coreAttached,
+    draftPavement:opts.draftPavement,
   });
   const vinfastSiteReady = Boolean(opts.reserveVinfastShowroom && vinfastLotClear(city, surface, opts.protectedSolidRects ?? []));
   const skipTree = (x:number,z:number) => vinfastSiteReady && insideVinfastLot(x,z);
@@ -170,11 +172,15 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   const streetscape = buildCityStreetscape(city, surface, {crossings:streetCrossingClearance,props:generatedProps,protectedSolids:propProtection});
   const buildingSlots = opts.missionHouses && opts.stageAsset && !opts.meshData
     ? selectMissionHouseSlots(city.buildings, surface, propProtection) : [];
+  const pasteurSlots = opts.missionHouses && opts.stageAsset && !opts.meshData
+    ? selectPasteurHouseKitSlots(city.buildings, surface, propProtection) : [];
+  const pasteurFallbackIds = new Set(pasteurSlots.map(slot => slot.building.id));
   const alleyFinishStrength = { value: opts.thiNgheAlleyFinish === true ? 1 : 0 };
-  const rowSites=opts.thiNgheArt&&!opts.meshData?selectThiNgheFrontage(city,surface,new Set(buildingSlots.map(s=>s.building.id))):[];
-  const fallbackIds=new Set([...buildingSlots.map(s=>s.building.id),...rowSites.map(s=>s.lot.id)]);
+  const rowSites=opts.thiNgheArt&&!opts.meshData?selectThiNgheFrontage(city,surface,new Set([...buildingSlots.map(s=>s.building.id), ...pasteurFallbackIds])):[];
+  const fallbackIds=new Set([...buildingSlots.map(s=>s.building.id),...rowSites.map(s=>s.lot.id), ...pasteurFallbackIds]);
   const meshData = opts.meshData ?? buildCityMesh(city, {
     ...(fallbackIds.size ? { buildingAssetLots: fallbackIds } : {}),
+    ...(pasteurFallbackIds.size ? { preserveBuildingAssetFacade: pasteurFallbackIds } : {}),
     surface,
     protectedSolidRects: opts.protectedSolidRects,
     streetCrossings:streetCrossingClearance,
@@ -1370,7 +1376,7 @@ const addChunked = (
 
   const rescueHouse = opts.missionHouses && opts.onRescueHouseMounted
     ? planLongQ9Backfill(surface,[...propProtection,...city.buildings,...furniturePlacementBounds,...meshData.poleSolids]) : undefined;
-  const allHouseSlots = [...buildingSlots, ...nativeLots.map(({slot}) => slot), ...(rescueHouse ? [rescueHouse] : [])];
+  const allHouseSlots = [...buildingSlots, ...pasteurSlots, ...nativeLots.map(({slot}) => slot), ...(rescueHouse ? [rescueHouse] : [])];
   const authoredBuildings = opts.stageAsset && allHouseSlots.length
     ? mountCityBuildingAssets(root, allHouseSlots, fallbackGroups, opts.stageAsset, undefined, opts.onRescueHouseMounted) : undefined;
   const broadleafPilot = allowBroadleaf && opts.stageAsset

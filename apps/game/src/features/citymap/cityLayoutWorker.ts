@@ -2,7 +2,7 @@ import type { City, CityRect } from "./cityGen";
 import { buildSaigonLayout, restoreCityLayout, type CityLayoutPhases, type CityLayoutReply, type CityLayoutSuccess } from "./cityLayoutData";
 
 type LayoutWorker = Pick<Worker, "onmessage" | "onerror" | "onmessageerror" | "terminate" | "postMessage">;
-type RequestOptions = { signal?: AbortSignal; createWorker?: () => LayoutWorker; timeoutMs?: number };
+type RequestOptions = { signal?: AbortSignal; marketWestMouths?: boolean; createWorker?: () => LayoutWorker; timeoutMs?: number };
 
 export interface PreparedSaigonCity {
   city: City;
@@ -44,7 +44,7 @@ export function requestCityLayout(
     worker.onmessage = (event: MessageEvent<CityLayoutReply>) => finish(event.data);
     worker.onerror = () => finish(null, new Error("Could not initialize the city layout worker"));
     worker.onmessageerror = () => finish(null, new Error("Could not decode the city layout"));
-    try { worker.postMessage(rectangles); } catch (error) { finish(null, error); }
+    try { worker.postMessage({protectedSolidRects:rectangles,marketWestMouths:options.marketWestMouths===true}); } catch (error) { finish(null, error); }
   });
 }
 
@@ -71,6 +71,6 @@ export async function prepareSaigonLayout(
   }
   const start = performance.now();
   const phases: CityLayoutPhases = {};
-  return { city: buildSaigonLayout(protectedSolidRects, (label, ms) => { phases[label]=ms; }), protectedSolidRects,
+  return { city: buildSaigonLayout(protectedSolidRects, (label, ms) => { phases[label]=ms; }, options.marketWestMouths), protectedSolidRects,
     execution: "main", computeMs: performance.now() - start, restoreMs: 0, workerStartupAndTransitMs:null, phases };
 }
