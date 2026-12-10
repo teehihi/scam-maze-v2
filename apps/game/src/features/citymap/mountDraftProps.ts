@@ -1,3 +1,6 @@
+import type { CityRect } from "./cityGen";
+import type { CitySurface } from "./citySurface";
+import { draftStreetLightFacing, DRAFT_STREET_LIGHT_ARM_M } from "./draftStreetLightFacing";
 import * as T from "three";
 import { SaigonBotanicalBatch } from "../testbus/openworld/world/foliageAndProps";
 import { createRealTreeBarkPBR } from "../testbus/openworld/world/pbrTextures";
@@ -11,6 +14,7 @@ import { approvedDraftPropUsage, draftPropEdits } from "./draftGameProps";
 
 export function mountDraftProps(
   root: T.Object3D, plan: DraftCityPlan, ground: (x: number, z: number) => number, software: boolean, movedTrees: ReadonlyMap<string, number>,
+  surface: CitySurface, roadFrontage: readonly CityRect[],
 ) {
   const group = new T.Group();
   group.name = "saigon-approved-draft-props";
@@ -50,17 +54,19 @@ export function mountDraftProps(
       group.add(anchor);
       applied.push(prop.id);
     } else if (!before && prop.propKind === "street-light") {
+      const facing=draftStreetLightFacing(prop,surface,roadFrontage), direction=facing.yaw;
       const node = new T.Group();
-      node.position.set(x,y,z); node.rotation.y = yaw; node.name = prop.id;
+      node.userData.streetLightFacing=facing;
+      node.position.set(x,y,z); node.rotation.y = direction; node.name = prop.id;
       lamps.add(node);
       const h = prop.height ?? 6.8;
       box(node, [0,.12,0], [.31,.24,.3], base, false);
       rod(node, [0,.19,0],[0,h-.36,0],.09,steel,.052,10);
       tube(node,[[0,h-.54,0],[0,h-.14,.32],[0,h,.78],[0,h,1.03]],.046,steel,10);
-      box(node,[0,h,1.09],[.32,.125,.57],steel,false);
-      box(node,[0,h-.068,1.09],[.25,.024,.47],lens,false);
+      box(node,[0,h,DRAFT_STREET_LIGHT_ARM_M],[.32,.125,.57],steel,false);
+      box(node,[0,h-.068,DRAFT_STREET_LIGHT_ARM_M],[.25,.024,.47],lens,false);
       solids.push(rect(x,z,.31,.3));
-      lightSpecs.push({ x:x+1.09*Math.sin(yaw),y:y+h-.08,z:z+1.09*Math.cos(yaw),color:0xffd9a7,distance:11.5,decay:2,intensity:4.1 });
+      lightSpecs.push({ x:x+DRAFT_STREET_LIGHT_ARM_M*Math.sin(direction),y:y+h-.08,z:z+DRAFT_STREET_LIGHT_ARM_M*Math.cos(direction),color:0xffd9a7,distance:11.5,decay:2,intensity:4.1 });
       applied.push(prop.id);
     } else if (!before && prop.propKind === "bench") {
       const holder = new T.Group();

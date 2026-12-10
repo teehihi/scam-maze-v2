@@ -7,6 +7,18 @@ export const ALEX_ALLEY_WALL = { x: 8.85, width: 8.6, depth: 0.14, northZ: -12.4
 const ACCESS_START_X = 4.8;
 const ACCESS_END_X = 13.5;
 
+// The north party wall meets the courtyard wall just past the gate axis.
+// Continuing the slab beyond that junction pinches the existing stair landing.
+const STAIR_SIDE_WALL_INNER_END = BOARDING_GATE.x + .10;
+
+export function alexAlleyWallSpan(centerX: number, width: number, clearStairLanding: boolean) {
+  const x0 = centerX - width / 2;
+  const uncutX1 = centerX + width / 2;
+  const x1 = clearStairLanding && STAIR_SIDE_WALL_INNER_END > x0
+    ? Math.min(uncutX1, STAIR_SIDE_WALL_INNER_END) : uncutX1;
+  return { x: (x0 + x1) / 2, width: x1 - x0, x0, x1 };
+}
+
 export function boardingAlleyLayout(plan: DraftCityPlan | undefined) {
   const { x, northZ, southZ, depth } = ALEX_ALLEY_WALL;
   const north = resolveDraftProp(plan, "alex-alley", "alley-wall", x, northZ);

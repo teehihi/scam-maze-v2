@@ -382,7 +382,8 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       draftDetails=mountDraftDetails(root,review,(x,z)=>isBridge?thiNgheGradeAt(x,z):0,{city,night:()=>engine.atmosphere.state.nightFactor,sun:alexSun});
       const ground=(x:number,z:number)=>(isBridge?thiNgheGradeAt(x,z):0)+
         (layer.surface?.onSurface(x,z,"sidewalk") || (!layer.surface?.onSurface(x,z) && x>=0 && x<5) ? CURB_HEIGHT : 0);
-      draftProps=mountDraftProps(root,review,ground,software,layer.draftMovedTrees);
+      draftProps=mountDraftProps(root,review,ground,software,layer.draftMovedTrees,layer.surface,
+        [...city.buildings.filter(b=>!b.walkable),...protectedSolidRects,...draftDetails.solids]);
       engine.citySolids.push(...draftDetails.solids,...draftProps.solids);
       const info={edits:review.editCount,overlaps:review.conflicts.length,
         pavement:review.pavement.length,parcelAndStreetIds:[...(layout?.found??[])],

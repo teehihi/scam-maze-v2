@@ -7,6 +7,7 @@ export type DraftGameProp = Omit<Feature, "kind"> & {
   kind: "prop";
   propKind: string;
   propAngle?: number;
+  propFacing?: "auto" | "manual";
 };
 export type DraftPropEdit = Omit<DraftEdit, "before" | "after"> & { before?: DraftGameProp; after?: DraftGameProp };
 const isProp = (value: unknown): value is DraftGameProp =>

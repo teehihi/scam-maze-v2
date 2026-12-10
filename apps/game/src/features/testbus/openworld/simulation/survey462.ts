@@ -1,5 +1,5 @@
 import { resolveDraftProp } from "../../../citymap/draftGameProps";
-import { ALEX_ALLEY_WALL, boardingAlleyLayout } from "../world/boardingAlleyLayout";
+import { ALEX_ALLEY_WALL, alexAlleyWallSpan, boardingAlleyLayout } from "../world/boardingAlleyLayout";
 import { activeSaigonMap, findDraftNativePlot, flagDraftNativePlot } from '../../../citymap/draftCityView';
 import { strips } from "./q10-plan";
 /** Local model axes: curb at X=0, median at X=-6.4. Not geodetic measurements.
@@ -206,7 +206,10 @@ export function makeSurveyKit(
         const x = face(-4), originalZ = z + w * f * .49;
         const edit = openToBoardingHouse && entrance ? resolveDraftProp(map, "alex-alley", "alley-wall", x, originalZ) : undefined;
         const [wx, wz] = edit?.after?.points[0] ?? [x, originalZ];
-        return { x: wx, z: wz, f, id: edit?.id };
+        const clearStairLanding = openToBoardingHouse && !!entrance && f === -1;
+        const span = alexAlleyWallSpan(wx, ALEX_ALLEY_WALL.width, clearStairLanding);
+        const rail = alexAlleyWallSpan(wx - side * .3, 8.2, clearStairLanding);
+        return { ...span, rail, z: wz, f, id: edit?.id };
       }) : [];
       for (const g of [detail, lod]) {
         const low = g === lod;
@@ -216,9 +219,9 @@ export function makeSurveyKit(
           if (!openToBoardingHouse || !entrance) bx(g, -4.2, 0.143, 0, 8.5, 0.035, w, shade);
           if (!openToBoardingHouse) bx(g, -9, 2.2, 0, 0.28, 4.4, w, mint);
           for (const w0 of alleyWalls) {
-            const part = box(g, [w0.x, 2.82, w0.z], [ALEX_ALLEY_WALL.width, 5.64, ALEX_ALLEY_WALL.depth], wallMat);
+            const part = box(g, [w0.x, 2.82, w0.z], [w0.width, 5.64, ALEX_ALLEY_WALL.depth], wallMat);
             if (w0.id) part.name = w0.id;
-            box(g, [w0.x - side * .3, 1.35, w0.z - w * w0.f * .03], [8.2, .12, .09], steel);
+            box(g, [w0.rail.x, 1.35, w0.z - w * w0.f * .03], [w0.rail.width, .12, .09], steel);
           }
           if (!openToBoardingHouse) bx(g, -7, 1.85, w * 0.25, 0.22, 3.7, w * 0.55, door);
           if (!low) {
@@ -463,7 +466,7 @@ export function makeSurveyKit(
         bx(g, 0.14, h - 0.04, 0, 0.44, 0.16, w + 0.04, cream);
       }
       if (k === "hem") {
-        for (const wall of alleyWalls) solids.push(rect(wall.x, wall.z, ALEX_ALLEY_WALL.width, ALEX_ALLEY_WALL.depth));
+        for (const wall of alleyWalls) solids.push(rect(wall.x, wall.z, wall.width, ALEX_ALLEY_WALL.depth));
         if (!openToBoardingHouse) solids.push(rect(face(-7), z, 0.27, w));
       } else {
         solids.push(rect(front + side * 5.3, z, 7.8, w));
