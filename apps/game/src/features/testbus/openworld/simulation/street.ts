@@ -1,4 +1,4 @@
-import { findDraftNativePlot, flagDraftNativePlot } from '../../../citymap/draftCityView';
+import { findDraftNativePlot, flagDraftNativePlot, replacesNativeCrosswalkPaint } from '../../../citymap/draftCityView';
 import { enableCityBroadleafPilot, HOA_HUNG_TREE_LIMIT, isMarketBroadleaf, type HoaHungTree } from "../../../citymap/cityHoaHungTrees";
 import { planNativeMarketHouse, type CityBuildingAssetSlot } from "../../../citymap/cityBuildingAssetPlan";
 import { atThdMouth, THD_LINK_HALF, THD_LINK_WALK, THD_LINK_Z } from "../world/tranHungDaoLink";
@@ -465,8 +465,10 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
         Math.abs(z-LTT_MIDBLOCK.z)<midblockClearance || thd&&atThdMouth(z,1.37))continue;
     for(const x of [-WIDTH*.25,-WIDTH*.75])plane(curb,[x,.004,z],[.135,2.72],white,0,X_ANGLE);
   }
-  for (const z of [-76,LTT_MIDBLOCK.z,-147]) {
-    plane(curb,[-WIDTH/2,.006,z],[WIDTH-.6,LTT_MIDBLOCK.paintHalfWidth*2],zebra,0,X_ANGLE);
+  for (const [z, id] of [[-76,"CW_LTT_32_NS"],[LTT_MIDBLOCK.z,"CW_LTT_PED"],[-147,"CW_LTT_DBP_NS"]] as const) {
+    if (!opts.useApprovedSaigonMap || !replacesNativeCrosswalkPaint(id)) {
+      plane(curb,[-WIDTH/2,.006,z],[WIDTH-.6,LTT_MIDBLOCK.paintHalfWidth*2],zebra,0,X_ANGLE);
+    }
     if(midblockRamps && z===LTT_MIDBLOCK.z){
       // Both bars are incoming-only, at the same limit used by the native lane graph.
       for(const [x,stopZ] of [[-WIDTH/4,z+LTT_MIDBLOCK.stopM],[-WIDTH*3/4,z-LTT_MIDBLOCK.stopM]]) {

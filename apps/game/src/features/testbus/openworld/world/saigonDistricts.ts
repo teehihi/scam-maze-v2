@@ -1,4 +1,4 @@
-import { findDraftNativePlot, flagDraftNativePlot, showBinhTayAnnexTest } from '../../../citymap/draftCityView';
+import { findDraftNativePlot, flagDraftNativePlot, replacesNativeCrosswalkPaint, showBinhTayAnnexTest } from '../../../citymap/draftCityView';
 import { setSaigonRoadWetness } from "./saigonRoadWeather";
 import { ROAD_MIRROR_BOULEVARD_GROUP } from "./saigonRoadMirrors";
 import { BEN_SONG_LANDING, BEN_SONG_WALK_FLANKS, inBenSongLanding } from "../../../citymap/cityBenSongConnector";
@@ -849,7 +849,9 @@ export function buildSaigonDistricts(
       plane(chunkEastBlvd, [x, 0.007, -79.0], [2.6, 0.12], whitePaint, 0, -Math.PI / 2);
     }
   }
-  addCrosswalk(chunkEastBlvd,LTT_EAST_LANDING.x,lttEast1.z,true,options.junctionCrossingRamps===false?4:5);
+  if (!options.useApprovedSaigonMap || !replacesNativeCrosswalkPaint("CW_LTT_32_EW")) {
+    addCrosswalk(chunkEastBlvd,LTT_EAST_LANDING.x,lttEast1.z,true,options.junctionCrossingRamps===false?4:5);
+  }
   addCrosswalk(chunkEastBlvd, 48.0, -76, true);
   addCrosswalk(chunkEastBlvd, 64.0, -76, true);
 

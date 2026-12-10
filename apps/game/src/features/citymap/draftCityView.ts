@@ -22,6 +22,11 @@ export function activeSaigonMap(search = currentSearch()): DraftCityPlan | undef
  return (canReview ? payloads['./draftCityPayload.local.json'] : undefined) ?? approvedMap;
 }
 
+/** A moved/deleted authored crossing supersedes the original paint, not neighboring road markings. */
+export function replacesNativeCrosswalkPaint(id: string, search = currentSearch()): boolean {
+ return activeSaigonMap(search)?.edits.some(e=>e.id===`crosswalk:${id}`&&e.before?.kind==='crosswalk') ?? false;
+}
+
 // This annex is intentionally independent of the approved city: it overlaps old district scenery.
 export function showBinhTayAnnexTest(search = currentSearch()): boolean {
  const params = new URLSearchParams(search);

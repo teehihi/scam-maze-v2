@@ -213,3 +213,27 @@ it("clears real walking colliders for deleted native lots without removing other
   expect(fixture.solidsGround[1]).toBe(originalMoved);
   expect(fixture.solidsGround[2]).toBe(protectedWall);
 });
+
+
+it("renders the saved zebra only, preserving the next junction's native paint and ramps", () => {
+  const scene = new THREE.Scene();
+  const file = vi.spyOn(THREE.FileLoader.prototype,"load").mockImplementation(function(this:THREE.FileLoader){return this;});
+  const canvas = vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockImplementation(((kind:string)=>kind==="2d"?makeCanvasContext():null) as typeof HTMLCanvasElement.prototype.getContext);
+  const traffic=new SaigonTrafficManager();
+  const street=buildStreet(scene,true,undefined,noop,traffic,{useApprovedSaigonMap:true,missionHouses:true});
+  const district=buildSaigonDistricts(scene,new WorldStreamer(),true,noop,traffic,undefined,
+    {cityExpansion:true,horizon:false,deferOptionalLife:true,useApprovedSaigonMap:true});
+  try {
+    scene.updateMatrixWorld(true);
+    const paintAt=(x:number,z:number,y:number) => cast(scene,x,z,.02).some(hit=>Math.abs(hit.point.y-y)<.00002);
+    expect(paintAt(5.6,-76,.009)).toBe(false);
+    expect(paintAt(5.6,-147,.009)).toBe(true); // Unedited east crosswalk.
+    for (const z of [-76,-96,-147]) expect(paintAt(-6.4,z,.006)).toBe(false);
+    for(const z of [-76,-147]) expect(paintAt(5.6,z,.002)).toBe(true);
+  } finally {
+    district.dispose();
+    street.dispose();
+    canvas.mockRestore();
+    file.mockRestore();
+  }
+},30_000);
