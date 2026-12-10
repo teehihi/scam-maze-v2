@@ -1,3 +1,4 @@
+import { draftPropEdits } from "../../../citymap/draftGameProps";
 import { activeSaigonMap, findDraftNativePlot, flagDraftNativePlot, replacesNativeCrosswalkPaint } from '../../../citymap/draftCityView';
 import { enableCityBroadleafPilot, HOA_HUNG_TREE_LIMIT, isMarketBroadleaf, type HoaHungTree } from "../../../citymap/cityHoaHungTrees";
 import { footprintBounds } from "../../../citymap/draftCityPlan";
@@ -8,7 +9,7 @@ import { BINH_TAY_KEEP_CLEAR, planWestSkyline } from "../world/binhTaySite";
 import { LTT_SOUTH_FRONTAGE, lttSouthCurbX, lttSouthWalkBackX, lttSouthWalkX } from "./lttSouthFrontage";
 import { curbRampTriangles, LTT_EAST_LANDING, LTT_EAST_RAMP_HALF, LTT_EAST_ZEBRAS, LTT_MIDBLOCK, LTT_MIDBLOCK_RAMP_HALF, lttEastJunctionHeightFraction, lttMidblockHeightFraction, lttMidblockTreeX } from "./lttMidblockCrossing";
 import { placeStreetProps, type StreetPropPlacement } from "./streetPropsGlb";
-import { freeSignSpots, placeSidewalkSigns } from "./sidewalkSigns";
+import { freeSignSpots, placeSidewalkSigns, type SignSpot } from "./sidewalkSigns";
 import {driveSurface,driveTexture} from './drive-look';
 import {DISTRICT_START, DISTRICT_BLOCK} from './q10-plan';
 import {districtFinishes} from './q10-materials';
@@ -198,9 +199,9 @@ export function buildStreet(
   const westGap=(side:number,z:number,pad=0)=>west&&side===-1&&atMarketWestMouth(z,pad);
   const midblockRamps = opts.midblockCrossingRamps !== false;
   const junctionRamps = opts.junctionCrossingRamps !== false;
-  const marketPavingPlan = west && opts.useApprovedSaigonMap &&
+  const draftPlan = opts.useApprovedSaigonMap &&
     (typeof location === "undefined" || new URLSearchParams(location.search).get("city") !== "0") ? activeSaigonMap() : undefined;
-  const marketPaving = marketPavingPlan?.pavement.find(p => p.id === "base:sidewalk:725" && p.kind === "sidewalk");
+  const marketPaving = (west ? draftPlan : undefined)?.pavement.find(p => p.id === "base:sidewalk:725" && p.kind === "sidewalk");
   // Native square tiles and draft fan pavers used to occupy exactly the same plane
   // on the market frontage. Only hand over to the draft when its saved rectangle
   // still covers this precise span; never guess for a partial or edited polygon.
@@ -841,8 +842,29 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
   solids.push(rect(cartX, cartZ, 0.95, 1.6), rect(3.9, -19.7, 0.6, 0.6), rect(3.9, -58.4, 0.6, 0.6), rect(4.2, -23.6, 0.8, 1.35));
   void placeStreetProps(dressing, streetProps, onAssetLoaded);
   // A-board shop signs on the east sidewalk, in front of the shops. Only the spots clear of every collider built so far are used.
-  const signSpots = freeSignSpots([-13.6, -2.4, 3.2, 12.5, 19.5, -30.5, -41.5, -52.5, -64].map((z) => ({ x: 4.85, z })), solids);
-  void placeSidewalkSigns(dressing, signSpots, propY, onAssetLoaded);
+  const signSolidStart = solids.length;
+  const nativeSigns = freeSignSpots([-13.6, -2.4, 3.2, 12.5, 19.5, -30.5, -41.5, -52.5, -64].map((z) => ({ x: 4.85, z })), solids);
+  const signSolids = solids.splice(signSolidStart);
+  const signEdits = [...draftPropEdits(draftPlan).values()].filter(e =>
+    e.before?.propKind === "sign" && e.id.startsWith("base:prop:ltt-native:sign:4.85000:"));
+  const signSpots: SignSpot[] = [];
+  nativeSigns.forEach((spot,i) => {
+    if (signEdits.some(e=>e.before!.points[0][0]===spot.x && e.before!.points[0][1]===spot.z)) return;
+    signSpots.push({...spot,yaw:-Math.PI/2+(i%2?.6:-.6)});
+    solids.push(signSolids[i]);
+  });
+  for (const e of signEdits) {
+    if (!e.after) continue;
+    const [x,z]=e.after.points[0], yaw=T.MathUtils.degToRad(e.after.propAngle ?? 0);
+    signSpots.push({id:e.id,x,z,yaw});
+    const c=Math.abs(Math.cos(yaw)), sn=Math.abs(Math.sin(yaw));
+    solids.push(rect(x,z,.5*c+.2*sn,.5*sn+.2*c));
+  }
+  const draftSignIds: string[] = [];
+  const draftSignsReady = placeSidewalkSigns(dressing, signSpots, propY, obj => {
+    if (obj.name.startsWith("base:prop:")) draftSignIds.push(obj.name);
+    onAssetLoaded?.(obj);
+  });
   // The low vendor parasol across from the shuttered strip (east-facing view).
   const ux=3.08,uz=-6.65;rod(dressing,[ux,.16,uz],[ux,2.55,uz],.025,darkMetal);
   const clothPanels=[canopies[1],material(0xc6a54a,.9),canopies[0]];
@@ -1043,6 +1065,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     }
   }
   return {
+    draftSignIds, draftSignsReady,
     solids,
     // Bake the seed against the original authored footprints so the setback cannot reseed other parcels.
     layoutSolids: layoutFootprints.size ? solids.map(s=>layoutFootprints.get(s)??s) : solids,

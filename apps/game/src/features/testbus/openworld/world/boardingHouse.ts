@@ -24,8 +24,10 @@ import {
 } from "./pbrTextures";
 import { buildRealisticPottedPlants } from "./foliageAndProps";
 import { freezeStaticMatrices, mergeStaticMeshesByMaterial } from "./meshBatcher";
-import { mountBoardingHouseGate } from "./boardingHouseGate";
+import { BOARDING_GATE, mountBoardingHouseGate } from "./boardingHouseGate";
 import { HY3D_BOARDING_GATE } from "./boardingHouseGateHy3d";
+import { activeSaigonMap } from "../../../citymap/draftCityView";
+import { boardingAlleyLayout } from "./boardingAlleyLayout";
 
 /**
  * World-space anchor for "The Room" (Phòng 6.07) — exact untouched apartment.ts geometry.
@@ -64,6 +66,7 @@ export interface BoardingHouse {
   solidsGround: Solid[];
   solidsUpper: Solid[];
   lightSpecs: PooledLightSpec[];
+  entrance?: ReturnType<typeof boardingAlleyLayout>;
   gate: ReturnType<typeof mountBoardingHouseGate>;
   setEnvironment: (nightFactor: number, wetness: number, windStrength: number) => void;
   update: (time: number) => void;
@@ -173,6 +176,12 @@ export function buildBoardingHouse(
 
   const Y1 = COURTYARD_Y; // 0.16
   const Y2 = FLOOR2_Y; // 3.20
+  const mapEnabled = cityExpansion && (typeof location === "undefined" || new URLSearchParams(location.search).get("city") !== "0");
+  const entrance = boardingAlleyLayout(mapEnabled ? activeSaigonMap() : undefined);
+  const gateLayout = entrance?.gate ?? BOARDING_GATE;
+  const gateZ = gateLayout.z;
+  const gateWidthScale = entrance ? entrance.width / 2.5 : 1;
+  const gateZAt = (original: number) => gateZ + (original - BOARDING_GATE.z) * gateWidthScale;
 
   // =========================================================================
   // 1. COURTYARD & HẺM CONNECTOR FLOOR (Y = 0.16)
@@ -183,7 +192,9 @@ export function buildBoardingHouse(
   yardFloor.receiveShadow = true;
 
   // Seamless tiled floor extending west through the Hẻm mouth (X: [4.85, 13.4], Z: [-12.5, -10.0])
-  const hemFloor = plane(root, [9.15, Y1 + 0.005, -11.25], [8.7, 2.52], yardTile, 0, -Math.PI / 2);
+  const hemFloor = plane(root, entrance ? [(entrance.x0 + entrance.x1) / 2, Y1 + .011, entrance.z] : [9.15, Y1 + .005, -11.25],
+    entrance ? [entrance.x1 - entrance.x0, entrance.width] : [8.7, 2.52], yardTile, 0, -Math.PI / 2);
+  hemFloor.name = "Alex alley: continuous entrance paving";
   hemFloor.receiveShadow = true;
 
   // Courtyard perimeter walls (South Z=-6.6, East X=31.7, West-South X=13.25)
@@ -202,11 +213,25 @@ export function buildBoardingHouse(
   solidsUpper.push(rect(31.7, -12.9, 0.36, 12.8));
 
   // West boundary wall south of the gate (Z: [-10.0, -6.65]) & north of gate (Z: [-19.2, -12.5])
-  box(root, [13.25, 1.6, -8.32], [0.24, 2.9, 3.4], wallCream);
-  solidsGround.push(rect(13.25, -8.32, 0.35, 3.45));
-  box(root, [13.25, 3.1, -15.85], [0.24, 6.0, 6.7], wallCream);
-  solidsGround.push(rect(13.25, -15.85, 0.35, 6.7));
+  // Only the exterior threshold joins the relocated party walls. The original
+  // house, stair, courtyard ends and room geometry keep their coordinates.
+  const southWallZ = entrance ? (entrance.z1 - 6.62) / 2 : -8.32;
+  const southWallWidth = entrance ? -6.62 - entrance.z1 : 3.4;
+  const northWallZ = entrance ? (entrance.z0 - 19.2) / 2 : -15.85;
+  const northWallWidth = entrance ? entrance.z0 + 19.2 : 6.7;
+  box(root, [13.25, 1.6, southWallZ], [0.24, 2.9, southWallWidth], wallCream);
+  solidsGround.push(rect(13.25, southWallZ, 0.35, entrance ? southWallWidth : 3.45));
+  box(root, [13.25, 3.1, northWallZ], [0.24, 6.0, northWallWidth], wallCream);
+  solidsGround.push(rect(13.25, northWallZ, 0.35, northWallWidth));
   solidsUpper.push(rect(13.25, -15.85, 0.35, 6.7));
+  if (entrance) {
+    // Jamb solids cover the rendered frame's side bands, leaving the opening
+    // clear only between the real hinges; the leaves use their live collider.
+    const jambWidth = entrance.width / 2 - gateLayout.halfOpening;
+    for (const side of [-1, 1]) {
+      solidsGround.push(rect(gateLayout.x, gateZ + side * (gateLayout.halfOpening + jambWidth / 2), .35, jambWidth));
+    }
+  }
 
   // =========================================================================
   // 2. IRON BOARDING HOUSE GATE ("KHU TRỌ 462/14") AT X=13.25, Z ∈ [-12.5, -10.0]
@@ -217,9 +242,9 @@ export function buildBoardingHouse(
   const gateArt = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("gateArt") : null;
   const useHy3dGate = gateArt === "hy3d" || (cityExpansion && gateArt !== "legacy");
   const oldGateFrame = useHy3dGate ? new T.Group() : root;
-  box(oldGateFrame, [13.25, 1.65, -12.48], [0.38, 3.0, 0.28], wallMint);
-  box(oldGateFrame, [13.25, 1.65, -10.02], [0.38, 3.0, 0.28], wallMint);
-  box(oldGateFrame, [13.25, 3.12, -11.25], [0.42, 0.42, 2.86], wallMint);
+  box(oldGateFrame, [13.25, 1.65, entrance ? gateZ - (entrance.width / 2 + gateLayout.halfOpening) / 2 : -12.48], [0.38, 3.0, entrance ? entrance.width / 2 - gateLayout.halfOpening : 0.28], wallMint);
+  box(oldGateFrame, [13.25, 1.65, entrance ? gateZ + (entrance.width / 2 + gateLayout.halfOpening) / 2 : -10.02], [0.38, 3.0, entrance ? entrance.width / 2 - gateLayout.halfOpening : 0.28], wallMint);
+  box(oldGateFrame, [13.25, 3.12, gateZ], [0.42, 0.42, entrance?.width ?? 2.86], wallMint);
   const gate = mountBoardingHouseGate(root, useHy3dGate ? {
     legacyFrame: oldGateFrame,
     loadHy3d: async () => {
@@ -250,20 +275,20 @@ export function buildBoardingHouse(
       // old structural-looking lintel. Only HY3D supplies the canopy.
       const { signCenterY, signExteriorRise, signEdgeOffsetX, signFaceOffsetX } = HY3D_BOARDING_GATE;
       for (const side of [-1, 1]) {
-        const x = 13.27 + side * signEdgeOffsetX;
+        const x = gateLayout.x + side * signEdgeOffsetX;
         const y = signCenterY + (side < 0 ? signExteriorRise : 0);
-        const backing = box(holder, [x, y, -11.25], [0.045, 0.46, 2.4], darkIron, false);
+        const backing = box(holder, [x, y, gateZ], [0.045, 0.46, 2.4], darkIron, false);
         backing.name = "BoardingGate: thin sign backing";
-        plane(holder, [x + side * signFaceOffsetX, y, -11.25], [2.4, 0.46], gateSign, side * Math.PI / 2);
+        plane(holder, [x + side * signFaceOffsetX, y, gateZ], [2.4, 0.46], gateSign, side * Math.PI / 2);
         const roofAtBracket = side > 0 ? 3.12 : 3.19;
         const bracketTop = y - 0.15;
-        for (const z of [-12.21, -10.29]) {
+        for (const z of [gateZAt(-12.21), gateZAt(-10.29)]) {
           box(holder, [x, (bracketTop + roofAtBracket) / 2, z], [0.035, bracketTop - roofAtBracket, 0.045], darkIron, false);
         }
       }
       onAssetLoaded?.(holder);
     },
-  } : undefined);
+  } : undefined, gateLayout);
   // Glowing Vietnamese house-number & boarding house sign above the gate (both sides!)
   const gateSign = label(640, 144, (ctx) => {
     ctx.fillStyle = "#16466d";
@@ -274,11 +299,11 @@ export function buildBoardingHouse(
     write(ctx, "KHU TRỌ 462/14 LÝ THÁI TỔ", 320, 66, 36, "#fff6d6", 800, "center");
     write(ctx, "PHÒNG CHO THUÊ · CÓ CHỖ ĐỂ XE · AN NINH 24/24", 320, 114, 19, "#bdd8ee", 600, "center");
   });
-  plane(oldGateFrame, [13.02, 3.12, -11.25], [2.4, 0.46], gateSign, -Math.PI / 2);
-  plane(oldGateFrame, [13.48, 3.12, -11.25], [2.4, 0.46], gateSign, Math.PI / 2);
+  plane(oldGateFrame, [13.02, 3.12, gateZ], [2.4, 0.46], gateSign, -Math.PI / 2);
+  plane(oldGateFrame, [13.48, 3.12, gateZ], [2.4, 0.46], gateSign, Math.PI / 2);
   // Small glowing alley lamp over the gate (fed into fixed outdoor PointLight pool -> ZERO shader recompiles!)
-  box(oldGateFrame, [12.95, 2.84, -11.25], [0.16, 0.08, 0.46], coolTubeMat);
-  const gateLight: PooledLightSpec = { x: 12.2, y: 2.7, z: -11.25, color: 0xdcebff, distance: 10.5, decay: 2, intensity: 2.4 };
+  box(oldGateFrame, [12.95, 2.84, gateZ], [0.16, 0.08, 0.46], coolTubeMat);
+  const gateLight: PooledLightSpec = { x: 12.2, y: 2.7, z: gateZ, color: 0xdcebff, distance: 10.5, decay: 2, intensity: 2.4 };
   lightSpecs.push(gateLight);
 
   // Hẻm alley dressing (overhead cables, pipes, wall lamp mid-alley)
@@ -286,18 +311,18 @@ export function buildBoardingHouse(
     tube(
       root,
       [
-        [5.0, 4.1 + i * 0.12, -12.35],
-        [7.8, 3.85 + i * 0.1, -11.8 + i * 0.25],
-        [10.8, 3.92 + i * 0.1, -10.5 - i * 0.15],
-        [13.2, 4.05 + i * 0.12, -10.2],
+        [5.0, 4.1 + i * 0.12, gateZAt(-12.35)],
+        [7.8, 3.85 + i * 0.1, gateZAt(-11.8 + i * 0.25)],
+        [10.8, 3.92 + i * 0.1, gateZAt(-10.5 - i * 0.15)],
+        [13.2, 4.05 + i * 0.12, gateZAt(-10.2)],
       ],
       0.015,
       darkIron,
       10,
     );
   }
-  box(root, [8.6, 3.45, -12.32], [0.42, 0.09, 0.12], warmLampMat);
-  const hemLight: PooledLightSpec = { x: 8.6, y: 3.2, z: -11.25, color: 0xffcb88, distance: 9.5, decay: 2, intensity: 2.0 };
+  box(root, [8.6, 3.45, gateZAt(-12.32)], [0.42, 0.09, 0.12], warmLampMat);
+  const hemLight: PooledLightSpec = { x: 8.6, y: 3.2, z: gateZ, color: 0xffcb88, distance: 9.5, decay: 2, intensity: 2.0 };
   lightSpecs.push(hemLight);
 
   // =========================================================================
@@ -562,17 +587,18 @@ export function buildBoardingHouse(
   box(root, [18.0, Y1 + 0.008, -11.2], [0.58, 0.02, 0.58], darkIron, false);
 
   // 5. Hẻm 462/14 Blue Vietnamese Address Plaque & Orange Convex Alley Safety Mirror
-  plane(root, [13.06, Y1 + 2.35, -9.65], [0.52, 0.32], textLabel("462/14 LÝ THÁI TỔ", "#114685", "#f8f8f0", 256, 140, 32), -Math.PI / 2);
-  rod(root, [13.02, Y1 + 2.45, -12.65], [12.72, Y1 + 2.55, -12.55], 0.028, darkIron);
+  const alleyMirrorZ = (entrance?.z0 ?? -12.5) - .02;
+  plane(root, [13.06, Y1 + 2.35, (entrance?.z1 ?? -10.0) + .35], [0.52, 0.32], textLabel("462/14 LÝ THÁI TỔ", "#114685", "#f8f8f0", 256, 140, 32), -Math.PI / 2);
+  rod(root, [13.02, Y1 + 2.45, alleyMirrorZ - .13], [12.72, Y1 + 2.55, alleyMirrorZ - .03], 0.028, darkIron);
   const mirrorHousing = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.08, 18), material(0xd8541a, 0.45));
   mirrorHousing.rotation.z = Math.PI / 2;
   mirrorHousing.rotation.y = 0.4;
-  mirrorHousing.position.set(12.68, Y1 + 2.56, -12.52);
+  mirrorHousing.position.set(12.68, Y1 + 2.56, alleyMirrorZ);
   root.add(mirrorHousing);
   const mirrorGlass = new T.Mesh(new T.SphereGeometry(0.24, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.38), inox);
   mirrorGlass.rotation.z = -Math.PI / 2;
   mirrorGlass.rotation.y = 0.4;
-  mirrorGlass.position.set(12.66, Y1 + 2.56, -12.52);
+  mirrorGlass.position.set(12.66, Y1 + 2.56, alleyMirrorZ);
   root.add(mirrorGlass);
 
   // =========================================================================
@@ -666,6 +692,7 @@ export function buildBoardingHouse(
     solidsGround,
     solidsUpper,
     lightSpecs,
+    entrance,
     gate,
     setEnvironment(nightFactor: number, wetness: number, windStrength: number) {
       windUniforms.amp.value = 0.4 + windStrength * 2.2;

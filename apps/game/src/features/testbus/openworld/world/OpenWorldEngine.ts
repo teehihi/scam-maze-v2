@@ -1356,6 +1356,7 @@ export class OpenWorldEngine {
   private getFloorHeight(x: number, z: number, curY: number): number {
     const structureFloor = this.cityStructure?.floorAt(x,z,curY);
     if (structureFloor !== undefined) return structureFloor;
+    if (this.boardingHouse?.entrance?.includes(x,z)) return COURTYARD_Y;
     const pedestrianGround=this.cityPedestrianGround?.(x,z);
     if(pedestrianGround!==undefined)return pedestrianGround;
     const nativeCrossing=lttMidblockHeightFraction(x,z,ROAD_WIDTH) ?? lttEastJunctionHeightFraction(x,z);

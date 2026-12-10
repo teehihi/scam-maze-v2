@@ -1,3 +1,6 @@
+import { mountDraftProps } from "./mountDraftProps";
+import { draftPropEdits } from "./draftGameProps";
+import { boardingAlleyLayout } from "../testbus/openworld/world/boardingAlleyLayout";
 import { makeAlexSun } from './draftAlexSun';
 import { activeSaigonMap, editDraftNativeHouses, findDraftNativePlot, mountDraftDetails, rectMatches } from './draftCityView';
 import { maskDraftNativePaving } from './draftNativePaving';
@@ -238,6 +241,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     const native=review&&editDraftNativeHouses(nativeRoots,review);
     const nativePaving=review&&maskDraftNativePaving(nativeRoots,review);
     let draftDetails:ReturnType<typeof mountDraftDetails>|undefined;
+    let draftProps:ReturnType<typeof mountDraftProps>|undefined;
     let alexSun:ReturnType<typeof makeAlexSun>|undefined, alexAssetsReady=false;
     stopDraftReview=()=>{draftDetails?.stop();alexSun?.dispose();nativePaving?.dispose();native?.dispose();};
     const nativeSolidRestores:(()=>void)[]=[];
@@ -282,6 +286,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           protectedSolidRects,
           coreAttached: coreEnabled,
           draftPavement:review?.pavement,
+          draftProps:review,
           prepareCrossings(surface){
             const graph=engine.traffic.graph;
             plannedExtension=extendTrafficGraph(graph,city,{near:{x:0,z:-60},hasAsphalt:surface.onSurface,
@@ -335,6 +340,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           furnitureModels: 0,
           wind: null,
           lightSpecs: [],
+          draftMovedTrees: new Map<string,number>(),
           update() {},
         };
     if ("disposeBuildingAssets" in layer) stopBuildingAssets = layer.disposeBuildingAssets;
@@ -374,12 +380,27 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
         alexSun=makeAlexSun(engine.renderer,()=>engine.atmosphere.sunDir,()=>engine.atmosphere.skyMat.uniforms.uCloudCover.value);
       }
       draftDetails=mountDraftDetails(root,review,(x,z)=>isBridge?thiNgheGradeAt(x,z):0,{city,night:()=>engine.atmosphere.state.nightFactor,sun:alexSun});
-      engine.citySolids.push(...draftDetails.solids);
+      const ground=(x:number,z:number)=>(isBridge?thiNgheGradeAt(x,z):0)+
+        (layer.surface?.onSurface(x,z,"sidewalk") || (!layer.surface?.onSurface(x,z) && x>=0 && x<5) ? CURB_HEIGHT : 0);
+      draftProps=mountDraftProps(root,review,ground,software,layer.draftMovedTrees);
+      engine.citySolids.push(...draftDetails.solids,...draftProps.solids);
       const info={edits:review.editCount,overlaps:review.conflicts.length,
         pavement:review.pavement.length,parcelAndStreetIds:[...(layout?.found??[])],
         nativeIds:[...(native?.matched??[])],corePlannedIds:coreReviewPlots.flatMap(e=>e?[e.id]:[]),maskedMeshes:nativePaving?.count??0,
+        propIds:draftProps.applied, unsupportedPropIds:draftProps.unsupported, failedPropIds:draftProps.failed,
+        nativePropIds:engine.street.draftSignIds, preservedTrees:[...layer.draftMovedTrees.keys()],
+        removedPropIds:[...draftPropEdits(review).values()].filter(e=>e.before && !e.after).map(e=>e.id),
         loadedHouseIds:draftDetails.loaded,failedHouseIds:draftDetails.failed,visualHouseModels:draftDetails.visualModels,ready:false,alexSun:()=>alexSun?.stats(),previewAlexSun:(v:boolean)=>alexSun?.setPreview(v)};
-      void draftDetails.ready.then(()=>{info.ready=true;alexAssetsReady=true;});
+      void draftDetails.ready.then(()=>{alexAssetsReady=true;});
+      void Promise.all([draftDetails.ready,draftProps.ready,engine.street.draftSignsReady]).then(()=>{
+        for (const e of draftPropEdits(review).values()) {
+          if (e.after?.propKind === "sign" && e.id.startsWith("base:prop:ltt-native:sign:4.85000:") &&
+              !info.nativePropIds.includes(e.id)) info.failedPropIds.push(e.id);
+          if (e.after?.propKind === "alley-wall" && boardingAlleyLayout(review) &&
+              !info.unsupportedPropIds.includes(e.id)) info.nativePropIds.push(e.id);
+        }
+        info.ready=true;
+      });
       Object.assign(window,{__scammazeDraftReview:info});
       const fallback=engine.cityPedestrianGround;
       engine.cityPedestrianGround=(x,z)=>layer.surface?.onSurface(x,z,'sidewalk')
@@ -688,7 +709,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       vinfastStaff = mountVinfastStaff(root, layer.surface!, software);
     });
 
-    engine.registerOutdoorLightSpecs(layer.lightSpecs);
+    engine.registerOutdoorLightSpecs([...layer.lightSpecs,...(draftProps?.lightSpecs??[])]);
     // Use the target pose while Continue is still under its curtain; no wait for optional GLBs.
     if (options.resumePosition) {
       residence?.prefetchPool(new THREE.Vector3(options.resumePosition.x, options.resumePosition.y ?? 1.62, options.resumePosition.z));
@@ -762,6 +783,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
         if(alexAssetsReady)alexSun?.update(x,z,elapsedSeconds);
         const { nightFactor, wetness, timeOfDay, rainIntensity } = engine.atmosphere.state;
         layer.update(x, z, nightFactor, wetness, elapsedSeconds, rainIntensity, engine.atmosphere.sunDir);
+        draftProps?.update(elapsedSeconds,nightFactor);
         thiNgheBridge?.update(x,z);
         const residenceInView=residenceStream?.update(x,z,rawFrameSeconds);
         // The district can prefetch props even while only its distant skyline is attached.

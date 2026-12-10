@@ -17,7 +17,7 @@ const FOOTPRINT = { width: 0.62, depth: 0.5 };
 /** Free space (m) kept around a sign, so it never sits against a parked scooter, stool or tree. */
 const CLEARANCE = 0.2;
 
-export interface SignSpot { x: number; z: number }
+export interface SignSpot { x: number; z: number; yaw?: number; id?: string }
 
 const overlaps = (a: Solid, b: Solid, margin: number) => a.x0 - margin < b.x1 && a.x1 + margin > b.x0 && a.z0 - margin < b.z1 && a.z1 + margin > b.z0;
 
@@ -67,9 +67,9 @@ export async function placeSidewalkSigns(parent: T.Object3D, spots: readonly Sig
   pivot.scale.setScalar(SIGN_HEIGHT / Math.max(0.01, box.max.y - box.min.y));
   spots.forEach((spot, i) => {
     const copy = pivot.clone(true);
-    copy.name = "Prop_SidewalkSign";
+    copy.name = spot.id ?? "Prop_SidewalkSign";
     copy.position.set(spot.x, y, spot.z);
-    copy.rotation.y = -Math.PI / 2 + (i % 2 ? 0.6 : -0.6);
+    copy.rotation.y = spot.yaw ?? (-Math.PI / 2 + (i % 2 ? 0.6 : -0.6));
     parent.add(copy);
     onAssetLoaded?.(copy);
   });

@@ -4,6 +4,7 @@ import { CURB_HEIGHT } from "../simulation/boarding";
 // Calibrated to the signed two-leaf entrance. The baked GLB clip is not used.
 export const HY3D_BOARDING_GATE = {
   hingeWidth: 0.291,
+  sourceHalfFrameWidth: 0.39337798953056335,
   sourceHingeHeight: 0.067,
   sourceSillBand: 0.078,
   sillRise: 0.043,

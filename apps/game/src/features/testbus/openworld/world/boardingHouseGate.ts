@@ -4,7 +4,8 @@ import { CURB_HEIGHT } from "../simulation/boarding";
 import { fitHy3dBoardingGate } from "./boardingHouseGateHy3d";
 
 export const BOARDING_GATE = { x: 13.27, z: -11.25, halfOpening: 1.08 } as const;
-const LEAF_WIDTH = BOARDING_GATE.halfOpening - 0.015;
+export type BoardingGateLayout = Readonly<{ x: number; z: number; halfOpening: number }>;
+const leafWidth = (layout: BoardingGateLayout) => layout.halfOpening - 0.015;
 const ARM_RANGE = 3.8;
 const HOLD_RANGE = 4.35;
 const CLOSE_DELAY = 0.7;
@@ -17,17 +18,18 @@ interface GateFeet {x: number; y: number; z: number}
 export interface BoardingGateState { openness: number; remainingHold: number }
 export const initialBoardingGateState = (): BoardingGateState => ({openness:0, remainingHold:0});
 
-export function stepBoardingGate(state: BoardingGateState, dt: number, feet: GateFeet): void {
+export function stepBoardingGate(state: BoardingGateState, dt: number, feet: GateFeet, layout: BoardingGateLayout = BOARDING_GATE): void {
   const step = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 0.1) : 0;
   const ground = feet.y <= GROUND_MAX_Y && feet.y >= -0.25;
-  const side = Math.abs(feet.z - BOARDING_GATE.z);
-  const dx = feet.x - BOARDING_GATE.x;
+  const side = Math.abs(feet.z - layout.z);
+  const dx = feet.x - layout.x;
   const holding = state.remainingHold > 0 || state.openness > 0;
-  const approach = ground && side < (holding ? 2.0 : 1.72) && Math.abs(dx) < (holding ? HOLD_RANGE : ARM_RANGE);
+  const extraWidth = Math.max(0, layout.halfOpening - BOARDING_GATE.halfOpening);
+  const approach = ground && side < ((holding ? 2.0 : 1.72) + extraWidth) && Math.abs(dx) < (holding ? HOLD_RANGE : ARM_RANGE);
   // A loaded checkpoint or debug teleport can place Alex directly in the
   // inward sweep. Never swing a partially-open leaf through an occupied sweep.
-  const occupied = ground && side < BOARDING_GATE.halfOpening + 0.10 &&
-    dx >= -0.45 && dx <= LEAF_WIDTH + 0.34;
+  const occupied = ground && side < layout.halfOpening + 0.10 &&
+    dx >= -0.45 && dx <= leafWidth(layout) + 0.34;
   if (approach || occupied) state.remainingHold = CLOSE_DELAY;
   else state.remainingHold = Math.max(0, state.remainingHold - step);
   if (occupied) state.openness = 1;
@@ -37,25 +39,25 @@ export function stepBoardingGate(state: BoardingGateState, dt: number, feet: Gat
 
 /** Keep the closed threshold out of the static map; gateways must remain walkable to routes. */
 export function constrainBoardingGateX(
-  openness: number, fromX: number, toX: number, z: number, y: number, radius: number,
+  openness: number, fromX: number, toX: number, z: number, y: number, radius: number, layout: BoardingGateLayout = BOARDING_GATE,
 ): number {
   if (openness >= CLEAR_PROGRESS || y > GROUND_MAX_Y || y < -0.25 ||
-    Math.abs(z - BOARDING_GATE.z) > BOARDING_GATE.halfOpening + radius) return toX;
-  const dx = fromX - BOARDING_GATE.x;
+    Math.abs(z - layout.z) > layout.halfOpening + radius) return toX;
+  const dx = fromX - layout.x;
   const barrier = radius + 0.025;
   // Check the side from which the move began, including a sweep over the
   // whole thin threshold in a late frame. Don't push a restored player away.
-  if (dx <= -barrier && toX > BOARDING_GATE.x - barrier) return BOARDING_GATE.x - barrier;
-  if (dx >= barrier && toX < BOARDING_GATE.x + barrier) return BOARDING_GATE.x + barrier;
+  if (dx <= -barrier && toX > layout.x - barrier) return layout.x - barrier;
+  if (dx >= barrier && toX < layout.x + barrier) return layout.x + barrier;
   return toX;
 }
 
-function buildLeaf(direction: number, material: T.MeshStandardMaterial): T.Mesh {
+function buildLeaf(direction: number, material: T.MeshStandardMaterial, layout: BoardingGateLayout): T.Mesh {
   const parts: T.BufferGeometry[] = [];
   const sheet = new T.Color(0x49544d);
   const frame = new T.Color(0x343c38);
   const latch = new T.Color(0x5d5045);
-  const width = LEAF_WIDTH;
+  const width = leafWidth(layout);
   const piece = (x:number, y:number, z:number, sx:number, sy:number, sz:number, color:T.Color) => {
     const g = new T.BoxGeometry(sx,sy,sz).translate(x,y,direction*z);
     const colors = new Float32Array(g.attributes.position.count * 3);
@@ -82,7 +84,7 @@ function buildLeaf(direction: number, material: T.MeshStandardMaterial): T.Mesh 
   for (const p of parts) p.dispose();
   const leaf = new T.Mesh(geometry,material);
   leaf.name = direction > 0 ? "BoardingGate: left leaf" : "BoardingGate: right leaf";
-  leaf.position.set(BOARDING_GATE.x,CURB_HEIGHT+0.027,BOARDING_GATE.z-direction*BOARDING_GATE.halfOpening);
+  leaf.position.set(layout.x,CURB_HEIGHT+0.027,layout.z-direction*layout.halfOpening);
   leaf.castShadow = false;
   leaf.receiveShadow = true;
   return leaf;
@@ -94,12 +96,12 @@ type GateVisualOptions = {
   onHy3dReady?: (model: T.Object3D) => void;
 };
 
-export function mountBoardingHouseGate(root:T.Object3D, visual?: GateVisualOptions) {
+export function mountBoardingHouseGate(root:T.Object3D, visual?: GateVisualOptions, layout: BoardingGateLayout = BOARDING_GATE) {
   const group = new T.Group();
   group.name = "BoardingGate: inward hinges";
   const material = new T.MeshStandardMaterial({vertexColors:true,roughness:0.71,metalness:0.34});
-  const left = buildLeaf(1,material);
-  const right = buildLeaf(-1,material);
+  const left = buildLeaf(1,material,layout);
+  const right = buildLeaf(-1,material,layout);
   group.add(left,right);
   if (visual?.legacyFrame) group.add(visual.legacyFrame);
   root.add(group);
@@ -109,9 +111,9 @@ export function mountBoardingHouseGate(root:T.Object3D, visual?: GateVisualOptio
   // children underneath the live pivots, so the incoming model never jumps shut.
   const visualReady = visual?.loadHy3d ? Promise.resolve().then(visual.loadHy3d).then(source => {
     if (disposed) { source.dispose(); return false; }
-    const fit = fitHy3dBoardingGate(source.model, BOARDING_GATE.halfOpening, left.position.y);
+    const fit = fitHy3dBoardingGate(source.model, layout.halfOpening, left.position.y);
     if (!fit) { source.dispose(); return false; }
-    fit.frame.position.set(BOARDING_GATE.x, CURB_HEIGHT, BOARDING_GATE.z);
+    fit.frame.position.set(layout.x, CURB_HEIGHT, layout.z);
     // A hidden Object3D parent also hides its children. Swap the geometry via
     // explicitly separate live hinge groups, keeping the legacy leaves detached.
     const leftHinge = new T.Group();
@@ -135,7 +137,7 @@ export function mountBoardingHouseGate(root:T.Object3D, visual?: GateVisualOptio
     group,
     visualReady,
     step(dt:number, feet:GateFeet) {
-      stepBoardingGate(state,dt,feet);
+      stepBoardingGate(state,dt,feet,layout);
       if (state.openness === applied) return;
       applied = state.openness;
       const eased = applied*applied*(3-2*applied);
@@ -144,7 +146,7 @@ export function mountBoardingHouseGate(root:T.Object3D, visual?: GateVisualOptio
       liveRight.rotation.y = -angle;
     },
     constrainX(fromX:number,toX:number,z:number,y:number,radius:number) {
-      return constrainBoardingGateX(state.openness,fromX,toX,z,y,radius);
+      return constrainBoardingGateX(state.openness,fromX,toX,z,y,radius,layout);
     },
     dispose() {
       if (disposed) return;

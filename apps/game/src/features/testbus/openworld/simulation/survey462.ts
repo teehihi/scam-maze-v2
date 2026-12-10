@@ -1,4 +1,6 @@
-import { findDraftNativePlot, flagDraftNativePlot } from '../../../citymap/draftCityView';
+import { resolveDraftProp } from "../../../citymap/draftGameProps";
+import { ALEX_ALLEY_WALL, boardingAlleyLayout } from "../world/boardingAlleyLayout";
+import { activeSaigonMap, findDraftNativePlot, flagDraftNativePlot } from '../../../citymap/draftCityView';
 import { strips } from "./q10-plan";
 /** Local model axes: curb at X=0, median at X=-6.4. Not geodetic measurements.
  * Block rhythm, setbacks and silhouettes estimated from the two June 2024 views.
@@ -82,6 +84,9 @@ export function makeSurveyKit(
   normalMap:T.Texture|null,
   useApprovedSaigonMap = false,
 ) {
+  const map = useApprovedSaigonMap &&
+      (typeof location === "undefined" || new URLSearchParams(location.search).get("city") !== "0") ? activeSaigonMap() : undefined;
+  const entrance = boardingAlleyLayout(map);
   const wall = (col: number) =>
     new T.MeshStandardMaterial({ color: col, map: stucco, normalMap, normalScale:new T.Vector2(.38,.38), roughness: 0.86 });
   const cream = wall(0xf4eade),
@@ -196,21 +201,31 @@ export function makeSurveyKit(
         flagDraftNativePlot(detail,draftPlot.id);flagDraftNativePlot(lod,draftPlot.id);
         (near.userData.draftPlotPairs??=[]).push({near:detail,far:lod});
       }
+      const openToBoardingHouse = k === "hem" && index === 8 && side === 1;
+      const alleyWalls = k === "hem" ? [-1, 1].map(f => {
+        const x = face(-4), originalZ = z + w * f * .49;
+        const edit = openToBoardingHouse && entrance ? resolveDraftProp(map, "alex-alley", "alley-wall", x, originalZ) : undefined;
+        const [wx, wz] = edit?.after?.points[0] ?? [x, originalZ];
+        return { x: wx, z: wz, f, id: edit?.id };
+      }) : [];
       for (const g of [detail, lod]) {
         const low = g === lod;
         apron(g, finishes.apron, side, front, z, w);
         if (k === "hem") {
-          const openToBoardingHouse = index === 8 && side === 1;
           // A passage between party walls; Block 8 East opens seamlessly into Dãy Trọ 462/14.
-          bx(g, -4.2, 0.143, 0, 8.5, 0.035, w, shade);
+          if (!openToBoardingHouse || !entrance) bx(g, -4.2, 0.143, 0, 8.5, 0.035, w, shade);
           if (!openToBoardingHouse) bx(g, -9, 2.2, 0, 0.28, 4.4, w, mint);
-          for (const f of [-1, 1]) {
-            bx(g, -4, 2.82, w * f * 0.49, 8.6, 5.64, 0.14, wallMat);
-            bx(g, -3.7, 1.35, w * f * 0.46, 8.2, 0.12, 0.09, steel);
+          for (const w0 of alleyWalls) {
+            const part = box(g, [w0.x, 2.82, w0.z], [ALEX_ALLEY_WALL.width, 5.64, ALEX_ALLEY_WALL.depth], wallMat);
+            if (w0.id) part.name = w0.id;
+            box(g, [w0.x - side * .3, 1.35, w0.z - w * w0.f * .03], [8.2, .12, .09], steel);
           }
           if (!openToBoardingHouse) bx(g, -7, 1.85, w * 0.25, 0.22, 3.7, w * 0.55, door);
           if (!low) {
-            for (const d of [1.8, 4.9]) bx(g, -d, 3.3, 0, 0.045, 0.04, w, dark);
+            for (const d of [1.8, 4.9]) {
+              if (openToBoardingHouse && entrance) box(g, [face(-d), 3.3, entrance.z], [.045, .04, entrance.width], dark);
+              else bx(g, -d, 3.3, 0, .045, .04, w, dark);
+            }
           }
           continue;
         }
@@ -448,9 +463,7 @@ export function makeSurveyKit(
         bx(g, 0.14, h - 0.04, 0, 0.44, 0.16, w + 0.04, cream);
       }
       if (k === "hem") {
-        const openToBoardingHouse = index === 8 && side === 1;
-        for (const f of [-1, 1])
-          solids.push(rect(face(-4), z + w * f * 0.49, 8.6, 0.14));
+        for (const wall of alleyWalls) solids.push(rect(wall.x, wall.z, ALEX_ALLEY_WALL.width, ALEX_ALLEY_WALL.depth));
         if (!openToBoardingHouse) solids.push(rect(face(-7), z, 0.27, w));
       } else {
         solids.push(rect(front + side * 5.3, z, 7.8, w));

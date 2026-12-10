@@ -1,3 +1,5 @@
+import { resolveDraftProp } from "./draftGameProps";
+import type { DraftCityPlan } from "./draftCityPlan";
 import { setSaigonRoadWetness } from "../testbus/openworld/world/saigonRoadWeather";
 import { addThiNgheAlleyFinish, thiNgheAlleyFinishStrength } from "./thiNgheAlleyFinish";
 import {selectThiNgheFrontage} from "./thiNgheStreetArt/plan";
@@ -88,6 +90,7 @@ export function resolveCityChunkMeters(value?: number): number {
 
 export interface CityLayerOptions {
   meshData?: CityMesh;
+  draftProps?: DraftCityPlan;
   draftPavement?: NonNullable<Parameters<typeof buildCitySurface>[1]>["draftPavement"];
   thiNgheArt?: boolean;
   /** true = deterministic dev preview; callback = gated live effect. */
@@ -127,6 +130,8 @@ export interface CityLayer {
   pedestrianAwnings: CityMesh["pedestrianAwnings"];
   /** Street-lamp pole bases are solid in the same collision pass as buildings and medians. */
   poleSolids: CityMesh["poleSolids"];
+  /** Existing botanical instances keep their authored species and scale when moved. */
+  draftMovedTrees: ReadonlyMap<string, number>;
   /** Non-collidable scenery is still kept out of later street-name sign placement. */
   furniturePlacementBounds: readonly CityRect[];
   medianSegments: number;
@@ -1128,6 +1133,7 @@ const addChunked = (
     });
     let treeWind: { uTime: { value: number }; uWind: { value: number } } | null = null;
     let renderedTreeCount = 0;
+    const draftMovedTrees = new Map<string, number>();
     if ((meshData.trunks.length && meshData.trunks.length === meshData.canopies.length) || streetscape.shadeTrees.length) {
       const batch = new SaigonBotanicalBatch();
       const pilotParams = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
@@ -1136,15 +1142,21 @@ const addChunked = (
       let pilotCount = 0;
       const sections=new Map<string,{fallback:SaigonBotanicalBatch;trees:HoaHungTree[]}>();
       const treeLod = resolveCityTreeLod(SOFT_GL);
-      for (let i = 0; i < Math.min(meshData.trunks.length, meshData.canopies.length); i += treeLod.stride) {
-        const t = meshData.trunks[i];
+      for (let i = 0; i < Math.min(meshData.trunks.length, meshData.canopies.length); i++) {
+        const src = meshData.trunks[i];
         const c = meshData.canopies[i];
-        if (skipTree(t.x,t.z)) continue;
+        const edited = resolveDraftProp(opts.draftProps,"street-mesh","tree",src.x,src.z);
+        if (edited && !edited.after) continue;
+        if (!edited && (i % treeLod.stride !== 0 || skipTree(src.x,src.z))) continue;
+        if (edited && draftMovedTrees.has(edited.id)) continue;
+        const [x,z] = edited?.after?.points[0] ?? [src.x,src.z];
+        const t = {...src,x,z};
         // Cây đường phố thật cao 7–11 m; khung xương mẫu cao 5,2 m nên scale suy từ chiều cao cũ.
         const scale = Math.min(2.1, Math.max(0.9, (t.sy + c.sy) / 5.2));
+        if (edited) draftMovedTrees.set(edited.id,scale);
         const crown=c.treeCrown;
         const radius=GENERATED_TREE_CROWN_RADIUS_M*scale;
-        const plantedY=crown?(surface.onSurface(t.x,t.z,"sidewalk")?CURB_HEIGHT:ground.position.y):t.y;
+        const plantedY=(crown||edited)?(surface.onSurface(t.x,t.z,"sidewalk")?CURB_HEIGHT:ground.position.y):t.y;
         furniturePlacementBounds.push(boundsAt(t.x,t.z,.24*scale));
         const section=crown && Math.min(crown.halfWidthX,crown.halfWidthZ)>=1.15 && allowBroadleaf ? cityBroadleafSection(t.x,t.z) : undefined;
         let target=batch;
@@ -1464,6 +1476,7 @@ const addChunked = (
     corridorTrees: streetscape.shadeTrees.length,
     furnitureModels,
     trees: renderedTreeCount,
+    draftMovedTrees,
     wind: treeWind,
     lightSpecs: [...lightSpecs, ...parkLights],
   };
