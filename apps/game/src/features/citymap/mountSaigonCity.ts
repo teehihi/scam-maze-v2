@@ -242,17 +242,21 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     stopDraftReview=()=>{draftDetails?.stop();alexSun?.dispose();nativePaving?.dispose();native?.dispose();};
     const nativeSolidRestores:(()=>void)[]=[];
     if(native){
+      const groundChanges = new Map<(typeof engine.street.solids)[number], (typeof engine.street.solids)[number] | null>();
       for(const list of [engine.street.solids,engine.districts.solids]){
         const backup=[...list];let changed=false;
         for(let i=list.length-1;i>=0;i--){
           const patch=native.patches.find(p=>rectMatches(list[i],p.old));if(!patch)continue;
           changed=true;
-          if(patch.next)list[i]={...list[i],...patch.next};else list.splice(i,1);
+          const next = patch.next ? {...list[i],...patch.next} : null;
+          groundChanges.set(list[i],next);
+          if(next)list[i]=next;else list.splice(i,1);
         }
         if(changed)nativeSolidRestores.push(()=>list.splice(0,list.length,...backup));
       }
+      const restoreGround = engine.patchAuthoredGround(groundChanges);
       const stop=stopDraftReview;
-      stopDraftReview=()=>{nativeSolidRestores.forEach(fn=>fn());stop();};
+      stopDraftReview=()=>{restoreGround();nativeSolidRestores.forEach(fn=>fn());stop();};
     }
     // Only generation uses the original reservations. Rendering/traffic use current physical façades.
     const mapSolidRects = captureAuthoredLayoutSolids(engine, true);

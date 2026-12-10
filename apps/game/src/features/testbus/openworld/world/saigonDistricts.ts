@@ -2472,7 +2472,12 @@ export function buildSaigonDistricts(
   for (const ch of [chunkNorthView, chunkEastBlvd, chunkEastBlvdLod, chunkBitexco, chunkLandmark, chunkHorizon, choLon.root]) {
     // These curb covers can disappear after the expansion is ready; never bake their
     // visible geometry into the permanent chunk batch.
-    mergeStaticMeshesByMaterial(ch,node=>node===lttWestMouthCover||node===benSongMouthCover||node.userData.binhTayMutable === true);
+    // Keep each editable parcel's meshes inside its own group. Otherwise the
+    // shared batch keeps showing the façade even when the map deletes the parcel.
+    const editableParcels: T.Object3D[] = [];
+    ch.traverse(node => { if (typeof node.userData.draftNativePlot === "string") editableParcels.push(node); });
+    for (const parcel of editableParcels) mergeStaticMeshesByMaterial(parcel);
+    mergeStaticMeshesByMaterial(ch,node=>node===lttWestMouthCover||node===benSongMouthCover||node.userData.binhTayMutable === true||typeof node.userData.draftNativePlot === "string");
     freezeStaticMatrices(ch);
   }
 

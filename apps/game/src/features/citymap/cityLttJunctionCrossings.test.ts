@@ -10,6 +10,7 @@ import { SaigonTrafficManager } from "../testbus/openworld/traffic";
 import { OpenWorldEngine } from "../testbus/openworld/world/OpenWorldEngine";
 import { BUS06_ROUTE_EDGES } from "../testbus/openworld/traffic/busCircuit";
 import { buildSaigonLayout } from "./cityLayoutData";
+import { activeSaigonMap, editDraftNativeHouses } from "./draftCityView";
 
 const noop = () => {};
 const makeCanvasContext = () => ({
@@ -162,4 +163,53 @@ describe("native Lý Thái Tổ east T-junction landings",()=>{
     }));
     if(process.env.SCAMMAZE_LTT_JUNCTION_JSON)writeFileSync(process.env.SCAMMAZE_LTT_JUNCTION_JSON,JSON.stringify(audit,null,2));
   },30_000);
+});
+
+
+it("does not retain district infill triangles in the edited alley beside the curved glass house", () => {
+  const scene = new THREE.Scene();
+  const file = vi.spyOn(THREE.FileLoader.prototype,"load").mockImplementation(function(this:THREE.FileLoader){return this;});
+  const canvas = vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockImplementation(((kind:string)=>kind==="2d"?makeCanvasContext():null) as typeof HTMLCanvasElement.prototype.getContext);
+  const district = buildSaigonDistricts(scene,new WorldStreamer(),true,noop,new SaigonTrafficManager(),undefined,
+    {cityExpansion:true,horizon:false,deferOptionalLife:true,useApprovedSaigonMap:true});
+  try {
+    const plan=activeSaigonMap("")!;
+    expect(plan.edits.find(e=>e.id==="base:building:2486")?.after).toBeUndefined();
+    const visibleRoofAt = () => {
+      scene.updateMatrixWorld(true);
+      return new THREE.Raycaster(new THREE.Vector3(21,28,12),new THREE.Vector3(0,-1,0),0,25)
+        .intersectObject(district.root,true).some(({object})=>{
+          for(let node:THREE.Object3D|null=object; node; node=node.parent) if(!node.visible)return false;
+          return true;
+        });
+    };
+    expect(visibleRoofAt()).toBe(true);
+    const applied=editDraftNativeHouses([district.root],plan);
+    expect(applied.matched.has("base:building:2486")).toBe(true);
+    expect(visibleRoofAt()).toBe(false);
+    applied.dispose();
+    expect(visibleRoofAt()).toBe(true);
+  } finally {
+    district.dispose();
+    canvas.mockRestore();
+    file.mockRestore();
+  }
+},30_000);
+
+
+it("clears real walking colliders for deleted native lots without removing other overlapping fixtures", () => {
+  const removed = {x0:14.9,x1:27.1,z0:6.4,z1:17.6};
+  const originalMoved = {x0:20,x1:23,z0:20,z1:24};
+  const moved = {...originalMoved,x0:19,x1:22};
+  const protectedWall = {...removed}; // Equal geometry is not equal fixture identity.
+  const fixture = {solidsGround:[removed,originalMoved,protectedWall]};
+  const revert=OpenWorldEngine.prototype.patchAuthoredGround.call(fixture as unknown as OpenWorldEngine,
+    new Map([[removed,null],[originalMoved,moved]]));
+  expect(fixture.solidsGround).toHaveLength(2);
+  expect(fixture.solidsGround[0]).toBe(moved);
+  expect(fixture.solidsGround[1]).toBe(protectedWall);
+  revert();
+  expect(fixture.solidsGround[0]).toBe(removed);
+  expect(fixture.solidsGround[1]).toBe(originalMoved);
+  expect(fixture.solidsGround[2]).toBe(protectedWall);
 });

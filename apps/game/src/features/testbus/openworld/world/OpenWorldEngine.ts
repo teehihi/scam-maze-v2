@@ -241,6 +241,25 @@ export class OpenWorldEngine {
       if (index >= 0) this.solidsGround.splice(index, 1);
     };
   }
+  /** Street and district arrays are copied at startup. Apply edits to the
+   * player/checkpoint collision list too, by identity so unrelated fixtures
+   * and protected boarding-house walls cannot be removed by footprint overlap. */
+  public patchAuthoredGround(changes: ReadonlyMap<Solid, Solid | null>) {
+    const restore: (() => void)[] = [];
+    for (let i = this.solidsGround.length - 1; i >= 0; i--) {
+      const original = this.solidsGround[i];
+      const next = changes.get(original);
+      if (next === undefined) continue;
+      if (next) this.solidsGround[i] = next;
+      else this.solidsGround.splice(i, 1);
+      restore.push(() => {
+        const index = next ? this.solidsGround.indexOf(next) : -1;
+        if (index >= 0) this.solidsGround[index] = original;
+        else this.solidsGround.splice(i, 0, original);
+      });
+    }
+    return () => { for (const reset of restore.reverse()) reset(); };
+  }
   private streetGroup = new T.Group();
   private busCastGroup = new T.Group();
   private roomLightsGroup = new T.Group();

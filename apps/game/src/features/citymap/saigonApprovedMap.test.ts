@@ -18,6 +18,15 @@ describe('approved city map', () => {
     expect(map?.edits.flatMap(e=>e.after ? draftHouseVisual(e.after,true)?.model ?? [] : [])).toHaveLength(4);
   });
 
+  it('faces the white Pasteur garden house toward the street without moving its footprint', () => {
+    const house=activeSaigonMap('')?.edits.find(e=>e.id==='draft:building:fb1f9de6-4cfb-4209-8b32-07e67e495b74')?.after;
+    expect(house).toMatchObject({houseType:'garden',houseAngle:180});
+    expect(house?.points).toEqual([
+      [59.594098690871625,92.5545434916074],[65.89409869087162,92.5545434916074],
+      [65.89409869087162,101.22454349160739],[59.594098690871625,101.22454349160739],
+    ]);
+  });
+
   it('only bypasses the approved layout when explicitly requesting the base map', () => {
     expect(activeSaigonMap('?quality=high')).toBe(activeSaigonMap(''));
     expect(activeSaigonMap('?map=base')).toBeUndefined();
