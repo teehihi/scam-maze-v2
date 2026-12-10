@@ -10,6 +10,8 @@ import { SaigonTrafficManager } from "../testbus/openworld/traffic";
 import { OpenWorldEngine } from "../testbus/openworld/world/OpenWorldEngine";
 import { BUS06_ROUTE_EDGES } from "../testbus/openworld/traffic/busCircuit";
 import { buildSaigonLayout } from "./cityLayoutData";
+import { buildCitySurface } from "./citySurface";
+import { BINH_TAY_KEEP_CLEAR } from "../testbus/openworld/world/binhTaySite";
 import { activeSaigonMap, editDraftNativeHouses } from "./draftCityView";
 
 const noop = () => {};
@@ -256,7 +258,9 @@ it("opens the saved alley mouth through the native 3/2 curb without cutting the 
         expect(cast(live.root,x,z).some(hit=>hit.point.y>CURB_HEIGHT/2)).toBe(false);
       }
       for (const x of [51.5,62.7,108]) {
-        expect(cast(live.root,x,z)[0]?.point.y).toBeCloseTo(CURB_HEIGHT+.004,4);
+        const beforeTile = cast(original.root,x,z)[0], afterTile = cast(live.root,x,z)[0];
+        expect(afterTile?.point.y).toBeCloseTo(CURB_HEIGHT+.004,4);
+        expect(afterTile.uv!.distanceTo(beforeTile.uv!)).toBeLessThan(.00005);
       }
     }
     const curbFace = (root:THREE.Object3D,x:number) => new THREE.Raycaster(
@@ -269,5 +273,37 @@ it("opens the saved alley mouth through the native 3/2 curb without cutting the 
     expect(live.solids).toEqual(original.solids);
   } finally {
     original.dispose();live.dispose();canvas.mockRestore();file.mockRestore();
+  }
+},30_000);
+
+it("uses the approved outer pavers once in front of Bình Tây and leaves native curb faces and other walks alone", () => {
+  const originalUrl = location.href;
+  const file = vi.spyOn(THREE.FileLoader.prototype,"load").mockImplementation(function(this:THREE.FileLoader){return this;});
+  const canvas = vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockImplementation(((kind:string)=>kind==="2d"?makeCanvasContext():null) as typeof HTMLCanvasElement.prototype.getContext);
+  const before=new THREE.Scene(), after=new THREE.Scene();
+  history.replaceState(null,"","?map=base");
+  const old=buildStreet(before,true,undefined,noop,undefined,{marketWestMouths:true,useApprovedSaigonMap:true});
+  history.replaceState(null,"","?");
+  const live=buildStreet(after,true,undefined,noop,undefined,{marketWestMouths:true,useApprovedSaigonMap:true});
+  try {
+    before.updateMatrixWorld(true);after.updateMatrixWorld(true);
+    const oldPaving=before.getObjectByName("ltt-native-pavement")!, livePaving=after.getObjectByName("ltt-native-pavement")!;
+    const city=buildSaigonLayout([]);
+    const surface=buildCitySurface(city,{draftPavement:activeSaigonMap("")!.pavement});
+    for(const z of [-151,-143,-136,-130,-117,-108])for(const x of [-19.25,-17.5,-15.75,-13.2]){
+      expect(cast(oldPaving,x,z)[0]?.point.y).toBeCloseTo(CURB_HEIGHT,4);
+      expect(cast(livePaving,x,z)[0]?.point.y).toBeLessThan(CURB_HEIGHT-.01);
+      expect(surface.onSurface(x,z,"sidewalk")).toBe(true);
+    }
+    for(const [x,z] of [[-15,-156],[-15,-102],[-15,-96],[3,-130]]) {
+      expect(cast(livePaving,x,z)[0]?.point.y).toBeCloseTo(cast(oldPaving,x,z)[0]!.point.y,4);
+    }
+    for(const z of [BINH_TAY_KEEP_CLEAR.z0+.1,-130,BINH_TAY_KEEP_CLEAR.z1-.1]){
+      const rc=new THREE.Raycaster(new THREE.Vector3(-12.25,.06,z),new THREE.Vector3(-1,0,0),0,1);
+      expect(rc.intersectObject(livePaving,true)[0]?.point.x).toBeCloseTo(-12.8,4);
+    }
+    expect(live.solids).toEqual(old.solids);
+  } finally {
+    old.dispose();live.dispose();history.replaceState(null,"",originalUrl);canvas.mockRestore();file.mockRestore();
   }
 },30_000);

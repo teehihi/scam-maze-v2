@@ -1,9 +1,10 @@
-import { findDraftNativePlot, flagDraftNativePlot, replacesNativeCrosswalkPaint } from '../../../citymap/draftCityView';
+import { activeSaigonMap, findDraftNativePlot, flagDraftNativePlot, replacesNativeCrosswalkPaint } from '../../../citymap/draftCityView';
 import { enableCityBroadleafPilot, HOA_HUNG_TREE_LIMIT, isMarketBroadleaf, type HoaHungTree } from "../../../citymap/cityHoaHungTrees";
+import { footprintBounds } from "../../../citymap/draftCityPlan";
 import { planNativeMarketHouse, type CityBuildingAssetSlot } from "../../../citymap/cityBuildingAssetPlan";
 import { atThdMouth, THD_LINK_HALF, THD_LINK_WALK, THD_LINK_Z } from "../world/tranHungDaoLink";
 import { atMarketWestMouth, marketWestWalkSpans } from '../world/lttMarketMouths';
-import { planWestSkyline } from "../world/binhTaySite";
+import { BINH_TAY_KEEP_CLEAR, planWestSkyline } from "../world/binhTaySite";
 import { LTT_SOUTH_FRONTAGE, lttSouthCurbX, lttSouthWalkBackX, lttSouthWalkX } from "./lttSouthFrontage";
 import { curbRampTriangles, LTT_EAST_LANDING, LTT_EAST_RAMP_HALF, LTT_EAST_ZEBRAS, LTT_MIDBLOCK, LTT_MIDBLOCK_RAMP_HALF, lttEastJunctionHeightFraction, lttMidblockHeightFraction, lttMidblockTreeX } from "./lttMidblockCrossing";
 import { placeStreetProps, type StreetPropPlacement } from "./streetPropsGlb";
@@ -197,6 +198,20 @@ export function buildStreet(
   const westGap=(side:number,z:number,pad=0)=>west&&side===-1&&atMarketWestMouth(z,pad);
   const midblockRamps = opts.midblockCrossingRamps !== false;
   const junctionRamps = opts.junctionCrossingRamps !== false;
+  const marketPavingPlan = west && opts.useApprovedSaigonMap &&
+    (typeof location === "undefined" || new URLSearchParams(location.search).get("city") !== "0") ? activeSaigonMap() : undefined;
+  const marketPaving = marketPavingPlan?.pavement.find(p => p.id === "base:sidewalk:725" && p.kind === "sidewalk");
+  // Native square tiles and draft fan pavers used to occupy exactly the same plane
+  // on the market frontage. Only hand over to the draft when its saved rectangle
+  // still covers this precise span; never guess for a partial or edited polygon.
+  const marketPavingBounds = marketPaving && marketPaving.points.length === 4 &&
+    marketPaving.points.every(([x], i) => {
+      const [a,b] = marketPaving.points[(i+1)%4];
+      return x === a || marketPaving.points[i][1] === b;
+    }) ? footprintBounds(marketPaving.points) : undefined;
+  const marketPavingOwnsFrontage = marketPavingBounds &&
+    Math.abs(marketPavingBounds.x0 + WIDTH + 6.8) < 1e-6 && Math.abs(marketPavingBounds.x1 + WIDTH) < 1e-6 &&
+    marketPavingBounds.z0 <= BINH_TAY_KEEP_CLEAR.z0 && marketPavingBounds.z1 >= BINH_TAY_KEEP_CLEAR.z1;
   const thdWalkZ = THD_LINK_HALF + THD_LINK_WALK;
   // Keep the seeded appearance of every surviving block. Submit removed geometry
   // to neither the scene nor collision, but consume exactly the same detail RNG.
@@ -303,10 +318,11 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
   const rampZ1=LTT_MIDBLOCK.z+LTT_MIDBLOCK_RAMP_HALF;
   const baseSidewalks=new T.Group(); baseSidewalks.name="ltt-native-pavement"; environment.add(baseSidewalks);
   type WalkUV = {left:number; z0:number; z1:number};
-  const flatWalk=(x:number,z0:number,z1:number,walkWidth:number,mat:T.Material,source?:WalkUV)=>{
+  const flatWalk=(x:number,z0:number,z1:number,walkWidth:number,mat:T.Material,source?:WalkUV,drawTiles=true)=>{
     if(z1<=z0||walkWidth<=0)return;
     const len=z1-z0,mid=(z0+z1)*.5;
     box(baseSidewalks,[x,.068,mid],[walkWidth,.145,len],concrete,false);
+    if (!drawTiles) return;
     const walk=plane(baseSidewalks,[x,CURB_HEIGHT,mid],[walkWidth,len],mat,0,X_ANGLE);
     if(source){
       // plane() uses a shared quad, including canopy cutouts and street signs.
@@ -361,6 +377,11 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     const x=side===1?3.4:-WIDTH-3.4;
     const source={left:x-3.4,z0,z1:sourceEnd};
     const cuts:Array<{start:number;end:number;render:()=>void}>=[];
+    if (side === -1 && marketPavingOwnsFrontage && z0 <= BINH_TAY_KEEP_CLEAR.z0 && z1 >= BINH_TAY_KEEP_CLEAR.z1) {
+      const {z0:start,z1:end} = BINH_TAY_KEEP_CLEAR;
+      // Retain the native concrete/kerb and walking profile beneath the single draft wearing surface.
+      cuts.push({start,end,render:()=>{flatWalk(x,start,end,6.8,mat,source,false);}});
+    }
     if(midblockRamps && z0<rampZ1 && z1>rampZ0){
       cuts.push({start:rampZ0,end:rampZ1,render:()=>{
         const edge=side===1?0:-WIDTH;
