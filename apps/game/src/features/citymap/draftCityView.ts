@@ -15,6 +15,10 @@ const approvedMap = JSON.parse(approvedLayoutJson) as DraftCityPlan;
 const payloads = import.meta.glob<DraftCityPlan>('./draftCityPayload.local.json', { eager: true, import: 'default' });
 const currentSearch = () => typeof location === 'undefined' ? '' : location.search;
 
+/** Editor house selections are authoritative. Alternate models are review-only. */
+export const previewStreetHouseVariants = (search = currentSearch()) =>
+ new URLSearchParams(search).get('hy3dStreets') === '1';
+
 export function activeSaigonMap(search = currentSearch()): DraftCityPlan | undefined {
  const params = new URLSearchParams(search);
  if (params.get('map') === 'base') return undefined;
@@ -109,7 +113,7 @@ export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:(
  const assetUrls=import.meta.glob<string>('../../../map-editor-assets/houses/*.glb',{eager:true,query:'?url',import:'default'});
  const loaded:string[]=[],failed:string[]=[],pending:Promise<void>[]=[];
  const visualModels: Record<string,string> = {};
- const newHouses = new URLSearchParams(location.search).get('hy3dStreets') !== '0';
+ const newHouses = previewStreetHouseVariants();
  const loadTemplate=(url:string)=>{
   let pending=templates.get(url);
   if(!pending){pending=loader.loadAsync(url).then(x=>x.scene);templates.set(url,pending);}
