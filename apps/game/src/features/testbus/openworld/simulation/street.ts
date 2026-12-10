@@ -213,6 +213,24 @@ export function buildStreet(
   const marketPavingOwnsFrontage = marketPavingBounds &&
     Math.abs(marketPavingBounds.x0 + WIDTH + 6.8) < 1e-6 && Math.abs(marketPavingBounds.x1 + WIDTH) < 1e-6 &&
     marketPavingBounds.z0 <= BINH_TAY_KEEP_CLEAR.z0 && marketPavingBounds.z1 >= BINH_TAY_KEEP_CLEAR.z1;
+  // At the west frontage opposite the trọ, the approved walk reaches the curb
+  // until it tapers into the next block. Keep that red fan paving as the only
+  // wearing surface on the full-width span, without removing curbs or slab.
+  const oppositeWalk = (west ? draftPlan : undefined)?.pavement.find(p =>
+    p.id === "__road-mouth:0:base:sidewalk:740" && p.kind === "sidewalk");
+  const oppositeFlatSpan = (() => {
+    if (!oppositeWalk || oppositeWalk.points.length !== 6) return undefined;
+    const p = oppositeWalk.points;
+    const q = footprintBounds(p);
+    const tol = 1e-6;
+    const close = (a:number,b:number) => Math.abs(a-b)<tol;
+    if (!close(q.x0,-WIDTH-6.8)||!close(q.x1,-WIDTH)) return undefined;
+    const curb = p.filter(([x])=>close(x,-WIDTH)).map(([,z])=>z).sort((a,b)=>a-b);
+    const rear = p.filter(([x])=>close(x,q.x0)).map(([,z])=>z).sort((a,b)=>a-b);
+    if (curb.length!==2 || rear.length!==2 || !close(curb[0],rear[0]) ||
+        curb[0]>=-13 || curb[1]<=20 || rear[1]<curb[1]) return undefined;
+    return {start:curb[0],end:curb[1]};
+  })();
   const thdWalkZ = THD_LINK_HALF + THD_LINK_WALK;
   // Keep the seeded appearance of every surviving block. Submit removed geometry
   // to neither the scene nor collision, but consume exactly the same detail RNG.
@@ -382,6 +400,12 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
       const {z0:start,z1:end} = BINH_TAY_KEEP_CLEAR;
       // Retain the native concrete/kerb and walking profile beneath the single draft wearing surface.
       cuts.push({start,end,render:()=>{flatWalk(x,start,end,6.8,mat,source,false);}});
+    }
+    if (side === -1 && oppositeFlatSpan) {
+      const start = Math.max(z0, oppositeFlatSpan.start), end = Math.min(z1, oppositeFlatSpan.end);
+      if (end > start && (!midblockRamps || end <= rampZ0 || start >= rampZ1)) {
+        cuts.push({start,end,render:()=>{flatWalk(x,start,end,6.8,mat,source,false);}});
+      }
     }
     if(midblockRamps && z0<rampZ1 && z1>rampZ0){
       cuts.push({start:rampZ0,end:rampZ1,render:()=>{

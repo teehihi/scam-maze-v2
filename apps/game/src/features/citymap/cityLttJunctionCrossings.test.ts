@@ -295,7 +295,18 @@ it("uses the approved outer pavers once in front of Bình Tây and leaves native
       expect(cast(livePaving,x,z)[0]?.point.y).toBeLessThan(CURB_HEIGHT-.01);
       expect(surface.onSurface(x,z,"sidewalk")).toBe(true);
     }
-    for(const [x,z] of [[-15,-156],[-15,-102],[-15,-96],[3,-130]]) {
+    // The old square top was still coplanar with red fan bricks directly
+    // opposite the boarding-house alley. Check both curb and full paving.
+    for (const z of [-23.7,-14,-10,0,10,21,39.5]) {
+      for (const x of [-19.4,-17,-15,-14,-13.05,-12.81]) {
+        expect(cast(oldPaving,x,z)[0]?.point.y).toBeCloseTo(CURB_HEIGHT,4);
+        expect(cast(livePaving,x,z)[0]?.point.y).toBeLessThan(CURB_HEIGHT-.01);
+        expect(surface.onSurface(x,z,"sidewalk")).toBe(true);
+      }
+      const sight = new THREE.Raycaster(new THREE.Vector3(-12.25,.06,z),new THREE.Vector3(-1,0,0),0,1);
+      expect(sight.intersectObject(livePaving,true)[0]?.point.x).toBeCloseTo(-12.8,4);
+    }
+    for(const [x,z] of [[-15,-156],[-15,-102],[-15,-96],[3,-130],[-15,40],[-15,47]]) {
       expect(cast(livePaving,x,z)[0]?.point.y).toBeCloseTo(cast(oldPaving,x,z)[0]!.point.y,4);
     }
     for(const z of [BINH_TAY_KEEP_CLEAR.z0+.1,-130,BINH_TAY_KEEP_CLEAR.z1-.1]){
