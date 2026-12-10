@@ -4,12 +4,17 @@ import { draftHouseVisual } from './draftHouseSet';
 import { isAlexBoarding } from '../map-editor/editPermissions';
 
 describe('approved city map', () => {
-  it('ships all 741 operations and the 4 HY3D replacements without a setup flag', () => {
+  it('ships all 740 operations and the 4 HY3D replacements without a setup flag', () => {
     const map=activeSaigonMap();
-    expect(map?.editCount).toBe(741);
-    expect(map?.edits).toHaveLength(741);
+    expect(map?.editCount).toBe(740);
+    expect(map?.edits).toHaveLength(740);
     expect(map?.pavement).toHaveLength(2553);
     expect(map?.edits.some(e=>isAlexBoarding(e.id))).toBe(false);
+    // The user's next export removes the loggia clipping the courtyard wall,
+    // retaining the neighboring modern house at its exact saved position.
+    expect(map?.edits.some(e=>e.id==='draft:building:fddcbb13-7c94-40ca-822f-1bfa43d3fd90')).toBe(false);
+    expect(map?.edits.find(e=>e.id==='draft:building:cc206577-bb24-466d-99ca-701634a3543a')?.after?.points?.[0])
+      .toEqual([6.494942516540435,-2.0092136818887845]);
     expect(map?.edits.flatMap(e=>e.after ? draftHouseVisual(e.after,true)?.model ?? [] : [])).toHaveLength(4);
   });
 

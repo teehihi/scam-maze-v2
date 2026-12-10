@@ -119,6 +119,7 @@ function electricMeterMat(code: string) {
 export function buildBoardingHouse(
   scene: T.Scene,
   onAssetLoaded?: (obj: T.Object3D) => void,
+  cityExpansion = false,
 ): BoardingHouse {
   const root = new T.Group();
   root.name = "DayTro_462_14";
@@ -211,8 +212,10 @@ export function buildBoardingHouse(
   // 2. IRON BOARDING HOUSE GATE ("KHU TRỌ 462/14") AT X=13.25, Z ∈ [-12.5, -10.0]
   // =========================================================================
   // Left & right masonry gate piers + lintel beam (high enough for comfortable clearance)
-  // Review-only URL toggle. Normal gameplay keeps the existing entrance art.
-  const useHy3dGate = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("gateArt") === "hy3d";
+  // Saigon and the Chapter 1 street use the complete HY3D gate by default.
+  // Standalone prototypes keep their legacy art unless explicitly comparing.
+  const gateArt = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("gateArt") : null;
+  const useHy3dGate = gateArt === "hy3d" || (cityExpansion && gateArt !== "legacy");
   const oldGateFrame = useHy3dGate ? new T.Group() : root;
   box(oldGateFrame, [13.25, 1.65, -12.48], [0.38, 3.0, 0.28], wallMint);
   box(oldGateFrame, [13.25, 1.65, -10.02], [0.38, 3.0, 0.28], wallMint);

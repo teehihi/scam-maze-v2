@@ -722,7 +722,7 @@ export class OpenWorldEngine {
     this.onStreetFixtureReady = onAssetLoaded;
     this.unsubPbrWarmup = onPbrTextureLoaded(enqueueTex);
 
-    this.boardingHouse = buildBoardingHouse(extScene, onAssetLoaded);
+    this.boardingHouse = buildBoardingHouse(extScene, onAssetLoaded, cityExpansion);
     this.streamer.register({
       id: "boarding-house",
       name: "Dãy Trọ 462/14 Lý Thái Tổ",
