@@ -1,4 +1,4 @@
-import { activeDraftReview, findDraftNativePlot, flagDraftNativePlot } from '../../../citymap/draftCityView';
+import { findDraftNativePlot, flagDraftNativePlot, showBinhTayAnnexTest } from '../../../citymap/draftCityView';
 import { setSaigonRoadWetness } from "./saigonRoadWeather";
 import { ROAD_MIRROR_BOULEVARD_GROUP } from "./saigonRoadMirrors";
 import { BEN_SONG_LANDING, BEN_SONG_WALK_FLANKS, inBenSongLanding } from "../../../citymap/cityBenSongConnector";
@@ -211,6 +211,7 @@ export interface SaigonDistrictsOptions {
   horizon?: boolean;
   /** The Saigon expansion owns the asphalt beside Pechonimex. Standalone TestBus keeps its original pavement. */
   cityExpansion?: boolean;
+  useApprovedSaigonMap?: boolean;
   deferOptionalLife?: boolean;
   junctionCrossingRamps?: boolean;
 }
@@ -536,7 +537,7 @@ export function buildSaigonDistricts(
     const pd = d + 0.8;
     const retailMat = retailSignMats[matIdx % retailSignMats.length];
 
-    const draftPlot=findDraftNativePlot(rect(x,z,pw+.3,pd+.3));
+    const draftPlot=options.useApprovedSaigonMap ? findDraftNativePlot(rect(x,z,pw+.3,pd+.3)) : undefined;
     if(draftPlot){
       const near=new T.Group();flagDraftNativePlot(near,draftPlot.id);nearParent.add(near);nearParent=near;
       if(lodParent){const far=new T.Group();flagDraftNativePlot(far,draftPlot.id);lodParent.add(far);lodParent=far;}
@@ -722,7 +723,7 @@ export function buildSaigonDistricts(
     const frontZ = z + sign * (d * 0.5);
     const backZ = z - sign * (d * 0.5);
 
-    const draftPlot=findDraftNativePlot(rect(x,z,w,d));
+    const draftPlot=options.useApprovedSaigonMap ? findDraftNativePlot(rect(x,z,w,d)) : undefined;
     const parcel=draftPlot?new T.Group():chunkNorthView;
     if(draftPlot){flagDraftNativePlot(parcel,draftPlot.id);chunkNorthView.add(parcel);}
     // Main masonry stucco volume
@@ -1032,7 +1033,7 @@ export function buildSaigonDistricts(
     [-32.0, -286.0, 16.0, 17.0, 18.0, "+x"],
   ];
   infillBlocks.forEach(([x, z, w, h, d, side], i) => {
-    const draftPlot=findDraftNativePlot(rect(x,z,w+.2,d+.2));
+    const draftPlot=options.useApprovedSaigonMap ? findDraftNativePlot(rect(x,z,w+.2,d+.2)) : undefined;
     const parcel=draftPlot?new T.Group():chunkEastBlvd;
     if(draftPlot){flagDraftNativePlot(parcel,draftPlot.id);chunkEastBlvd.add(parcel);}
     const stone = i % 2 === 0 ? travertine : stuccoColors[i % stuccoColors.length];
@@ -2461,7 +2462,7 @@ export function buildSaigonDistricts(
   const choLon = buildChoLon(root, streamer, solids, [], 5173, {
     batch: botanicalBatch,
     potWind,
-  }, Boolean(activeDraftReview()));
+  }, Boolean(options.useApprovedSaigonMap && showBinhTayAnnexTest()));
   for (const spec of choLon.lightSpecs) districtLights.push({ spec, max: spec.intensity });
 
   // Phase 3: 1-Draw-Call Wet-Road Tire Spray Mist System for ALL moving Saigon traffic!

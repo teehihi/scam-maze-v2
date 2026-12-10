@@ -744,7 +744,7 @@ export class OpenWorldEngine {
     this.traffic = new SaigonTrafficManager();
 
     // 5b. FOUNDATIONAL BUS STATION HUB (ĐƯỜNG LÝ THÁI TỔ — EXACT SOURCE HUB + UNIFIED TRAFFIC FLEET)
-    this.street = buildStreet(streetScene, this.software, undefined, onAssetLoaded, this.traffic, { lttSouthSetback: cityExpansion, thdLink: cityExpansion, pasteurThroughRoad: cityExpansion, missionHouses: cityExpansion, marketWestMouths:cityExpansion });
+    this.street = buildStreet(streetScene, this.software, undefined, onAssetLoaded, this.traffic, { lttSouthSetback: cityExpansion, thdLink: cityExpansion, pasteurThroughRoad: cityExpansion, missionHouses: cityExpansion, marketWestMouths:cityExpansion, useApprovedSaigonMap:cityExpansion });
     this.street.blocks.forEach((blk, idx) => {
       this.streamer.register({
         id: `ly-thai-to-block-${idx}`,
@@ -807,7 +807,7 @@ export class OpenWorldEngine {
       onAssetLoaded,
       this.traffic,
       this.humanPresence,
-      {cityExpansion, deferOptionalLife: external?.roomFirst || external?.deferDistrictLife},
+      {cityExpansion, useApprovedSaigonMap:cityExpansion, deferOptionalLife: external?.roomFirst || external?.deferDistrictLife},
     );
     this.storyNpcs = createStoryNpcDirector(onAssetLoaded, this.humanPresence);
     this.exteriorGroup.add(this.storyNpcs.group);

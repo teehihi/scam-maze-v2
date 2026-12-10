@@ -80,6 +80,7 @@ export function makeSurveyKit(
   shops: T.MeshStandardMaterial[],
   finishes: ReturnType<typeof districtFinishes>,
   normalMap:T.Texture|null,
+  useApprovedSaigonMap = false,
 ) {
   const wall = (col: number) =>
     new T.MeshStandardMaterial({ color: col, map: stucco, normalMap, normalScale:new T.Vector2(.38,.38), roughness: 0.86 });
@@ -189,7 +190,7 @@ export function makeSurveyKit(
                 ? cream
                 : fog;
       const surveyPlot=rect(front + side * 5.3, z, 7.8, w);
-      const draftPlot=k==="hem"?undefined:findDraftNativePlot(surveyPlot);
+      const draftPlot=useApprovedSaigonMap && k!=="hem" ? findDraftNativePlot(surveyPlot) : undefined;
       const detail=draftPlot?new T.Group():near,lod=draftPlot?new T.Group():far;
       if(draftPlot){
         flagDraftNativePlot(detail,draftPlot.id);flagDraftNativePlot(lod,draftPlot.id);

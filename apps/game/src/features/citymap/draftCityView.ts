@@ -4,22 +4,45 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { HOUSES, isHouseType } from '../map-editor/houses';
 import { crosswalkStripes } from '../map-editor/crosswalk';
 import type { City, CityRect } from './cityGen';
+import approvedLayoutJson from './saigonMap741.json?raw';
 import { isAlexDraftStreetFrontage, makeDraftStreetFinish } from './draftStreetFinish';
 import { draftHouseVisual } from './draftHouseSet';
 import type { AlexSun } from './draftAlexSun';
 import { footprintBounds, type DraftCityPlan } from './draftCityPlan';
 
-/** Local review payload is never committed or loaded by the normal story route. */
-const payloads=import.meta.glob<DraftCityPlan>('./draftCityPayload.local.json',{eager:true,import:'default'});
-export const activeDraftReview=():DraftCityPlan|undefined=>import.meta.env.VITE_SCAMMAZE_DRAFT_REVIEW==='1'&&typeof location!=='undefined'&&
- new URLSearchParams(location.search).get('draftReview')==='1' ? payloads['./draftCityPayload.local.json'] : undefined;
+/** The approved v2 city is built in. Only a flagged dev review can override it. */
+const approvedMap = JSON.parse(approvedLayoutJson) as DraftCityPlan;
+const payloads = import.meta.glob<DraftCityPlan>('./draftCityPayload.local.json', { eager: true, import: 'default' });
+const currentSearch = () => typeof location === 'undefined' ? '' : location.search;
+
+export function activeSaigonMap(search = currentSearch()): DraftCityPlan | undefined {
+ const params = new URLSearchParams(search);
+ if (params.get('map') === 'base') return undefined;
+ const canReview = import.meta.env.VITE_SCAMMAZE_DRAFT_REVIEW === '1' && params.get('draftReview') === '1';
+ return (canReview ? payloads['./draftCityPayload.local.json'] : undefined) ?? approvedMap;
+}
+
+// This annex is intentionally independent of the approved city: it overlaps old district scenery.
+export function showBinhTayAnnexTest(search = currentSearch()): boolean {
+ const params = new URLSearchParams(search);
+ return import.meta.env.VITE_SCAMMAZE_DRAFT_REVIEW === '1' &&
+   params.get('map') !== 'base' && params.get('draftReview') === '1' && params.get('marketAnnex') === '1';
+}
 
 export const rectMatches=(a:CityRect,b:CityRect,t=.05)=>Math.max(
  Math.abs(a.x0-b.x0),Math.abs(a.x1-b.x1),Math.abs(a.z0-b.z0),Math.abs(a.z1-b.z1))<t;
 
+const nativePlotCache = new WeakMap<DraftCityPlan, { edit:DraftCityPlan['edits'][number]; rect:CityRect }[]>();
 export function findDraftNativePlot(rect:CityRect){
- return activeDraftReview()?.edits.find(e=>e.before?.kind==='building'&&e.id.startsWith('base:building:')
-   &&rectMatches(footprintBounds(e.before.points),rect));
+ const plan=activeSaigonMap();
+ if(!plan)return undefined;
+ let targets=nativePlotCache.get(plan);
+ if(!targets){
+  targets=plan.edits.flatMap(edit=>edit.before?.kind==='building'&&edit.id.startsWith('base:building:')
+    ?[{edit,rect:footprintBounds(edit.before.points)}]:[]);
+  nativePlotCache.set(plan,targets);
+ }
+ return targets.find(target=>rectMatches(target.rect,rect))?.edit;
 }
 export function flagDraftNativePlot(group:T.Group,id:string){group.userData.draftNativePlot=id;}
 

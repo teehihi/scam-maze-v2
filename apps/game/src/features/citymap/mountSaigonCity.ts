@@ -1,5 +1,5 @@
 import { makeAlexSun } from './draftAlexSun';
-import { activeDraftReview, editDraftNativeHouses, findDraftNativePlot, mountDraftDetails, rectMatches } from './draftCityView';
+import { activeSaigonMap, editDraftNativeHouses, findDraftNativePlot, mountDraftDetails, rectMatches } from './draftCityView';
 import { maskDraftNativePaving } from './draftNativePaving';
 import { footprintBounds, withDraftCity } from './draftCityPlan';
 import { benSongConnectorFloor, hasBenSongConnector } from "./cityBenSongConnector";
@@ -231,7 +231,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     // colliders into generation as well as road rendering so no procedural building is placed
     // over an existing district façade, street solid, or the boarding house.
     const originalCity = options.preparedCity?.city ?? buildSaigonLayout(captureAuthoredLayoutSolids(engine),undefined,engine.street.marketWestMouths);
-    const review=activeDraftReview();
+    const review=options.city===false ? undefined : activeSaigonMap();
     const layout=review&&withDraftCity(originalCity,review);
     const city=layout?.city??originalCity;
     const nativeRoots=[engine.street.environment,engine.districts.root];

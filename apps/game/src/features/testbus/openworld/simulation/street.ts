@@ -182,7 +182,7 @@ export function buildStreet(
   manager?: T.LoadingManager,
   onAssetLoaded?: (obj: T.Object3D) => void,
   trafficMgr?: SaigonTrafficManager,
-  opts: { lttSouthSetback?: boolean; thdLink?: boolean; pasteurThroughRoad?: boolean; missionHouses?: boolean; marketWestMouths?: boolean;
+  opts: { lttSouthSetback?: boolean; thdLink?: boolean; pasteurThroughRoad?: boolean; missionHouses?: boolean; marketWestMouths?: boolean; useApprovedSaigonMap?: boolean;
     broadleafMarketPilot?: boolean; midblockCrossingRamps?: boolean; junctionCrossingRamps?: boolean } = {},
 ) {
   const environment = new T.Group(); scene.add(environment);
@@ -552,7 +552,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     const parent = g;
     const slot = opts.missionHouses && parent.parent && nativeMissionLots.length < 1 && sign !== 0 && sign !== 1 && sign !== 4
       ? planNativeMarketHouse(z, side, footprint, height) : undefined;
-    const draftPlot=findDraftNativePlot(footprint);
+    const draftPlot=opts.useApprovedSaigonMap ? findDraftNativePlot(footprint) : undefined;
     if (slot||draftPlot) {
       const near = new T.Group(), far = new T.Group();
       near.name = `${slot?.building.id??draftPlot!.id}:near-original`;
@@ -655,7 +655,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
   }
 
   const parkedBikeSlots: ParkedBikeSlot[] = [];
-  const surveyStucco=driveTexture(loader,"stucco-map");const kit=makeSurveyKit(surveyStucco,shopfronts,finishes,software?null:driveTexture(loader,"stucco-normal",false));
+  const surveyStucco=driveTexture(loader,"stucco-map");const kit=makeSurveyKit(surveyStucco,shopfronts,finishes,software?null:driveTexture(loader,"stucco-normal",false), opts.useApprovedSaigonMap);
   const blocks: { group: T.Group; far:T.Group; start: number }[] = [];
   for (let j = 0; j < 14; j++) {
     const block = new T.Group(); environment.add(block);

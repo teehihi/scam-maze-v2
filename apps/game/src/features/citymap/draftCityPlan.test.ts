@@ -3,7 +3,11 @@ import { expect,it } from 'vitest';
 import { compileDraftCity, withDraftCity } from './draftCityPlan';
 import type { City } from './cityGen';
 import type { Snapshot } from '../map-editor/types';
-const snapshot=JSON.parse(readFileSync('public/map-editor/saigon-v2.json','utf8')) as Snapshot;
+const snapshot:Snapshot={
+ schema:1,base:'draft-city-test',bounds:[-100,-100,100,100],features:[
+  {id:'base:sidewalk:808',kind:'sidewalk',geometry:'polygon',label:'Old walk',points:[[20,20],[22,20],[22,25],[20,25]]},
+ ],
+};
 it('preserves draft identities, cuts and typed features; can compile the private local review payload',()=>{
  const geometry=JSON.stringify({schema:1,base:snapshot.base,ops:[
    {type:'delete',id:'base:sidewalk:808'},
@@ -17,7 +21,8 @@ it('preserves draft identities, cuts and typed features; can compile the private
  expect(city.streets.map(x=>x.id)).toEqual(['draft:road:test']);
  const file=process.env.SC_DRAFT;
  if(file){
-  const plan=compileDraftCity(snapshot,readFileSync(file,'utf8'));
+  const localSnapshot=JSON.parse(readFileSync('public/map-editor/saigon-v2.json','utf8')) as Snapshot;
+  const plan=compileDraftCity(localSnapshot,readFileSync(file,'utf8'));
   writeFileSync('/tmp/scammaze-draft-review-plan.json', JSON.stringify(plan));
   console.log('compiled draft',plan.editCount,'edits',plan.conflicts.length,'overlaps',plan.pavement.length,'pavement parts');
  }
