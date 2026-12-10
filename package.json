@@ -15,7 +15,7 @@
   "scripts": {
     "dev": "pnpm dev:landing",
     "dev:landing": "pnpm --filter @scammaze/landing dev",
-    "dev:game": "pnpm --filter @scammaze/game dev",
+    "dev:game": "pnpm install --frozen-lockfile && pnpm --filter @scammaze/game dev",
     "build:landing": "pnpm --filter @scammaze/landing build",
     "build:game": "pnpm --filter @scammaze/game build",
     "build": "pnpm -r build",

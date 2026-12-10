@@ -125,13 +125,14 @@ Vehicle, call, and laptop controls are shown in context.
 Use **Node.js 22.12+** and **pnpm 10.26.0** (the workspace pin). CI uses Node.js 24. A desktop browser with WebGL2, a keyboard, and a mouse is recommended for the 3D game. No API key is required for the core local game.
 
 ```bash
-git clone https://github.com/teehihi/scam-maze.git
-cd scam-maze
-pnpm install
+git clone https://github.com/teehihi/scam-maze-v2.git
+cd scam-maze-v2
 pnpm dev:game
 ```
 
-Open **http://localhost:5174/** and choose **New Game**. Use a separate terminal for `pnpm dev:landing` if you want the landing page (Vite defaults to port **5173**).
+After pulling updates, stop the running dev server and run `pnpm dev:game` again from the repository root. It syncs dependencies from the lockfile before starting Vite.
+
+Open **http://localhost:5174/** and choose **Continue** for an existing save or **New Game** to start fresh. Use a separate terminal for `pnpm dev:landing` if you want the landing page (Vite defaults to port **5173**).
 
 | Where | What it is |
 | --- | --- |
