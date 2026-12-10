@@ -237,3 +237,37 @@ it("renders the saved zebra only, preserving the next junction's native paint an
     file.mockRestore();
   }
 },30_000);
+
+it("opens the saved alley mouth through the native 3/2 curb without cutting the adjacent tiles", () => {
+  const before = new THREE.Scene();
+  const after = new THREE.Scene();
+  const file = vi.spyOn(THREE.FileLoader.prototype,"load").mockImplementation(function(this:THREE.FileLoader){return this;});
+  const canvas = vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockImplementation(((kind:string)=>kind==="2d"?makeCanvasContext():null) as typeof HTMLCanvasElement.prototype.getContext);
+  const buildDistrict = (scene:THREE.Scene,useApprovedSaigonMap:boolean) => buildSaigonDistricts(
+    scene,new WorldStreamer(),true,noop,new SaigonTrafficManager(),undefined,
+    {cityExpansion:true,horizon:false,deferOptionalLife:true,useApprovedSaigonMap},
+  );
+  const original = buildDistrict(before,false), live = buildDistrict(after,true);
+  try {
+    before.updateMatrixWorld(true);after.updateMatrixWorld(true);
+    for (const z of [-69.9,-69,-67.8,-66.8,-65.7]) {
+      for (const x of [54,56.8,60.8]) {
+        expect(cast(original.root,x,z)[0]?.point.y).toBeCloseTo(CURB_HEIGHT+.004,4);
+        expect(cast(live.root,x,z).some(hit=>hit.point.y>CURB_HEIGHT/2)).toBe(false);
+      }
+      for (const x of [51.5,62.7,108]) {
+        expect(cast(live.root,x,z)[0]?.point.y).toBeCloseTo(CURB_HEIGHT+.004,4);
+      }
+    }
+    const curbFace = (root:THREE.Object3D,x:number) => new THREE.Raycaster(
+      new THREE.Vector3(x,.08,-70.7),new THREE.Vector3(0,0,1),0,1,
+    ).intersectObject(root,true).some(hit=>Math.abs(hit.point.z+70)<.01);
+    expect(curbFace(original.root,56.8)).toBe(true);
+    expect(curbFace(live.root,56.8)).toBe(false);
+    expect(curbFace(live.root,51.5)).toBe(true);
+    expect(curbFace(live.root,62.7)).toBe(true);
+    expect(live.solids).toEqual(original.solids);
+  } finally {
+    original.dispose();live.dispose();canvas.mockRestore();file.mockRestore();
+  }
+},30_000);

@@ -1,4 +1,5 @@
-import { findDraftNativePlot, flagDraftNativePlot, replacesNativeCrosswalkPaint, showBinhTayAnnexTest } from '../../../citymap/draftCityView';
+import { activeSaigonMap, findDraftNativePlot, flagDraftNativePlot, replacesNativeCrosswalkPaint, showBinhTayAnnexTest } from '../../../citymap/draftCityView';
+import { cutD32SouthDraftCurb } from '../../../citymap/draftD32SidewalkMouth';
 import { setSaigonRoadWetness } from "./saigonRoadWeather";
 import { ROAD_MIRROR_BOULEVARD_GROUP } from "./saigonRoadMirrors";
 import { BEN_SONG_LANDING, BEN_SONG_WALK_FLANKS, inBenSongLanding } from "../../../citymap/cityBenSongConnector";
@@ -824,6 +825,8 @@ export function buildSaigonDistricts(
     for (const [x0, x1] of d32SidewalkSpans(sz < -76,options.cityExpansion===true)) {
       const wSeg = x1 - x0;
       const cxSeg = (x0 + x1) * 0.5;
+      if (sz === -67.8 && options.cityExpansion && options.useApprovedSaigonMap &&
+          cutD32SouthDraftCurb(chunkEastBlvd,activeSaigonMap(),x0,x1,sz-2.2,sz+2.2,CURB_HEIGHT,concrete,plazaMat)) continue;
       box(chunkEastBlvd, [cxSeg, CURB_HEIGHT * 0.5, sz], [wSeg, CURB_HEIGHT, 4.4], concrete, false);
       plane(chunkEastBlvd, [cxSeg, CURB_HEIGHT + 0.004, sz], [wSeg, 4.4], plazaMat, 0, -Math.PI / 2);
     }
