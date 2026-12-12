@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { pavingCoverageTexture } from './pavingCoverageTexture';
 import type { DraftCityPlan } from './draftCityPlan';
 import { ALEX_DRAFT_WALK, loadAlexDraftPaving, paintAlexDraftWalk } from './draftAlexPaving';
 
@@ -27,7 +28,7 @@ export function maskDraftNativePaving(roots:T.Object3D[],plan:DraftCityPlan){
    if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
   });ctx.closePath();ctx.fill();
  }
- const texture=new T.CanvasTexture(canvas);texture.flipY=false;texture.magFilter=T.NearestFilter;texture.minFilter=T.NearestFilter;texture.generateMipmaps=false;
+ const texture=pavingCoverageTexture(canvas);
  const originalPaving=loadAlexDraftPaving();
  const worldRect=new T.Vector4(x0,z0,w,h),materials=new Map<T.Material,[T.Material?,T.Material?]>();
  function withMask(source:T.Material, nearAlex:boolean){
