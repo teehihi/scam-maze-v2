@@ -152,6 +152,14 @@ export const MISSION_02_DEVICE_ITEMS: DeviceItemDef[] = [
   },
 
   {
+    id: "file.m02-market-notes",
+    app: "files",
+    folder: "thesis",
+    title: "Binh Tay · Field notes",
+    body: "Section 3.3 · Payments at the market",
+    arrives: { when: [persistent("interviewStarted")] },
+  },
+  {
     id: "file.m03-findings",
     app: "files",
     folder: "thesis",

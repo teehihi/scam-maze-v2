@@ -87,7 +87,8 @@ import { openCobaMarketConversation } from "./chapterMarketConversation";
 import { atMarketGate, RENT_GATE } from "../../../game/narrative/chapter1/rentalMeeting";
 import { depositDue } from "../../../game/narrative/chapter1/rentalDeposit";
 import { riceMenu } from "../../../game/narrative/chapter1/riceMeal";
-import { Maskbook, RentalNotes, rentalChat } from "./RentalSearch";
+import { Maskbook, rentalChat } from "./RentalSearch";
+import { RentalThesis } from "./RentalThesis";
 import { STORY_NPC_MAP, type StoryNpcRuntimeContext } from "../../../game/narrative/chapter1/storyCast";
 import { ThesisPanel, type ThesisPanelProps } from "../world/ThesisPanel";
 import { useWorldClock } from "../world/useWorldClock";
@@ -1543,6 +1544,7 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   // page session; the sprint itself comes from the saved event log (accepted work sessions).
   const [writingRelaxed, setWritingRelaxed] = useState(false);
   const writingDraftRef = useRef<WritingDraft | null>(null);
+  const rentalDraftRef = useRef<WritingDraft | null>(null);
   const completedWorkSessions = useChapterState(store, (state) =>
     state.events.reduce((count, event) => (event.action.type === "WORK_ON_THESIS" ? count + 1 : count), 0),
   );
@@ -1593,7 +1595,7 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
     reserved: unpaidMeal && !unpaidMeal.paid ? riceMenu[unpaidMeal.dish].price : 0,
     story: narrativeState.story, locale, send: dispatchStory, minute: currentElapsedMinutes,
     atGate: outdoors && atMarketGate(outsideRadar?.position),
-    sound: settings.soundEnabled && settings.voiceVolume > 0, paused: clockPaused,
+    sound: settings.soundEnabled && settings.voiceVolume > 0, paused: clockPaused, gain: settings.voiceVolume,
   } : undefined;
   const laptopTabs: LaptopExtraTab[] = [
     ...(rental ? [{ id: "device-housing", label: "Maskbook", content: <Maskbook {...rental} /> }] : []),
@@ -1643,9 +1645,8 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
       content: legacyLaptop ? (
         <ThesisPanel {...thesisProps} />
       ) : (
-        <div className="flex h-full min-h-0 flex-col">
-        {narrativeState.story?.phase === "room" && !writingActive && <RentalNotes locale={locale} send={dispatchStory} />}
-        <div className="min-h-0 flex-1">
+        <RentalThesis phase={narrativeState.story?.phase} locale={locale} send={dispatchStory}
+          files={laptopDevice.apps.files} writing={writingHost} notebook={rentalDraftRef}>
         <ThesisWindow
           {...thesisProps}
           onWork={(minutes) => store.dispatch({ type: "WORK_ON_THESIS", minutes }).accepted}
@@ -1656,7 +1657,7 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
           draftDeadlineMinutesLeft={draftDeadlineMinutesLeft}
           writing={writingHost}
         />
-        </div></div>
+        </RentalThesis>
       ),
     },
     ...(legacyLaptop

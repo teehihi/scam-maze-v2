@@ -165,15 +165,20 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   const { t } = useTranslation("chapter1");
   const viewport = useViewport();
   const heldLayout = useMemo(() => heldPhoneLayout(viewport, held?.besideLaptop), [viewport, held?.besideLaptop]);
-  const [requestedRoute, setRoute] = useState<PhoneRoute>(initialRoute);
+  // Reopening the handset (including Continue) resumes an already accepted
+  // rental call, never dials from the appointment or answers a ring for Alex.
+  const rentalCall = rental?.story.phase === "calling" || rental?.story.deposit?.phase === "call";
+  const resumeRental = rentalCall && initialRoute === "home";
+  const [requestedRoute, setRoute] = useState<PhoneRoute>(resumeRental ? "messages" : initialRoute);
   const cartBankAvailable = cartBank !== undefined;
   const route = requestedRoute === "cart-bank" && !cartBankAvailable ? "home"
     : requestedRoute === "device:bank" && cartBankAvailable ? "cart-bank" : requestedRoute;
   useEffect(() => {
     if (requestedRoute === "cart-bank" && !cartBankAvailable) setRoute("home");
   }, [requestedRoute, cartBankAvailable]);
-  const [locked, setLocked] = useState<boolean>(startLocked ?? initialRoute === "home");
-  const [openItems, setOpenItems] = useState<Readonly<Record<string, string | null>>>({});
+  const [locked, setLocked] = useState<boolean>(startLocked ?? (!resumeRental && initialRoute === "home"));
+  const [openItems, setOpenItems] = useState<Readonly<Record<string, string | null>>>(() =>
+    resumeRental ? { [deviceKey("messages")]: "maskbook.renter" } : {});
   const [folders, setFolders] = useState<Readonly<Record<string, string>>>({});
   const [browser, dispatchBrowser] = useReducer(browserReducer, browserState ?? INITIAL_BROWSER_STATE);
   const onBrowserStateRef = useRef(onBrowserState);
@@ -279,8 +284,8 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   let content: ReactNode;
   if (route === "cart-bank" && cartBank) {
     content = <CartBankApp context={cartBank} />;
-  } else if (route === "messages" && rental && (openItems[deviceKey("messages")] === "maskbook.renter" || rental.story.phase === "calling" || rental.story.deposit?.phase === "call")) {
-    content = <RentalThread {...rental} phone replyHost={replyHost} close={<PhoneCloseButton onClose={onClose} />}
+  } else if (route === "messages" && rental && (openItems[deviceKey("messages")] === "maskbook.renter" || rentalCall)) {
+    content = <RentalThread {...rental} phone onCallActiveChange={onCallActiveChange} replyHost={replyHost} close={<PhoneCloseButton onClose={onClose} />}
       back={() => remember(deviceKey("messages"), null)} />;
   } else if (route === "messages") {
     content = (
@@ -350,7 +355,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   const theme = phoneThemeFor(appKey ?? "");
   // The phone's Mail, Bank, Files and Browser draw their own surface edge to edge and scroll inside.
   const messagesOpen = route === "messages" && !locked && !incomingCall;
-  const deviceCallOpen = route === "calls" && !locked && !incomingCall && callScreenOpen;
+  const deviceCallOpen = (route === "calls" && !locked && !incomingCall && callScreenOpen) || (messagesOpen && rentalCall);
   const fullBleed = route === "cart-bank" || deviceCallOpen || messagesOpen || (device !== undefined && mobile !== undefined && (route === "browser" || deviceApp === "mail" || deviceApp === "bank" || deviceApp === "files"));
   const phoneBackground = deviceCallOpen ? CALL_GLASS_BACKGROUND : messagesOpen ? "#000" : PHONE_COLORS.wallpaper;
   let screen: ReactNode;
@@ -452,7 +457,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     );
   }
 
-  const threadOpen = messagesOpen && openItems[deviceKey("messages")] != null;
+  const threadOpen = messagesOpen && !rentalCall && openItems[deviceKey("messages")] != null;
   const ownsWorldDialogue = threadOpen || deviceCallOpen;
   const choices = ownsWorldDialogue ? <PhoneReplyLayer id={replyHostId} phoneFrame={phoneFrame} onHost={setReplyHost} placement={deviceCallOpen ? "call" : "message"} /> : null;
 

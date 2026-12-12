@@ -440,6 +440,8 @@ export const LAST_SUBMISSION_NARRATIVE_VI: NarrativeOverlay = {
   "ledger/ledger.bus06-fare": "Cước xe buýt 06",
   "ledger/ledger.unofficial-ride": "Đã trả tiền mặt cho chuyến xe ở trạm",
   "ledger/ledger.unofficial-extra": "Khoản tiền mặt phát sinh tại điểm dừng không phải điểm gặp",
+  "device/file.m02-market-notes/title": "Bình Tây · Sổ phỏng vấn",
+  "device/file.m02-market-notes/body": "Mục 3.3 · Thanh toán ở chợ",
   "device/file.m03-findings/title": "Mục 3.3 — Kết quả phỏng vấn",
   "device/file.m03-findings/body": "Cô Ba kiểm tra tiền vào, tên người chuyển và số tiền trên ứng dụng ngân hàng trước khi giao hàng. Nếu tiền về chậm, cô giữ hàng và đối chiếu giao dịch với khách hoặc ngân hàng. Chỉ ảnh chuyển khoản thì chưa đủ.",
   "device/msg.m03-tuan-referral/title": "Anh Tuấn",

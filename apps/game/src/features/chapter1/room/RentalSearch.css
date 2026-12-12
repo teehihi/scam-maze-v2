@@ -1,0 +1,29 @@
+/* A held phone can offer just 175 CSS pixels, even at desktop breakpoints.
+   Measure the handset, not the viewport. Keep the other Messages chats intact. */
+.rental-thread, .rental-call { container-type: inline-size; }
+
+@container (max-width: 258px) {
+  .rental-thread .messages-header {
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 0;
+    padding: 2px;
+  }
+  .rental-thread .messages-avatar { display: none; }
+  .rental-thread .messages-contact {
+    background: transparent;
+    border: none;
+    padding: 0;
+    overflow-wrap: normal;
+  }
+  .rental-thread .messages-contact h3 { font-size: 12px; }
+  .rental-thread .messages-history { padding: 6px 8px; }
+  .rental-thread .messages-bubble { font-size: 13px; padding: 6px 9px; }
+  .rental-thread > button { padding: 8px 4px; font-size: 12px; }
+  .rental-thread > footer { font-size: 12px; }
+  .rental-profile { padding-block: 6px; }
+  .rental-profile > div { display: none; }
+  .rental-profile h3 { font-size: 14px; line-height: 1.25; margin-block-start: 0; }
+  .rental-call [role="status"] { padding: 8px; }
+  .rental-call [role="status"] p { font-size: 14px; line-height: 1.3; }
+}

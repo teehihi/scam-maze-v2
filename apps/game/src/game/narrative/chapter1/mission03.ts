@@ -167,6 +167,69 @@ const speakers: Record<string, LocalizedPair> = {
   landlord: { en: "Tuan", vi: "Anh Tuấn" },
 };
 
+// Alex's own short notes, not new spoken lines. The two existing devices share
+// this projection of the replayable interview; no new save cursor or evidence.
+export interface MarketNote {
+  id: Topic | "fish_delivery";
+  title: LocalizedPair;
+  body: LocalizedPair;
+}
+const notes: Record<MarketNote["id"], Omit<MarketNote, "id">> = {
+  coba_transfer_check: {
+    title: { en: "Checking a transfer", vi: "Kiểm tra chuyển khoản" },
+    body: {
+      en: "Auntie Ba checks her banking app for the incoming payment, the sender and the amount. A screenshot alone isn’t enough.",
+      vi: "Cô Ba mở ứng dụng ngân hàng, coi tiền vào, tên người chuyển và số tiền. Không chỉ nhìn ảnh khách đưa.",
+    },
+  },
+  coba_process: {
+    title: { en: "When a payment is late", vi: "Khi tiền về chậm" },
+    body: {
+      en: "Auntie Ba sets the goods aside and asks the customer to wait. She hands them over once the money comes in.",
+      vi: "Cô Ba để hàng lại, nhờ khách đợi. Tiền vào rồi cô mới giao hàng.",
+    },
+  },
+  coba_exception: {
+    title: { en: "Missing payment", vi: "Không thấy tiền vào" },
+    body: {
+      en: "Auntie Ba asks the buyer to check the account, then calls the bank. If they pay cash instead, she keeps their number to return a late transfer.",
+      vi: "Cô Ba nhờ khách coi có chuyển nhầm không, rồi hỏi ngân hàng. Nếu khách trả tiền mặt, cô ghi số điện thoại để hoàn lại nếu tiền về sau.",
+    },
+  },
+  fish_delivery: {
+    title: { en: "Fish stall · Deliveries", vi: "Sạp cá · Nhập hàng" },
+    body: {
+      en: "The seller checks the fish against the delivery slip. She pays regular suppliers at day’s end or every few days. With a new supplier, she checks the goods before paying.",
+      vi: "Cô bán cá đối chiếu số cá với phiếu giao hàng. Mối quen thì cuối ngày chuyển tiền hoặc gom vài bữa trả một lần. Mối mới phải coi kỹ hàng rồi mới trả.",
+    },
+  },
+};
+
+export function marketNotes(story: MainStory | undefined, interviewCompleted: boolean): MarketNote[] {
+  if (!story) return [];
+  // Picking a question puts it in 'asked' BEFORE the first word of its answer.
+  // Wait for the accepted transition out of that topic, not the audio callback.
+  const pending = questions.find(q => q.lines.some(line => line === story.line));
+  const earned: MarketNote[] = story.asked.filter(id => id !== pending?.id).map(id => ({ id, ...notes[id] }));
+  // The V6 phone note comes after the seller acknowledges the supplier, not
+  // when Alex first sees the crate. Keep it when the player leaves the market.
+  const afterReceipt = story.phase === "fish" &&
+    delivery.slice(delivery.indexOf("m02.s02.alex.03")).some(line => line === story.line);
+  if (afterReceipt || interviewCompleted) earned.push({ id: "fish_delivery", ...notes.fish_delivery });
+  return earned;
+}
+
+function noteCue(story: MainStory): LocalizedPair | undefined {
+  if (story.line !== wrapUp[0] && story.line !== "m02.s02.alex.03" &&
+      !questions.some(q => q.lines[0] === story.line)) return;
+  const latest = marketNotes(story, false).at(-1);
+  if (!latest) return;
+  return {
+    en: `Noted in Files › Thesis: ${latest.title.en}`,
+    vi: `Đã ghi vào Tệp › Khóa luận: ${latest.title.vi}`,
+  };
+}
+
 /** The interaction owner remains Cô Ba at the fish stall, even when the worker speaks. */
 export function storyTurn(story: MainStory): StoryNpcDialogueTurn {
   const id = story.line ?? (story.phase === "backHome" ? returnStart[0] : story.phase === "home" ? courtyard[0] : welcome[0]);
@@ -181,6 +244,6 @@ export function storyTurn(story: MainStory): StoryNpcDialogueTurn {
     speaker, role: landlord ? { en: "462/14", vi: "462/14" } : { en: "Binh Tay Market", vi: "Chợ Bình Tây" },
     missionBadge: landlord ? "M03 · A PLACE TO CALL HOME" : "M02 · THE RIDE",
     mood: "calm", openingVoiceId: id, lines: [text], replies,
-    ambientBark: text,
+    ambientBark: text, hookNote: noteCue(story),
   };
 }
