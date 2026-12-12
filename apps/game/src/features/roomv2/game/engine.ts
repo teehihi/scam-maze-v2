@@ -234,7 +234,7 @@ export class Engine implements RoomStoryCommands {
   envScene = new THREE.Scene();
   envParts: Record<string, THREE.Mesh> = {};
   envDirty = true;
-  envTex?: THREE.Texture;
+  private envTarget?: THREE.WebGLRenderTarget;
   glassMats: THREE.ShaderMaterial[] = [];
   dropCanvas = dropMaskCanvas();
   dropTex: THREE.CanvasTexture;
@@ -393,6 +393,9 @@ export class Engine implements RoomStoryCommands {
     });
     this.dropTex = new THREE.CanvasTexture(this.dropCanvas);
     this.pmrem = new THREE.PMREMGenerator(r);
+    // Three restores its context first. The generated reflection pixels, unlike
+    // ordinary image sources, must then be baked again for the current lamps.
+    r.domElement.addEventListener('webglcontextrestored', this.restoreReflections);
     this.audio = new AudioEngine(this.camera);
     this.build();
     this.setupPost();
@@ -878,19 +881,38 @@ export class Engine implements RoomStoryCommands {
     mk('kitchen', V(-1.3, 1.54, 1.8), 0.1);
   }
 
+  private readonly restoreReflections = () => {
+    if (this.disposed) return;
+    // The lost context has already invalidated its handles. Never dispose an
+    // old-context target or generator against the replacement WebGL context.
+    this.envTarget = undefined;
+    this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    // Re-bake the last *settled* light profile. A pending fade will refresh it
+    // through the normal envDirty path when the last lamp reaches its endpoint.
+    this.bindReflections();
+  };
+
   updateEnv() {
+    if (this.disposed || this.renderer.getContext().isContextLost()) return;
     const p = this.envParts;
     const warm = new THREE.Color(1, 0.7, 0.45);
     (p.ceiling.material as THREE.MeshBasicMaterial).color.copy(warm).multiplyScalar(this.lightLevels.ceiling * 6);
     (p.desk.material as THREE.MeshBasicMaterial).color.copy(warm).multiplyScalar(this.lightLevels.desk * 14);
     (p.bed.material as THREE.MeshBasicMaterial).color.copy(warm).multiplyScalar(this.lightLevels.bed * 4);
     (p.kitchen.material as THREE.MeshBasicMaterial).color.setRGB(1, 0.9, 0.8).multiplyScalar(this.lightLevels.kitchen * 6);
-    const old = this.envTex;
-    this.envTex = this.pmrem.fromScene(this.envScene, 0.03, 0.1, 50).texture;
-    this.scene.environment = this.envTex;
+    this.bindReflections();
+    this.envDirty = false;
+  }
+
+  private bindReflections() {
+    // fromScene is synchronous. Keep the current reflection until the new
+    // one is ready; the *target*, not just its texture, owns the framebuffer.
+    const old = this.envTarget;
+    const next = this.pmrem.fromScene(this.envScene, 0.03, 0.1, 50);
+    this.envTarget = next;
+    this.scene.environment = next.texture;
     this.scene.environmentIntensity = 0.55;
     old?.dispose();
-    this.envDirty = false;
   }
 
   private ensureRoomAo(composer: EffectComposer, index: number) {
@@ -2416,6 +2438,11 @@ export class Engine implements RoomStoryCommands {
     this.audio.dispose();
     const proxy = this.apt?.laptopHitProxy;
     if (proxy) { proxy.removeFromParent(); proxy.geometry.dispose(); (proxy.material as THREE.Material).dispose(); }
+    this.renderer.domElement.removeEventListener('webglcontextrestored', this.restoreReflections);
+    if (this.scene.environment === this.envTarget?.texture) this.scene.environment = null;
+    this.envTarget?.dispose();
+    this.envTarget = undefined;
+    this.pmrem.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
