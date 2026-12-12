@@ -6,7 +6,7 @@ import { batch, material, mesh, random, rounded } from "./scene-kit";
 export const LANDLORD_COFFEE = {
   socket: "hand_r", height: .109, radius: .038,
   straw: [.014, .188, -.034], grip: [0,.057,0],
-  desktopOffset: [-.008,0,-.143], duration: 5.8,
+  desktopOffset: [.096,0,.008], duration: 5.8,
 } as const;
 
 function icedCoffee() {
@@ -95,6 +95,22 @@ function icedCoffee() {
 
 const ramp=T.MathUtils.smoothstep;
 
+// Cup-local wrist socket through pickup, the lift around the edge of the
+// plastic lid, and drinking. Sample the same path backwards on set-down.
+// Time (seconds), then wrist offsets from the grasp centre (metres).
+const gripKeys = [
+  [.65, -.113, -.005, -.072],
+  [.89, -.106, -.010, -.094],
+  [1.17, -.105, -.010, -.093],
+  [1.37, -.115, 0, -.089],
+  [1.50, -.116, .027, -.072],
+  [1.63, -.109, .018, -.058],
+  [1.75, -.109, .014, -.046],
+  [1.96, -.113, .013, -.025],
+  [2.14, -.132, .007, -.015],
+  [2.34, -.134, .007, -.014],
+] as const;
+
 /** One pose driver owns both the cup path and right-hand approach. Do not
  * parent the cup to the wrist after IK: that would reapply wrist rotation,
  * tilt the liquid and move the straw off its lip target. All values are local
@@ -136,8 +152,11 @@ export function createLandlordCoffee(desk:T.Vector3, deskTop:number) {
       cup.position.x-=.033*arc;
       pose.direction.set(.17+.45*lift,.03+.47*lift,.96-.41*lift).normalize();
       pose.palm.set(.97-.18*lift,-.05-.31*lift,-.23-.26*lift).normalize();
-      gripOffset.copy(pose.direction).multiplyScalar(.079).addScaledVector(pose.palm,.051);
-      pose.wrist.copy(cup.position).add(grip).sub(gripOffset);
+      let i=1;
+      while (i<gripKeys.length-1 && t>gripKeys[i][0]) i++;
+      const a=gripKeys[i-1], b=gripKeys[i], p=ramp(t,a[0],b[0]);
+      gripOffset.set(a[1]+(b[1]-a[1])*p,a[2]+(b[2]-a[2])*p,a[3]+(b[3]-a[3])*p);
+      pose.wrist.copy(cup.position).add(grip).add(gripOffset);
       return pose;
     }
   };

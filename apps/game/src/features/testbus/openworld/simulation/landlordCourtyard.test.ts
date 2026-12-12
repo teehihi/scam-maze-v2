@@ -5,6 +5,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { STORY_NPC_MAP } from "../../../../game/narrative/chapter1/storyCast";
+import { LANDLORD_COFFEE } from "./landlordCoffee";
 import { createLandlordCourtyard } from "./landlordCourtyard";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { createLandlordMobility } from "./landlordMobility";
@@ -359,4 +360,98 @@ it("turns only one blade in the lock and keeps the spare keys outside the door",
     expect(box.min.y).toBeLessThan(keyhole.y-.10);
   }
   storage.dispose();body.dispose();scene.dispose();
+});
+
+it("keeps the parked coffee outside Tuấn’s actual skin while listening, answering, browsing and reaching for the keys", async () => {
+  const root = new T.Group(), model = await loadLandlord();
+  root.add(model);
+  const scene = createLandlordCourtyard(root, model)!;
+  const alex = new T.Vector3(0, 1.55, 1.6);
+  const cup = root.getObjectByName("Tuan_CaPheSuaDa")!;
+  const home = cup.position.clone();
+  // Conservative bounds include the protruding straw, rim, lid and droplets.
+  // Bone/prop origins were clear even when the posed palm passed through the drink.
+  const bounds = new T.Box3().setFromObject(cup, true).expandByScalar(.002);
+  for (const name of ["Tuan_RentLedger", "Tuan_RoomKeys"]) {
+    const prop = root.getObjectByName(name)!;
+    expect(bounds.intersectsBox(new T.Box3().setFromObject(prop, true)), name).toBe(false);
+  }
+  const vertex = new T.Vector3(), centre = new T.Vector3();
+  const phone = root.getObjectByName("Tuan_WhitePhone")!;
+  const skins: T.SkinnedMesh[] = [];
+  model.traverse(child => { if (child instanceof T.SkinnedMesh) skins.push(child); });
+  expect(skins.length).toBeGreaterThan(0);
+  for (let frame = 0; frame <= 168; frame++) {
+    const speaking = frame >= 24 && frame < 80;
+    const engaged = frame < 80;
+    scene.update(1/24, frame/24, speaking, engaged, engaged ? alex : undefined, 12, 0, 0,
+      speaking ? (frame-24)/24 : undefined, speaking ? "m03.s03.landlord.03" : undefined,
+      undefined, frame > 144 ? { carrying:false, lowering:false, seatBeat:(frame-144)/24, lockBeat:-1 } : undefined);
+    if (frame % (frame > 144 ? 2 : 8) !== 0) continue;
+    root.updateMatrixWorld(true);
+    expect(cup.position).toEqual(home);
+    expect(bounds.distanceToPoint(phone.getWorldPosition(centre))).toBeGreaterThan(.090);
+    for (const skin of skins) {
+      for (let v = 0; v < skin.geometry.attributes.position.count; v++) {
+        skin.getVertexPosition(v, vertex).applyMatrix4(skin.matrixWorld);
+        if (bounds.containsPoint(vertex)) throw Error(`Coffee intersects ${skin.name} at frame ${frame}`);
+      }
+    }
+  }
+  scene.dispose();
+});
+
+it("holds the cup clear of palm and forearm, targets the straw and returns to its dock", async () => {
+  const root = new T.Group(), model = await loadLandlord();
+  root.add(model);
+  const scene = createLandlordCourtyard(root, model)!;
+  const cup = root.getObjectByName("Tuan_CaPheSuaDa")!;
+  const phone = root.getObjectByName("Tuan_WhitePhone")!;
+  const head = model.getObjectByName("head")!;
+  const home = cup.position.clone(), previous = home.clone();
+  const point = new T.Vector3(), tip = new T.Vector3(), mouth = new T.Vector3();
+  const glass = new T.Box3(new T.Vector3(-.040,0,-.040),new T.Vector3(.040,.190,.040));
+  const skins: { mesh: T.SkinnedMesh; hand: number[] }[] = [];
+  model.traverse(mesh => {
+    if (!(mesh instanceof T.SkinnedMesh)) return;
+    const {position,skinIndex,skinWeight}=mesh.geometry.attributes;
+    const hand: number[] = [];
+    for (let i=0;i<position.count;i++) {
+      let best = 0;
+      for (let j=1;j<4;j++) {
+        if (skinWeight.getComponent(i,j)>skinWeight.getComponent(i,best)) best=j;
+      }
+      const bone = mesh.skeleton.bones[skinIndex.getComponent(i,best)].name;
+      if (/^(tuan_(thumb|index|middle|ring|pinky)|hand_|lowerarm_)/.test(bone)) hand.push(i);
+    }
+    if (hand.length) skins.push({mesh,hand});
+  });
+  expect(skins.length).toBeGreaterThan(0);
+  for (let frame = 0; frame <= Math.ceil(LANDLORD_COFFEE.duration*24); frame++) {
+    const t = frame/24;
+    scene.update(1/24,t,false,false,undefined,12,0,0,undefined,undefined,{ kind:"coffee", seconds:t });
+    root.updateMatrixWorld(true);
+    expect(cup.position.distanceTo(previous)*24).toBeLessThan(.80);
+    previous.copy(cup.position);
+    expect(cup.position.y).toBeGreaterThanOrEqual(home.y);
+    expect(glass.distanceToPoint(cup.worldToLocal(phone.getWorldPosition(point)))).toBeGreaterThan(.090);
+    if (t>=2.34 && t<=3.46) {
+      head.localToWorld(mouth.set(0,.0085,.094));
+      cup.localToWorld(tip.set(...LANDLORD_COFFEE.straw));
+      expect(tip.distanceTo(mouth)).toBeLessThan(.001);
+    }
+    let nearest=1;
+    for (const {mesh,hand} of skins) {
+      for (const i of hand) {
+        mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld).sub(cup.position);
+        // Conservative tapered envelope including the narrower base and raised lip.
+        const radius = point.y>.100 ? .0398 : .029+T.MathUtils.clamp((point.y-.002)*.0088/.099,0,.0088);
+        nearest = Math.min(nearest,Math.max(Math.hypot(point.x,point.z)-radius,-point.y,point.y-.109));
+      }
+    }
+    expect(nearest, `hand depth at ${t}`).toBeGreaterThan(-.002);
+    if (t>=1.16 && t<=4.64) expect(nearest,`grip at ${t}`).toBeLessThan(.007);
+  }
+  expect(cup.position).toEqual(home);
+  scene.dispose();
 });

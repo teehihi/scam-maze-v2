@@ -15,9 +15,13 @@ it("fits the desktop beside the ledger and has a single right hand binding",()=>
   expect(size.x).toBeCloseTo(.078,3);
   expect(size.y).toBeCloseTo(.189,2);
   expect(b.min.y).toBeCloseTo(deskTop,5);
-  expect(b.max.z).toBeLessThan(desk.z+.076-.119);
+  // Park alongside the ledger, beyond the rotated cover, not in the hand path.
+  const ledgerRight=desk.x-.12+.153*Math.cos(.12)+.104*Math.sin(.12);
+  expect(b.min.x).toBeGreaterThan(ledgerRight+.005);
+  expect(b.max.z).toBeLessThan(desk.z+.30);
+  expect(b.min.z).toBeGreaterThan(desk.z-.30);
   expect(b.min.x).toBeGreaterThan(desk.x-.37+.060);
-  expect(b.max.x).toBeLessThan(desk.x+.22-.11);
+  expect(b.max.x).toBeLessThan(desk.x+.15);
   expect(cup.children.length).toBeLessThanOrEqual(7);
   expect(cup.children.every(x=>!x.castShadow)).toBe(true);
   disposeScene(cup);
@@ -75,4 +79,27 @@ it("starts the lunch coffee on arrival and yields immediately to narrative",asyn
   expect(life.update({dt:.1,hour:12.1,at:"desk",narrative:true}).action).toBe("browse");
   expect(life.snapshot().cooldowns.coffee).toBeGreaterThan(150);
   life.dispose();
+});
+
+it("seeks directly to a mid-sip on restore and keeps the wrist socket continuous on both passes",()=>{
+  const coffee=createLandlordCoffee(desk,deskTop);
+  const home=coffee.cup.position.clone();
+  const cold=coffee.update(1/60,"coffee",2.91,false,lips).wrist.clone();
+  const raised=coffee.cup.position.clone();
+  coffee.reset();
+  expect(coffee.cup.position).toEqual(home);
+  const previous=coffee.update(0,"coffee",0,false,lips).wrist.clone();
+  let fastest=0;
+  for(let frame=1;frame<=580;frame++){
+    const {wrist}=coffee.update(.01,"coffee",frame/100,false,lips);
+    fastest=Math.max(fastest,wrist.distanceTo(previous)*100);
+    if(frame===291){
+      expect(coffee.cup.position).toEqual(raised);
+      expect(wrist).toEqual(cold);
+    }
+    previous.copy(wrist);
+  }
+  expect(fastest).toBeLessThan(.95);
+  expect(coffee.cup.position).toEqual(home);
+  disposeScene(coffee.cup);
 });
