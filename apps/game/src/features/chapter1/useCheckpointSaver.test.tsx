@@ -8,6 +8,8 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../../game/narrative/reducer";
 import { createChapterStore, type ChapterStore } from "../../game/narrative/store";
+import { LAST_SUBMISSION_SCENARIO } from "../../game/narrative/chapter1/lastSubmission";
+import { makeLabSession } from "../../dev/chapterLabSessions";
 import { reachEndingA } from "../../test/chapterRuns";
 import type { CoreAction } from "../../game/narrative/types";
 import { restoreProgress } from "../../game/saves/chapterProgress";
@@ -50,8 +52,8 @@ function createMemorySaveSource() {
   };
 }
 
-function setup(pose: SavedPlayerPose | null = null) {
-  const store = createChapterStore(createInitialState());
+function setup(pose: SavedPlayerPose | null = null, state = createInitialState(), scenario?: typeof LAST_SUBMISSION_SCENARIO) {
+  const store = createChapterStore(state, scenario);
   const memory = createMemorySaveSource();
   const onWriteFailure = vi.fn();
   const poseGetterRef = { current: pose ? () => pose : null };
@@ -133,6 +135,37 @@ describe("useCheckpointSaver", () => {
     }
     expect(writesDuringCalls).toBe(0);
     expect(writeCount(memory)).toBeGreaterThan(1);
+  });
+
+  it("automatically checkpoints a V6 order, selected stool, delivered plate and individual bites", () => {
+    const { state } = makeLabSession({
+      scene: "06", light: "authored", meal: "empty", dish: "braised", paidDeposit: false,
+    }).restored!;
+    const { store, memory } = setup(null, state, LAST_SUBMISSION_SCENARIO);
+    const storedMeal = () => {
+      const progress = lastWrite(memory).progress;
+      const restored = restoreProgress(JSON.parse(JSON.stringify(progress)), LAST_SUBMISSION_SCENARIO);
+      if (!restored.ok) throw Error(restored.reason);
+      return restored.state.riceMeal?.order;
+    };
+    expect(writeCount(memory)).toBe(0);
+    dispatchAll(store, [{ type: "RICE_MEAL", step: "order", id: 1, dish: "braised" }]);
+    expect(storedMeal()).toMatchObject({ id: 1, dish: "braised", seat: null, served: false, bites: 0, paid: false });
+    expect(writeCount(memory)).toBe(1);
+    dispatchAll(store, [{ type: "RICE_MEAL", step: "sit", id: 1, seat: 2 }]);
+    expect(storedMeal()).toMatchObject({ seat: 2, served: false });
+    dispatchAll(store, [{ type: "RICE_MEAL", step: "serve", id: 1 }]);
+    expect(storedMeal()).toMatchObject({ seat: 2, served: true, bites: 0 });
+    dispatchAll(store, [{ type: "RICE_MEAL", step: "bite", id: 1, bite: 1 }]);
+    expect(storedMeal()).toMatchObject({ seat: 2, served: true, bites: 1, paid: false });
+    const before = writeCount(memory);
+    dispatchAll(store, [{ type: "RICE_MEAL", step: "bite", id: 1, bite: 2 }]);
+    expect(storedMeal()).toMatchObject({ bites: 2, paid: false });
+    act(() => {
+      const duplicate = store.dispatch({ type: "RICE_MEAL", step: "bite", id: 1, bite: 2 });
+      expect(duplicate.accepted).toBe(false);
+    });
+    expect(writeCount(memory)).toBe(before + 1);
   });
 
   it('writes checkpoint "debrief" once after FINISH_CHAPTER', () => {

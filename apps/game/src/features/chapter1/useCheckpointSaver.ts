@@ -59,6 +59,9 @@ function objectivesKey(state: ChapterState): string {
     state.device,
     state.persistent,
     otherResources,
+    // Ordering, choosing a seat, and receiving the plate change neither the clock nor funds.
+    // The reducer stores only committed meal actions (never animation frames).
+    state.riceMeal,
     Math.floor(timeMinutes / AUTOSAVE_MINUTES),
   ]);
 }
