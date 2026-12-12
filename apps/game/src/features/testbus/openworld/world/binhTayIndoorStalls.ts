@@ -17,11 +17,19 @@ export interface IndoorStall {
 }
 export type StallPhase = "closed" | "arriving" | "opening" | "trading" | "packing" | "closing" | "leaving";
 export const STALL_SHUTTER_TOP = 2.69;
-const PARKED_SHUTTER_COLLIDER = rect(1e6, 1e6, 0, 0);
-/** An open shutter reserves a mutable slot, not physical space on the map. */
-export function isParkedBinhTayShutterCollider(solid: Solid) {
-  const p = PARKED_SHUTTER_COLLIDER;
-  return solid.x0 === p.x0 && solid.x1 === p.x1 && solid.z0 === p.z0 && solid.z1 === p.z1;
+const PARKED_MARKET_COLLIDER = rect(1e6, 1e6, 0, 0);
+const marketCollisionKinds = new WeakMap<Solid, "shutter" | "stock">();
+export function reserveBinhTayCollider(kind: "shutter" | "stock"): Solid {
+  const solid = { ...PARKED_MARKET_COLLIDER };
+  marketCollisionKinds.set(solid, kind);
+  return solid;
+}
+/** A reserved, not yet active collision entry occupies no physical map space. */
+export function parkedBinhTayColliderKind(solid: Solid) {
+  const p = PARKED_MARKET_COLLIDER;
+  if (solid.x0 === p.x0 && solid.x1 === p.x1 && solid.z0 === p.z0 && solid.z1 === p.z1) {
+    return marketCollisionKinds.get(solid);
+  }
 }
 const OPEN_LEAF = .17;
 const OPEN_DURATION = 3 / 60;
@@ -66,7 +74,7 @@ export function makeIndoorStallRuntime(root: T.Group, solids: Solid[], floor: nu
   shutters.name = "BinhTay-annex-rolling-stall-doors";
   root.add(shutters);
   const entries: { stall: IndoorStall; leaf: T.Group; collider: Solid; closed: Solid; last: number }[] = [];
-  const parked = PARKED_SHUTTER_COLLIDER;
+  const parked = PARKED_MARKET_COLLIDER;
   const leafHeight = STALL_SHUTTER_TOP - floor - .035;
   function update(hour: number, px: number, pz: number) {
     for (const item of entries) {
@@ -100,7 +108,7 @@ export function makeIndoorStallRuntime(root: T.Group, solids: Solid[], floor: nu
     leaf.rotation.y = stall.facing * Math.PI / 2;
     shutters.add(leaf);
     // The engine shallow-copies solids on startup, so mutate this object in place.
-    const collider = { ...parked };
+    const collider = reserveBinhTayCollider("shutter");
     solids.push(collider);
     entries.push({ stall, leaf, collider, closed: rect(stall.x, stall.z, .105, stall.width), last: NaN });
   }

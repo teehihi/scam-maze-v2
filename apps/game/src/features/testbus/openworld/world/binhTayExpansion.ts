@@ -1,4 +1,4 @@
-import { makeIndoorStall, makeIndoorStallRuntime } from "./binhTayIndoorStalls";
+import { makeIndoorStall, makeIndoorStallRuntime, reserveBinhTayCollider } from "./binhTayIndoorStalls";
 import * as T from "three";
 import { rect, type Solid } from "../simulation/boarding";
 import { batch, box, label, material, plane } from "../simulation/scene-kit";
@@ -1246,7 +1246,7 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
   mountBinhTayInfillMerchants(wings,infillStock,wares.surface);
   for (const slot of realIndoorStock) {
     if(slot.kind!=="groceries")continue;
-    slot.collider=rect(1e6,1e6,0,0);
+    slot.collider=reserveBinhTayCollider("stock");
     solids.push(slot.collider);
   }
   rollingStalls?.update(10, Infinity, Infinity);
