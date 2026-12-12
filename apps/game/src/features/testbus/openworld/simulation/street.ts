@@ -985,7 +985,8 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     { node: "Prop_BatterySwap", x: 4.2, z: -23.6, y: propY, yaw: Math.PI / 2 },
   ];
   solids.push(rect(cartX, cartZ, 0.95, 1.6), rect(3.9, -19.7, 0.6, 0.6), rect(3.9, -58.4, 0.6, 0.6), rect(4.2, -23.6, 0.8, 1.35));
-  void placeStreetProps(dressing, streetProps, onAssetLoaded);
+  const propOwner = new AbortController();
+  void placeStreetProps(dressing, streetProps, onAssetLoaded, propOwner.signal);
   // A-board shop signs on the east sidewalk, in front of the shops. Only the spots clear of every collider built so far are used.
   const signSolidStart = solids.length;
   const nativeSigns = freeSignSpots([-13.6, -2.4, 3.2, 12.5, 19.5, -30.5, -41.5, -52.5, -64].map((z) => ({ x: 4.85, z })), solids);
@@ -1223,6 +1224,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
       windAmp.value = strength;
     },
     dispose() {
+      propOwner.abort();
       fleet.dispose();
     },
     wet(value: boolean, wetness: number) {

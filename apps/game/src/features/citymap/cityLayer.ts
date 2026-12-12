@@ -1471,8 +1471,9 @@ const addChunked = (
       mesh.castShadow=false;
       furnitureDraws.push({mesh,center:mesh.boundingSphere.center,radius:mesh.boundingSphere.radius});
     }
+    const lockerOwner = new AbortController();
     if (streetscape.batterySites.length) {
-      void placeStreetProps(root,streetscape.batterySites.map(p=>({...p,node:"Prop_BatterySwap",y:CURB_HEIGHT})));
+      void placeStreetProps(root,streetscape.batterySites.map(p=>({...p,node:"Prop_BatterySwap",y:CURB_HEIGHT})), undefined, lockerOwner.signal);
     }
 
     litFrontageMaterial = new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#a06532", roughness: 0.68 });
@@ -1557,7 +1558,7 @@ const addChunked = (
     root,
     surface,
     houseAssetState: authoredBuildings?.state,
-    disposeBuildingAssets: () => {streetArt?.stop();authoredBuildings?.stop();cityGarden?.stop();},
+    disposeBuildingAssets: () => {lockerOwner.abort();streetArt?.stop();authoredBuildings?.stop();cityGarden?.stop();},
     disposeMetroAsset: metroAsset?.stop,
     disposeBroadleaf: broadleafPilot?.stop,
     disposeCanalReflection: canalView?.disposeReflection,

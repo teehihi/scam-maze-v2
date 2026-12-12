@@ -1,6 +1,5 @@
 import * as T from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { streetPropNodes } from "../../../khupho/world/streetPropSource";
 import { STREET_PROPS_GLB } from "../../../../config/assetPaths";
 import { batchRetailOpaqueParts } from "./retailOpaqueBatch";
 
@@ -29,19 +28,19 @@ export async function placeStreetProps(
   parent: T.Object3D,
   placements: readonly StreetPropPlacement[],
   onAssetLoaded?: (obj: T.Object3D) => void,
+  owner?: AbortSignal,
 ): Promise<void> {
-  const loader = new GLTFLoader();
-  loader.setMeshoptDecoder(MeshoptDecoder);
-  let gltf: Awaited<ReturnType<GLTFLoader["loadAsync"]>>;
+  let pick: Awaited<ReturnType<typeof streetPropNodes>>;
   try {
-    gltf = await loader.loadAsync(STREET_PROPS_GLB);
+    pick = await streetPropNodes(owner);
+    if (owner?.aborted) return;
   } catch (error) {
-    console.warn("[openworld] street props failed to load", error);
+    if (!owner?.aborted) console.warn("[openworld] street props failed to load", error);
     return;
   }
   const templates = new Map<StreetPropNode, T.Object3D>();
   for (const node of new Set(placements.map((placement) => placement.node))) {
-    const holder = gltf.scene.getObjectByName(node);
+    const holder = pick(node);
     if (!holder) {
       console.warn(`[openworld] street prop "${node}" not found in ${STREET_PROPS_GLB}`);
       continue;
@@ -70,6 +69,7 @@ export async function placeStreetProps(
     templates.set(node, pivot);
   }
   for (const p of placements) {
+    if (owner?.aborted) return;
     const template = templates.get(p.node);
     if (!template) continue;
     const copy = template.clone(true);
