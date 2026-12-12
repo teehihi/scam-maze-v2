@@ -111,6 +111,33 @@ export function setFishSlipGrip(board: T.Object3D, wrist: T.Vector3, orientation
   board.getWorldQuaternion(orientation).multiply(slipGrip);
 }
 
+/** Authored tick, in clipboard coordinates. Keep the tip on the ink layer
+ * (2 mm above the paper) and follow the short return stroke, not a straight
+ * pass offset to the right. The transfer flag still comes from the VO line. */
+export function deliveryTickPoint(out: T.Vector3, seconds: number) {
+  const a = smoothstep(seconds, .91, 1.12);
+  const b = smoothstep(seconds, 1.12, 1.24);
+  return out.set(-.075 + .018 * a + .008 * b, .013, -.055 - .017 * a + .008 * b);
+}
+
+/** The tracked hand point is near the top of a 135 mm pen. During contact,
+ * seat the nib on the page instead of subtracting a fixed 85 mm from the
+ * fingers. On approach/lift let it come free, never stretch the prop. */
+export function seatDeliveryNib(pen: T.Object3D, axis: T.Vector3, grip: T.Vector3,
+  target: T.Vector3, writing: number, scratch: T.Vector3) {
+  const aligned = smoothstep(writing, .58, 1);
+  let length = .085;
+  if (aligned > 0) {
+    scratch.copy(grip).sub(target);
+    const reach = scratch.length();
+    axis.lerp(scratch.normalize(), aligned).normalize();
+    length += (Math.min(.13, reach) - length) * smoothstep(writing, .78, 1);
+  }
+  pen.quaternion.setFromUnitVectors(penUpAxis, axis);
+  pen.position.copy(grip).addScaledVector(axis, -length);
+}
+const penUpAxis = new T.Vector3(0, 1, 0);
+
 function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>, presence?: HumanPresenceSystem) {
   const { board, pen, mark } = slip;
   board.visible = pen.visible = false;
@@ -123,7 +150,7 @@ function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>, pre
   let removeBody: (() => void) | undefined;
   let inspecting = 0, writing = 0, pointing = 0;
   const spot = new T.Vector3(), target = new T.Vector3(), wrist = new T.Vector3(), detour = new T.Vector3();
-  const penUp = new T.Vector3(0, 1, 0), penAxis = new T.Vector3(), penGrip = new T.Vector3();
+  const penAxis = new T.Vector3(), penGrip = new T.Vector3();
   const penIdle = new T.Euler(0, 0, 0, "YXZ");
   const cleanup = () => {
     if (worker?.delivery === cue) delete worker.delivery;
@@ -206,14 +233,12 @@ function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>, pre
       // The pen should move with the fingers, not the IK target at her wrist.
       worker.right.hand.localToWorld(penGrip.set(.014, .067, -.018));
       group.worldToLocal(penGrip);
-      penAxis.copy(penUp).applyEuler(penIdle.set(-.79, cue.yaw, .76));
+      penAxis.copy(penUpAxis).applyEuler(penIdle.set(-.79, cue.yaw, .76));
       if (writing > .58) {
-        board.localToWorld(target.set(-.057 + .025 * smoothstep(elapsed, .91, 1.24), .014, -.064));
+        board.localToWorld(deliveryTickPoint(target, elapsed));
         group.worldToLocal(target);
-        penAxis.lerp(wrist.copy(penGrip).sub(target).normalize(), smoothstep(writing, .58, 1)).normalize();
       }
-      pen.quaternion.setFromUnitVectors(penUp, penAxis);
-      pen.position.copy(penGrip).addScaledVector(penAxis, -.085);
+      seatDeliveryNib(pen, penAxis, penGrip, target, writing, wrist);
     },
     visible: () => !!worker?.holder.visible && !!worker.holder.parent?.visible,
     dispose: cleanup,

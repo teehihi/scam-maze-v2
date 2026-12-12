@@ -2,7 +2,7 @@
 import * as T from "three";
 import {readFileSync} from "node:fs";
 import {describe,expect,it} from "vitest";
-import {FISH_PORTER_MODEL,liftPose,setFishSlipGrip} from "./fishDelivery";
+import {FISH_PORTER_MODEL,liftPose,setFishSlipGrip,deliveryTickPoint,seatDeliveryNib} from "./fishDelivery";
 
 describe("Scene 02 seafood porter",()=>{
   it("ships a distinct textured, skinned worker with the two-handed UE rig",()=>{
@@ -50,4 +50,32 @@ it("keeps the seller's supporting palm flush beneath the slip through board turn
     expect(finger.y).toBeLessThan(-.006);
     expect(finger.z).toBeGreaterThan(palm.z);
   }
+});
+
+describe("Scene 02 deferred payment mark",()=>{
+  it("tracks both authored blue segments in clipboard coordinates",()=>{
+    const point = new T.Vector3();
+    for (const [s,x,z] of [[.91,-.075,-.055],[1.12,-.057,-.072],[1.24,-.049,-.064]]) {
+      deliveryTickPoint(point,s);
+      expect(point.distanceTo(new T.Vector3(x,.013,z))).toBeLessThan(1e-8);
+    }
+  });
+  it("reaches the page from the measured striped seller grip without stretching the pen",()=>{
+    const pen = new T.Group();
+    for (const [s,x,y,z] of [[.933,-.0474,.1253,-.0159],[1.10,-.0339,.1275,-.0278],[1.233,-.0249,.1284,-.0313]]) {
+      const grip = new T.Vector3(x,y,z), target = deliveryTickPoint(new T.Vector3(),s);
+      seatDeliveryNib(pen,new T.Vector3(0,1,0),grip,target,1,new T.Vector3());
+      expect(pen.position.distanceTo(target)).toBeLessThan(1e-6);
+      const onShaft = pen.worldToLocal(grip.clone());
+      expect(Math.hypot(onShaft.x,onShaft.z)).toBeLessThan(1e-6);
+      expect(onShaft.y).toBeGreaterThan(.08);
+      expect(onShaft.y).toBeLessThan(.135);
+      expect(pen.scale.toArray()).toEqual([1,1,1]);
+    }
+  });
+  it("keeps a normal free-hand grip after lifting the nib",()=>{
+    const pen = new T.Group(), grip = new T.Vector3(1,1,1);
+    seatDeliveryNib(pen,new T.Vector3(0,1,0),grip,new T.Vector3(5,5,5),0,new T.Vector3());
+    expect(pen.position.distanceTo(grip)).toBeCloseTo(.085,5);
+  });
 });
