@@ -15,6 +15,7 @@ export interface CinemaNpcHudProps {
   crowdReaction: CrowdReactionBark | null;
   onSelectReply?: (index: number) => void;
   onCloseDialogue?: () => void;
+  onAdvanceDialogue?: () => void;
 }
 
 const FILM_SHADOW: React.CSSProperties = {
@@ -83,6 +84,7 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
   crowdReaction,
   onSelectReply,
   onCloseDialogue,
+  onAdvanceDialogue,
 }) => {
   const isVi = language === "vi";
   const spokenFull = dialogue
@@ -203,6 +205,7 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
           {/* Single Unified Lower-Third Stack: Reply List -> Player Echo -> Speaker + Subtitle -> Insight */}
           <div
             data-testid="cinema-npc-dialogue"
+            data-story-line={dialogue.scripted ? dialogue.currentVoiceId : undefined}
             className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex flex-col items-center gap-3 px-6"
           >
             {/* Genshin-style vertical reply list above the subtitle: chat icon pills, highlight follows hover, focus and Up/Down */}
@@ -216,7 +219,13 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
                 data-testid="cinema-reply-list"
                 className="flex max-h-[34vh] flex-col gap-2 overflow-y-auto overscroll-contain p-0.5"
               >
-                {!dialogue.closing ? (
+                {dialogue.scripted && !replyCount ? (
+                  <li className="flex justify-end">
+                    <ChoicePill selected keyHint="E" onClick={() => onAdvanceDialogue?.()}>
+                      {isVi ? "Tiếp tục" : "Continue"}
+                    </ChoicePill>
+                  </li>
+                ) : !dialogue.closing ? (
                   dialogue.turn.replies.map((reply, idx) => {
                     const asked = dialogue.askedReplyIds.includes(reply.id);
                     const on = idx === activeIndex;
@@ -224,6 +233,7 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
                       <li key={reply.id}>
                         <ChoicePill
                           selected={on}
+                          keyHint={dialogue.scripted ? String(idx + 1) : undefined}
                           dimmed={asked}
                           onClick={() => onSelectReply?.(idx)}
                           onPointerEnter={() => setActiveIndex(idx)}
@@ -314,7 +324,7 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
                 className="text-[16px] leading-relaxed font-normal text-white sm:text-[17.5px]"
                 style={FILM_SHADOW}
               >
-                “{revealedLine}”
+                “{dialogue.scripted ? spokenFull : revealedLine}”
               </p>
 
               {dialogue.activeInsight && (

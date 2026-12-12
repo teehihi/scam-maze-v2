@@ -162,11 +162,11 @@ export function reachedMission02AlexCues(state: ChapterState): Mission02AlexCue[
     m02Confirmed: f.rideVerifiedIndependently && beforeArrival,
     m02OnBus: done(state, "travel.bus06", "pay-fare") && beforeArrival,
     m02WrongStop: arrivedItem(state, "ride.wrong-stop") && beforeArrival,
-    m02Arrived: f.interviewArrived && !f.interviewMissed && !f.interviewRescheduled && !leftWithout,
+    m02Arrived: !f.interviewStarted && f.interviewArrived && !f.interviewMissed && !f.interviewRescheduled && !leftWithout,
     m02ArrivedLate: f.interviewArrived && f.interviewMissed && !f.interviewStarted && !leftWithout,
-    m02Rescheduled: f.interviewRescheduled && !f.interviewCompleted,
+    m02Rescheduled: f.interviewRescheduled && !f.interviewStarted,
     m02LeftWithout: leftWithout,
-    m02InterviewDone: f.interviewCompleted,
+    m02InterviewDone: f.interviewCompleted && !state.story,
     m02Failed: status === "failed" && !f.interviewCompleted && !leftWithout,
   };
   return MISSION02_ALEX_CUES.filter((cue) => reached[cue]);

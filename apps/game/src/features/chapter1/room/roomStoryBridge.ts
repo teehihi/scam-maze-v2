@@ -10,6 +10,7 @@ import type { RoomPropId, RoomStoryCommands, RoomStoryPort } from "../../roomv2/
  * Structural copy: this pure module must not import the narrative or street modules at runtime.
  */
 export interface StoryContextPatch {
+  story?: import("../../../game/narrative/chapter1/mission03").MainStory;
   chapterStreetPeers?: {
     minhPhone: boolean;
     linhPhone: "none" | "details" | "declined";

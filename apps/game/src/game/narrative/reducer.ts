@@ -51,6 +51,7 @@ import {
   type PersistentFlagId,
   type ResourceId,
 } from "./resources";
+import { legacyInterview, progressMainStory, startInterview, type MainStory } from "./chapter1/mission03";
 import { MISSION_02_CONFIG } from "./chapter1/mission02";
 import { applyEffect, applyEffects, evaluateConditions, recordTransaction } from "./conditions";
 import { canRecordDeduction, matchDeduction } from "./deductions";
@@ -240,6 +241,12 @@ export function isCoreAction(value: unknown): value is CoreAction {
         (value.usedLiveClock === undefined || (value.usedLiveClock === true && value.taskId === "draft.final" && value.approachId === undefined));
     case "OPEN_DEVICE_ITEM":
       return isShortId(value.itemId);
+    case "STORY_TURN":
+      return isShortId(value.line) && (value.reply === undefined || isShortId(value.reply));
+    case "STORY_ARRIVE":
+      return value.place === "fish" || value.place === "courtyard" || value.place === "room";
+    case "STORY_WALK":
+      return typeof value.metres === "number" && Number.isInteger(value.metres) && value.metres > 0 && value.metres <= 60;
     case "USE_DEVICE_ITEM":
       return isShortId(value.itemId) && isShortId(value.actionId);
     case "ARRIVE_ON_BUS_06":
@@ -477,6 +484,28 @@ function applyThesisSessionWork(
       thesisWorkSession,
     },
   }, [`${WORLD_TAG_PREFIX}thesis_session:${mode}`]);
+}
+
+const STORY_MILESTONES: Partial<Record<MainStory["phase"], PersistentFlagId>> = {
+  guide: "marketGuideStarted",
+  fish: "fishStallReached",
+  home: "interviewCompleted",
+  upstairs: "tuanSpoken",
+  room: "room607Reached",
+};
+
+function applyMainStory(state: ChapterState, story: MainStory, scenario: ScenarioDefinition): ChapterState {
+  let next: ChapterState = { ...state, story };
+  if (state.story?.phase !== story.phase) {
+    if (story.phase === "invitation" && !state.persistent.interviewEvidenceSaved) {
+      next = applyEffect(next, { kind: "adjustResource", resource: "evidence", delta: 1 }, scenario);
+      next = applyEffect(next, { kind: "setPersistent", flag: "interviewEvidenceSaved", value: true }, scenario);
+    }
+    const milestone = STORY_MILESTONES[story.phase];
+    if (milestone) next = applyEffect(next, { kind: "setPersistent", flag: milestone, value: true }, scenario);
+    if (story.phase === "tuan") next = applyEffect(next, { kind: "setLocation", placeId: "district10" }, scenario);
+  }
+  return next;
 }
 
 function applyAction(state: ChapterState, action: Exclude<CoreAction, { type: "RESOLVE_SAIGON_STRAY_DOG" | "PAY_STREET_CART" }>, scenario: ScenarioDefinition): ApplyResult {
@@ -888,6 +917,14 @@ function applyAction(state: ChapterState, action: Exclude<CoreAction, { type: "R
       next = applyEffects(next, item.onOpen, scenario);
       return accept(next, [`${WORLD_TAG_PREFIX}item:${action.itemId}:opened`]);
     }
+    case "STORY_TURN":
+    case "STORY_WALK":
+    case "STORY_ARRIVE": {
+      if (!state.story || state.status !== "playing" || state.call.current) return reject(REASONS.itemActionUnavailable);
+      const story = progressMainStory(state.story, action);
+      if (!story) return reject(REASONS.itemActionUnavailable);
+      return accept(applyMainStory(state, story, scenario));
+    }
     case "ARRIVE_ON_BUS_06":
     case "SEND_COBA_RESCHEDULE":
     case "ARRIVE_ON_SUPER_CUB":
@@ -959,6 +996,13 @@ function applyAction(state: ChapterState, action: Exclude<CoreAction, { type: "R
       if (request) next = applyEffect(next, { kind: "setPersistent", flag: "interviewRescheduleWillDecline", value: action.roll < MISSION_02_CONFIG.rescheduleRefusalPercent }, scenario);
       if (cub) next = applyEffect(next, { kind: "setPersistent", flag: "superCubPhysicalDrop", value: true }, scenario);
       next = applyEffects(next, def.effects, scenario);
+      if (itemId === "interview.coba" && next.persistent.interviewStarted && !next.story) {
+        next = { ...next, story: startInterview() };
+      } else if (itemId === "interview.coba" && next.story && actionId.startsWith("ask-")) {
+        const migrated = legacyInterview(next.story, actionId);
+        if (!migrated) return reject(REASONS.itemActionUnavailable);
+        next = applyMainStory(next, migrated, scenario);
+      }
       if (def.callId !== undefined) next = startOutgoingCall(next, def.callId as CallId, scenario);
       return accept(next, [`${WORLD_TAG_PREFIX}item:${itemId}:${def.id}`]);
     }

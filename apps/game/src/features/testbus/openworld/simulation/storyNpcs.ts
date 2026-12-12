@@ -1,4 +1,4 @@
-import { superCubVoiceHoldSeconds } from "../../../chapter1/voice/mission02Voice";
+import { mission03VoiceSeconds, superCubVoiceHoldSeconds } from "../../../chapter1/voice/mission02Voice";
 import { i18n } from "../../../../i18n";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -19,6 +19,10 @@ import {
 import { disposeScene, material, rounded } from "./scene-kit";
 import { attachHumanGroundShadow, type HumanGroundLight } from "./humanGroundShadow";
 import { streetClips } from "./streetClips";
+import { mission03Lines } from "../../../../game/narrative/chapter1/mission03Lines";
+import { createLandlordCourtyard } from "./landlordCourtyard";
+import { atMarket, createMarketScene } from "./marketScene";
+import type { MarketGuideState } from "./marketGuide";
 import {
   createHumanRealismRig,
   upgradeHumanMaterials,
@@ -34,6 +38,8 @@ export const BUS_GLANCE_WINDOW: readonly [number, number] = [0.6, 2.1];
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
 export interface ActiveStoryNpcDialogue {
+  /** Scripted turns use E to continue and only show choices at decision points. */
+  scripted?: boolean;
   npcId: StoryNpcId;
   turn: StoryNpcDialogueTurn;
   /** Currently displayed spoken line (opening line or NPC response to Alex's chosen reply). */
@@ -108,6 +114,7 @@ export interface StoryNpcDirector {
   setBusFocus(position: T.Vector3 | null): void;
   /** Lightweight world-space coordinates of currently visible Story NPCs for the live Saigon radar. */
   getRadarBlips(): readonly StoryNpcRadarBlip[];
+  getMarketGuide(): MarketGuideState;
   dispose(): void;
 }
 
@@ -123,6 +130,8 @@ interface SpawnedStoryNpc {
   approach?: { config: ApproachConfig; state: ApproachState };
   idleAction?: T.AnimationAction;
   walkAction?: T.AnimationAction;
+  walkSpeed: number;
+  courtyard: ReturnType<typeof createLandlordCourtyard>;
   /** 0 standing .. 1 walking: the idle / walk blend, eased over a few frames. */
   walkBlend: number;
   /** 0..1, eased: how far his shoulders turn toward the arriving bus during the goodbye glance. */
@@ -271,6 +280,7 @@ export function createStoryNpcDirector(
   let activeBark: AmbientStreetBark | null = null;
   let barkExpiresAt = 0;
   const voiceHold = (id: string | null | undefined, fallback: number) =>
+    mission03VoiceSeconds(id, i18n.language?.startsWith("vi") ? "vi" : "en") ??
     superCubVoiceHoldSeconds(id, i18n.language?.startsWith("vi") ? "vi" : "en", fallback);
   let currentTime = 0;
   let lineKeySeq = 1;
@@ -281,6 +291,13 @@ export function createStoryNpcDirector(
   const spawned: SpawnedStoryNpc[] = [];
   const presenceCleanups: (() => void)[] = [];
   const _handPos = new T.Vector3();
+  const market = createMarketScene(group, humanPresence);
+  const canTalk = (id: StoryNpcId) => {
+    const phase = context.story?.phase;
+    if (id === "landlord_q10") return phase === "home" || phase === "tuan";
+    if (id === "interviewee_q5" && phase) return atMarket(phase) && phase !== "guide";
+    return true;
+  };
 
   const loadAll = async () => {
     let seed = 101;
@@ -314,7 +331,8 @@ export function createStoryNpcDirector(
       root.rotation.y = anchor.yaw;
       root.add(obj);
 
-      const { handProp } = buildStoryNpcProps(anchor.propKind, root, group);
+      const courtyard = profile.id === "landlord_q10" ? createLandlordCourtyard(root, obj) : null;
+      const { handProp } = buildStoryNpcProps(profile.id === "landlord_q10" ? "none" : anchor.propKind, root, group);
       // Hand props follow the same animation; they cannot enter the cached sun map either.
       handProp?.traverse(node => { if (node instanceof T.Mesh) node.castShadow = false; });
       const groundShadow = attachHumanGroundShadow(root);
@@ -328,7 +346,7 @@ export function createStoryNpcDirector(
       let mixer: T.AnimationMixer | undefined;
       let idleAction: T.AnimationAction | undefined;
       let walkAction: T.AnimationAction | undefined;
-      if (clips.idle) {
+      if (clips.idle && !courtyard) {
         mixer = new T.AnimationMixer(obj);
         const action = mixer.clipAction(clips.idle);
         action.timeScale = 0.85;
@@ -338,11 +356,14 @@ export function createStoryNpcDirector(
       }
       // An NPC who walks up to Alex needs a walk clip; without one he stays at his spot (never slides).
       let approach: SpawnedStoryNpc["approach"];
-      if (anchor.approach && clips.walk) {
+      const walkSpeed = clips.walk ? clips.walkSpeedAt(anchor.height) : 0;
+      if ((anchor.approach || profile.id === "interviewee_q5") && clips.walk) {
         mixer ??= new T.AnimationMixer(obj);
         walkAction = mixer.clipAction(clips.walk);
         walkAction.setEffectiveWeight(0);
         walkAction.play();
+      }
+      if (anchor.approach && clips.walk) {
         const config: ApproachConfig = {
           homeX: anchor.x,
           homeZ: anchor.z,
@@ -350,7 +371,7 @@ export function createStoryNpcDirector(
           noticeRadius: anchor.approach.noticeRadius,
           stopDistance: anchor.approach.stopDistance,
           leash: anchor.approach.leash,
-          walkSpeed: clips.walkSpeedAt(anchor.height),
+          walkSpeed,
           turnSeconds: 0.9,
           giveUpRadius: anchor.approach.noticeRadius + 7,
           cooldownSeconds: 35,
@@ -369,11 +390,13 @@ export function createStoryNpcDirector(
             id: `story_${profile.id}`,
             label: profile.name,
             object: root,
-            radius: 0.36,
+            radius: courtyard ? .53 : .36,
             canSidestep: false,
             onBump: (dx, dz, strength) => realism.triggerBump(dx, dz, strength),
             onPersonalSpace: (closeness) => realism.setPersonalSpace(closeness),
-            isConversing: () => activeDialogue?.npcId === profile.id,
+            isConversing: () => activeDialogue?.npcId === profile.id ||
+              (profile.id === "landlord_q10" && (context.story?.phase === "home" || context.story?.phase === "tuan")) ||
+              (profile.id === "interviewee_q5" && atMarket(context.story?.phase)),
           }),
         );
       }
@@ -384,7 +407,9 @@ export function createStoryNpcDirector(
         groundShadow,
         root,
         baseYaw: anchor.yaw,
-        eyeHeight: anchor.height * 0.89,
+        eyeHeight: courtyard?.eyeHeight ?? anchor.height * 0.89,
+        courtyard,
+        walkSpeed,
         realism,
         mixer,
         approach,
@@ -402,14 +427,34 @@ export function createStoryNpcDirector(
 
   loadAll().catch((err) => console.warn("Story NPC loader warning:", err));
 
+  function commitStory(action: import("../../../../game/narrative/chapter1/mission03").MainStoryAction) {
+    const story = context.dispatchStory?.(action);
+    if (story) {
+      context = { ...context, story };
+      market.sync(story);
+    }
+    return story;
+  }
+
+  function stepLine(director: StoryNpcDirector, reply?: string) {
+    if (!activeDialogue?.scripted || !activeDialogue.currentVoiceId) return activeDialogue;
+    const story = commitStory({ type: "STORY_TURN", line: activeDialogue.currentVoiceId, ...(reply && { reply }) });
+    if (!story) return activeDialogue;
+    if (story.line) return director.beginDialogue(activeDialogue.npcId);
+    activeDialogue = null;
+    return null;
+  }
+
   return {
     group,
+    getMarketGuide: market.guide,
     setContext(patch) {
       context = {
         ...context,
         ...patch,
         flags: { ...context.flags, ...(patch.flags ?? {}) },
       };
+      market.sync(context.story);
     },
     update(dt, time, playerPos, rain, groundLight) {
       // Pause/Settings still render the last scene. Three's mixer can skip
@@ -417,13 +462,40 @@ export function createStoryNpcDirector(
       // the character each frozen frame instead of holding the current pose.
       if (dt <= 0) return;
       currentTime = time;
+      if (playerOnFoot && context.story && !activeDialogue && context.dispatchStory) {
+        if (context.story.phase === "guide") {
+          const guide = this.getMarketGuide();
+          // Quantise for the replay log, never the live walk.
+          const metres = Math.floor(guide.metres);
+          if (metres > context.story.metres) commitStory({ type: "STORY_WALK", metres });
+          if (guide.arrived && Math.hypot(playerPos.x - guide.x, playerPos.z - guide.z) < 2.7 &&
+              commitStory({ type: "STORY_ARRIVE", place: "fish" })) this.beginDialogue("interviewee_q5");
+        } else if (context.story.phase === "home") {
+          const tuan = spawned.find(n => n.profile.id === "landlord_q10");
+          if (tuan && Math.hypot(playerPos.x - tuan.root.position.x, playerPos.z - tuan.root.position.z) < 3.2) {
+            this.beginDialogue("landlord_q10");
+          }
+        }
+      }
       if (activeBark && (time >= barkExpiresAt || activeDialogue !== null)) {
         activeBark = null;
       }
 
+      const phase = context.story?.phase;
+      const inScene = atMarket(phase) || phase === "tuan" ||
+        (phase === "home" && spawned.some(n => n.courtyard && n.root.position.distanceTo(playerPos) < 9));
+      if (inScene && activeBark?.voiceId !== "m02.s01.coba.04") activeBark = null;
+      const line = activeDialogue?.currentVoiceId ?? null;
       let closestGreeting: SpawnedStoryNpc | undefined;
       let closestGreetingDistance = 7.2;
       for (const npc of spawned) {
+        const isBa = npc.profile.id === "interviewee_q5";
+        const marketStep = isBa ? market.move(npc.root, dt, time, playerPos, line, playerOnFoot) : null;
+        if (marketStep?.call && !activeDialogue) {
+          const voiceId = "m02.s01.coba.04";
+          activeBark = { npcId: npc.profile.id, speaker: npc.profile.name, text: mission03Lines[voiceId], voiceId };
+          barkExpiresAt = time + Math.max(2.5, voiceHold(voiceId, 2.5));
+        }
         const dx = playerPos.x - npc.root.position.x;
         const dz = playerPos.z - npc.root.position.z;
         const dist = Math.hypot(dx, dz);
@@ -439,7 +511,7 @@ export function createStoryNpcDirector(
         }
 
         // An NPC who walks up to Alex: the behavior moves and turns him; his callout is the moment he notices Alex.
-        let approachSpeed = 0;
+        let approachSpeed = marketStep?.speed ?? 0;
         if (npc.approach) {
           const before = npc.approach.state.phase;
           const out = stepApproach(npc.approach.state, npc.approach.config, {
@@ -447,7 +519,7 @@ export function createStoryNpcDirector(
             time,
             playerX: playerPos.x,
             playerZ: playerPos.z,
-            playerAvailable: playerOnFoot,
+            playerAvailable: playerOnFoot && !inScene,
             conversing: isTalkingToPlayer,
           });
           // Never inside another person (waiting passengers): he is pushed aside, then kept on the sidewalk.
@@ -484,32 +556,25 @@ export function createStoryNpcDirector(
             activeBark = { npcId: npc.profile.id, speaker: turn.speaker, text: turn.ambientBark, voiceId: turn.ambientVoiceId ?? null };
             barkExpiresAt = time + voiceHold(turn.ambientVoiceId, 4.8);
           }
+        }
+        if (npc.walkAction) {
           // Idle and walk blend with the speed; the walk plays at the speed he really moves (no foot sliding).
           const target = approachSpeed > 0.05 ? 1 : 0;
           npc.walkBlend += (target - npc.walkBlend) * (1 - Math.exp(-dt * 7));
-          npc.walkAction?.setEffectiveWeight(npc.walkBlend);
+          npc.walkAction.setEffectiveWeight(npc.walkBlend);
           npc.idleAction?.setEffectiveWeight(1 - npc.walkBlend);
-          if (npc.walkAction && approachSpeed > 0.05) {
-            npc.walkAction.timeScale = Math.min(1.25, Math.max(0.6, approachSpeed / npc.approach.config.walkSpeed));
+          if (approachSpeed > 0.05 && npc.walkSpeed > 0) {
+            npc.walkAction.timeScale = Math.min(1.25, Math.max(0.6, approachSpeed / npc.walkSpeed));
           }
         }
 
         // Ordinary NPCs share a single proximity greeting rule. The street driver's
         // deliberate walk-up pitch above stays tied to the start of his approach.
-        if (!npc.approach && playerOnFoot && !activeDialogue && !activeBark &&
+        if (!npc.approach && !inScene && npc.profile.id !== "landlord_q10" && !(isBa && phase) &&
+            playerOnFoot && !activeDialogue && !activeBark &&
             !npc.greetedNearby && time - npc.lastBarkTime > 28 && dist < closestGreetingDistance) {
           closestGreeting = npc;
           closestGreetingDistance = dist;
-        }
-
-        // Turn body smoothly toward Alex during conversation or close proximity (< 3.8m).
-        if (!npc.approach) {
-          const desiredYaw =
-            isTalkingToPlayer || dist < 3.6 ? Math.atan2(dx, dz) : npc.baseYaw;
-          let diff = desiredYaw - npc.root.rotation.y;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          npc.root.rotation.y += diff * Math.min(1, dt * (isTalkingToPlayer ? 6.8 : 3.2));
         }
 
         npc.groundShadow.update(dist, groundLight);
@@ -518,8 +583,10 @@ export function createStoryNpcDirector(
         const slot = resolveNpcSchedule(npc.profile.id, context.elapsedMinutes);
         const isBarkingNow = activeBark?.npcId === npc.profile.id;
         const speechElapsed = time - lineStartedAt;
+        const ownLine = !line || !/^m0[23]\.s0[0-3]\./.test(line) ||
+          (isBa ? line.includes(".coba.") : line.includes(".landlord."));
         const isActivelySpeaking =
-          (isTalkingToPlayer && speechElapsed < lineDurationSec) || isBarkingNow;
+          (isTalkingToPlayer && ownLine && speechElapsed < lineDurationSec) || isBarkingNow;
         const speechIntensity = isActivelySpeaking
           ? 0.55 + 0.4 * Math.abs(Math.sin(time * 6.8))
           : 0;
@@ -541,7 +608,7 @@ export function createStoryNpcDirector(
           dt,
           time,
           playerPos,
-          focusPoint: glancingAtBus ? busFocus : isTalkingToPlayer || isBarkingNow || facing || dist < 7.2 ? playerPos : null,
+          focusPoint: marketStep?.look ?? (glancingAtBus ? busFocus : isTalkingToPlayer || isBarkingNow || facing || dist < 7.2 ? playerPos : null),
           moveSpeed: approachSpeed,
           activity,
           rain,
@@ -549,6 +616,16 @@ export function createStoryNpcDirector(
           speechIntensity,
           holdingProp: Boolean(npc.handProp),
         });
+
+        npc.courtyard?.update(dt, time, isActivelySpeaking, isTalkingToPlayer, playerPos);
+        const stallYaw = isBa ? market.pose(dt, line, time, playerPos) : null;
+        if (!npc.approach && npc.profile.id !== "landlord_q10") {
+          const desiredYaw = stallYaw ?? marketStep?.yaw ??
+            (isTalkingToPlayer || dist < 3.6 ? Math.atan2(dx, dz) : npc.baseYaw);
+          const diff = desiredYaw - npc.root.rotation.y;
+          npc.root.rotation.y += Math.atan2(Math.sin(diff), Math.cos(diff)) *
+            (1 - Math.exp(-dt * (isTalkingToPlayer || isBa ? 6.8 : 3.2)));
+        }
 
         // Update hand prop AFTER realism raises the right forearm so clipboard/phone/helmet sits in hand!
         if (npc.handProp && npc.handBone) {
@@ -569,7 +646,7 @@ export function createStoryNpcDirector(
     nearestInteractable(playerPos, maxDistance = 3.5) {
       let best: StoryNpcInteractionTarget | null = null;
       for (const npc of spawned) {
-        if (!npc.root.visible) continue;
+        if (!npc.root.visible || !canTalk(npc.profile.id)) continue;
         const d = Math.hypot(
           playerPos.x - npc.root.position.x,
           playerPos.z - npc.root.position.z,
@@ -581,6 +658,9 @@ export function createStoryNpcDirector(
       return best;
     },
     beginDialogue(npcId) {
+      if (npcId === "landlord_q10" && context.story?.phase === "home") {
+        commitStory({ type: "STORY_ARRIVE", place: "courtyard" });
+      }
       activeBark = null;
       const npc = spawned.find((candidate) => candidate.profile.id === npcId);
       if (npc) npc.greetedNearby = true;
@@ -591,6 +671,7 @@ export function createStoryNpcDirector(
       activeDialogue = {
         npcId,
         turn,
+        scripted: !!context.story?.line && turn.openingVoiceId === context.story.line,
         currentText: firstLine,
         currentVoiceId: turn.openingVoiceId ?? null,
         lastPlayerReply: null,
@@ -607,6 +688,7 @@ export function createStoryNpcDirector(
       if (!activeDialogue) return null;
       const reply = activeDialogue.turn.replies[index];
       if (!reply) return activeDialogue;
+      if (activeDialogue.scripted) return stepLine(this, reply.id);
       const asked = activeDialogue.askedReplyIds.includes(reply.id)
         ? activeDialogue.askedReplyIds
         : [...activeDialogue.askedReplyIds, reply.id];
@@ -628,6 +710,7 @@ export function createStoryNpcDirector(
     },
     advanceDialogue() {
       if (!activeDialogue) return null;
+      if (activeDialogue.scripted) return stepLine(this);
       if (activeDialogue.closing || activeDialogue.turn.replies.length === 0) {
         activeDialogue = null;
         return null;
@@ -644,6 +727,9 @@ export function createStoryNpcDirector(
     },
     refreshDialogue() {
       if (!activeDialogue) return null;
+      if (context.story?.line && activeDialogue.npcId === "interviewee_q5" && !activeDialogue.scripted) {
+        return this.beginDialogue(activeDialogue.npcId);
+      }
       const turn = resolveStoryNpcDialogue(activeDialogue.npcId, context);
       activeDialogue = { ...activeDialogue, turn };
       return activeDialogue;
@@ -669,6 +755,8 @@ export function createStoryNpcDirector(
     },
     getConversationEyePos(out) {
       if (!activeDialogue) return false;
+      const line = activeDialogue.currentVoiceId;
+      if (line && market.eye(line, out)) return true;
       const target = spawned.find((n) => n.profile.id === activeDialogue!.npcId);
       if (!target) return false;
       out.set(
@@ -695,8 +783,10 @@ export function createStoryNpcDirector(
       for (const cleanup of presenceCleanups) cleanup();
       presenceCleanups.length = 0;
       for (const npc of spawned) {
+        npc.courtyard?.dispose();
         disposeScene(npc.root);
       }
+      market.dispose();
       spawned.length = 0;
     },
   };

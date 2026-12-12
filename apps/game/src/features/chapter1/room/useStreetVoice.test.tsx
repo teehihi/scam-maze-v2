@@ -3,6 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { lineVoiceKey, setLineAudioFactoryForTests, setLineVoiceHeld, type LineAudio } from "../device/lineVoice";
 import type { ActiveStoryNpcDialogue, AmbientStreetBark } from "../../testbus/openworld/simulation/storyNpcs";
+import { startInterview, storyTurn } from "../../../game/narrative/chapter1/mission03";
 import { useStreetVoice } from "./useOutsideWorld";
 
 // Every voice ID is "recorded" here, so an unwanted request for Alex's reply would be observable.
@@ -56,6 +57,29 @@ function setup() {
 afterEach(() => setLineAudioFactoryForTests(null));
 
 describe("street voice", () => {
+  it("advances a scripted turn on natural completion only and waits for explicit choices", async () => {
+    setup();
+    const advance = vi.fn();
+    const view = renderHook(({ line, replies }: { line: number; replies: number }) => {
+      const turn = storyTurn({ ...startInterview(), line: replies ? "m02.s00.coba.02" : "m02.s00.coba.01" });
+      useStreetVoice({ ...dialogue(null, "m02.s00.coba.01"), lineKey: line, scripted: true, turn },
+        null, "vi", undefined, null, false, null, advance);
+    }, { initialProps: { line: 1, replies: 0 } });
+    await ready(0);
+    view.rerender({ line: 2, replies: 0 });
+    await ready(1);
+    created[0].fire("ended");
+    expect(advance).not.toHaveBeenCalled();
+    created[1].fire("ended");
+    expect(advance).toHaveBeenCalledOnce();
+    view.rerender({ line: 3, replies: 3 });
+    await ready(2);
+    created[2].fire("ended");
+    expect(advance).toHaveBeenCalledOnce();
+    view.unmount();
+    expect(lineVoiceKey()).toBeNull();
+  });
+
   it("stops the ambient call and plays the NPC’s recorded first line on interaction", async () => {
     setup();
     const bark: AmbientStreetBark = {

@@ -161,6 +161,7 @@ describe("AAA Immersive UI/UX Overhaul", () => {
       fatigue: 20,
       money: 4500000,
       flags: {},
+      story: { phase: "tuan", line: "m03.s03.landlord.04", asked: [], metres: 0 },
     });
     const onSelect = vi.fn();
     render(
@@ -198,6 +199,7 @@ describe("AAA Immersive UI/UX Overhaul", () => {
         fatigue: 20,
         money: 4500000,
         flags: {},
+        story: { phase: "tuan", line: "m03.s03.landlord.04", asked: [], metres: 0 },
       });
       return {
         turn,
@@ -214,6 +216,33 @@ describe("AAA Immersive UI/UX Overhaul", () => {
         },
       };
     };
+
+    it.each(["en", "vi"] as const)("shows the %s courtyard options, then a single continue control for Alex", (language) => {
+      const { turn, dialogue } = makeDialogue();
+      const onSelectReply = vi.fn(), onAdvanceDialogue = vi.fn();
+      const props = { language, ambientBark: null, crowdReaction: null, onSelectReply, onAdvanceDialogue };
+      const menu = { ...dialogue, scripted: true, currentText: turn.lines[0], currentVoiceId: turn.openingVoiceId };
+      const { rerender } = render(<CinemaNpcHud {...props} dialogue={menu} />);
+      const pills = screen.getAllByTestId("choice-pill");
+      expect(pills).toHaveLength(3);
+      pills.forEach((pill, i) => expect(pill.textContent).toContain(turn.replies[i].label[language]));
+      fireEvent.click(pills[1]);
+      expect(onSelectReply).toHaveBeenCalledWith(1);
+      expect(onAdvanceDialogue).not.toHaveBeenCalled();
+
+      const alex = resolveStoryNpcDialogue("landlord_q10", {
+        elapsedMinutes: 1300, thesisProgress: 40, fatigue: 20, money: 4500000, flags: { interviewCompleted: true },
+        story: { phase: "tuan", line: "m03.s03.alex.05", choice: "tonight", asked: [], metres: 0 },
+      });
+      const answer = { ...menu, lineKey: 2, turn: alex, currentText: alex.lines[0], currentVoiceId: alex.openingVoiceId };
+      rerender(<CinemaNpcHud {...props} dialogue={answer} />);
+      expect(screen.getByTestId("cinema-npc-dialogue").textContent).toContain(alex.lines[0][language]);
+      const next = screen.getByTestId("choice-pill");
+      expect(next.textContent).toContain(language === "vi" ? "Tiếp tục" : "Continue");
+      fireEvent.click(next);
+      expect(onAdvanceDialogue).toHaveBeenCalledTimes(1);
+      expect(onSelectReply).toHaveBeenCalledTimes(1);
+    });
 
     it("renders every reply as a pill with chat icon and no number badge above the subtitle, highlighting the first", () => {
       const { turn, dialogue } = makeDialogue();

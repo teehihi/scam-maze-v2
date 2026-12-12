@@ -1,0 +1,102 @@
+import * as T from "three";
+import type { MainStory } from "../../../../game/narrative/chapter1/mission03";
+import type { HumanPresenceSystem } from "./humanPresence";
+import { createFishDelivery } from "./fishDelivery";
+import { MARKET_GUIDE_LENGTH, createMarketGuide } from "./marketGuide";
+import { createMarketWork } from "./marketWork";
+
+type MarketPhase = MainStory["phase"] | undefined;
+export function atMarket(phase: MarketPhase) {
+  return phase === "interview" || phase === "invitation" || phase === "guide" || phase === "fish";
+}
+
+export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem) {
+  let guide = createMarketGuide();
+  let work: ReturnType<typeof createMarketWork> | undefined;
+  let fish: ReturnType<typeof createFishDelivery> | undefined;
+  let lastPhase: MarketPhase;
+  let yielding = false;
+  const focus = new T.Vector3();
+
+  return {
+    guide: () => guide.current(),
+    // Restore only at scene construction, never feed rounded HUD/save samples
+    // back into a live walk. A new session at home does not replay her return.
+    sync(story?: MainStory) {
+      const phase = story?.phase;
+      if (phase === lastPhase) return;
+      if (!phase || phase === "interview") {
+        guide = createMarketGuide();
+        work?.dispose();
+        work = undefined;
+        fish?.dispose();
+        fish = undefined;
+        yielding = false;
+      }
+      if (phase === "guide" && !lastPhase) guide = createMarketGuide(story?.metres);
+      if (phase === "fish" && lastPhase !== "guide") guide = createMarketGuide(MARKET_GUIDE_LENGTH);
+      lastPhase = phase;
+    },
+    // Called before the mixer. All motion is the vendor's; Alex keeps full control.
+    move(root: T.Group, dt: number, time: number, player: T.Vector3, line: string | null, onFoot: boolean) {
+      const phase = lastPhase;
+      const dist = Math.hypot(root.position.x - player.x, root.position.z - player.z);
+      if (atMarket(phase) && dist < 36 && phase !== "fish" && Math.hypot(player.x + 18.35, player.z + 130) < 41) work ??= createMarketWork(group, root, presence);
+      if (phase === "guide" || phase === "fish") fish ??= createFishDelivery(group, presence);
+      const returning = !atMarket(phase) && guide.current().metres > 0;
+      const away = Math.hypot(player.x + 46, player.z + 144.42);
+      if (fish && !atMarket(phase) && away > 23) {
+        fish.dispose();
+        fish = undefined;
+      }
+      if (fish && away < 40) fish.update(dt, line, !atMarket(phase));
+      if (work && (!phase || Math.hypot(player.x + 18.35, player.z + 130) > 43)) {
+        work.dispose();
+        work = undefined;
+        yielding = false;
+      }
+
+      let speed = 0, call = false;
+      let yaw: number | null = null;
+      let look: T.Vector3 | null = null;
+      if (phase === "guide" || returning) {
+        const step = guide.step(dt, time, player, returning, p => {
+          if (!returning && (!onFoot || yielding)) return true;
+          const gap = Math.hypot(player.x - p.x, player.z - p.z);
+          if (gap < .66 && gap < dist) return true;
+          // Yield without being pushed sideways through a stall or across a corner.
+          const free = presence?.separate("story_interviewee_q5", p.x, p.z, root.position.y, .36);
+          return !!free && (free.x !== p.x || free.z !== p.z);
+        });
+        speed = step.speed;
+        call = step.call && onFoot;
+        const { x, z } = step.state;
+        root.position.set(x, root.position.y, z);
+        yaw = Math.atan2(step.look.x - x, step.look.z - z);
+        look = focus.set(step.look.x, 1.62, step.look.z);
+      } else if (phase === "fish") {
+        const { x, z } = guide.current();
+        root.position.set(x, root.position.y, z);
+        if (line && !line.includes(".alex.") && line !== "m02.s02.coba.04") {
+          look = focus.set(-47.52, 1.57, line.includes(".delivery.") ? -147.4 : -146.03);
+          yaw = Math.atan2(look.x - x, look.z - z);
+        }
+      }
+      return { speed, call, yaw, look };
+    },
+    // Reach targets and hand-offs override just the sampled arms for that frame.
+    pose(dt: number, line: string | null, time: number, player: T.Vector3) {
+      if (!work) return null;
+      if (lastPhase === "interview" || lastPhase === "invitation") return work.updateStall(dt, line, time);
+      if (lastPhase === "guide") yielding = work.updateCrossing(dt, guide.current(), player);
+      return null;
+    },
+    eye(line: string, out: T.Vector3) {
+      return lastPhase === "fish" && fish?.getFocus(line, out);
+    },
+    dispose() {
+      work?.dispose();
+      fish?.dispose();
+    },
+  };
+}

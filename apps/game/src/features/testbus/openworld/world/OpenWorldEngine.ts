@@ -3198,6 +3198,10 @@ export class OpenWorldEngine {
     const reply = active?.turn.replies[index];
     if (!active || active.closing || !reply) return;
     const dialogue = this.storyNpcs.selectReply(index);
+    if (active.scripted) {
+      this.requestHudSnapshotOnNextFrame();
+      return;
+    }
     if (!dialogue) return;
     const replyId = reply.id;
     // Alex turns the driver down for Bus 06: the next bus comes into view and pulls in during his goodbye line.
@@ -3215,6 +3219,7 @@ export class OpenWorldEngine {
 
   public advanceStoryDialogue() {
     this.storyNpcs.advanceDialogue();
+    this.requestHudSnapshotOnNextFrame();
   }
 
   public refreshStoryDialogue() {
@@ -3223,6 +3228,7 @@ export class OpenWorldEngine {
 
   public closeStoryDialogue() {
     this.storyNpcs.closeDialogue();
+    this.requestHudSnapshotOnNextFrame();
   }
 
   public dispose() {

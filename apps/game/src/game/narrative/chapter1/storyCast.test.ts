@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MISSION_02_CONFIG } from "./mission02";
+import { startInterview } from "./mission03";
 import {
   OPEN_WORLD_STORY_NPCS,
   resolveNpcSchedule,
@@ -59,7 +60,10 @@ describe("Chapter 1 canonical 5-mission Story NPC system", () => {
     };
 
     for (const npc of OPEN_WORLD_STORY_NPCS) {
-      const turn = resolveStoryNpcDialogue(npc.id, baseCtx);
+      const turn = resolveStoryNpcDialogue(npc.id, npc.id === "landlord_q10" ? {
+        ...baseCtx,
+        story: { phase: "tuan", line: "m03.s03.landlord.04", asked: [], metres: 0 },
+      } : baseCtx);
       expect(turn.ambientBark.vi.length).toBeGreaterThan(10);
       expect(turn.ambientBark.en.length).toBeGreaterThan(10);
       expect(turn.replies.length).toBeGreaterThanOrEqual(3);
@@ -97,7 +101,7 @@ describe("Chapter 1 canonical 5-mission Story NPC system", () => {
     expect(hungLocked.mood).toBe("defensive");
   });
 
-  it("gives Cô Ba a reachable physical dialogue for every interview state", () => {
+  it("gives Cô Ba a reachable dialogue until she returns to work after the farewell", () => {
     const baseCtx = {
       elapsedMinutes: 1120,
       thesisProgress: 65,
@@ -116,7 +120,20 @@ describe("Chapter 1 canonical 5-mission Story NPC system", () => {
     const seenBadges = new Set<string>();
     for (const flags of states) {
       const turn = resolveStoryNpcDialogue("interviewee_q5", { ...baseCtx, flags });
-      if ("interviewMissed" in flags && flags.interviewMissed) {
+      if (flags.interviewCompleted) {
+        expect(turn.lines).toEqual([]);
+        expect(turn.replies).toEqual([]);
+        expect(turn.openingVoiceId).toBeUndefined();
+        expect(turn.ambientBark).toEqual({ en: "", vi: "" });
+        continue;
+      }
+      if (flags.interviewStarted) {
+        expect(turn.openingVoiceId).toBe("m02.s00.coba.01");
+        expect(turn.replies).toEqual([]);
+        seenBadges.add(turn.missionBadge);
+        continue;
+      }
+      if (flags.interviewMissed) {
         expect(turn.lines[0].vi).toContain("nhắn cô");
         expect(turn.replies.map((reply) => reply.id)).toEqual(["coba_acknowledge_missed"]);
         seenBadges.add(turn.missionBadge);
@@ -134,11 +151,10 @@ describe("Chapter 1 canonical 5-mission Story NPC system", () => {
       seenBadges.add(turn.missionBadge);
     }
     expect([...seenBadges].sort()).toEqual([
-      "M02 · INTERVIEW",
-      "M02 · INTERVIEW DONE",
       "M02 · MARKET OFFICE",
       "M02 · MISSED APPOINTMENT",
       "M02 · RESCHEDULED INTERVIEW",
+      "M02 · THE RIDE",
     ]);
   });
 
@@ -169,15 +185,17 @@ describe("Chapter 1 canonical 5-mission Story NPC system", () => {
   });
 
   it("keeps the interview unfinished from every dialogue branch without a reducer action", () => {
-    // The dialogue is presentation; only the deterministic device actions change story state.
+    const story = { ...startInterview(), line: "m02.s00.coba.02" as const };
     const turn = resolveStoryNpcDialogue("interviewee_q5", {
       elapsedMinutes: 1120,
       thesisProgress: 65,
       fatigue: 25,
       money: 3_500_000,
+      story,
       flags: { interviewArrived: true, interviewStarted: true },
     });
-    expect(turn.replies.map((reply) => reply.id)).toContain("coba_transfer_check");
-    expect(turn.missionBadge).toBe("M02 · INTERVIEW");
+    expect(turn.replies.map((reply) => reply.id)).toEqual(["coba_transfer_check", "coba_process", "coba_exception"]);
+    expect(turn.missionBadge).toBe("M02 · THE RIDE");
+    expect(story).toEqual({ ...startInterview(), line: "m02.s00.coba.02" });
   });
 });

@@ -6,6 +6,7 @@ import { DRIVER_ASK_FARE, DRIVER_TAKE_RIDE } from "./chapterSuperCubDialogue";
 
 function active(npcId: StoryNpcId): ActiveStoryNpcDialogue {
   const turn = resolveStoryNpcDialogue(npcId, {
+    story: npcId === "landlord_q10" ? { phase: "tuan", line: "m03.s03.landlord.04", asked: [], metres: 0 } : undefined,
     elapsedMinutes: 0, thesisProgress: 60, fatigue: 10, money: 100_000, flags: {},
   });
   return { npcId, turn, currentText: turn.lines[0], currentMood: turn.mood, activeInsight: null, askedReplyIds: [], closing: false, lineKey: 1 };

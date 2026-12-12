@@ -1,3 +1,4 @@
+import { CART_CROSSING_X, MARKET_GUIDE_LENGTH, marketGuidePoint } from "../simulation/marketGuide";
 import { pooledLightViewWeight } from "./AtmosphereSystem";
 import { BINH_TAY_WEST_RIG, BINH_TAY_WEST_LIGHT_SPECS } from "./binhTayWestInfrastructure";
 import { binhTayAisleTint } from "./binhTayAisleLight";
@@ -527,6 +528,19 @@ describe("Bình Tây playable hall", () => {
 });
 
 describe("ordinary Bình Tây seafood workers", () => {
+  it("keeps the full A3 to fish-stall walk and crossing trolley clear of live market collisions", () => {
+    const { handles } = run(new T.Group(), false, true);
+    const clear = (x: number, z: number, r: number) => {
+      const hit = handles.solids.find(b => x+r>b.x0 && x-r<b.x1 && z+r>b.z0 && z-r<b.z1);
+      if (hit) throw new Error(`Blocked at ${x}, ${z} by ${JSON.stringify(hit)}`);
+    };
+    for (let metres = 0; metres < MARKET_GUIDE_LENGTH + .025; metres += .025) {
+      const { x, z } = marketGuidePoint(metres);
+      clear(x, z, .4);
+    }
+    for (let z = -148; z <= -137; z += .05) clear(CART_CROSSING_X, z, .4);
+  });
+
   it("stocks the existing bay in stages, clears both counters and dries the floor without changing collisions", () => {
     const root = new T.Group();
     const { handles, chunks } = run(root, false, true);

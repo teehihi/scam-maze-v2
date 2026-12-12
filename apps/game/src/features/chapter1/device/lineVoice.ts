@@ -127,6 +127,8 @@ export interface PlayLineOptions {
   synthetic: boolean;
   /** Prevents a still-loading line from starting after its turn has closed. */
   signal?: AbortSignal;
+  /** Natural clip completion only. Stopping, changing languages and a failed load never advance a scene. */
+  onEnded?: () => void;
 }
 
 /**
@@ -154,7 +156,11 @@ export async function playLineVoice(
   };
   if (clip !== null) {
     clip.currentTime = 0;
-    clip.addEventListener("ended", onEnd, { once: true });
+    clip.addEventListener("ended", () => {
+      if (active?.token !== mine || options.signal?.aborted) return;
+      onEnd();
+      options.onEnded?.();
+    }, { once: true });
     clip.addEventListener("error", onEnd, { once: true });
     active = { key, kind: "clip", audio: clip, token: mine };
     emit();

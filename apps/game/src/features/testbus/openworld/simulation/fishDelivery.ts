@@ -1,0 +1,278 @@
+import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { closestHand, wetStallWorker, type DeliveryPose } from "../world/binhTayFishWorker";
+import { CURB_HEIGHT } from "./boarding";
+import { BOX_HEIGHT, catchBox, coolerStack, deliverySlip, dressWetFloor } from "./fishDeliveryProps";
+import { attachHumanGroundShadow } from "./humanGroundShadow";
+import type { HumanPresenceSystem } from "./humanPresence";
+import { upgradeHumanMaterials } from "./humanRealism";
+import { disposeScene } from "./scene-kit";
+
+// North end of the working hall. Local +Z points from the trolley toward the
+// existing striped seller. Keep the east aisle clear for Alex and Auntie Ba.
+const stall = new T.Vector3(-47.50, CURB_HEIGHT + .011, -147);
+const platform = .212; // top of the wooden deck of market-platform-trolley.glb
+const reach = .43;
+const step = .26;
+const { smoothstep, damp } = T.MathUtils;
+const firstLine = "fish_vendor.01";
+const deliveryPrefix = "m02.s02.";
+
+export function liftPose(t: number) {
+  const lifted = smoothstep(t, .08, .85);
+  const turning = smoothstep(t, .65, 2.35);
+  const lower = smoothstep(t, 2.37, 3.26);
+  const release = smoothstep(t, 3.27, 3.96);
+  const yaw = Math.PI * (1 - turning);
+  const z = -step * (1 - smoothstep(t, 1.44, 2.42));
+  const base = BOX_HEIGHT * 2 + platform * (1 - lower) + .143 * lifted * (1 - lower);
+  return {
+    yaw, z, release, base,
+    xBox: Math.sin(yaw) * reach,
+    zBox: z + Math.cos(yaw) * reach,
+    lean: .50 - .26 * lifted + .55 * lower - .75 * release,
+    stride: smoothstep(t, .58, .88) * (1 - smoothstep(t, 2.05, 2.46)),
+  };
+}
+
+function bindPorter(actor: T.Group, body: T.Group, clips: T.AnimationClip[], crate: T.Object3D) {
+  const idleClip = T.AnimationClip.findByName(clips, "Idle");
+  const walkClip = T.AnimationClip.findByName(clips, "Walk");
+  const bones = ["Spine", "Head", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand"];
+  const bounds = new T.Box3().setFromObject(body, true);
+  if (bounds.isEmpty() || !idleClip || !walkClip || !bones.every(name => body.getObjectByName(name) instanceof T.Bone)) {
+    disposeScene(body);
+    throw new Error("Missing skinned delivery rig or clips");
+  }
+  const scale = 1.72 / (bounds.max.y - bounds.min.y);
+  body.scale.multiplyScalar(scale);
+  body.position.set(0, -bounds.min.y * scale, 0);
+  upgradeHumanMaterials(body);
+  actor.add(body);
+  attachHumanGroundShadow(actor, { sheltered: true });
+  const mixer = new T.AnimationMixer(body);
+  const idle = mixer.clipAction(idleClip).play();
+  const walk = mixer.clipAction(walkClip).play();
+  const joint = (name: string) => body.getObjectByName(name) as T.Bone;
+  const spine = joint("Spine"), head = joint("Head");
+  const hand = (side: "Left" | "Right") => closestHand({
+    upper: joint(side + "Arm"), fore: joint(side + "ForeArm"), hand: joint(side + "Hand"),
+  });
+  const left = hand("Left"), right = hand("Right");
+  const grip = new T.Vector3(), free = new T.Vector3();
+  const spineRest = spine.quaternion.clone(), headRest = head.quaternion.clone();
+  let speak = 0, check = 0, returnToWork = 0;
+  return {
+    update(dt: number, time: number, pose: ReturnType<typeof liftPose>, line: string, finished: boolean) {
+      speak = damp(speak, Number(line === "delivery.01"), 5, dt);
+      check = damp(check, Number(line === "fish_vendor.05"), 3, dt);
+      returnToWork = damp(returnToWork, Number(finished), 1.5, dt);
+      const { release, stride } = pose;
+      actor.position.z = pose.z;
+      actor.rotation.y = pose.yaw + release * (.22 + returnToWork * 2.86);
+      const stepping = Math.max(stride, Math.sin(returnToWork * Math.PI));
+      idle.setEffectiveWeight(1 - stepping * .58);
+      walk.setEffectiveWeight(stepping * .58);
+      mixer.update(dt);
+      spine.quaternion.copy(spineRest);
+      spine.rotateX(pose.lean + .015 * Math.sin(time * 2));
+      head.quaternion.copy(headRest);
+      head.rotateX(.12 - .45 * pose.lean + check * .33 + .064 * speak * Math.sin(time * 7));
+      head.rotateY(.28 * release * (1 - speak) * (1 - returnToWork));
+
+      for (const side of [-1, 1]) {
+        const point = side === -1 ? speak : check * .52;
+        crate.localToWorld(grip.set(.305 * side, .173, -.038));
+        actor.localToWorld(free.set(
+          side * (.31 - .17 * point),
+          .88 + .31 * point + .017 * Math.cos(time * 2),
+          .075 + .30 * point,
+        ));
+        const solve = side === 1 ? left : right;
+        solve(grip.lerp(free, release), -side, actor.rotation.y);
+      }
+    },
+    dispose() {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(body);
+      body.traverse(o => { if (o instanceof T.SkinnedMesh) o.skeleton.dispose(); });
+    },
+  };
+}
+
+function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>, presence?: HumanPresenceSystem) {
+  const { board, pen, mark } = slip;
+  board.visible = pen.visible = false;
+  group.add(board, pen);
+  const cue: DeliveryPose = {
+    yaw: -.93, lean: .6, pitch: .2, glance: 0,
+    left: new T.Vector3(), right: new T.Vector3(),
+  };
+  let worker: ReturnType<typeof wetStallWorker>;
+  let removeBody: (() => void) | undefined;
+  let inspecting = 0, writing = 0, pointing = 0;
+  const spot = new T.Vector3(), target = new T.Vector3(), wrist = new T.Vector3();
+  const cleanup = () => {
+    if (worker?.delivery === cue) delete worker.delivery;
+    removeBody?.();
+    worker = undefined;
+    removeBody = undefined;
+  };
+  return {
+    update(dt: number, time: number, line: string, elapsed: number, done: boolean) {
+      const rig = wetStallWorker(group);
+      if (worker !== rig) {
+        cleanup();
+        worker = rig;
+        if (rig) removeBody = presence?.register({
+          id: "market_fish_vendor", object: rig.holder, radius: .30, canSidestep: false,
+          label: { en: "Fish vendor", vi: "Bà bán cá" }, isConversing: () => true,
+        });
+      }
+      if (!worker || !line || done || !worker.holder.parent?.visible) {
+        board.visible = pen.visible = false;
+        if (worker?.delivery === cue) delete worker.delivery;
+        return;
+      }
+      worker.delivery = cue;
+      worker.holder.getWorldPosition(spot);
+      const checking = line === "alex.02" || line === "fish_vendor.05";
+      const record = line === "fish_vendor.06";
+      const givingDirections = line === firstLine;
+      const speaking = line.startsWith("fish_vendor.");
+      if ((record && elapsed > .85) || ["alex.03", "fish_vendor.07", "coba.03", "alex.04", "coba.04"].includes(line)) {
+        mark.visible = true;
+      }
+      const facingBox = givingDirections || checking || record || line === "delivery.01";
+      // The actor turns through the open north side, never through the scale.
+      cue.yaw = damp(cue.yaw, facingBox ? -3.57 : -4.97, 3.7, dt);
+      inspecting = damp(inspecting, Number(checking), 4, dt);
+      writing = damp(writing, Number(record && elapsed < 1.45), 5, dt);
+      pointing = damp(pointing, Number(givingDirections), 4, dt);
+      cue.lean = .06 + .40 * inspecting + .14 * writing + .016 * Math.cos(time * 2.4);
+      cue.pitch = .09 + .17 * inspecting + .34 * writing + (speaking ? .046 * Math.sin(time * 6) : 0);
+      cue.glance = .07 * Math.sin(time * 1.4) - .18 * pointing;
+      const c = Math.cos(cue.yaw), s = Math.sin(cue.yaw);
+      const local = (out: T.Vector3, x: number, y: number, z: number) =>
+        out.set(spot.x + c * x + s * z, spot.y + y, spot.z - s * x + c * z);
+      board.visible = pen.visible = worker.holder.visible;
+      local(target, .115, 1.006 + .084 * writing - .034 * inspecting + .008 * Math.sin(time * 2), .30);
+      board.position.copy(group.worldToLocal(target));
+      board.rotation.set(-.32 - .12 * writing, cue.yaw, 0, "YXZ");
+      board.localToWorld(cue.left.set(.119, .022, -.044));
+
+      // With the pen still in her right hand she indicates the landing spot,
+      // counts across the three fish, then ticks the deferred-transfer row.
+      local(cue.right, -.185, 1.003 + .03 * Math.cos(time * 3), .245);
+      cue.right.lerp(local(target, -.166, 1.125, .395), pointing);
+      const count = Math.sin(time * 2.25);
+      target.copy(stall);
+      target.x += .15 * count;
+      target.y += .918 + .030 * Math.cos(time * 4.5);
+      target.z += reach + .072;
+      cue.right.lerp(target, inspecting);
+      const stroke = smoothstep(elapsed, .42, .90);
+      board.localToWorld(wrist.set(-.119 + .025 * stroke, .076, -.064 + .013 * Math.sin(time * 11)));
+      cue.right.lerp(wrist, writing);
+      pen.position.copy(group.worldToLocal(target.copy(cue.right)));
+      pen.rotation.set(-.79, cue.yaw, .76, "YXZ");
+      pen.translateY(-.09);
+    },
+    visible: () => !!worker?.holder.visible && !!worker.holder.parent?.visible,
+    dispose: cleanup,
+  };
+}
+
+/** This is scoped to the walk and the delivery. Closing and reopening the UI
+ * keeps the crate where it was. Loading a later line starts with it delivered. */
+export function createFishDelivery(parent: T.Object3D, presence?: HumanPresenceSystem) {
+  const group = new T.Group();
+  group.name = "BinhTay-fish-delivery";
+  group.position.copy(stall);
+  parent.add(group);
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const crate = catchBox(), boxes = coolerStack(), actor = new T.Group();
+  actor.name = "FishDelivery-porter";
+  actor.visible = crate.visible = false;
+  boxes.position.z = reach;
+  group.add(crate, boxes, actor);
+  dressWetFloor(group);
+  const seller = directSeller(group, deliverySlip(), presence);
+  const removals: (() => void)[] = [];
+  const register = (object: T.Object3D, radius: number) => {
+    if (!presence) return;
+    removals.push(presence.register({
+      id: "market_delivery_" + removals.length, object, radius, canSidestep: false,
+      label: { en: "Delivery worker", vi: "Người giao hàng" }, isConversing: () => true,
+    }));
+  };
+  register(boxes, .32);
+
+  let disposed = false, cartReady = false, porter: ReturnType<typeof bindPorter> | undefined;
+  const root = import.meta.env.BASE_URL + "assets/";
+  void loader.loadAsync(root + "testbus/ow/models/manvn.optimized.glb").then(({ scene, animations }) => {
+    if (disposed) return disposeScene(scene);
+    porter = bindPorter(actor, scene, animations, crate);
+    register(actor, .32);
+  }).catch(err => console.warn("Fish delivery worker unavailable", err));
+  void loader.loadAsync(root + "saigon/binh-tay/fixtures/market-platform-trolley.glb").then(({ scene }) => {
+    if (disposed) return disposeScene(scene);
+    scene.position.z = -.87;
+    const stock = coolerStack();
+    stock.position.set(0, platform, -step - reach);
+    group.add(scene, stock);
+    cartReady = true;
+    for (const x of [-.32, .32]) {
+      const bumper = new T.Object3D();
+      bumper.position.set(x, 0, scene.position.z);
+      group.add(bumper);
+      register(bumper, .36);
+    }
+  }).catch(err => console.warn("Fish delivery trolley unavailable", err));
+
+  let time = 0, lift = 0, line = "", elapsed = 0;
+  return {
+    update(dt: number, voiceId: string | null, finished: boolean, savedLine?: string | null) {
+      if (disposed || dt <= 0) return;
+      time += dt;
+      const active = voiceId?.startsWith(deliveryPrefix) ? voiceId.slice(deliveryPrefix.length) : "";
+      const restored = savedLine?.startsWith(deliveryPrefix) ? savedLine.slice(deliveryPrefix.length) : "";
+      // Restore a later line even before opening the UI again. A late asset
+      // cannot cause an already-delivered box to fly back to the trolley.
+      if (!line && (active || restored) && (active || restored) !== firstLine) lift = 4;
+      if (active && active !== line) {
+        line = active;
+        elapsed = 0;
+      }
+      if (active) elapsed += dt;
+      const ready = cartReady && !!porter;
+      if (lift === 0 && !ready && line && line !== firstLine) lift = 4;
+      if (line && ready) lift = Math.min(4, lift + dt);
+      crate.visible = cartReady || lift === 4;
+      actor.visible = !!porter && (ready || lift === 4);
+      const pose = liftPose(lift);
+      crate.position.set(pose.xBox, pose.base, pose.zBox);
+      crate.rotation.y = pose.yaw;
+      if (actor.visible) porter?.update(dt, time, pose, active, finished);
+      seller.update(dt, time, active, elapsed, finished);
+    },
+    getFocus(voiceId: string, out: T.Vector3) {
+      if (disposed || !voiceId.startsWith(deliveryPrefix) || voiceId.startsWith("m02.s02.coba.")) return false;
+      if (!seller.visible() && !actor.visible) return false;
+      const wide = voiceId === "m02.s02.delivery.01" || voiceId === "m02.s02.fish_vendor.01";
+      const offset = !seller.visible() ? 0 : actor.visible && wide ? .31 : .73;
+      out.set(stall.x, stall.y + 1.125, stall.z + offset);
+      return true;
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      seller.dispose();
+      for (const remove of removals) remove();
+      porter?.dispose();
+      group.removeFromParent();
+      disposeScene(group);
+    },
+  };
+}

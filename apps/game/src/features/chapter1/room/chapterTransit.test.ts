@@ -217,15 +217,41 @@ describe("Chapter 1, Route 06 and the optional parcel", () => {
       }
       expect(store.getState().resources.cash).toBe(expected);
     }
+    const completeMarketVisit = () => {
+      use("interview.coba", "start");
+      expect(store.getState().story).toMatchObject({ phase: "interview", line: "m02.s00.coba.01", asked: [] });
+      const pick: Record<string, string> = {
+        "m02.s00.coba.02": "coba_transfer_check",
+        "m02.s00.coba.04": "coba_process",
+        "m02.s00.coba.06": "coba_exception",
+      };
+      const next = () => {
+        const line = store.getState().story?.line;
+        if (!line) throw new Error("Expected an active market conversation");
+        const result = store.dispatch({ type: "STORY_TURN", line, reply: pick[line] });
+        expect(result.accepted, line).toBe(true);
+      };
+      // 17 interview lines and 5 invitation lines, then the guide starts walking.
+      for (let i = 0; i < 22; i++) next();
+      expect(store.getState().story).toMatchObject({ phase: "guide", asked: Object.values(pick) });
+      expect(store.getState().persistent).toMatchObject({ interviewCompleted: false, interviewEvidenceSaved: true });
+      expect(store.dispatch({ type: "STORY_WALK", metres: 10 }).accepted).toBe(true);
+      expect(store.dispatch({ type: "STORY_ARRIVE", place: "fish" }).accepted).toBe(true);
+      for (let i = 0; i < 15; i++) next();
+      expect(store.getState().story?.line).toBe("m02.s02.coba.04");
+      expect(store.getState().world.missions["m02.the-ride"].status).toBe("open");
+      next();
+      expect(store.getState().persistent.interviewCompleted).toBe(true);
+      expect(store.getState().world.missions["m02.the-ride"].status).toBe("completed");
+      expect(store.getState().world.missions["m03.a-place-to-call-home"].status).toBe("open");
+    };
     if (phoneOnly) {
       const fare = selectDeviceView(store.getState(), scenario, "phone").apps.map
         .find((item) => item.id === "travel.bus06")?.actions.find((action) => action.id === "pay-fare");
       expect(fare?.available).toBe(true);
       use("travel.bus06", "pay-fare");
       use("travel.bus06", "arrive");
-      use("interview.coba", "start");
-      use("interview.coba", "ask-transfer");
-      expect(store.getState().persistent.interviewCompleted).toBe(true);
+      completeMarketVisit();
       return;
     }
     const beforeCash = store.getState().resources.cash;
@@ -317,8 +343,6 @@ describe("Chapter 1, Route 06 and the optional parcel", () => {
     expect(restoreProgress(JSON.parse(JSON.stringify(progress)), scenario)).toMatchObject({
       ok: true, state: { persistent: { interviewArrived: true } },
     });
-    use("interview.coba", "start");
-    use("interview.coba", "ask-transfer");
-    expect(store.getState().persistent.interviewCompleted).toBe(true);
+    completeMarketVisit();
   });
 });

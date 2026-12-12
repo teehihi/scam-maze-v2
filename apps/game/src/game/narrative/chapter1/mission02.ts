@@ -293,8 +293,8 @@ export const MISSION_02_DEVICE_ITEMS: DeviceItemDef[] = [
 
   // --- The two trips ------------------------------------------------------------------------------
   // The ride is two steps because the street runs it: the validator records the fare when the player
-  // taps it on the bus, and stepping off only records arrival. The interview is complete only after
-  // the player physically talks to Cô Ba and asks a question. The world's own clock carries the
+  // taps it on the bus, and stepping off only records arrival. Cô Ba's farewell at the fish stall
+  // closes the mission. The world's own clock carries the
   // 34 minutes while the bus drives, so neither step charges that time again.
   // Without the 3D street (a browser that cannot start it) both steps stay on the phone.
   // The meeting starts when Alex walks up to Cô Ba, including after walking
@@ -393,6 +393,8 @@ export const MISSION_02_DEVICE_ITEMS: DeviceItemDef[] = [
   {
     id: "interview.coba",
     app: "files",
+    // The interview takes place in person. Keep the action IDs for older saves only.
+    devices: [],
     folder: "interview",
     title: "Cô Ba — Chợ Lớn interview",
     body:
@@ -403,6 +405,7 @@ export const MISSION_02_DEVICE_ITEMS: DeviceItemDef[] = [
         id: "start",
         label: "Meet Cô Ba at the market office entrance",
         requires: [
+          { kind: "missionStatus", missionId: "m02.the-ride", status: "open" },
           travelAllowed,
           { kind: "atLocation", placeId: "district5" },
           persistent("interviewArrived"),
@@ -451,6 +454,7 @@ export const MISSION_02_DEVICE_ITEMS: DeviceItemDef[] = [
         id: "start-rescheduled",
         label: "Begin the rescheduled interview at the market office",
         requires: [
+          { kind: "missionStatus", missionId: "m02.the-ride", status: "open" },
           { kind: "atLocation", placeId: "district5" },
           persistent("interviewArrived"),
           persistent("interviewRescheduled"),
@@ -465,6 +469,7 @@ export const MISSION_02_DEVICE_ITEMS: DeviceItemDef[] = [
         id: "reschedule-and-start",
         label: "Accept the late interview and begin now",
         requires: [
+          { kind: "missionStatus", missionId: "m02.the-ride", status: "open" },
           { kind: "atLocation", placeId: "district5" },
           persistent("interviewArrived"),
           persistent("interviewMissed"),
@@ -479,78 +484,16 @@ export const MISSION_02_DEVICE_ITEMS: DeviceItemDef[] = [
           { kind: "setPersistent", flag: "interviewStarted", value: true },
         ],
       },
-      {
-        id: "ask-transfer",
-        label: "Ask how shopkeepers verify a transfer receipt",
+      // Replay only. The reducer carries the old evidence into the new invitation exactly once.
+      ...[
+        { id: "ask-transfer", label: "Ask how shopkeepers verify a transfer receipt" },
+        { id: "ask-process", label: "Ask for the shop's step-by-step check" },
+        { id: "ask-exception", label: "Ask what happens when a receipt looks wrong" },
+      ].map((question) => ({
+        ...question,
         requires: [persistent("interviewStarted"), persistent("interviewCompleted", false)],
-        timeCostMinutes: 0,
         once: true,
-        transcript: [
-          {
-            speaker: "alex",
-            voiceId: "m02.coba.interview.transfer_check.alex",
-            text: "How do you check a transfer receipt?",
-          },
-          {
-            speaker: "other",
-            voiceId: "m02.coba.interview.transfer_check",
-            text: "We check the amount in our own bank app, match the sender name, and wait for the balance to update. A screenshot is not payment.",
-          },
-        ],
-        effects: [
-          { kind: "setPersistent", flag: "interviewEvidenceSaved", value: true },
-          { kind: "setPersistent", flag: "interviewCompleted", value: true },
-          { kind: "adjustResource", resource: "evidence", delta: 1 },
-        ],
-      },
-      {
-        id: "ask-process",
-        label: "Ask for the shop's step-by-step check",
-        requires: [persistent("interviewStarted"), persistent("interviewCompleted", false)],
-        timeCostMinutes: 0,
-        once: true,
-        transcript: [
-          {
-            speaker: "alex",
-            voiceId: "m02.coba.interview.process.alex",
-            text: "What is your full checking process?",
-          },
-          {
-            speaker: "other",
-            voiceId: "m02.coba.interview.process",
-            text: "First we pause the handover. Then we check our account, confirm the amount, and only release the goods after the credit appears.",
-          },
-        ],
-        effects: [
-          { kind: "setPersistent", flag: "interviewEvidenceSaved", value: true },
-          { kind: "setPersistent", flag: "interviewCompleted", value: true },
-          { kind: "adjustResource", resource: "evidence", delta: 1 },
-        ],
-      },
-      {
-        id: "ask-exception",
-        label: "Ask what happens when a receipt looks wrong",
-        requires: [persistent("interviewStarted"), persistent("interviewCompleted", false)],
-        timeCostMinutes: 0,
-        once: true,
-        transcript: [
-          {
-            speaker: "alex",
-            voiceId: "m02.coba.interview.exception.alex",
-            text: "What if the receipt looks wrong?",
-          },
-          {
-            speaker: "other",
-            voiceId: "m02.coba.interview.exception",
-            text: "We do not argue over it. We stop the sale, ask the customer to check with their bank, and call our own bank if the transfer is still unclear.",
-          },
-        ],
-        effects: [
-          { kind: "setPersistent", flag: "interviewEvidenceSaved", value: true },
-          { kind: "setPersistent", flag: "interviewCompleted", value: true },
-          { kind: "adjustResource", resource: "evidence", delta: 1 },
-        ],
-      },
+      })),
     ],
   },
   {
@@ -735,16 +678,34 @@ export const MISSION_02_MISSIONS: MissionDef[] = [
     // The authored time remains a fallback for older saves and players who never returned the call.
     opensWhen: { when: [{ kind: "anyOf", conditions: [MINH_BOOKING_KNOWN, travelAllowed] }] },
     deadlineAtMinute: MISSION_02_CONFIG.missionDeadlineMinute,
-    // Missing the original appointment is recoverable. Only the face-to-face interview completes
-    // the mission; the 14:00 deadline remains the terminal failure branch.
+    // 14:00 is the last chance to start. Once underway, the visit can run into the afternoon.
+    deadlineWhen: [persistent("interviewStarted", false)],
     completeWhen: [persistent("interviewCompleted")],
     onFail: [{ kind: "setPersistent", flag: "interviewMissed", value: true }],
     paths: [
       {
+        id: "fish-stall",
+        when: [persistent("fishStallReached")],
+        objective: "Find out how the fish vendor checks a delivery and pays the supplier.",
+        steps: [{ id: "delivery", label: "Watch the delivery at the fish stall", doneWhen: [persistent("interviewCompleted")] }],
+      },
+      {
+        id: "market-walk",
+        when: [persistent("marketGuideStarted")],
+        objective: "Auntie Ba wants to show you how the vendors receive their stock.",
+        steps: [{ id: "follow", label: "Follow Auntie Ba to the fish stall", doneWhen: [persistent("fishStallReached")] }],
+      },
+      {
+        id: "invitation",
+        when: [persistent("interviewEvidenceSaved")],
+        objective: "Talk to Auntie Ba about the delivery at the fish stall.",
+        steps: [{ id: "invitation", label: "Talk to Auntie Ba at her stall", doneWhen: [persistent("marketGuideStarted")] }],
+      },
+      {
         id: "interview-in-progress",
         when: [persistent("interviewStarted")],
-        objective: "Cô Ba is ready to talk. Ask how she checks a transfer before handing over goods.",
-        steps: [{ id: "ask", label: "Ask Cô Ba an interview question", doneWhen: [persistent("interviewCompleted")] }],
+        objective: "Ask about bank transfers, handing over goods and unusual transactions, in any order.",
+        steps: [{ id: "ask", label: "Interview Auntie Ba at her stall", doneWhen: [persistent("marketGuideStarted")] }],
       },
       {
         id: "reschedule-replied",
@@ -800,3 +761,32 @@ export const MISSION_02_MISSIONS: MissionDef[] = [
     ],
   },
 ];
+
+/** The courtyard conversation opens the way upstairs. Nothing in Scenes 00–03 secures new housing. */
+export const MISSION_03_HOME: MissionDef = {
+  id: "m03.a-place-to-call-home",
+  title: "A PLACE TO CALL HOME",
+  optional: false,
+  opensWhen: { when: [{ kind: "missionStatus", missionId: "m02.the-ride", status: "completed" }] },
+  completeWhen: [persistent("safeHousing")],
+  paths: [
+    {
+      id: "room",
+      when: [persistent("room607Reached")],
+      objective: "Compile the interview notes and continue working on the thesis.",
+      steps: [{ id: "notes", label: "Review the interview notes", target: "laptop", app: "thesis" }],
+    },
+    {
+      id: "upstairs",
+      when: [persistent("tuanSpoken")],
+      objective: "Head upstairs to Room 6.07.",
+      steps: [{ id: "upstairs", label: "Head upstairs to Room 6.07.", doneWhen: [persistent("room607Reached")] }],
+    },
+    {
+      id: "courtyard",
+      when: [],
+      objective: "Return to the boarding house, compile the interview notes and continue working on the thesis.",
+      steps: [{ id: "return-home", label: "Meet Tuan in the courtyard at 462/14", doneWhen: [persistent("tuanSpoken")] }],
+    },
+  ],
+};

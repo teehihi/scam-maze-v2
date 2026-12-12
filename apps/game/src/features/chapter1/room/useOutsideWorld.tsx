@@ -67,6 +67,7 @@ export interface OutsideWorldState {
   selectStoryReply?: (index: number) => void;
   /** Close active outside conversation. */
   closeStoryDialogue?: () => void;
+  advanceStoryDialogue?: () => void;
 }
 
 const IDLE: OutsideWorldState = {
@@ -128,6 +129,8 @@ export function useOutsideWorld(
     storyContext?.fatigue,
     storyContext?.money,
     storyContext?.flags,
+    storyContext?.story,
+    storyContext?.dispatchStory,
     storyContext?.chapterStreetPeers,
   ]);
 
@@ -266,8 +269,15 @@ export function useOutsideWorld(
     handle?.selectStoryReply?.(index);
   };
   const closeStoryDialogue = () => handleRef.current?.closeStoryDialogue?.();
-  const latestChoiceActions = useRef({ selectStoryReply, closeStoryDialogue });
-  latestChoiceActions.current = { selectStoryReply, closeStoryDialogue };
+  const advanceStoryDialogue = () => {
+    const world = handleRef.current?.world;
+    const live = world?.storyNpcs.getActiveDialogue();
+    if (live?.scripted && live.lineKey === latestDialogue.current?.lineKey && !live.turn.replies.length) {
+      world?.advanceStoryDialogue();
+    }
+  };
+  const latestChoiceActions = useRef({ selectStoryReply, closeStoryDialogue, advanceStoryDialogue });
+  latestChoiceActions.current = { selectStoryReply, closeStoryDialogue, advanceStoryDialogue };
 
   useEffect(() => {
     if (!engine || !enabled) return;
@@ -292,6 +302,7 @@ export function useOutsideWorld(
       shown: () => latestDialogue.current,
       select: (index) => latestChoiceActions.current.selectStoryReply(index),
       close: () => latestChoiceActions.current.closeStoryDialogue(),
+      advance: () => latestChoiceActions.current.advanceStoryDialogue(),
       });
     };
     window.addEventListener("keydown", onCapture, true);
@@ -302,6 +313,7 @@ export function useOutsideWorld(
     ...state,
     selectStoryReply,
     closeStoryDialogue,
+    advanceStoryDialogue,
     payBusTicket: () => handleRef.current?.payBusTicket?.(),
     chooseCart: (turn, drink) => handleRef.current?.cartActions?.choose(turn, drink),
     scanCart: () => handleRef.current?.cartActions?.scan() ?? false,
@@ -341,7 +353,11 @@ export function useStreetVoice(
   vendorCue: CartVendorCue | null = null,
   paused = false,
   busCue: BusTicketView | null = null,
+  advance?: () => void,
 ): void {
+  const onFinish = useRef<(() => void) | undefined>(undefined);
+  onFinish.current = !paused && !vendorCue && !busCue && dialogue?.scripted && !dialogue.turn.replies.length
+    ? advance : undefined;
   const soundOn = voice?.soundEnabled ?? true;
   const englishFallback = voice?.englishFallback ?? false;
   const lineKey = dialogue?.lineKey ?? null;
@@ -369,7 +385,10 @@ export function useStreetVoice(
   useEffect(() => {
     if (!soundOn || !liveKey || !liveLocale || !liveClip) return undefined;
     const scope = new AbortController();
-    void playLineVoice(liveKey, "", liveLocale, liveClip, { synthetic: false, signal: scope.signal });
+    void playLineVoice(liveKey, "", liveLocale, liveClip, {
+      synthetic: false, signal: scope.signal,
+      onEnded: () => onFinish.current?.(),
+    });
     return () => {
       scope.abort();
       if (lineVoiceKey() === liveKey) stopLineVoice();
@@ -386,7 +405,7 @@ export function OutsideHud({ state, suppressPrompt = false, paused = false, voic
   const vendorInvite = !state.storyDialogue && !suppressPrompt && state.cart?.invitation;
   const vendorCue = state.outdoors && !state.cart?.inspectionPending ? state.cart?.turn ?? (vendorInvite ? "callout" : null) : null;
   useStreetVoice(state.storyDialogue, state.ambientBark, locale, voice, vendorCue, paused,
-    state.outdoors ? state.busTicket ?? null : null);
+    state.outdoors ? state.busTicket ?? null : null, state.advanceStoryDialogue);
   if (!state.outdoors || paused) return null;
   const dog = state.dog;
   const prompt = state.canFastForwardRide
@@ -444,6 +463,7 @@ export function OutsideHud({ state, suppressPrompt = false, paused = false, voic
         crowdReaction={state.crowdReaction ?? null}
         onSelectReply={state.selectStoryReply}
         onCloseDialogue={state.closeStoryDialogue}
+        onAdvanceDialogue={state.advanceStoryDialogue}
       />)}
     </div>
   );

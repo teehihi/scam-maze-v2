@@ -8,11 +8,12 @@ import {
   MISSION_02_EVENTS,
   MISSION_02_LEDGER_LABELS,
   MISSION_02_MISSIONS,
+  MISSION_03_HOME,
 } from "../narrative/chapter1/mission02";
 import { localizeScenario, narrativeTextEntries } from "../narrative/localize";
 import { chapterReducer, createInitialState } from "../narrative/reducer";
 import { selectDeviceView, validateDeviceContent } from "../narrative/device";
-import { selectClosedMissions, selectOpenMissions, validateWorldContent } from "../narrative/world";
+import { selectClosedMissions, selectOpenMissions, settleWorld, validateWorldContent } from "../narrative/world";
 import type { ChapterState, CoreAction, ScenarioDefinition } from "../narrative/types";
 import { LAST_SUBMISSION_NARRATIVE_VI } from "../../i18n/narrative/lastSubmission.vi";
 
@@ -112,7 +113,7 @@ describe("Mission 02 content", () => {
     expect(opened.accepted).toBe(true);
   });
 
-  it("records tracked arrival before the physical interview, then completes after a question", () => {
+  it("records tracked arrival before the interview and keeps legacy questions off both devices", () => {
     const actions = [START, OPEN_AT, use("map.bus06-stop", "read-board")];
     const base = run(actions);
     const timeBefore = base.resources.timeMinutes;
@@ -135,21 +136,16 @@ describe("Mission 02 content", () => {
     ]);
     expect(started.persistent.interviewStarted).toBe(true);
     expect(started.persistent.interviewCompleted).toBe(false);
-    const completed = run([
-      ...actions,
-      use("travel.bus06", "pay-fare"),
-      use("travel.bus06", "arrive"),
-      use("interview.coba", "start"),
-      use("interview.coba", "ask-transfer"),
-    ]);
-    expect(completed.persistent.interviewEvidenceSaved).toBe(true);
-    expect(completed.persistent.interviewCompleted).toBe(true);
-    expect(selectClosedMissions(completed, M02)).toContainEqual({
-      id: "m02.the-ride",
-      title: "THE RIDE",
-      optional: false,
-      status: "completed",
-    });
+    for (const device of ["phone", "laptop"] as const) {
+      expect(selectDeviceView(started, M02, device).apps.files.map((item) => item.id)).not.toContain("interview.coba");
+    }
+    const replay = chapterReducer(started, use("interview.coba", "ask-transfer"), M02);
+    expect(replay.accepted).toBe(true);
+    expect(replay.state.resources.evidence).toBe(started.resources.evidence + 1);
+    expect(replay.state.story).toMatchObject({ phase: "invitation", asked: ["coba_transfer_check"] });
+    expect(chapterReducer(replay.state, use("interview.coba", "ask-process"), M02).accepted).toBe(false);
+    expect(replay.state.persistent.interviewCompleted).toBe(false);
+    expect(selectClosedMissions(replay.state, M02)).toEqual([]);
   });
 
   it("charges the unregistered ride in cash, loses more time and ends away from the meeting point", () => {
@@ -206,8 +202,9 @@ describe("Mission 02 content", () => {
     expect(selectDeviceView(state, M02, "phone").bank.ledger).toEqual([]);
     expect(ledger.every((entry) => entry.counterparty !== "")).toBe(true);
     // The interview still has to happen face to face.
-    const completed = run([...actions, use("interview.coba", "start"), use("interview.coba", "ask-process")]);
-    expect(completed.persistent.interviewCompleted).toBe(true);
+    const replay = run([...actions, use("interview.coba", "start"), use("interview.coba", "ask-process")]);
+    expect(replay.persistent.interviewCompleted).toBe(false);
+    expect(mission(replay)?.path).toBe("invitation");
   });
 
   it("records a missed appointment at 12:30 without ending the mission", () => {
@@ -274,7 +271,7 @@ describe("Mission 02 content", () => {
     expect(run(refused.events.map((entry) => entry.action)).world).toEqual(refused.world);
   });
 
-  it("can reschedule a late arrival and still complete the physical interview", () => {
+  it("keeps a rescheduled visit open after the booking deadline", () => {
     const late = run([START, advance(MISSION_02_CONFIG.interviewEndMinute + 1)]);
     expect(late.persistent.interviewMissed).toBe(true);
     const afterArrival = run([
@@ -297,22 +294,63 @@ describe("Mission 02 content", () => {
     expect(rescheduled.persistent.interviewRescheduled).toBe(true);
     expect(rescheduled.persistent.interviewMissed).toBe(false);
     expect(rescheduled.persistent.interviewCompleted).toBe(false);
-    const completed = run([
-      START,
-      advance(MISSION_02_CONFIG.interviewEndMinute + 1),
-      use("travel.bus06", "pay-fare"),
-      use("travel.bus06", "arrive"),
-      use("interview.coba", "reschedule"),
+    const underway = run([
+      ...rescheduled.events.map((entry) => entry.action),
       use("interview.coba", "start-rescheduled"),
       use("interview.coba", "ask-exception"),
+      advance(90),
     ]);
-    expect(completed.persistent.interviewCompleted).toBe(true);
-    expect(selectClosedMissions(completed, M02)).toContainEqual({
-      id: "m02.the-ride",
-      title: "THE RIDE",
-      optional: false,
-      status: "completed",
-    });
+    expect(underway.persistent.interviewCompleted).toBe(false);
+    expect(underway.persistent.interviewMissed).toBe(false);
+    expect(mission(underway)).toMatchObject({ path: "invitation", minutesLeft: null });
+    expect(selectClosedMissions(underway, M02)).toEqual([]);
+  });
+
+  it("still fails at 14:00 if the interview never began", () => {
+    const expired = run([START, advance(MISSION_02_CONFIG.missionDeadlineMinute)]);
+    expect(expired.persistent.interviewMissed).toBe(true);
+    expect(expired.world.missions["m02.the-ride"].status).toBe("failed");
+    expect(mission(expired)).toBeUndefined();
+  });
+
+  it.each([
+    ["en", "A PLACE TO CALL HOME", "Return to the boarding house, compile the interview notes and continue working on the thesis."],
+    ["vi", "AN CƯ LẠC NGHIỆP", "Trở về phòng trọ, tổng hợp nội dung phỏng vấn và tiếp tục hoàn thiện khóa luận."],
+  ])("settles the market farewell and the trip upstairs in %s", (language, title, objective) => {
+    const chapter = language === "vi" ? localizeScenario(S, LAST_SUBMISSION_NARRATIVE_VI) : S;
+    const scenario = {
+      ...chapter,
+      events: M02.events,
+      missions: chapter.missions?.filter((m) => m.id === "m02.the-ride" || m.id === MISSION_03_HOME.id),
+    };
+    const home = (state: ChapterState) => selectOpenMissions(state, scenario).find((m) => m.id === MISSION_03_HOME.id);
+    // Feed persistent milestones directly to the clock independently of dialogue pacing.
+    const reached = (state: ChapterState, key: keyof ChapterState["persistent"]) =>
+      settleWorld({ ...state, persistent: { ...state.persistent, [key]: true } }, scenario).state;
+    const started = run([
+      START,
+      advance(MISSION_02_CONFIG.interviewStartMinute),
+      use("travel.coba-office", "arrive"),
+      use("interview.coba", "start"),
+    ], scenario);
+    const walk = reached(started, "marketGuideStarted");
+    expect(mission(walk, scenario)?.current?.id).toBe("follow");
+    const delivery = reached(walk, "fishStallReached");
+    expect(mission(delivery, scenario)?.current?.id).toBe("delivery");
+    expect(home(delivery)).toBeUndefined();
+
+    const goodbye = reached(delivery, "interviewCompleted");
+    expect(goodbye.world.missions["m02.the-ride"].status).toBe("completed");
+    expect(goodbye.world.missions[MISSION_03_HOME.id].openedAtMinute).toBe(goodbye.world.missions["m02.the-ride"].closedAtMinute);
+    expect(home(goodbye)).toMatchObject({ title, objective, current: { id: "return-home" } });
+    const afterTalk = reached(goodbye, "tuanSpoken");
+    expect(home(afterTalk)?.current?.label).toContain("6.07");
+    const room = reached(afterTalk, "room607Reached");
+    expect(home(room)).toMatchObject({ path: "room", current: { id: "notes" } });
+    const later = chapterReducer(room, advance(120), scenario);
+    expect(later.accepted).toBe(true);
+    expect(home(later.state)).toMatchObject({ title, path: "room", minutesLeft: null });
+    expect(later.state.persistent.safeHousing).toBe(false);
   });
 
   it("never completes the interview from arrival or from a refusal", () => {
@@ -361,7 +399,7 @@ describe("Mission 02 content", () => {
   it("has Vietnamese text for every text key of the mission", () => {
     const keys = narrativeTextEntries(S, {} as Parameters<typeof narrativeTextEntries>[1])
       .map(({ key }) => key)
-      .filter((key) => key.includes("m02") || key.includes("ride."));
+      .filter((key) => key.includes("m02") || key.includes("m03") || key.includes("ride."));
     expect(keys.length).toBeGreaterThan(0);
     for (const key of keys) expect(LAST_SUBMISSION_NARRATIVE_VI[key], key).toBeTruthy();
     const vi = localizeScenario(M02, LAST_SUBMISSION_NARRATIVE_VI);

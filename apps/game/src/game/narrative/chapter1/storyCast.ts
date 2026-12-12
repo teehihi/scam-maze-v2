@@ -2,6 +2,7 @@
 // & RDR2/GTA-6 Style Branching Interactive Dialogue for Chapter 1 "LAST SUBMISSION: 72 GIỜ CUỐI".
 // Pure TypeScript — zero React / Three.js imports; safe for reducer, UI, 3D Open World, and Vitest.
 
+import { startInterview, storyTurn, type MainStory } from "./mission03";
 import type { PersistentFlags } from "../resources";
 import { MISSION_02_CONFIG } from "./mission02";
 import { contextualizeChapterStreetPeer, type ChapterStreetPeers } from "./chapterStreetPeers";
@@ -79,6 +80,9 @@ export interface StoryNpcProfile {
 }
 
 export interface StoryNpcRuntimeContext {
+  story?: MainStory;
+  /** Synchronously reads back the accepted turn so two inputs cannot skip the displayed subtitle. */
+  dispatchStory?: (action: import("./mission03").MainStoryAction) => MainStory | undefined;
   elapsedMinutes: number;
   thesisProgress: number;
   fatigue: number;
@@ -261,14 +265,14 @@ export const STORY_NPC_CAST: readonly StoryNpcProfile[] = [
     missions: [3],
     name: { en: "Mr. Tuấn", vi: "Anh Tuấn" },
     role: { en: "462/14 Boarding House Landlord", vi: "Chủ dãy trọ 462/14" },
-    shortTag: { en: "M03 · The Rental", vi: "NV 03 · Cọc Phòng Trọ" },
+    shortTag: { en: "M03 · A PLACE TO CALL HOME", vi: "NV 03 · AN CƯ LẠC NGHIỆP" },
     accentColor: "#a78bfa",
     // Staged INSIDE the 462/14 courtyard RIGHT IN FRONT OF his real Landlord Notice Board (`x=18.5, z=-6.8`)!
     worldAnchor: {
       x: 18.5,
       y: CURB_Y,
       z: -7.7,
-      yaw: Math.PI,
+      yaw: -Math.PI * 0.80,
       height: 1.75,
       modelFile: "npc-arthur.optimized.glb",
       propKind: "clipboard",
@@ -892,64 +896,7 @@ function resolveBaseStoryNpcDialogue(
       };
 
     case "landlord_q10":
-      return {
-        npcId,
-        speaker: npc.name,
-        role: npc.role,
-        missionBadge: "M03 · THE RENTAL",
-        mood: "urgent",
-        openingVoiceId: "m03.landlord.opening",
-        ambientVoiceId: "m03.landlord.proximity",
-        ambientBark: {
-          en: "Alex! Down in the courtyard? Stop by the notice board — quick word about Room 6.07!",
-          vi: "Alex xuống sân rồi hả? Ghé bảng thông báo anh dặn chuyện phòng 6.07 xíu!",
-        },
-        lines: [
-          {
-            en: "I just pinned the new room schedule on the board. Your lease for 6.07 ends right after defense week, and two incoming freshmen are viewing it Thursday morning.",
-            vi: "Anh vừa ghim thông báo trả phòng lên bảng kia kìa. Hợp đồng phòng 6.07 hết ngay sau tuần bảo vệ, sáng thứ Năm có hai bạn tân sinh viên tới coi phòng rồi.",
-          },
-        ],
-        replies: [
-          {
-            id: "landlord_deposit_tip",
-            voiceId: "m03.landlord.deposit_tip",
-            tone: "inquire",
-            label: { en: "Any advice if I hunt for a cheaper room online?", vi: "Tìm phòng rẻ hơn trên mạng cần tránh gì anh?" },
-            response: {
-              en: "Listen carefully: scammers repost stolen photos of shiny rooms in District 10 for 2.5 million and beg for a '500k holding deposit' before viewing. NEVER transfer a đồng before stepping inside and checking the owner's ID!",
-              vi: "Nghe kỹ nè: tụi lừa đảo hay lấy hình phòng đẹp Q.10 đăng giá 2,5 triệu rồi giục 'chuyển cọc giữ phòng 500k' mới cho xem. Tuyệt đối KHÔNG chuyển một đồng nào trước khi tận mắt vào phòng và coi CCCD chủ nhà!",
-            },
-            nextMood: "supportive",
-            insight: {
-              en: "Mission 03 protection: Never wire a 'holding deposit' before an in-person room tour.",
-              vi: "Kinh nghiệm Nhiệm vụ 03: Không bao giờ chuyển cọc giữ chỗ trước khi xem phòng trực tiếp.",
-            },
-          },
-          {
-            id: "landlord_extend",
-            voiceId: "m03.landlord.extend",
-            tone: "inquire",
-            label: { en: "Can I extend Room 6.07 until Sunday?", vi: "Anh cho em gia hạn phòng 6.07 tới Chủ nhật được không?" },
-            response: {
-              en: "If you confirm by Thursday noon I can hold it for you. Don't get rushed into a fake listing just because you're stressed about the thesis.",
-              vi: "Trưa thứ Năm em báo lại chắc chắn thì anh giữ cho. Đừng vì gấp khóa luận mà vội chuyển cọc cho mấy bài đăng ảo trên mạng nha.",
-            },
-            nextMood: "calm",
-          },
-          {
-            id: "landlord_leave",
-            voiceId: "m03.landlord.leave",
-            tone: "leave",
-            label: { en: "Thanks Mr. Tuấn — I'll check back Thursday!", vi: "Dạ cảm ơn chú Tuấn — thứ Năm em báo lại ạ!" },
-            response: {
-              en: "Good kid. Lock your corridor door at night and get some real sleep before Friday.",
-              vi: "Ừ giỏi. Tối nhớ khóa cửa hành lang cẩn thận rồi ngủ sớm giữ sức tới thứ Sáu nghe con.",
-            },
-            nextMood: "supportive",
-          },
-        ],
-      };
+      return storyTurn(ctx.story?.phase === "tuan" ? ctx.story : { ...startInterview(), phase: "home", line: null });
 
     case "recruiter_q1":
       return {
@@ -1007,128 +954,16 @@ function resolveBaseStoryNpcDialogue(
       };
 
     case "interviewee_q5":
-      // Cô Ba is a real, physical interviewee in Chợ Lớn. Her dialogue is the interview scene itself:
-      // no branch here marks the interview complete. The deterministic device actions do that, and only
-      // when Alex actually asks one of the interview questions and the core state says so.
+      // The director disables interaction after the farewell, including the old proximity greeting.
+      if (ctx.story?.line && ctx.story.phase !== "tuan") return storyTurn(ctx.story);
       if (f.interviewCompleted) {
         return {
-          npcId,
-          speaker: npc.name,
-          role: npc.role,
-          missionBadge: "M02 · INTERVIEW DONE",
-          openingVoiceId: "m02.coba.after.opening",
-          ambientVoiceId: "m02.coba.after.ambient",
-          mood: "supportive",
-          ambientBark: {
-            en: "Thank you, Alex. Send me the chapter when it is finished.",
-            vi: "Cảm ơn cháu, Alex. Xong chương rồi gửi cô xem nhé.",
-          },
-          lines: [
-            {
-              en: "That is everything I use at the stall. Put it in the chapter before you hand it in.",
-              vi: "Đó là tất cả những gì cô làm ở sạp. Cháu ghi vào bài trước khi nộp nhé.",
-            },
-          ],
-          replies: [
-            {
-              id: "coba_after_thanks",
-              voiceId: "m02.coba.after.thanks",
-              labelVoiceId: "m02.coba.after.thanks.alex",
-              tone: "support",
-              label: { en: "Thank you for the time, Cô Ba.", vi: "Cảm ơn cô đã dành thời gian ạ." },
-              response: {
-                en: "Go on, you still have a chapter to finish. Call me if you need me to check a line.",
-                vi: "Đi đi, cháu còn cả chương phải làm. Cần cô xem lại câu nào thì gọi.",
-              },
-              nextMood: "supportive",
-            },
-            {
-              id: "coba_after_recap",
-              voiceId: "m02.coba.after.recap",
-              labelVoiceId: "m02.coba.after.recap.alex",
-              tone: "inquire",
-              label: { en: "Anything else I should not miss?", vi: "Cô còn điều gì cháu không nên bỏ sót ạ?" },
-              response: {
-                en: "The balance, not the screenshot. And never release goods on a promise.",
-                vi: "Là số dư, không phải ảnh chụp. Và đừng bao giờ giao hàng chỉ vì một lời hứa.",
-              },
-              nextMood: "supportive",
-            },
-            {
-              id: "coba_after_leave",
-              voiceId: "m02.coba.after.leave",
-              labelVoiceId: "m02.coba.after.leave.alex",
-              tone: "leave",
-              label: { en: "I should get going.", vi: "Cháu phải đi đây ạ." },
-              response: {
-                en: "Careful on the road. The market gets crowded at this hour.",
-                vi: "Đi đường cẩn thận. Giờ này chợ đông lắm.",
-              },
-              nextMood: "calm",
-            },
-          ],
+          npcId, speaker: npc.name, role: npc.role, missionBadge: "M02 · THE RIDE",
+          mood: "calm", ambientBark: { en: "", vi: "" }, lines: [], replies: [],
         };
       }
+      if (f.interviewStarted) return storyTurn(startInterview());
       const interviewClosed = f.interviewCanceled || ctx.elapsedMinutes >= MISSION_02_CONFIG.missionDeadlineMinute;
-      if (f.interviewStarted && !interviewClosed) {
-        return {
-          npcId,
-          speaker: npc.name,
-          role: npc.role,
-          missionBadge: "M02 · INTERVIEW",
-          openingVoiceId: "m02.coba.interview.opening",
-          ambientVoiceId: "m02.coba.interview.ambient",
-          mood: "supportive",
-          ambientBark: {
-            en: "Take your notes out when you are ready. I have the shop records here.",
-            vi: "Cháu lấy sổ ra khi sẵn sàng nhé. Cô có sổ tiệm ở đây rồi.",
-          },
-          lines: [
-            {
-              en: "Sit here where the light is better. Ask what you need for the chapter.",
-              vi: "Cháu ngồi đây cho đủ sáng. Cần gì cho bài thì hỏi cô.",
-            },
-          ],
-          replies: [
-            {
-              id: "coba_transfer_check",
-              voiceId: "m02.coba.interview.transfer_check",
-              labelVoiceId: "m02.coba.interview.transfer_check.alex",
-              tone: "inquire",
-              label: { en: "How do you check a transfer receipt?", vi: "Cô kiểm tra bill chuyển khoản thế nào?" },
-              response: {
-                en: "We check the amount in our own bank app, match the sender name, and wait for the balance to update. A screenshot is not payment.",
-                vi: "Cô kiểm tra số tiền trên app ngân hàng của mình, đối chiếu tên người gửi rồi chờ số dư cập nhật. Ảnh chụp màn hình không phải là tiền về.",
-              },
-              nextMood: "supportive",
-            },
-            {
-              id: "coba_process",
-              voiceId: "m02.coba.interview.process",
-              labelVoiceId: "m02.coba.interview.process.alex",
-              tone: "inquire",
-              label: { en: "What is your full checking process?", vi: "Quy trình kiểm tra đầy đủ của cô là gì?" },
-              response: {
-                en: "First we pause the handover. Then we check our account, confirm the amount, and only release the goods after the credit appears.",
-                vi: "Đầu tiên cô tạm dừng giao hàng. Sau đó kiểm tra tài khoản, xác nhận số tiền, rồi chỉ giao khi tiền đã hiện trong tài khoản.",
-              },
-              nextMood: "supportive",
-            },
-            {
-              id: "coba_exception",
-              voiceId: "m02.coba.interview.exception",
-              labelVoiceId: "m02.coba.interview.exception.alex",
-              tone: "challenge",
-              label: { en: "What if the receipt looks wrong?", vi: "Nếu bill có gì không đúng thì sao cô?" },
-              response: {
-                en: "We do not argue over it. We stop the sale, ask the customer to check with their bank, and call our own bank if the transfer is still unclear.",
-                vi: "Cô không tranh cãi chuyện đó. Cô dừng giao dịch, bảo khách kiểm tra với ngân hàng của họ, rồi gọi ngân hàng của cô nếu giao dịch vẫn chưa rõ.",
-              },
-              nextMood: "supportive",
-            },
-          ],
-        };
-      }
       if (f.interviewRescheduled && !interviewClosed) {
         return {
           npcId,

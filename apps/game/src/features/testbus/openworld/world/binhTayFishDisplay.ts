@@ -20,7 +20,7 @@ export function fishTrayCount(hour: number) {
 
 // Silvery flank pointing up, dark back along one edge. The thin forked tail,
 // gill and eye remain part of one indexed mesh; no per-fish materials.
-function icedFish() {
+export function icedFish() {
   const pieces: T.BufferGeometry[] = [];
   const tint = (g: T.BufferGeometry, color: number) => {
     const a = new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3);

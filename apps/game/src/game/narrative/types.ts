@@ -35,6 +35,7 @@ import type { ChapterInitialState, ChapterResources, PersistentFlagId, Persisten
 export type RingReason = "first-interaction" | "exploration-timer" | "re-ring" | "callback" | "follow-up";
 
 export type CoreAction =
+  | import("./chapter1/mission03").MainStoryAction
   | { type: "START_CHAPTER" }
   | { type: "INTERACT_OBJECT"; objectId: InteractableId }
   | { type: "INSPECT_EVIDENCE"; evidenceId: EvidenceId }
@@ -124,6 +125,7 @@ export interface ConversationState {
 }
 
 export interface ChapterState {
+  story?: import("./chapter1/mission03").MainStory;
   chapterId: "chapter-1";
   status: ChapterStatus;
   objectives: { active: ObjectiveId[]; completed: ObjectiveId[] };
@@ -739,6 +741,8 @@ export interface MissionDef {
   opensWhen: WorldTrigger;
   /** Minutes since the chapter started. Past it, an open mission fails. */
   deadlineAtMinute?: number;
+  /** Show and enforce the deadline only while these conditions hold. */
+  deadlineWhen?: Condition[];
   /** All must hold for the mission to complete. */
   completeWhen: Condition[];
   /** Paths in priority order. The last one should have no conditions. */

@@ -87,7 +87,7 @@ import { STORY_NPC_MAP, type StoryNpcRuntimeContext } from "../../../game/narrat
 import { ThesisPanel, type ThesisPanelProps } from "../world/ThesisPanel";
 import { useWorldClock } from "../world/useWorldClock";
 import { ChapterTimeline } from "../world/chapterTimeline";
-import { MISSION_02_CONFIG } from "../../../game/narrative/chapter1/mission02";
+import { MISSION_02_CONFIG, MISSION_03_HOME } from "../../../game/narrative/chapter1/mission02";
 import { elapsedMinutes, gameplayConfig, selectClosedMissions, selectOpenMissions, selectPendingEvents, selectThesisView } from "../../../game/narrative/world";
 import { CHAPTER_PROTAGONIST, CHAPTER_1_INITIAL_STATE, simulatedClock } from "../../../game/narrative/resources";
 import { setGameClockOverride } from "../../../game/clock/gameClock";
@@ -944,17 +944,9 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
           }
           return;
         }
-        if (npcId !== "interviewee_q5" || store.getState().status !== "playing") return;
-        const actionByReply: Record<string, string> = {
-          coba_transfer_check: "ask-transfer",
-          coba_process: "ask-process",
-          coba_exception: "ask-exception",
-          coba_start_rescheduled: "start-rescheduled",
-        };
-        const actionId = actionByReply[replyId];
-        if (!actionId) return undefined;
-        const result = store.dispatch({ type: "USE_DEVICE_ITEM", itemId: "interview.coba", actionId });
-        return result.accepted ? { flags: result.state.persistent } : undefined;
+        if (npcId !== "interviewee_q5" || replyId !== "coba_start_rescheduled") return;
+        const result = store.dispatch({ type: "USE_DEVICE_ITEM", itemId: "interview.coba", actionId: "start-rescheduled" });
+        return result.accepted ? { flags: result.state.persistent, story: result.state.story } : undefined;
       },
     });
     return () => bridge.detach();
@@ -1115,6 +1107,7 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   }, []);
   const baseTrackedMission =
     openMissions.find((mission) => mission.id === trackedMissionId) ??
+    openMissions.find((mission) => mission.id === MISSION_03_HOME.id && mission.current !== null) ??
     (elapsedMinutes(store.getState(), scenario) >= MISSION_02_CONFIG.travelFromMinute
       ? openMissions.find((mission) => mission.id === "m02.the-ride" && mission.current !== null) : undefined) ??
     openMissions.find((mission) => !mission.optional && mission.current !== null) ??
@@ -1125,12 +1118,20 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   const trackedMission = baseTrackedMission && pickedStep ? { ...baseTrackedMission, current: pickedStep } : baseTrackedMission;
   // The laptop app of the current step (its icon carries the task marker on the desktop).
   const currentStep = trackedMission?.current ?? null;
-  const cobaAnchor = STORY_NPC_MAP.interviewee_q5.worldAnchor;
   const visibleRadar = useMemo(() => {
     if (!outdoors || !outsideRadar) return null;
-    if (roomCare !== null || !cobaAnchor || outsideRadar.dogThreat || trackedMission?.id !== "m02.the-ride" || currentStep?.id !== "arrive") return outsideRadar;
-    return { ...outsideRadar, questPin: { x: cobaAnchor.x, z: cobaAnchor.z, label: "Cô Ba" } };
-  }, [cobaAnchor, currentStep?.id, outdoors, outsideRadar, roomCare, trackedMission?.id]);
+    if (roomCare !== null || outsideRadar.dogThreat) return outsideRadar;
+    const visitingMarket = trackedMission?.id === "m02.the-ride" &&
+      (currentStep?.id === "arrive" || currentStep?.id === "ask" || currentStep?.id === "follow" || currentStep?.id === "delivery");
+    const returningHome = trackedMission?.id === MISSION_03_HOME.id && currentStep?.id === "return-home";
+    if (!visitingMarket && !returningHome) return outsideRadar;
+    const npc = returningHome ? STORY_NPC_MAP.landlord_q10 : STORY_NPC_MAP.interviewee_q5;
+    // Follow the guide's live position. Her stall stops being the destination when she leaves it.
+    const live = outsideRadar.npcBlips?.find((blip) => blip.id === npc.id);
+    const anchor = live ?? (currentStep?.id === "follow" || currentStep?.id === "delivery" ? undefined : npc.worldAnchor);
+    if (!anchor) return outsideRadar;
+    return { ...outsideRadar, questPin: { x: anchor.x, z: anchor.z, label: npc.name[locale] } };
+  }, [currentStep?.id, locale, outdoors, outsideRadar, roomCare, trackedMission?.id]);
   const nav=useSaigonNavigation(visibleRadar,Boolean(visibleRadar)&&canUseStreetOverlay&&radio.selection===null,mapToggle);
   const radarWithRoute=useMemo(()=>visibleRadar?{...visibleRadar,navigation:nav.route}:null,[visibleRadar,nav.route]);
   const laptopTaskAppId = taskMode && currentStep?.target === "laptop" && currentStep.app ? (currentStep.app === "browser" ? BROWSER_APP_ID : currentStep.app === "thesis" ? "thesis" : `device-${currentStep.app}`) : null;
@@ -1221,6 +1222,20 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   // The simulated time of day shows on the wall clock, the 3D screens, the phone status bar and the laptop.
   const narrativeState = useChapterState(store, (s) => s);
   const currentElapsedMinutes = elapsedMinutes(narrativeState, scenario);
+  const dispatchStory = useCallback<NonNullable<StoryNpcRuntimeContext["dispatchStory"]>>((action) => {
+    const result = store.dispatch(action);
+    if (!result.accepted) return undefined;
+    if (action.type !== "STORY_WALK") saveNow();
+    return result.state.story;
+  }, [store, saveNow]);
+
+  // An indoor render during checkpoint warm-up is not a return through the door.
+  const wasOutdoors = useRef(outdoors);
+  useEffect(() => {
+    const crossed = wasOutdoors.current && !outdoors;
+    wasOutdoors.current = outdoors;
+    if (crossed && store.getState().story?.phase === "upstairs") dispatchStory({ type: "STORY_ARRIVE", place: "room" });
+  }, [outdoors, store, dispatchStory]);
   useEffect(() => {
     if (!onStoryContext) return;
     onStoryContext({
@@ -1229,6 +1244,8 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
       fatigue: narrativeState.resources.fatigue,
       money: narrativeState.resources.cash,
       flags: narrativeState.persistent,
+      story: narrativeState.story,
+      dispatchStory,
       chapterStreetPeers: chapterStreetPeers(narrativeState),
     });
   }, [
@@ -1238,6 +1255,8 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
     narrativeState.resources.fatigue,
     narrativeState.resources.cash,
     narrativeState.persistent,
+    narrativeState.story,
+    dispatchStory,
     narrativeState.device.items["contact.minh"]?.done,
     narrativeState.device.items["msg.easy-money"]?.done,
     narrativeState.device.items[STREET_PEER_ITEM.minh]?.done,

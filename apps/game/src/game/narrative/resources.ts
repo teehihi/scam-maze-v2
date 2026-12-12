@@ -105,8 +105,16 @@ export const PERSISTENT_FLAG_IDS = [
   "interviewArrived",
   /** Alex began the in-person District 5 thesis interview. */
   "interviewStarted",
-  /** Alex completed the District 5 thesis interview. */
+  /** Cô Ba has invited Alex to follow her through the market. */
+  "marketGuideStarted",
+  /** Alex caught up with Cô Ba at the fish stall. */
+  "fishStallReached",
+  /** The delivery visit ended with Cô Ba's farewell. */
   "interviewCompleted",
+  /** Tuấn answered Alex's choice about his lease. */
+  "tuanSpoken",
+  /** Alex crossed the threshold of 6.07 after the courtyard conversation. */
+  "room607Reached",
   /** The District 5 interview window passed without an interview. */
   "interviewMissed",
   /** Cô Ba agreed to reschedule after Alex arrived too late. */
@@ -200,7 +208,11 @@ export const CHAPTER_1_INITIAL_STATE: ChapterInitialState = {
     rideLostTime: false,
     interviewArrived: false,
     interviewStarted: false,
+    marketGuideStarted: false,
+    fishStallReached: false,
     interviewCompleted: false,
+    tuanSpoken: false,
+    room607Reached: false,
     interviewMissed: false,
     interviewRescheduled: false,
     interviewRescheduleWillDecline: false,
