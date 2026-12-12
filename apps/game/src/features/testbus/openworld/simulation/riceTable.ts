@@ -54,7 +54,13 @@ export function riceSeat(surface: T.Object3D, seat: number) {
   let follow = 0;
   // Only track a present vendor. During set-down the action crosses from the
   // player's right/left into their field of view; attention settles on the tray.
-  function track(dt: number, serving: boolean, elapsed: number) {
+  function track(dt: number, serving: boolean, elapsed: number, lean = 0) {
+    // A reach to the cup advances the shoulder by 12.6 cm. Let the eyes
+    // travel with the torso and settle before the rim approaches the lips.
+    view.eye.copy(baseEye);
+    view.eye.z -= lean * .109;
+    view.eye.y -= lean * .012;
+    table.localToWorld(view.eye);
     follow = T.MathUtils.damp(follow, serving ? 1 : 0, 4.7, dt);
     const approach = T.MathUtils.smoothstep(elapsed, 5.9, 8.42);
     focus.set(table.position.x * approach, .59 - .28 * approach, 2.05 - 1.48 * approach);

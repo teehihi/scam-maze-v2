@@ -9,6 +9,17 @@ const glassY = .050375;
 const rim = new T.Vector3(0, .099 - glassY, .0305);
 const axisX = new T.Vector3(1,0,0), axisY = new T.Vector3(0,1,0);
 const smooth = T.MathUtils.smoothstep;
+export function teaLean(t?: number) {
+  if (t == null) return 0;
+  return smooth(t,0,.41) - smooth(t,.68,1.31) + smooth(t,2.26,2.85) - smooth(t,3.06,sipSeconds);
+}
+// The vendor carries the tray, never the free tea. Both seats use the same
+// spot beyond the far tray edge, clear of the cutlery caddy; the bottom sits on steel, not on the
+// raised tray floor. Keep the quantized node and its full material hierarchy.
+export function dockTea(table: T.Object3D, glass: T.Object3D) {
+  table.add(glass);
+  glass.position.set(.107, glassY-.00135, -.211);
+}
 export function teaMotion(glass: T.Object3D) {
   const dock = glass.position.clone();
   const point = new T.Vector3(), near = new T.Vector3();

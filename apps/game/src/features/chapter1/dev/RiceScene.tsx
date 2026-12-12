@@ -17,6 +17,7 @@ import type { RoomStoryBridge } from '../room/roomStoryBridge';
 
 const key = 'scammaze-v2:dev:isolated-meal';
 const params = new URLSearchParams(location.search);
+const approach = params.get('start') === 'approach';
 const seat = params.get('seat') === '2' ? 2 : 1;
 const vi = params.get('lang') !== 'en';
 const selected = params.get('dish') ?? 'pork';
@@ -26,7 +27,7 @@ const bridge = { overlayOpen: () => false } as RoomStoryBridge;
 function start() {
   const store = createChapterStore(createInitialState());
   store.dispatch({ type: 'START_CHAPTER' });
-  if (params.get('start') !== 'order') {
+  if (!approach && params.get('start') !== 'order') {
     store.dispatch({ type: 'RICE_MEAL', step: 'order', id: 1, dish });
     store.dispatch({ type: 'RICE_MEAL', step: 'sit', id: 1, seat });
     if (params.get('start') !== 'serve') {
@@ -37,7 +38,7 @@ function start() {
   return store;
 }
 
-function tableHost(canvas: HTMLCanvasElement, output: HTMLElement) {
+function tableHost(canvas: HTMLCanvasElement, output: HTMLElement, walking: () => boolean) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: !params.has("lite"), alpha: false });
   renderer.setPixelRatio(1);
   renderer.shadowMap.enabled = !params.has("lite");
@@ -80,6 +81,10 @@ function tableHost(canvas: HTMLCanvasElement, output: HTMLElement) {
   resize();
   window.addEventListener('resize', resize);
   const keys = new Set<string>();
+  const side = seat === 1 ? 1 : -1;
+  const startX = x + side * 2.85;
+  const nearX = x + side * 1.17;
+  let approachStart: number | undefined;
   const down = (e: KeyboardEvent) => keys.add(e.code);
   const up = (e: KeyboardEvent) => keys.delete(e.code);
   window.addEventListener('keydown', down, true);
@@ -88,7 +93,7 @@ function tableHost(canvas: HTMLCanvasElement, output: HTMLElement) {
   let seated: ViewSource | undefined;
   const world = {
     outdoorRoot, atmosphere: { state: { timeOfDay: 17 } }, street: { solids: [] }, storyNpcs: { getActiveDialogue: () => null },
-    feet: new T.Vector3(x + (seat === 1 ? 1.17 : -1.17), ground, z + .14),
+    feet: new T.Vector3(approach ? startX : nearX, ground, z + .14),
     addStreetFixtureCollider: () => () => {},
     attachTableView(read: ViewSource) {
       seated = read;
@@ -98,6 +103,12 @@ function tableHost(canvas: HTMLCanvasElement, output: HTMLElement) {
   let prior = 0;
   const timings: number[] = [];
   renderer.setAnimationLoop(now => {
+    if (approach) {
+      if (!walking()) approachStart = undefined;
+      else approachStart ??= now;
+      const progress = approachStart === undefined ? 0 : T.MathUtils.smoothstep(now-approachStart,0,1600);
+      world.feet.x = T.MathUtils.lerp(startX, nearX, progress);
+    }
     const look = seated?.(keys);
     if (look) {
       camera.position.copy(look.eye);
@@ -105,7 +116,7 @@ function tableHost(canvas: HTMLCanvasElement, output: HTMLElement) {
     } else {
       camera.position.copy(world.feet);
       camera.position.y += 1.61;
-      camera.lookAt(x, ground + .83, z + .45);
+      camera.lookAt(x, ground + .86, z + 1.22);
     }
     renderer.render(scene, camera);
     if (prior) timings.push(now - prior);
@@ -132,6 +143,7 @@ function tableHost(canvas: HTMLCanvasElement, output: HTMLElement) {
 function RiceScene() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stats = useRef<HTMLElement>(null);
+  const walking = useRef(false);
   const [world, setWorld] = useState<OpenWorldEngine>();
   const [store, setStore] = useState<ChapterStore | null>(start);
   const [saved, setSaved] = useState(() => !!sessionStorage.getItem(key));
@@ -140,11 +152,11 @@ function RiceScene() {
   const [serial, next] = useState(0);
   const [performance, showStats] = useState(params.has('fps'));
   useEffect(() => {
-    const host = tableHost(canvas.current!, stats.current!);
+    const host = tableHost(canvas.current!, stats.current!, () => walking.current);
     setWorld(host.world);
     let timer = 0;
     function down(e: KeyboardEvent) {
-      if (e.repeat || !['KeyE','KeyB','KeyG','Digit1','Digit2','Digit3','Digit4'].includes(e.code)) return;
+      if (e.repeat || !['KeyE','KeyB','KeyG','KeyX','Digit1','Digit2','Digit3','Digit4'].includes(e.code)) return;
       queueMicrotask(()=>setKey(e.code.replace(/Key|Digit/,'')));
       clearTimeout(timer);
       timer = window.setTimeout(()=>setKey(''), 410);
@@ -157,6 +169,7 @@ function RiceScene() {
     };
   }, []);
   function show(nextStore: ChapterStore | null, message: string) {
+    walking.current = !!message;
     setStore(nextStore);
     next(n=>n+1);
     setNote(message);
@@ -182,6 +195,7 @@ function RiceScene() {
     {world && store && <RiceCounter key={serial} store={store} vi={vi} paused={false} world={world} bridge={bridge} voiceGain={1} sfxGain={1}/>}
     <header className="absolute left-3 top-3 z-40 flex flex-wrap items-center gap-2 rounded-xl bg-black/75 p-2 text-xs">
       <strong className="px-2 tracking-wide text-amber-100">{vi?'CẢNH THỬ':'SCENE TEST'} · S06</strong>
+      {approach && <button className={controls} disabled={!store} onClick={()=>{walking.current=true;}}>{vi?'Lại gần':'Approach'}</button>}
       <button className={controls} disabled={!store} onClick={save}>{vi?'Lưu':'Save'}</button>
       <button className={controls} disabled={!store} onClick={()=>show(null,'')}>{vi?'Thoát':'Exit'}</button>
       <button className={controls} disabled={!saved} onClick={resume}>{vi?'Tiếp tục':'Continue'}</button>

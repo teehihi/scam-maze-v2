@@ -8,11 +8,11 @@ import { createRiceFoley } from './riceFoley';
 import { loadRiceHand } from './riceHand';
 import { createRiceRestaurant, type EatingPhase } from './riceRestaurant';
 import { makeRiceSpoon } from './riceSpoon';
-import { teaMotion, sipAt, sipSeconds, putDownAt } from './riceTea';
+import { dockTea, teaLean, teaMotion, sipAt, sipSeconds, putDownAt } from './riceTea';
 import { riceSeat } from './riceTable';
 import { createRiceVendor } from './riceVendor';
 
-export type RiceStatus = 'waiting' | 'ready' | 'loading' | 'away' | 'unavailable' | 'sip' | EatingPhase;
+export type RiceStatus = 'waiting' | 'delivery' | 'ready' | 'loading' | 'away' | 'unavailable' | 'sip' | EatingPhase;
 export type RiceVoice = { line?: string; time?: number; lang: 'vi' | 'en' };
 interface ServiceInput {
   store: ChapterStore;
@@ -46,9 +46,16 @@ export function mountRiceService(input: ServiceInput) {
   let status: RiceStatus | undefined, motion: EatingPhase | undefined;
   let glass: Object3D | undefined, tea: ReturnType<typeof teaMotion> | undefined;
   let drinking: number | undefined;
+  let elapsed = 0, offerPending = false;
+  // Prevent a late drink from competing with the handoff. A real server
+  // starts lifting the tray after 5.28 s; the art-free fallback slides it
+  // onto the table from 2.4 s. Do not start the delivery beat mid-sip.
+  const takingOrder = () => elapsed < (actor ? 3.2 : 2.4);
+  const canDrink = () => served ? !offerPending : takingOrder();
   function notify() {
     const next = !seated ? 'away' : failed ? 'unavailable' : !initialized ? 'loading'
-      : !served ? 'waiting' : !hand ? 'loading' : drinking !== undefined ? 'sip' : motion ?? 'ready';
+      : drinking !== undefined ? 'sip' : !hand ? 'loading'
+      : !canDrink() ? 'delivery' : !served ? 'waiting' : motion ?? 'ready';
     if (status !== next) {
       status = next;
       input.onStatus(next);
@@ -56,7 +63,7 @@ export function mountRiceService(input: ServiceInput) {
   }
   const service = createRiceRestaurant(store, {
     table, handoff, plate, portions,
-    canEat: () => drinking === undefined && seated && !!hand && initialized && !failed && !blocked() && inReach(),
+    canEat: () => !offerPending && drinking === undefined && seated && !!hand && initialized && !failed && !blocked() && inReach(),
     animateUtensil(frame) {
       motion = frame?.phase;
       utensil.animate(frame, mouth);
@@ -75,7 +82,7 @@ export function mountRiceService(input: ServiceInput) {
   function updateTea(dt: number, interrupted: boolean) {
     if (drinking === undefined || !glass || !tea || !hand) return;
     const current = store.getState().riceMeal?.order;
-    if (interrupted || !current || current.id !== order.id || current.paid || !current.served) return finishTea();
+    if (interrupted || !current || current.id !== order.id || current.paid) return finishTea();
     const last = drinking;
     drinking += dt;
     if (last < sipAt && drinking >= sipAt) effects.playCue('tea');
@@ -90,7 +97,10 @@ export function mountRiceService(input: ServiceInput) {
     actor = hasVendor;
     initialized = loaded;
     glass = plate.getObjectByName('traDa');
-    if (glass) tea = teaMotion(glass);
+    if (glass) {
+      dockTea(table,glass);
+      tea = teaMotion(glass);
+    }
     failed ||= !loaded;
     plate.visible = loaded && served;
     notify();
@@ -121,7 +131,7 @@ export function mountRiceService(input: ServiceInput) {
     }
     return seated ? view : null;
   });
-  let elapsed = 0, raf = 0, prior = performance.now();
+  let raf = 0, prior = performance.now();
   function tick(now: number) {
     const dt = Math.min(.08, Math.max(0, now - prior) / 1000);
     prior = now;
@@ -132,30 +142,42 @@ export function mountRiceService(input: ServiceInput) {
       const { line, time, lang } = input.speaker();
       effects.setGain(input.sfx());
       if (interrupted) effects.stop();
+      if (drinking !== undefined) updateTea(dt,interrupted);
       if (initialized && !served) {
-        elapsed += dt;
+        // Let preparation continue while Alex drinks, but finish it no
+        // earlier than he puts the glass down. Never freeze an actor mid-lift.
+        const remaining = drinking === undefined ? 0 : sipSeconds-drinking;
+        const pace = remaining > 0 ? Math.min(1, Math.max(0, ((actor ? 5.25 : 2.4)-elapsed)/remaining)) : 1;
+        const prep = dt * pace;
+        elapsed += prep;
         let aligned = false;
         if (actor) {
-          aligned = vendor.update(dt, 'serving', line, time, lang);
+          aligned = vendor.update(prep, 'serving', line, time, lang);
         } else {
           // Missing server art cannot block a paid order. Keep a single tray;
           // no stand-in NPC and no second dish when loading a saved order.
           const progress = Math.min(1, Math.max(0, (elapsed - 2.4) / 1.2));
           plate.visible = progress > 0;
-          handoff.position.z = .25 * (1 - progress * progress * (3 - 2 * progress));
+          // Slide from Alex’s left on either seat. The full depth of the
+          // tray clears the tea on the far side, and misses the caddy at right.
+          handoff.position.z = side * .24 * (1-progress*progress*(3-2*progress));
           aligned = progress === 1;
         }
         if (aligned) {
           served = service.place();
-          if (served && !interrupted) input.onPlace();
-          notify();
+          offerPending = served;
         }
+        notify();
       } else if (initialized) {
         if (actor) vendor.update(dt, 'served', line, time, lang);
-        if (drinking !== undefined) updateTea(dt, interrupted);
-        else service.update(dt, interrupted);
+        service.update(dt, interrupted);
       }
-      track(dt, actor && !served, elapsed);
+      if (offerPending && !interrupted && !line && drinking === undefined) {
+        offerPending = false;
+        input.onPlace();
+        notify();
+      }
+      track(dt, actor && !served && drinking === undefined, elapsed, teaLean(drinking));
     }
     if (!disposed) raf = requestAnimationFrame(tick);
   }
@@ -170,14 +192,14 @@ export function mountRiceService(input: ServiceInput) {
       service.pressEat();
     },
     pressTea() {
-      if (status !== 'ready' || !glass || !tea || input.paused() || blocked() || !inReach()) return false;
+      if ((status !== 'ready' && status !== 'waiting') || !canDrink() || !glass || !tea || input.paused() || blocked() || !inReach()) return false;
       const current = store.getState().riceMeal?.order;
-      if (!current || current.id !== order.id || !current.served || current.paid) return false;
+      if (!current || current.id !== order.id || current.paid) return false;
       drinking = 0;
       notify();
       return true;
     },
-    pay: () => drinking === undefined && service.pay(),
+    pay: () => !offerPending && drinking === undefined && service.pay(),
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf);

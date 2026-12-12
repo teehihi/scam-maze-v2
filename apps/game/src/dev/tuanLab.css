@@ -1,0 +1,37 @@
+:root { color-scheme: dark; font: 15px/1.45 system-ui,sans-serif; background: #111719; color: #eef5f1 }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body,h1,p,fieldset { margin: 0 }
+#actor-lab { display: grid; grid-template-columns: minmax(0,1fr) 328px; height: 100dvh }
+#stage { position: relative; min-height: 0; overflow: hidden; background: #141d20 }
+canvas { display: block; width: 100%; height: 100% }
+.top,#caption { position: absolute; z-index:1; left: 0; right: 0; text-shadow: 0 1px 4px black }
+.top { padding: 18px 22px 40px; background: linear-gradient(#091014bd,transparent); display:flex; justify-content: space-between; flex-wrap:wrap; gap: 5px }
+span,#speaker,output,footer { font: 600 11px/1.5 ui-monospace,monospace; letter-spacing: .07em }
+span,#speaker { color: #7ce6c1 }
+#caption { text-align:center; padding: 72px 8% 30px; bottom: 0; background: linear-gradient(transparent,#000c); font-size:clamp(15px,1.55vw,24px); font-weight:600 }
+aside { padding: 24px; overflow: auto; border-left: 1px solid #344446; background: #172124 }
+h1 { font-size: 31px; font-weight: 600; margin: 2px 0 17px }
+small { font-size:14px; color: #abc1bd; font-weight:400; margin-left: 5px }
+fieldset { padding: 0; border: 0; min-width: 0 }
+label { display: block; font-size:13px; color: #c5dad6; margin-bottom: 11px }
+button,select { display: block; background: #233337; border: 1px solid #3c5155; padding: 9px 10px; border-radius:8px; width:100%; font: inherit; color:#fff; margin-top:4px }
+button { cursor:pointer; font-size:13px; font-weight:600 }
+button:hover,select:hover { border-color:#69d2b0 }
+button:focus-visible,input:focus-visible,select:focus-visible { outline:2px solid #7ce6c1 }
+input { accent-color:#7ce6c1; vertical-align:middle; margin: 0 7px 2px 0 }
+.row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.compact { margin-top: 5px }
+#play { background:#7ce6c1; color:#0a2926 }
+#seek { display:block; width:100%; margin:9px 0 }
+.transport { border-block:1px solid #35484a; padding:12px 0; margin:5px 0 16px }
+#info { color:#7ce6c1 }
+#status { font-size:13px; margin:14px 0; overflow-wrap:anywhere }
+#blink { margin-bottom:14px }
+footer { font-weight:400; color:#91aba8; letter-spacing:0 }
+@media(max-width:760px) {
+  #actor-lab { grid-template-columns:1fr; grid-template-rows:46dvh 54dvh }
+  aside { padding:14px 20px }
+  #caption { padding:35px 4% 12px }
+  .top { padding:10px }
+}

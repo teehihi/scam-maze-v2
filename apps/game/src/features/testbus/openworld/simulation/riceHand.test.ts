@@ -8,7 +8,7 @@ import { ARMS_MODEL_PATH } from '../../../player/runtime/CharacterAssetCache';
 import { mouthfuls } from '../../../../game/narrative/chapter1/riceMeal';
 import { rigRiceHand } from './riceHand';
 import { makeRiceDish, RICE_MODELS } from './riceDish';
-import { teaMotion, sipSeconds } from './riceTea';
+import { dockTea, teaLean, teaMotion, sipSeconds, sipAt } from './riceTea';
 import { makeRiceSpoon } from './riceSpoon';
 import { riceSeat, setLunchTable } from './riceTable';
 import { fitRouteProp, ROUTE_PROP_URL } from '../world/saigonRouteProps';
@@ -39,10 +39,21 @@ describe('S06 physical meal rig', () => {
     surface.position.set(slot.x, slot.y+.735, slot.z);
     const ray = new T.Raycaster(new T.Vector3(), new T.Vector3(0,-1,0));
     for (const seat of [1,2]) {
-      const {table, view} = riceSeat(surface,seat);
+      const {table, view, track} = riceSeat(surface,seat);
       const eye = table.worldToLocal(view.eye.clone());
       expect(eye.y).toBeCloseTo(.391,4);
       expect(eye.z).toBeCloseTo(.343,4);
+      const origin = view.eye.clone();
+      track(.016,false,0,teaLean(.52));
+      expect(table.worldToLocal(view.eye.clone()).z).toBeCloseTo(.234,4);
+      track(.016,false,0,teaLean(sipAt));
+      expect(view.eye.equals(origin)).toBe(true);
+      track(.016,false,0);
+      expect(view.eye.equals(origin)).toBe(true);
+      const glass = new T.Group();
+      dockTea(table,glass);
+      ray.ray.origin.copy(glass.localToWorld(new T.Vector3(0,.5,0)));
+      expect(ray.intersectObject(root)[0]?.point.y).toBeCloseTo(slot.y+.734,3);
       for (const x of [-.205,0,.155]) for (const z of [-.16,0,.14]) {
         ray.ray.origin.copy(table.localToWorld(new T.Vector3(x,1,z)));
         expect(ray.intersectObject(root)[0]?.point.y).toBeCloseTo(slot.y+.734,3);
@@ -122,8 +133,13 @@ describe('S06 physical meal rig', () => {
     const dish = makeRiceDish('chicken', name => disk(RICE_MODELS+name+'.glb'));
     expect(await dish.ready).toBe(true);
     const glass = dish.plate.getObjectByName('traDa')!;
-    const dock = glass.position.clone();
     const glassSize = glass.scale.clone();
+    const tableRoot = new T.Group();
+    dockTea(tableRoot,glass);
+    const bounds = new T.Box3().setFromObject(glass,true);
+    expect(bounds.max.z).toBeLessThan(-.16);
+    expect(bounds.min.y).toBeCloseTo(0,4);
+    const dock = glass.position.clone();
     const surfaces = new Map<string, T.BufferAttribute>();
     glass.traverse(node => {
       if (node instanceof T.Mesh) surfaces.set(node.material.name,node.geometry.attributes.position);
@@ -153,6 +169,7 @@ describe('S06 physical meal rig', () => {
     for (let frame = 0; frame <= 60; frame++) {
       const t = frame*sipSeconds/60;
       const withdraw = sample(t,mouth);
+      eye.set(0, .391 - .012*teaLean(t), .343 - .109*teaLean(t));
       hand.drink(glass,withdraw);
       arm.updateMatrixWorld(true);
       joint('hand').getWorldPosition(wrist);
@@ -199,6 +216,6 @@ describe('S06 physical meal rig', () => {
     expect(read('Tea')).toEqual(tea);
     expect(read('Ice')).toEqual(ice);
     expect([...dish.portions.values()].every(p=>p.visible)).toBe(true);
-    hand.dispose(); dish.dispose(); disposeScene(dish.plate); disposeScene(source);
+    hand.dispose(); dish.dispose(); disposeScene(dish.plate); disposeScene(tableRoot); disposeScene(source);
   }, 12000);
 });

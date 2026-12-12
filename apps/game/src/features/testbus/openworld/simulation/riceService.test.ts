@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Group } from 'three';
+import { Group, Vector3 } from 'three';
 import { createInitialState } from '../../../../game/narrative/reducer';
 import { createChapterStore } from '../../../../game/narrative/store';
 import { mouthfuls } from '../../../../game/narrative/chapter1/riceMeal';
@@ -15,6 +15,7 @@ vi.mock('./riceHand', () => ({loadRiceHand: async () => ({
 vi.mock('./riceDish', () => ({makeRiceDish: () => {
   const plate = new Group(), glass = new Group();
   glass.name = 'traDa';
+  plate.name = 'dish';
   glass.position.set(.107,.050375,-.108);
   plate.add(glass);
   const portions = new Map(mouthfuls.flat().map(name=>[name,new Group()]));
@@ -31,12 +32,13 @@ afterEach(()=>{
   vi.clearAllMocks();
 });
 
-async function seated() {
+async function seated(served = true, seat: 1|2 = 1) {
   const store = createChapterStore(createInitialState());
   store.dispatch({type:'START_CHAPTER'});
   store.dispatch({type:'RICE_MEAL',id:1,step:'order',dish:'egg'});
-  store.dispatch({type:'RICE_MEAL',id:1,step:'sit',seat:1});
-  store.dispatch({type:'RICE_MEAL',id:1,step:'serve'});
+  store.dispatch({type:'RICE_MEAL',id:1,step:'sit',seat});
+  if (served) store.dispatch({type:'RICE_MEAL',id:1,step:'serve'});
+  const onPlace=vi.fn();
   let paused=false, blocked=false, status: RiceStatus='loading';
   let now=performance.now();
   let tick!: FrameRequestCallback, view!: (keys: ReadonlySet<string>) => unknown;
@@ -48,13 +50,13 @@ async function seated() {
     store, surface, order:store.getState().riceMeal!.order!,
     world:{attachTableView(read){view=read;return ()=>{};}},
     inReach:()=>true, paused:()=>paused, blocked:()=>blocked,
-    speaker:()=>({lang:'vi'}), sfx:()=>1, onPlace() {}, onStatus:s=>{status=s;},
+    speaker:()=>({lang:'vi'}), sfx:()=>1, onPlace, onStatus:s=>{status=s;},
   });
   await Promise.resolve();
   await Promise.resolve();
   const glass = surface.getObjectByName('traDa')!;
   return {
-    store, service, glass, status:()=>status, walk:()=>view(new Set(['KeyW'])),
+    store, service, glass, plate:surface.getObjectByName('dish')!, onPlace, status:()=>status, walk:()=>view(new Set(['KeyW'])),
     pause(v:boolean){paused=v;}, interrupt(v:boolean){blocked=v;},
     advance(frames:number){for(let i=0;i<frames;i++) tick(now+=50);},
   };
@@ -117,6 +119,57 @@ describe('Scene 06: bites and free iced tea share one physical hand',() => {
     expect(status()).toBe('ready');
     expect(store.getState().riceMeal?.order?.bites).toBe(0);
     expect(cues.mock.calls.map(([cue])=>cue)).toEqual(['tea']);
+    service.dispose();
+  });
+
+  it.each([1,2] as const)('keeps the delivery clear of tea and cutlery for seat %d',async seat=>{
+    const {service,plate,glass,advance,store} = await seated(false,seat);
+    const centre = new Vector3();
+    let pans = 0;
+    for (let frame = 0; frame < 80; frame++) {
+      advance(1);
+      if (!plate.visible) continue;
+      plate.worldToLocal(glass.getWorldPosition(centre));
+      expect(centre.z + .032).toBeLessThan(-.16); // rim clears tray edge
+      const tray = glass.parent!.worldToLocal(plate.getWorldPosition(centre));
+      expect(tray.x + .155).toBeLessThan(.285);
+      expect(tray.x - .205).toBeGreaterThan(-.50);
+      if (tray.x < -.01) pans++;
+    }
+    expect(pans).toBeGreaterThan(8);
+    expect(store.getState().riceMeal?.order?.served).toBe(true);
+    service.dispose();
+  });
+
+  it('separates tea from the incoming tray and defers a serving line during a call', async()=>{
+    const {service, store, status, glass, onPlace, advance, interrupt} = await seated(false);
+    const dock = glass.position.clone(), table = glass.parent;
+    expect(status()).toBe('waiting');
+    advance(44); // 2.2 s: use the tea at the end of the waiting window
+    expect(service.pressTea()).toBe(true);
+    advance(62);
+    expect(store.getState().riceMeal?.order?.served).toBe(false);
+    expect(status()).toBe('sip');
+    expect(onPlace).not.toHaveBeenCalled();
+    advance(14);
+    expect(status()).toBe('delivery');
+    expect(glass.position.equals(dock)).toBe(true);
+    expect(service.pressTea()).toBe(false);
+    expect(service.pay()).toBe(false);
+    interrupt(true);
+    advance(36);
+    expect(store.getState().riceMeal?.order?.served).toBe(true);
+    expect(onPlace).not.toHaveBeenCalled();
+    expect(status()).toBe('delivery');
+    expect(service.pay()).toBe(false);
+    expect(glass.parent).toBe(table);
+    expect(glass.position.equals(dock)).toBe(true);
+    interrupt(false);
+    advance(100);
+    expect(onPlace).toHaveBeenCalledTimes(1);
+    expect(status()).toBe('ready');
+    expect(cues.mock.calls.map(([cue])=>cue)).toEqual(['tea','set-down']);
+    expect(store.getState().riceMeal?.order?.bites).toBe(0);
     service.dispose();
   });
 });

@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { mission03V6Voice } from '../../../chapter1/voice/mission03V6Voice.generated';
+import { mission03V6Lines } from '../../../../game/narrative/chapter1/mission03V6Lines';
 import { Group } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { chapterReducer, createInitialState, isCoreAction } from '../../../../game/narrative/reducer';
@@ -19,6 +22,50 @@ function diner(dish: RiceDish = 'pork') {
 }
 
 describe('M03 s06 rice counter', () => {
+  it('restores a declined invitation without buying anything or charging Alex', () => {
+    const store = createChapterStore(createInitialState());
+    store.dispatch({type:'START_CHAPTER'});
+    const before = store.getState().resources.cash;
+    expect(store.dispatch({type:'RICE_MEAL',step:'greet'}).accepted).toBe(true);
+    const save = encodeProgress(store.getState(),null,'start');
+    const replay = restoreProgress(JSON.parse(JSON.stringify(save)));
+    if (!replay.ok) throw Error(replay.reason);
+    expect(replay.state.riceMeal).toEqual({metVendor:true});
+    expect(replay.state.resources.cash).toBe(before);
+    expect(replay.state.device.ledger).toHaveLength(0);
+  });
+  it.each([
+    ['pork', 'm03.s06.alex.01', 35000, 'sườn', 'pork chop'],
+    ['chicken', 'm03.s06.alex.02', 30000, 'gà', 'chicken'],
+    ['braised', 'm03.s06.alex.03', 30000, 'thịt kho trứng', 'braised pork'],
+    ['egg', 'm03.s06.alex.04', 20000, 'ốp la', 'fried egg'],
+  ] as const)('binds %s to the V6 recordings and replays exactly one partial-dish payment', (dish,id,price,vi,en) => {
+    expect(riceMenu[dish]).toMatchObject({line:id,price});
+    for (const lang of ['vi','en'] as const) {
+      expect(mission03V6Lines[id][lang].toLowerCase()).toContain(lang==='vi'?vi:en);
+      expect(mission03V6Voice[id][lang]).toBeGreaterThan(0);
+      const recording = readFileSync('public/audio/mission02/'+lang+'/lines/'+id+'.mp3');
+      expect(recording.byteLength).toBeGreaterThan(1024); // not a pointer
+    }
+    const {driver,store}=diner(dish);
+    const before = store.getState().resources.cash;
+    expect(driver.place()).toBe(true);
+    expect(driver.pressEat()).toBe(true);
+    driver.update(biteSeconds);
+    for (const paid of [false,true]) {
+      if (paid) expect(driver.pay()).toBe(true);
+      const save = encodeProgress(store.getState(),null,'start');
+      const replay = restoreProgress(JSON.parse(JSON.stringify(save)));
+      if (!replay.ok) throw Error(replay.reason);
+      expect(replay.state.riceMeal?.order).toMatchObject({dish,id:1,served:true,bites:1,paid});
+      expect(replay.state.resources.cash).toBe(before-(paid?price:0));
+      expect(replay.state.device.ledger.map(entry=>entry.amount)).toEqual(paid?[-price]:[]);
+      store.replace(replay.state);
+      driver.reset();
+    }
+    expect(driver.pay()).toBe(false);
+  });
+
   it('rejects malformed actions before replay', () => {
     for (const a of [{step:'order',dish:'constructor'}, {step:'sit',seat:-1}, {step:'bite',bite:1.2}, {step:'bite',bite:7}]) {
       expect(isCoreAction({ type:'RICE_MEAL', id:1, ...a })).toBe(false);

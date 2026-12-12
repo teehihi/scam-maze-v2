@@ -3,15 +3,21 @@
 Start the V2 development server with `pnpm dev:game`. Open
 [the meal lab](http://localhost:5174/chapter-meal-lab.html) and press **E**
 once per mouthful. Held keys are ignored. **G** lifts the glass for a sip of free iced
-tea once seated and served. A sip never consumes a mouthful, changes the bill
+tea while the vendor prepares the dish, or between bites. It is temporarily
+unavailable as the tray arrives. A sip never consumes a mouthful, changes the bill
 or interrupts a bite. Alex must put the glass down before paying or eating.
 **B** pays for the current order,
 including a partially eaten meal. Walking input releases the seat without
 purchasing another meal. **E** lets Alex sit again.
 
+- [Approach the counter](http://localhost:5174/chapter-meal-lab.html?start=approach):
+  hear the call from the street, then click **Approach** / **Lại gần** while
+  she speaks. The near invitation starts only after that recording and its
+  pause. **X** declines immediately without opening the menu; **E** opens it.
 - [Order from the menu](http://localhost:5174/chapter-meal-lab.html?start=order):
   wait through the recorded dialogue, then follow the on-screen controls. Use
-  **1**–**4** to choose a dish. Playback blocked by the browser? Click the page
+  **1**–**4** to choose a dish. Prices are visible while the vendor reads the
+  menu, but choices unlock only after her final beat. Playback blocked by the browser? Click the page
   and select **Reset**. Missing/blocked audio is marked as subtitles only.
 - [Start before service](http://localhost:5174/chapter-meal-lab.html?start=serve&dish=chicken)
 - [Other stool, three bites left](http://localhost:5174/chapter-meal-lab.html?seat=2&dish=braised&bites=3&lang=en)
@@ -29,3 +35,8 @@ a lab-only sessionStorage slot. A spoonful counts at swallow, never at pickup.
 A save before swallow restores the food. This is not a menu Continue test,
 and it does not access player saves. Verify normal progression separately
 in Chapter 1.
+
+The tray can arrive without a visible seller if her approved character asset
+is unavailable. This fallback verifies food, original recorded lines, timing
+and payment, **not** merchant acting or a server handoff. The glass stays on
+the table across handoff, outside the tray path on either seat.

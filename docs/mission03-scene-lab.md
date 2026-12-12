@@ -19,6 +19,12 @@ runs the same serving, spoon and chapter save logic without loading the city.
 See [controls and save replay](mission03-meal-lab.md). Its replay tests the
 chapter state, not Continue from the main menu.
 
+For the Tuấn rig, the separate [actor lab](http://localhost:5174/tuan-lab.html)
+replays original S03 and S10 voice, previews authored expressions, gaze, blink
+and key work, and compares daytime with the real courtyard night-light preset.
+See the [actor lab controls](../apps/game/src/dev/TUAN-LAB.md). Its frame counter
+describes the fixture only.
+
 The development-only entry is not imported by the menu or any production entry
 point. It is excluded from the Vite build and does not read or write the user's
 save slot. Its starting shortcuts cannot validate a continuous playthrough or

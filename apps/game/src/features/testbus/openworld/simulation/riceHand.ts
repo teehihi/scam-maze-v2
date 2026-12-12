@@ -123,7 +123,7 @@ export function rigRiceHand(source: T.SkinnedMesh<T.BufferGeometry, T.MeshStanda
   ] as const;
   const glassGrip = basis(new V(-.006755,.053631,.998538),new V(.982633,-.184817,.016574));
   const glassWrist = new V(.051649,.017721,.095682);
-  const reachOffset = new V(.055,.101,.338);
+  const reachOffset = new V(.094,.101,.338);
   for (const joint of joints) if (joint.segment === 'hand') joint.rest.premultiply(localPalm);
   const chains = digits.map(([digit, pick, carry], finger) => pick.map((angles, i) => {
     const joint = joints.find(j => j.name.startsWith('DEF-' + digit + '0' + (i + 1) + 'R_'))!;
@@ -193,7 +193,7 @@ export function rigRiceHand(source: T.SkinnedMesh<T.BufferGeometry, T.MeshStanda
     qHand.copy(glass.quaternion).multiply(glassGrip);
     wrist.copy(glassWrist).applyQuaternion(glass.quaternion).add(glass.position);
     wrist.addScaledVector(reachOffset,T.MathUtils.smoothstep(withdraw,.26,1));
-    wrist.x += .088 * T.MathUtils.smoothstep(withdraw,0,.27);
+    wrist.x += .049 * T.MathUtils.smoothstep(withdraw,0,.27);
     solve(true);
   }
   function solve(liftingGlass = false) {
@@ -202,7 +202,7 @@ export function rigRiceHand(source: T.SkinnedMesh<T.BufferGeometry, T.MeshStanda
     // either segment or push the wrist beyond the two-link reach limit.
     const lean = liftingGlass
       ? T.MathUtils.smoothstep(shoulder.distanceTo(wrist), .39, .51) : 0;
-    shoulder.z -= .059 * lean;
+    shoulder.z -= .126 * lean;
     shoulder.y -= .015 * lean;
     dir.subVectors(wrist, shoulder);
     const d = dir.length();

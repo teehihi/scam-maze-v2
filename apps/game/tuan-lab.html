@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tuấn · Phòng diễn xuất | SCAMMAZE V2</title>
+  </head>
+  <body>
+    <main id="actor-lab" hidden>
+      <section id="stage" aria-label="Tuấn trong sân trọ 462/14">
+        <div class="top"><span>462/14   /   CẢNH THỬ</span><output id="stats"></output></div>
+        <div id="caption"><b id="speaker"></b><p id="line"></p></div>
+      </section>
+      <aside>
+        <header><span>SCAMMAZE   /   CHAPTER 1</span><h1>Tuấn <small>Chủ trọ</small></h1></header>
+        <fieldset disabled>
+          <label>Chuyển động<select id="mode">
+            <option value="story">Hội thoại với Alex</option>
+            <option value="face">Thử biểu cảm</option>
+            <option value="listen">Đứng lắng nghe</option>
+            <option value="phone">Bấm và lướt Maskbook</option>
+            <option value="call">Nghe máy · tháo tai nghe</option>
+            <option value="ledger">Đọc và lật sổ</option>
+            <option value="coffee">Uống cà phê</option>
+            <option value="keys">Mở và khóa kho</option>
+          </select></label>
+          <div id="story">
+            <label>Nhánh kịch bản<select id="branch"></select></label>
+            <div class="row">
+              <label>Giọng<select id="locale"><option value="vi">Việt</option><option value="en">English</option></select></label>
+              <label>Câu thoại<select id="take"></select></label>
+            </div>
+            <div class="row compact">
+              <label><input type="checkbox" id="chain" checked />Chạy chuỗi</label>
+              <label><input type="checkbox" id="lips" checked />Khẩu hình</label>
+            </div>
+            <label><input type="checkbox" id="head" checked />Cử chỉ đầu theo ngữ cảnh</label>
+          </div>
+          <div id="face" hidden>
+            <label>Biểu cảm<select id="expression"></select></label>
+            <button id="blink">Chớp mắt</button>
+          </div>
+          <label id="focus">Hướng nhìn
+            <select id="gaze"><option value="0">Alex · chính diện</option><option value="-0.56">Trái</option><option value="0.56">Phải</option></select>
+          </label>
+          <div class="row">
+            <label>Góc máy<select id="camera"><option value="eyes">Tầm mắt</option><option value="face">Cận mặt</option><option value="hands">Cận tay</option><option value="wide">Toàn thân</option></select></label>
+            <label>Giờ sân trọ<select id="hour"><option value="12">12:00</option><option value="20.2">20:12</option></select></label>
+          </div>
+          <div class="transport">
+            <output id="info"></output>
+            <input type="range" id="seek" aria-label="Vị trí phát" min="0" max="1" step="0.001" value="0"/>
+            <div class="row"><button id="play">Phát</button><button id="rewind">Về đầu</button></div>
+          </div>
+          <button id="reset">Đặt lại phòng thử</button>
+        </fieldset>
+        <p role="status" id="status">Đang nạp Tuấn và sân trọ…</p>
+        <footer>Cảnh thử riêng · Không đọc hoặc ghi tệp lưu.</footer>
+      </aside>
+    </main>
+    <script type="module">
+      if (import.meta.env.DEV) import("/src/dev/tuanLabEntry.ts");
+    </script>
+  </body>
+</html>
