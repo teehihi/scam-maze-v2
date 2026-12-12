@@ -48,8 +48,9 @@ export interface DeliveryPose {
   glance: number;
   left: T.Vector3;
   right: T.Vector3;
+  leftGrip: T.Quaternion;
 }
-type Rig = { holder:T.Group; spine:T.Bone; head:T.Bone; left:WorkingArm; right:WorkingArm; delivery?: DeliveryPose };
+type Rig = { holder:T.Group; spine:T.Bone; head:T.Bone; left:WorkingArm; right:WorkingArm; delivery?: DeliveryPose; applyDelivery?: (cue: DeliveryPose) => void };
 
 // Both directors can stream independently. A delivery borrows this world's actual
 // weigher, including her existing skin, feet and collision anchor.
@@ -166,25 +167,30 @@ function makeVendorTick(rig:Rig,station:Station) {
     delta.setFromEuler(euler.set(x,y,z));
     bone.quaternion.copy(rest).multiply(delta);
   };
+  const handRest=rig.left.hand.quaternion.clone(), parentQ=new T.Quaternion();
+  rig.applyDelivery=(cue)=>{
+    rig.holder.rotation.y=cue.yaw;
+    pose(rig.spine,spineRest,cue.lean,0,0);
+    pose(rig.head,headRest,cue.pitch,cue.glance,0);
+    rig.holder.updateWorldMatrix(true,true);
+    left(cue.left,-1,cue.yaw);
+    right(cue.right,1,cue.yaw);
+    rig.left.hand.parent!.getWorldQuaternion(parentQ).invert();
+    rig.left.hand.quaternion.copy(parentQ.multiply(cue.leftGrip));
+    rig.left.hand.updateWorldMatrix(false,true);
+  };
   let lastTick=-1;
   const f=FISH_SORT_BENCH;
   return (hour:number,time:number,x:number,z:number)=>{
     const cue = rig.delivery;
     rig.holder.visible=!!cue || fishWorkerActive(hour,x,z,station);
-    if(!rig.holder.visible)return;
+    if(!rig.holder.visible||cue)return;
     // Off-camera distances and repeated RAF do not tick a mixer or rebuild anything.
     const tick=Math.floor(time*20);
     if(tick===lastTick)return;
     lastTick=tick;
-    rig.holder.rotation.y = cue?.yaw ?? station.yaw;
-    if (cue) {
-      pose(rig.spine,spineRest,cue.lean,0,0);
-      pose(rig.head,headRest,cue.pitch,cue.glance,0);
-      rig.holder.updateWorldMatrix(true,true);
-      left(cue.left,-1,cue.yaw);
-      right(cue.right,1,cue.yaw);
-      return;
-    }
+    rig.holder.rotation.y = station.yaw;
+    rig.left.hand.quaternion.copy(handRest);
     if(station.id==="sorter"){
       const cycle=.5-.5*Math.cos((time*.31%1)*Math.PI*2), lift=Math.sin(Math.PI*cycle);
       pose(rig.spine,spineRest,(station.localAsset?.94:.73)+.105*lift,.018*Math.sin(time*1.3),.019);

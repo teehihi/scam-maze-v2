@@ -103,18 +103,28 @@ function bindPorter(actor: T.Group, body: T.Group, clips: StreetClips, crate: T.
   };
 }
 
+// The weigher's bind hand points along +Y. Place the supporting palm
+// below the clipboard with the fingers running along it, not through it.
+const slipGrip = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.PI / 2);
+export function setFishSlipGrip(board: T.Object3D, wrist: T.Vector3, orientation: T.Quaternion) {
+  board.localToWorld(wrist.set(.09, -.033, -.094));
+  board.getWorldQuaternion(orientation).multiply(slipGrip);
+}
+
 function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>, presence?: HumanPresenceSystem) {
   const { board, pen, mark } = slip;
   board.visible = pen.visible = false;
   group.add(board, pen);
   const cue: DeliveryPose = {
     yaw: -.93, lean: .6, pitch: .2, glance: 0,
-    left: new T.Vector3(), right: new T.Vector3(),
+    left: new T.Vector3(), right: new T.Vector3(), leftGrip: new T.Quaternion(),
   };
   let worker: ReturnType<typeof wetStallWorker>;
   let removeBody: (() => void) | undefined;
   let inspecting = 0, writing = 0, pointing = 0;
-  const spot = new T.Vector3(), target = new T.Vector3(), wrist = new T.Vector3();
+  const spot = new T.Vector3(), target = new T.Vector3(), wrist = new T.Vector3(), detour = new T.Vector3();
+  const penUp = new T.Vector3(0, 1, 0), penAxis = new T.Vector3(), penGrip = new T.Vector3();
+  const penIdle = new T.Euler(0, 0, 0, "YXZ");
   const cleanup = () => {
     if (worker?.delivery === cue) delete worker.delivery;
     removeBody?.();
@@ -143,14 +153,14 @@ function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>, pre
       const record = line === "fish_vendor.06";
       const givingDirections = line === firstLine;
       const speaking = line.startsWith("fish_vendor.");
-      if ((record && elapsed > .85) || ["alex.03", "fish_vendor.07", "coba.03", "alex.04", "coba.04"].includes(line)) {
+      if ((record && elapsed > 1.25) || ["alex.03", "fish_vendor.07", "coba.03", "alex.04", "coba.04"].includes(line)) {
         mark.visible = true;
       }
       const facingBox = givingDirections || checking || record || line === "delivery.01";
       // The actor turns through the open north side, never through the scale.
       cue.yaw = damp(cue.yaw, facingBox ? -3.57 : -4.97, 3.7, dt);
       inspecting = damp(inspecting, Number(checking), 4, dt);
-      writing = damp(writing, Number(record && elapsed < 1.45), 5, dt);
+      writing = T.MathUtils.clamp(writing + dt * (record && elapsed < 1.75 ? 1.25 : -1.25), 0, 1);
       pointing = damp(pointing, Number(givingDirections), 4, dt);
       cue.lean = .06 + .40 * inspecting + .14 * writing + .016 * Math.cos(time * 2.4);
       cue.pitch = .09 + .17 * inspecting + .34 * writing + (speaking ? .046 * Math.sin(time * 6) : 0);
@@ -162,7 +172,7 @@ function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>, pre
       local(target, .115, 1.006 + .084 * writing - .034 * inspecting + .008 * Math.sin(time * 2), .30);
       board.position.copy(group.worldToLocal(target));
       board.rotation.set(-.32 - .12 * writing, cue.yaw, 0, "YXZ");
-      board.localToWorld(cue.left.set(.119, .022, -.044));
+      setFishSlipGrip(board, cue.left, cue.leftGrip);
 
       // With the pen still in her right hand she indicates the landing spot,
       // counts across the three fish, then ticks the deferred-transfer row.
@@ -174,12 +184,36 @@ function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>, pre
       target.y += .918 + .030 * Math.cos(time * 4.5);
       target.z += reach + .072;
       cue.right.lerp(target, inspecting);
-      const stroke = smoothstep(elapsed, .42, .90);
-      board.localToWorld(wrist.set(-.119 + .025 * stroke, .076, -.064 + .013 * Math.sin(time * 11)));
-      cue.right.lerp(wrist, writing);
-      pen.position.copy(group.worldToLocal(target.copy(cue.right)));
-      pen.rotation.set(-.79, cue.yaw, .76, "YXZ");
-      pen.translateY(-.09);
+      if (writing > 0) {
+        // Go around the left edge before lifting the pen over the page.
+        // Reverse the same path when she lowers the writing hand.
+        board.worldToLocal(wrist.copy(cue.right));
+        const stroke = smoothstep(elapsed, .91, 1.24);
+        detour.set(Math.min(wrist.x, -.29), wrist.y, wrist.z);
+        if (writing <= .28) wrist.lerp(detour, smoothstep(writing, 0, .28));
+        else if (writing <= .58) {
+          wrist.copy(detour).lerp(target.set(detour.x, .13, -.064), smoothstep(writing, .28, .58));
+        } else {
+          wrist.set(detour.x, .13, -.064).lerp(
+            target.set(-.119 + .025 * stroke, .076, -.064 + .008 * Math.sin(time * 11)),
+            smoothstep(writing, .58, 1),
+          );
+        }
+        board.localToWorld(cue.right.copy(wrist));
+      }
+      // Apply props and hands in the same frame, not on the 20 Hz ambient clock.
+      worker.applyDelivery?.(cue);
+      // The pen should move with the fingers, not the IK target at her wrist.
+      worker.right.hand.localToWorld(penGrip.set(.014, .067, -.018));
+      group.worldToLocal(penGrip);
+      penAxis.copy(penUp).applyEuler(penIdle.set(-.79, cue.yaw, .76));
+      if (writing > .58) {
+        board.localToWorld(target.set(-.057 + .025 * smoothstep(elapsed, .91, 1.24), .014, -.064));
+        group.worldToLocal(target);
+        penAxis.lerp(wrist.copy(penGrip).sub(target).normalize(), smoothstep(writing, .58, 1)).normalize();
+      }
+      pen.quaternion.setFromUnitVectors(penUp, penAxis);
+      pen.position.copy(penGrip).addScaledVector(penAxis, -.085);
     },
     visible: () => !!worker?.holder.visible && !!worker.holder.parent?.visible,
     dispose: cleanup,

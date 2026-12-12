@@ -1,7 +1,8 @@
 // @vitest-environment node
+import * as T from "three";
 import {readFileSync} from "node:fs";
 import {describe,expect,it} from "vitest";
-import {FISH_PORTER_MODEL,liftPose} from "./fishDelivery";
+import {FISH_PORTER_MODEL,liftPose,setFishSlipGrip} from "./fishDelivery";
 
 describe("Scene 02 seafood porter",()=>{
   it("ships a distinct textured, skinned worker with the two-handed UE rig",()=>{
@@ -24,4 +25,29 @@ describe("Scene 02 seafood porter",()=>{
     expect(land.zBox).toBeGreaterThan(deck.zBox);
     expect(land.base).toBeCloseTo(.56);
   });
+});
+
+it("keeps the seller's supporting palm flush beneath the slip through board turns", () => {
+  const root = new T.Group();
+  root.position.set(-47.5, .2, -147);
+  const board = new T.Group();
+  board.position.set(.2, 1, -.1);
+  root.add(board);
+  const wrist = new T.Vector3(), grip = new T.Quaternion();
+  for (const yaw of [-.93, -3.57, -4.97]) {
+    board.rotation.set(-.44, yaw, 0, "YXZ");
+    setFishSlipGrip(board, wrist, grip);
+    const onBoard = (x: number, y: number, z: number) =>
+      board.worldToLocal(new T.Vector3(x, y, z).applyQuaternion(grip).add(wrist));
+    // Highest knuckle and farthest fingertip of the loaded striped-boots rig.
+    // Board underside is -.006 m; keep it within a few mm of the palm.
+    const palm = onBoard(-.01, .055, -.0174);
+    expect(palm.y).toBeLessThan(-.006);
+    expect(palm.y).toBeGreaterThan(-.020);
+    const finger = onBoard(-.013, .1192, .013);
+    expect(Math.abs(finger.x)).toBeLessThan(.1095);
+    expect(Math.abs(finger.z)).toBeLessThan(.1425);
+    expect(finger.y).toBeLessThan(-.006);
+    expect(finger.z).toBeGreaterThan(palm.z);
+  }
 });
