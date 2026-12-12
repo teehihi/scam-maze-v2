@@ -2,12 +2,13 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import * as T from "three";
+import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { loadLandlordEarbuds } from "./landlordPersonalProps";
 import { createLandlordCourtyard } from "./landlordCourtyard";
 
-async function loadActor() {
+async function loadActor(useDirectorClone = false) {
   // Only suppress image decode; the approved C mesh, joints and weights are unchanged.
   const bytes = readFileSync("public/assets/testbus/ow/models/npc-tuan.optimized.glb");
   const end = 20 + bytes.readUInt32LE(12);
@@ -15,8 +16,9 @@ async function loadActor() {
   gltf.materials = gltf.materials.map(() => ({}));
   bytes.fill(32, 20, end);
   Buffer.from(JSON.stringify(gltf)).copy(bytes, 20);
-  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const { scene: source } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
     .parseAsync(Uint8Array.from(bytes).buffer, "");
+  const scene = useDirectorClone ? cloneSkinned(source) : source;
   const head = scene.getObjectByName("head")!;
   const body = scene.getObjectsByProperty("isSkinnedMesh", true)
     .find(o => (o as T.SkinnedMesh).geometry.getAttribute("position").count === 19485) as T.SkinnedMesh;
@@ -61,13 +63,23 @@ it("keeps both earpieces on the actual ear skin through head turns without a sep
   expect(scene.getObjectByName("head")).toBe(head);
 });
 
-it("transfers only the right bud to the skinned pinch and refits it before hanging up or responding", async () => {
-  const { scene,pair,release } = await loadActor();
+it.each([false,true])("keeps the pinching hand visible and refits the bud before responding (story clone %s)", async useDirectorClone => {
+  const { scene,pair,release } = await loadActor(useDirectorClone);
+  const parts = (scene.getObjectsByProperty("isSkinnedMesh", true) as T.SkinnedMesh[]).filter(m=>m!==pair);
+  // Warm the source at rest, like a cached draw before the hand reaches up.
+  scene.updateMatrixWorld(true);
+  for (const part of parts) part.computeBoundingSphere();
+  const originalBounds = parts.map(p=>p.boundingSphere);
   const root=new T.Group();
   root.position.set(19.3,.21,-8.77);
   root.rotation.y=-2.38;
   root.add(scene);
   const courtyard=createLandlordCourtyard(root,scene,false)!;
+  expect(parts).toHaveLength(5);
+  parts.forEach((part,i)=>{
+    expect(part.frustumCulled).toBe(true);
+    expect(part.boundingSphere).not.toBe(originalBounds[i]);
+  });
   const held=scene.getObjectByName("Tuan_RightEarbud_InGrip") as T.Mesh;
   const alex=root.localToWorld(new T.Vector3(.5,1.61,1.8));
   const tick=(t:number,conversation=false)=>{
@@ -121,4 +133,5 @@ it("transfers only the right bud to the skinned pinch and refits it before hangi
   expect(pair.geometry.drawRange.count).toBe(pair.geometry.index!.count);
   courtyard.dispose(); release!();
   expect(held.parent).toBeNull();
+  parts.forEach((part,i)=>expect(part.boundingSphere).toBe(originalBounds[i]));
 });

@@ -22,7 +22,9 @@ export function createLandlordEarbudGesture(root: T.Object3D, head: T.Object3D, 
   const chest = pair.skeleton.bones.find((b:T.Bone)=>b.name==="spine_02");
   const bounds = new Map<T.SkinnedMesh,T.SkinnedMesh["boundingSphere"]>();
   if (chest) root.traverse(node=>{
-    if (!(node instanceof T.SkinnedMesh) || node===pair || node.skeleton!==pair.skeleton) return;
+    // SkeletonUtils.clone gives each skinned primitive its own skeleton
+    // wrapper. The actual spine joint is shared, even by the separate hands.
+    if (!(node instanceof T.SkinnedMesh) || node===pair || !node.skeleton.bones.includes(chest)) return;
     const center=node.worldToLocal(chest.getWorldPosition(new T.Vector3()));
     bounds.set(node,node.boundingSphere);
     node.boundingSphere=new T.Sphere(center,1.36);
