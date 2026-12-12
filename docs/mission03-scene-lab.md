@@ -14,6 +14,11 @@ inspect its consequences. Optional noon and night overrides are for light
 comparisons; prefer **Story time** for gameplay gates and story scheduling.
 The optional browser FPS/p95 frame interval readout is not a CPU/GPU profiler.
 
+For Scene 06, the lighter [meal interaction lab](http://localhost:5174/chapter-meal-lab.html)
+runs the same serving, spoon and chapter save logic without loading the city.
+See [controls and save replay](mission03-meal-lab.md). Its replay tests the
+chapter state, not Continue from the main menu.
+
 The development-only entry is not imported by the menu or any production entry
 point. It is excluded from the Vite build and does not read or write the user's
 save slot. Its starting shortcuts cannot validate a continuous playthrough or

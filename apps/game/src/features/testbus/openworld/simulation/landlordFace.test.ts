@@ -210,3 +210,38 @@ it("holds Alex's gaze through the greeting, briefly glances away between fixatio
   }
   face.dispose();
 });
+
+it("reacts to the loss before giving advice in V6, with no speech-driven head movement",async()=>{
+  const {scene,body}=await loadActor();
+  const face=attachLandlordFace(scene)!;
+  const read=(name:string)=>body.morphTargetInfluences![body.morphTargetDictionary![name]];
+  const prefix="m03.s10.landlord.";
+  const shock=prefix+"03";
+  const cue=createLandlordHeadCue();
+  const lips=createLandlordViseme();
+  const head=scene.getObjectByName("head")!,q=head.quaternion.clone();
+  for(let frame=0;frame<120;++frame){
+    const t=frame/60;
+    face.update(t,1,sampleLandlordViseme(shock,t,lips),true,undefined,shock,t,true);
+    expect(cue(1/60,true,true,shock,t)).toBe(0);
+    expect(head.quaternion.equals(q)).toBe(true);
+    if(frame===15) {
+      expect(read("browRaise")).toBeGreaterThan(.7);
+      expect(read("jawOpen")).toBeGreaterThan(.6);
+    }
+    if(frame===30) {
+      expect(read("jawOpen")).toBe(0);
+      expect(read("browRaise")).toBeGreaterThan(.7);
+    }
+    if(frame===92) expect(read("mouthFrown")).toBeGreaterThan(.55);
+  }
+  expect(landlordLineMood(shock,.8)).toBe("question");
+  expect(landlordLineMood("en:"+shock,.8)).toBe("surprise");
+  expect(landlordLineMood(shock,1.4)).toBe("worried");
+  expect(landlordLineMood("en:"+shock,1.4)).toBe("question");
+  expect(landlordLineMood(prefix+"06",3.9)).toBe("serious");
+  expect(landlordLineMood(prefix+"11",2.6)).toBe("smile");
+  expect(landlordLineMood("m03.s10.alex.03",.8)).toBe("neutral");
+  expect(landlordLineMood("m03.s11.landlord.01",.2)).toBe("neutral");
+  face.dispose();
+});

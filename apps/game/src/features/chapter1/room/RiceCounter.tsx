@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -7,11 +7,14 @@ import { atRiceConversation } from '../../../game/narrative/chapter1/riceVendor'
 import { RiceVendorTalk } from './RiceVendorTalk';
 import { mouthfuls, riceMenu, type RiceDish } from '../../../game/narrative/chapter1/riceMeal';
 import { mission03V6Lines, type Mission03V6LineId } from '../../../game/narrative/chapter1/mission03V6Lines';
-import { mission02VoiceUrl, mission03VoiceSeconds } from '../voice/mission02Voice';
+import { lineVoiceClock } from '../device/lineVoice';
+import { useV6Line } from './useV6Line';
 import { useChapterState } from '../useChapterState';
 import { disposeScene } from '../../testbus/openworld/simulation/scene-kit';
-import { makeRiceDish, makeRiceSpoon } from '../../testbus/openworld/simulation/riceDish';
-import { createRiceRestaurant } from '../../testbus/openworld/simulation/riceRestaurant';
+import { RICE_MODELS } from '../../testbus/openworld/simulation/riceDish';
+import { mountRiceService, type RiceStatus, type RiceVoice } from '../../testbus/openworld/simulation/riceService';
+import { setLunchTable } from '../../testbus/openworld/simulation/riceTable';
+import { mountRiceKitchen } from '../../testbus/openworld/world/riceKitchen';
 import { fitsApprovedSidewalk } from '../../testbus/openworld/world/saigonNeighborhoodProps';
 import { fitRouteProp, ROUTE_PROP_URL } from '../../testbus/openworld/world/saigonRouteProps';
 import type { OpenWorldEngine } from '../../testbus/openworld/world/OpenWorldEngine';
@@ -28,12 +31,14 @@ interface Props {
   paused: boolean;
   vi: boolean;
   voiceGain: number;
+  sfxGain: number;
 }
 
 function mountCounter(world: OpenWorldEngine, source: T.Group) {
   if (!fitsApprovedSidewalk(site)) return;
   const root = fitRouteProp(source, site);
   if (!root) return;
+  setLunchTable(root, site);
   // Probe the actual tabletop instead of anchoring the dish to the highest condiment bottle.
   const point = new T.Vector3(site.x, 2, site.z);
   root.updateMatrixWorld(true);
@@ -47,7 +52,9 @@ function mountCounter(world: OpenWorldEngine, source: T.Group) {
   const surface = new T.Group();
   surface.position.set(site.x, top + .001, site.z);
   world.outdoorRoot.add(root, surface);
-  return { surface, dispose() {
+  const kitchen = mountRiceKitchen(world, surface, site.y);
+  return { surface, kitchen, dispose() {
+    kitchen.dispose();
     release();
     root.removeFromParent();
     surface.removeFromParent();
@@ -55,7 +62,7 @@ function mountCounter(world: OpenWorldEngine, source: T.Group) {
   } };
 }
 
-export default function RiceCounter({ store, world, bridge, paused, vi, voiceGain }: Props) {
+export default function RiceCounter({ store, world, bridge, paused, vi, voiceGain, sfxGain }: Props) {
   const [siteView,setSiteView] = useState<ReturnType<typeof mountCounter>>();
   const lang = vi ? 'vi' : 'en';
   const [lines, setLines] = useState<readonly Mission03V6LineId[]>([]);
@@ -81,7 +88,9 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
       if (latest) bridge.saveCheckpoint?.();
     });
   }, [store, bridge]);
-  const driver = useRef<ReturnType<typeof createRiceRestaurant> | null>(null);
+  const driver = useRef<ReturnType<typeof mountRiceService> | null>(null);
+  const [status, setStatus] = useState<RiceStatus>('loading');
+  const [attempt, retry] = useState(0);
   const blocked = () => isPaused.current || world.onBus || !!world.storyNpcs.getActiveDialogue() ||
     bridge.overlayOpen() || !!store.getState().conversation || !!store.getState().call.current || store.getState().phone.open ||
     store.getState().story?.deposit?.phase === 'call';
@@ -92,7 +101,8 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
       invited.current = true;
       setMenu(false);
     }
-    if (atTalk || !near || blockingDevice || paused) {
+    if (paused && !blockingDevice) return;
+    if (atTalk || !near || blockingDevice) {
       setLines(previous => previous.length ? [] : previous);
       return;
     }
@@ -105,31 +115,15 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
   // One local clip at a time. A phone interruption always wins; no synthetic fallback or
   // repeated ambient invitations when the buyer returns from the phone.
   const line = atTalk ? undefined : lines[0];
-  const settlingOrder = useRef(false);
-  settlingOrder.current = !!order && !order.served && !!line;
-  useEffect(() => {
-    if (!line || !near || blockingDevice || paused) return;
-    const url = mission02VoiceUrl(line,lang);
-    const duration = mission03VoiceSeconds(line,lang) ?? 3;
-    const audio = url && voiceGain > 0 ? new Audio(url) : null;
-    let done = false;
-    const advance = () => {
-      if (done) return;
-      done = true;
-      setLines(previous => previous[0] === line ? previous.slice(1) : previous);
-    };
-    const timer = window.setTimeout(advance, (duration + (audio ? 2 : .2))*1000);
-    if (audio) {
-      audio.volume = Math.min(1,voiceGain);
-      audio.onended = advance;
-      void audio.play().catch(()=>{ /* caption remains visible */ });
-    }
-    return () => {
-      window.clearTimeout(timer);
-      done = true;
-      if (audio) { audio.onended = null; audio.pause(); }
-    };
-  }, [line,lang,near,blockingDevice,paused,voiceGain]);
+  const local = useRef<{ line?: string; lang: "vi" | "en"; sfxGain: number }>({ line, lang, sfxGain });
+  local.current = { line, lang, sfxGain };
+  const fallback = useV6Line(near && !blockingDevice ? line : undefined, lang, voiceGain, paused,
+    heard => setLines(queue => queue[0] === heard ? queue.slice(1) : queue));
+  function speaker(): RiceVoice {
+    const active = store.getState().story?.riceTalk?.line ?? local.current.line;
+    const time = active?.includes('.rice_vendor.') ? lineVoiceClock('v6:' + active)?.time : undefined;
+    return { line: time == null ? undefined : active, time, lang: local.current.lang };
+  }
 
   useEffect(() => {
     let unmounted = false;
@@ -146,73 +140,42 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
   useEffect(() => {
     if (!siteView) return;
     const refresh = () => {
+      if (isPaused.current) return;
       const available = inReach() && !blocked();
       setNear(available);
       if (!available) setMenu(false);
     };
     refresh();
     const timer = window.setInterval(refresh, 150);
-    return () => window.clearInterval(timer);
+    let raf = 0;
+    const speak = () => {
+      const { line, time, lang } = speaker();
+      siteView.kitchen.setSpeech(line, time, lang, isPaused.current || document.hidden ? 0 : local.current.sfxGain);
+      raf = requestAnimationFrame(speak);
+    };
+    raf = requestAnimationFrame(speak);
+    return () => { window.clearInterval(timer); cancelAnimationFrame(raf); };
   }, [world, siteView, bridge, store]);
 
   // Do not rebuild visual state on every accepted bite; the driver owns the current animation.
   useEffect(() => {
     const current = store.getState().riceMeal?.order;
     if (!siteView || !current?.seat || current.paid) return;
-    const {surface} = siteView;
-    const table = new T.Group(), handoff = new T.Group();
-    const side = current.seat === 1 ? 1 : -1;
-    table.position.set(.14*side,0,0);
-    handoff.position.set(-.14*side,0,0);
-    surface.add(table,handoff);
-    const {plate,portions} = makeRiceDish(current.dish);
-    const {spoon,animate} = makeRiceSpoon();
-    table.add(spoon);
-    const mouth = new T.Vector3();
-    const service = createRiceRestaurant(store, {
-      table, handoff, plate, portions,
-      animateUtensil(frame) {
-        world.camera.getWorldPosition(mouth);
-        mouth.y -= .115;
-        table.worldToLocal(mouth);
-        animate(frame,mouth);
-      },
+    const session = mountRiceService({
+      surface: siteView.surface, world, store, order: current,
+      paused: () => isPaused.current, blocked, inReach, speaker, sfx: () => local.current.sfxGain,
+      onStatus: setStatus,
+      onPlace: () => setLines(['m03.s06.rice_vendor.06', 'm03.s06.rice_vendor.07']),
     });
-    driver.current = service;
-    let elapsed = 0, prior = performance.now(), raf = 0;
-    let served = current.served;
-    const tick = (now: number) => {
-      const dt = Math.min(.08, (now - prior)/1000);
-      prior = now;
-      if (!isPaused.current && !document.hidden) {
-        if (!served && settlingOrder.current) {
-          plate.visible = false;
-        } else if (!served) {
-          plate.visible = true;
-          // Provisional tabletop handoff until the authored vendor wrist socket is available.
-          // The same plate slides along the measured top; no plate swap at release.
-          elapsed += dt;
-          const t = T.MathUtils.smoothstep(elapsed, 2.4, 3.6);
-          handoff.position.x = .14 * side * (2*t-1);
-          if (t === 1) {
-            served = service.place();
-            if (served && inReach() && !blocked()) setLines(queue => [...queue,'m03.s06.rice_vendor.06','m03.s06.rice_vendor.07']);
-          }
-        } else service.update(dt, !inReach() || blocked());
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
+    driver.current = session;
     return () => {
-      cancelAnimationFrame(raf);
       driver.current = null;
-      table.removeFromParent(); handoff.removeFromParent();
-      disposeScene(table); disposeScene(handoff);
+      session.dispose();
     };
-  }, [siteView, world, store, bridge, order?.id, order?.seat, order?.paid]);
+  }, [siteView, world, store, bridge, order?.id, order?.seat, order?.paid, attempt]);
 
   const choose = (code: string) => {
-    if (!near || !inReach() || blocked()) return;
+    if (line || !near || !inReach() || blocked()) return;
     const current = store.getState().riceMeal?.order;
     if (!current || current.paid) {
       if (code === 'KeyE') {
@@ -228,22 +191,26 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
       }
     } else if (code === 'KeyE' && !current.seat) {
       store.dispatch({type:'RICE_MEAL',step:'sit',seat:world.feet.x >= site.x ? 1 : 2,id:current.id});
-    } else if (code === 'KeyE' && current.served) driver.current?.pressEat();
+    } else if (code === 'KeyE' && status === 'unavailable') retry(n=>n+1);
+    else if (code === 'KeyE' && (current.served || status === 'away')) driver.current?.pressEat();
     else if (code === 'KeyB' && current.served && driver.current?.pay()) setLines([]);
   };
-  useEffect(() => {
-    if (atTalk || !near || blockingDevice) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (blocked() || !inReach() || event.altKey || event.metaKey || event.ctrlKey ||
-          !(event.code === 'KeyE' || (event.code === 'KeyB' && order?.served && !order.paid) ||
-            (menu && /^Digit[1-4]$/.test(event.code)))) return;
-      event.stopImmediatePropagation();
-      event.preventDefault();
-      if (!event.repeat) choose(event.code);
-    };
-    window.addEventListener('keydown',onKey,true);
-    return () => window.removeEventListener('keydown',onKey,true);
+  // Keep this listener stable even if a capture-phase HUD updates on keydown.
+  // Re-registering during event propagation can consume the physical E press.
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (atTalk || !near || blockingDevice || blocked() || !inReach() ||
+        event.altKey || event.metaKey || event.ctrlKey ||
+        !(event.code === 'KeyE' || (event.code === 'KeyB' && order?.served && !order.paid) ||
+          (menu && /^Digit[1-4]$/.test(event.code)))) return;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+    if (!event.repeat) choose(event.code);
   });
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => onKey(event);
+    window.addEventListener('keydown',listen,true);
+    return () => window.removeEventListener('keydown',listen,true);
+  }, []);
   const cash = useChapterState(store, s=>s.resources.cash);
   if (!near || paused || blockingDevice) return null;
   if (atTalk) return <RiceVendorTalk store={store} locale={lang} gain={voiceGain}
@@ -256,21 +223,56 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     }} />;
   const money = (price:number) => price.toLocaleString(vi?'vi-VN':'en-US')+'₫';
   const button = (code:string,label:string,disabled=false) =>
-    <button key={code} type="button" className="block p-1 text-left disabled:opacity-50" disabled={disabled}
-      onClick={()=>choose(code)}>[{code.replace(/Key|Digit/,'')}] {label}</button>;
-  return <div className="absolute bottom-[20%] left-1/2 z-30 -translate-x-1/2 rounded-xl bg-black/80 px-4 py-2 text-sm text-white">
-    {line && <p className="max-w-sm pb-2 text-amber-100">{mission03V6Lines[line][lang]}</p>}
-    {(!order || order.paid) ? <>
-      {button('KeyE',menu ? vi?'Không mua':'No thanks' : vi?'Quán cơm · Xem thực đơn':'Rice stall · View menu')}
-      {menu && dishes.map((id,i)=>button('Digit'+(i+1),riceMenu[id][lang]+' · '+money(riceMenu[id].price),cash<riceMenu[id].price))}
-    </> : <>
-      <strong>{riceMenu[order.dish][lang]}</strong>
-      {!order.seat ? button('KeyE',vi?'Chọn chỗ này':'Choose this place')
-        : !order.served ? <p>{vi?'Đang chuẩn bị món…':'Preparing your meal…'}</p>
-        : <>
-          {order.bites < mouthfuls.length && button('KeyE',vi?'Ăn một muỗng':'Take a bite')}
-          {button('KeyB',(vi?'Thanh toán · ':'Pay · ')+money(riceMenu[order.dish].price),cash<riceMenu[order.dish].price)}
+    <button key={code} type="button" className="flex min-h-10 items-center gap-2 rounded-md px-2 text-left hover:bg-white/10 disabled:opacity-50"
+      disabled={!!line || disabled} onClick={()=>choose(code)}>
+      <kbd className="rounded border border-white/40 px-1.5 font-semibold text-amber-200">{code.replace(/Key|Digit/,'')}</kbd>{label}
+    </button>;
+  const captions: Record<RiceStatus, string> = vi ? {
+    waiting:'Chị đang chuẩn bị món…', loading:'Đang dọn bàn…', unavailable:'Không tải được món hoặc tay Alex.',
+    ready:'Ăn một muỗng', away:'Ngồi lại', grasp:'Cầm muỗng', lower:'Đưa muỗng xuống',
+    scoop:'Xúc cơm', lift:'Đưa lên miệng', eat:'Ăn', chew:'Nhai', swallow:'Nuốt', return:'Hạ muỗng',
+  } : {
+    waiting:'Preparing your meal…', loading:'Setting the table…', unavailable:'Could not load the meal or hand.',
+    ready:'Take a bite', away:'Sit back down', grasp:'Picking up spoon', lower:'Reaching for rice',
+    scoop:'Scooping', lift:'Lifting', eat:'Taking a bite', chew:'Chewing', swallow:'Swallowing', return:'Lowering spoon',
+  };
+  const plate = order && !order.paid;
+  const eating = order?.served && !['loading','ready','unavailable','away'].includes(status);
+  const complete = order?.bites === mouthfuls.length;
+  return <div data-touch className="absolute inset-0 z-30 pointer-events-none text-sm text-white">
+    {line && <section role="status" className="absolute bottom-[13%] left-1/2 w-[min(90%,34rem)] -translate-x-1/2 rounded-xl bg-black/85 p-3 text-center">
+      <strong className="text-amber-200">{line.includes('.alex.') ? 'Alex' : vi ? 'Chị bán cơm' : 'Rice vendor'}</strong>
+      {fallback && <small className="ml-2 text-white/70">{vi ? 'Chỉ phụ đề' : 'Subtitles only'}</small>}
+      <p className="mt-1 text-base leading-snug">{mission03V6Lines[line][lang]}</p>
+    </section>}
+    {!line && <section className={plate
+      ? 'pointer-events-auto absolute bottom-[10%] left-[3%] max-w-[max(13rem,29vw)] rounded-xl border border-white/10 bg-black/75 px-3 py-2 shadow-lg'
+      : 'pointer-events-auto absolute bottom-[15%] left-1/2 max-h-[70%] max-w-[94%] -translate-x-1/2 overflow-auto rounded-xl border border-white/10 bg-black/85 p-3 shadow-lg'}>
+      {!plate ? <>
+        {menu && <div className="grid w-[min(87vw,29rem)] grid-cols-2 gap-2">
+          {dishes.map((id,i) =>
+            <button type="button" key={id} disabled={cash<riceMenu[id].price} onClick={()=>choose('Digit'+(i+1))}
+              className="overflow-hidden rounded-lg bg-white/10 pb-2 text-left hover:bg-white/20 disabled:opacity-50">
+              <img src={RICE_MODELS + id + '.webp'} alt="" className="mb-2 aspect-[2/1] w-full object-cover" />
+              <span className="block px-2"><kbd className="mr-2 text-amber-200">{i+1}</kbd>{riceMenu[id][lang]}</span>
+              <strong className="block px-2 text-amber-100">{money(riceMenu[id].price)}</strong>
+            </button>)}
+        </div>}
+        {button('KeyE',menu ? vi?'Không mua':'No thanks' : vi?'Quán cơm · Xem thực đơn':'Rice stall · View menu')}
+      </> : <>
+        <strong className="block px-2 text-amber-100">{riceMenu[order.dish][lang]}</strong>
+        {!order.seat ? button('KeyE',vi?'Chọn chỗ này':'Choose this place') : <>
+          {order.served && <div className="mx-2 my-2 flex gap-1" aria-label={order.bites + '/' + mouthfuls.length}>
+            {mouthfuls.map(([part],i) => <i key={part} className={'h-1 grow rounded ' + (i<order.bites?'bg-white/20':'bg-amber-200')}/>)}
+          </div>}
+          {status === 'away' || (status === 'ready' && !complete)
+            ? button('KeyE', captions[status])
+            : <p className="px-2 py-2" data-rice-status={status}>{complete && !eating ? vi?'Đã ăn xong':'Meal finished' : captions[status]}</p>}
+          {status === 'unavailable' && button('KeyE',vi?'Tải lại':'Retry')}
+          {order.served && button('KeyB',(vi?'Thanh toán · ':'Pay · ')+money(riceMenu[order.dish].price),
+            eating || cash<riceMenu[order.dish].price)}
         </>}
-    </>}
+      </>}
+    </section>}
   </div>;
 }

@@ -1,0 +1,28 @@
+# Scene 06 · low-memory interaction lab
+
+Start the V2 development server with `pnpm dev:game`. Open
+[the meal lab](http://localhost:5174/chapter-meal-lab.html) and press **E**
+once per mouthful. Held keys are ignored. **B** pays for the current order,
+including a partially eaten meal. Walking input releases the seat without
+purchasing another meal. **E** lets Alex sit again.
+
+- [Order from the menu](http://localhost:5174/chapter-meal-lab.html?start=order):
+  wait through the recorded dialogue, then follow the on-screen controls. Use
+  **1**–**4** to choose a dish. Playback blocked by the browser? Click the page
+  and select **Reset**. Missing/blocked audio is marked as subtitles only.
+- [Start before service](http://localhost:5174/chapter-meal-lab.html?start=serve&dish=chicken)
+- [Other stool, three bites left](http://localhost:5174/chapter-meal-lab.html?seat=2&dish=braised&bites=3&lang=en)
+- [Finish and settle](http://localhost:5174/chapter-meal-lab.html?dish=egg&bites=5)
+
+The unlisted HTML entry imports only in development. It mounts the actual
+RiceCounter, chapter store, service logic, GLBs and sounds with an isolated
+Three.js lighting rig on the game's Q10 apron. It does not instantiate the
+street, crowd, full collision world, phone, or production renderer. Add `?lite` to disable MSAA and dynamic shadows in this lab only
+on software renderers. Viewport key badges reflect real keydown events. The FPS readout is a local 30-frame
+window, not a full-world benchmark.
+
+**Save → Exit → Continue** encodes then replays accepted chapter actions in
+a lab-only sessionStorage slot. A spoonful counts at swallow, never at pickup.
+A save before swallow restores the food. This is not a menu Continue test,
+and it does not access player saves. Verify normal progression separately
+in Chapter 1.

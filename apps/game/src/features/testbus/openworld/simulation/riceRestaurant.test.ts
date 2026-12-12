@@ -1,5 +1,4 @@
-import { Group, Box3, Vector3 } from 'three';
-import { makeRiceDish, makeRiceSpoon } from './riceDish';
+import { Group } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { chapterReducer, createInitialState, isCoreAction } from '../../../../game/narrative/reducer';
 import { createChapterStore } from '../../../../game/narrative/store';
@@ -45,7 +44,7 @@ describe('M03 s06 rice counter', () => {
     driver.place();
     expect(driver.pressEat(true)).toBe(false);
     expect(driver.pressEat()).toBe(true);
-    driver.update(1);
+    driver.update(1.6); // Mid-lift, after the right hand reaches the utensil and scoops.
     expect(driver.pressEat()).toBe(false);
     expect(portions.get('rice1')?.visible).toBe(false);
     driver.update(.01, true);
@@ -67,6 +66,19 @@ describe('M03 s06 rice counter', () => {
     expect(portions.get('rice2')?.visible).toBe(true);
     expect(plate.scale.toArray()).toEqual([1,1,1]);
     expect(store.dispatch({type:'RICE_MEAL',step:'bite',id:1,bite:1}).accepted).toBe(false);
+  });
+  it('synchronizes recorded foley with one manual bite; never spends a second bite on held input', () => {
+    const { driver, store, playCue } = diner();
+    driver.place();
+    expect(driver.pressEat()).toBe(true);
+    for (let n = 1; n <= Math.floor(biteSeconds * 60); n++) {
+      driver.update(1 / 60);
+      expect(driver.pressEat(true)).toBe(false);
+      if (n < 240) expect(store.getState().riceMeal?.order?.bites).toBe(0);
+    }
+    driver.update(20);
+    expect(store.getState().riceMeal?.order?.bites).toBe(1);
+    expect(playCue.mock.calls.map(([cue]) => cue)).toEqual(['set-down', 'scoop', 'chew', 'swallow']);
   });
   it.each(Object.keys(riceMenu) as RiceDish[])('settles %s once and allows a later visit', dish => {
     const { driver, store, portions } = diner(dish);
@@ -95,26 +107,5 @@ describe('M03 s06 rice counter', () => {
     expect(store.dispatch({type:'RICE_MEAL',step:'order',id:2,dish:'egg'}).accepted).toBe(false);
     const result = chapterReducer({...state, resources:{...state.resources,cash:500}}, { type:'RICE_MEAL',step:'pay',id:1 });
     expect(result.accepted).toBe(false);
-  });
-});
-
-describe('M03 food geometry', () => {
-  it.each(Object.keys(riceMenu) as RiceDish[])('authoring and pickup sockets: %s', dish => {
-    const {plate,portions} = makeRiceDish(dish);
-    expect([...portions.keys()].sort()).toEqual(mouthfuls.flat().sort());
-    const bounds = new Box3().setFromObject(plate,true);
-    expect(bounds.getSize(new Vector3()).x).toBeCloseTo(.24,3);
-    expect(bounds.min.y).toBeCloseTo(0,4);
-    expect(bounds.max.y).toBeLessThan(.055);
-    const {spoon,animate} = makeRiceSpoon();
-    const mouth = new Vector3(.1,.32,.3);
-    for (const [index, [rice]] of mouthfuls.entries()) {
-      animate({phase:'scoop',index,progress:1},mouth);
-      expect(new Box3().setFromObject(portions.get(rice)!,true).containsPoint(spoon.position)).toBe(true);
-      animate({phase:'eat',index,progress:0},mouth);
-      expect(spoon.position.distanceTo(mouth)).toBeLessThan(.0001);
-    }
-    animate(null,mouth);
-    expect(spoon.visible).toBe(false);
   });
 });

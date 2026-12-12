@@ -1,0 +1,66 @@
+# Mission 03 • Bình Tây rice kitchen (06, 08)
+
+The V6 kitchen contains the authored enamel sign, splash guard, plate stacks,
+hot rice pot, paddle, spring tongs, four stainless pans and adjoining charcoal
+grill. The menu and prices match the four options in `riceMeal.ts`. Stock is
+baked from the game's actual Blender food asset export; it does not fetch four
+playable meals to draw the shopfront. Worktop contact stains, satin wear and
+sign wear are seeded offline. Dimensions are metres throughout.
+
+## Rebuild
+
+From the repository root, with Blender, DejaVu Sans Condensed Bold and the game
+dependencies installed (override `RICE_FONT` for another system font path):
+
+```sh
+blender -b -t 1 --factory-startup --python scripts/asset-build/rice_kitchen.py -- /tmp/rice-kitchen
+node scripts/asset-build/rice_kitchen_pack.mjs /tmp/rice-kitchen
+python3 scripts/asset-build/rice_vendor_visemes.py --check
+# Optional, with the CC0 source linked below:
+python3 scripts/asset-build/rice_grill_audio.py /path/to/325366_2392999-hq.mp3
+cd apps/game
+node_modules/.bin/vitest run --maxWorkers=1 src/features/testbus/openworld/simulation/riceVendor*.test.ts src/features/testbus/openworld/world/riceKitchen.test.ts
+```
+
+The packer reads baked `setting.glb` and the four mains in
+`apps/game/public/assets/chapter1/rice/`. Pass a second argument to read
+that folder from a different V2 worktree. The facial baker uses the same
+original bilingual MP3s and exact screenplay strings as the game. It pins
+both to SHA-256 and creates no new recordings.
+
+## Service integration and limitations
+
+* The scene streams the kitchen only within 26 m of the surveyed pavement
+  near the existing lunch table. No geometry or collision is placed through
+  Alex, another fixture, a shutter or a road. A failed decode cannot leave an
+  invisible collider. The grill responds to proximity, gameplay SFX gain and
+  trading hours; its volume falls during spoken vendor lines.
+* The meal owns a single tray and only the restaurant reducer may accept a
+  served order. The motion solver works from the live table height, dish and
+  seat transform. Cook positions are relative to the table centre at street
+  level, facing +X at the cart. Wrist and ankle targets are solved without
+  changing segment lengths. The solver cannot initiate a bite or bill.
+* The dedicated human model is **not integrated**. No approved likeness was
+  identifiable among the available references. Do not substitute another
+  character. When the correct rig is available, bind its `act` and `say`
+  callbacks using `bindRiceMerchant(surface, merchant)` after kitchen mount
+  and before ordering. Release the binding on disposal. A real asset pass
+  still needs wrist, toe, facial morph, clothing and trajectory review. The
+  developer rig is not a rendered merchant, nor is controller QA gameplay.
+  Until then, the merchant reports unavailable and the restaurant preserves
+  a single-table fallback. No rig lines or alternate person ship on screen.
+
+## Attribution
+
+* Original cart, tools and grill built in Blender; cabinet dimensions and
+  display arrangement informed by [Thanh Niên](https://thanhnien.vn/com-tam-la-45-nam-cua-vo-chong-gia-o-tphcm-ky-luc-ban-1-tieng-het-185231109104011008.htm)
+  and [CaféF](https://cafef.vn/quan-com-tam-duy-nhat-o-sai-gon-co-mon-cha-cua-nuong-noi-gang-dinh-nhat-la-mieng-suon-bu-tran-dia-188230906154050217.chn).
+  No photograph, brand, face or character from the articles is embedded.
+* [Sizzle Mhh.mp3 — guterton.wav, Freesound 325366](https://freesound.org/people/guterton.wav/sounds/325366/),
+  recorded frying meat, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+  [HQ preview](https://cdn.freesound.org/previews/325/325366_2392999-hq.mp3),
+  SHA-256 `6af7c3f7e0bec7ff839c276d6c9ce8bd65f1f4149036158df9aa6cda70162118`.
+  Extracted 0.20–4.30 s, removed utensil clatter, high-pass 130 Hz, low-pass
+  11.2 kHz, circular quarter-second equal-power crossfade, mono MP3 at
+  32 kHz / 80 kbps, stripped metadata. The loop under
+  `audio/chapter1/rice/grill.mp3` is not synthetic or a voice replacement.

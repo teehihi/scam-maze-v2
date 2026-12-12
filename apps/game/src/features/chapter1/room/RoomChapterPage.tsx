@@ -425,6 +425,7 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
           <Suspense fallback={null}>
             <RiceCounter world={outside.mealWorld} store={mealStore} bridge={bridge} vi={settings.language === "vi"}
               voiceGain={settings.soundEnabled ? settings.voiceVolume : 0}
+              sfxGain={settings.soundEnabled ? settings.sfxVolume : 0}
               paused={motionPaused || mapToggle[0] || inStreetDialogue || cartScannerActive} />
           </Suspense>
         )}

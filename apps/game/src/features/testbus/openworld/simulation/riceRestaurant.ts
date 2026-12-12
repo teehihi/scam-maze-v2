@@ -4,8 +4,8 @@ import type { Object3D } from 'three';
 
 // Seconds on the unpaused gameplay clock. Only the swallow commits a bite to the chapter log.
 const stages = [
-  ['grasp', .24], ['lower', .36], ['scoop', .26], ['lift', .56],
-  ['eat', .25], ['chew', 1.26], ['swallow', .3], ['return', .55],
+  ['grasp', .52], ['lower', .54], ['scoop', .35], ['lift', .79],
+  ['eat', .24], ['chew', 1.31], ['swallow', .35], ['return', .81],
 ] as const;
 export type EatingPhase = typeof stages[number][0];
 export const biteSeconds = stages.reduce((duration, [, seconds]) => duration + seconds, 0);
@@ -33,7 +33,8 @@ export interface RiceRig {
   // A group for each authored portion, not the plate, bowl or garnish.
   portions: ReadonlyMap<string, Object3D>;
   animateUtensil: (frame: BiteFrame | null) => void;
-  playCue?: (cue: 'set-down' | 'scoop' | 'chew') => void;
+  playCue?: (cue: 'set-down' | 'scoop' | 'chew' | 'swallow') => void;
+  canEat?: () => boolean;
 }
 
 export function createRiceRestaurant(store: ChapterStore, rig: RiceRig) {
@@ -88,7 +89,7 @@ export function createRiceRestaurant(store: ChapterStore, rig: RiceRig) {
     },
     pressEat(repeat = false) {
       const current = order();
-      if (repeat || active || store.getState().call.current || !current?.served ||
+      if (repeat || active || rig.canEat?.() === false || store.getState().call.current || !current?.served ||
           current.paid || current.bites >= mouthfuls.length) return false;
       active = { id: current.id, index: current.bites, elapsed: 0, swallowed: false };
       draw(current, sample(0, current.bites));
@@ -110,7 +111,7 @@ export function createRiceRestaurant(store: ChapterStore, rig: RiceRig) {
       const old = sample(active.elapsed, active.index);
       active.elapsed += dt;
       const frame = sample(active.elapsed, active.index);
-      if (old.phase !== frame.phase && (frame.phase === 'scoop' || frame.phase === 'chew')) rig.playCue?.(frame.phase);
+      if (old.phase !== frame.phase && (frame.phase === 'scoop' || frame.phase === 'chew' || frame.phase === 'swallow')) rig.playCue?.(frame.phase);
       if (!active.swallowed && active.elapsed >= swallowSeconds) {
         active.swallowed = true;
         if (!dispatch({ type: 'RICE_MEAL', step: 'bite', id: current.id, bite: active.index + 1 })) return reset();

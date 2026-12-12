@@ -51,7 +51,7 @@ export interface OutsideView {
   /** Move the exterior controller to the validated standing checkpoint. */
   restoreCheckpoint?(pose: PlacedPlayerPose): PlayerFeet | null;
   /** Player outside: moves with the room's keys and look; returns the camera position and whether they are back in. */
-  stepPlay(dt: number, input: OutsideLens & { keys: ReadonlySet<string>; yaw: number; pitch: number; door: number }): { position: THREE.Vector3; inRoom: boolean; moved: number; rideCamera?: { yaw: number; pitch: number }; lookOverride?: { yaw: number; pitch: number } };
+  stepPlay(dt: number, input: OutsideLens & { keys: ReadonlySet<string>; yaw: number; pitch: number; door: number }): { position: THREE.Vector3; inRoom: boolean; moved: number; stowArms?: boolean; rideCamera?: { yaw: number; pitch: number }; lookOverride?: { yaw: number; pitch: number } };
   /** E outside (bus, ...). */
   interact(): void;
   /** F outside: confirm (seated on the bus, the ride starts). */
@@ -1952,7 +1952,7 @@ export class Engine implements RoomStoryCommands {
     }
   }
 
-  updateArms(dt: number) {
+  updateArms(dt: number, attached = false) {
     // The viewmodel clones its meshes with shadows on; the static shadow maps must not redraw for the hands.
     if (!this.armsShadowOff && this.arms.loaded) {
       this.arms.group.traverse((o) => {
@@ -1977,7 +1977,7 @@ export class Engine implements RoomStoryCommands {
     const fillTarget = this.outside && this.outdoors ? 0.45 + 0.85 * (this.outside.daylight?.() ?? 0.5) : 0.3;
     this.armFill.value += (fillTarget - this.armFill.value) * (1 - Math.exp(-dt * 3));
     // Hands are stowed while seated or once the prologue has ended; Shift-running brings them up pumping (as in the neighborhood).
-    this.arms.update(dt, this.walkSpeed > 0.3, this.running, this.seat !== 'none' || !!this.ui.ended || !this.ui.started);
+    this.arms.update(dt, this.walkSpeed > 0.3, this.running, attached || this.seat !== 'none' || !!this.ui.ended || !this.ui.started);
     // Dry steps in the room and on a dry street; the wet walking loop on the street while it rains.
     this.audio.setWalk(this.walkSpeed, this.running, !!this.outside && this.outdoors);
   }
@@ -2164,6 +2164,7 @@ export class Engine implements RoomStoryCommands {
     if (this.entryCovered && this.checkpointRestorePending) return;
 
     const out = this.outside;
+    let attachedArms = false;
     // Front door swing (outside world plugged in; the entrance shot drives the leaf itself).
     if (out) {
       this.outDoorT += ((this.outDoorOpen ? 1 : 0) - this.outDoorT) * (1 - Math.exp(-dt * 4));
@@ -2180,6 +2181,7 @@ export class Engine implements RoomStoryCommands {
         this.walkSpeed = 0; this.running = false;
         this.updateCamera(dt);
       } else {
+        attachedArms = !!res.stowArms;
         this.camera.position.copy(res.position);
         const look = res.rideCamera ?? res.lookOverride;
         if (look) { this.yaw = look.yaw; this.pitch = look.pitch; }
@@ -2214,7 +2216,7 @@ export class Engine implements RoomStoryCommands {
     }
     this.updateScreenWatch();
     this.updateTaskMarker();
-    this.updateArms(dt);
+    this.updateArms(dt, attachedArms);
     this.updateHover();
     this.updateStory(rawDt);
     this.updateLights(dt);

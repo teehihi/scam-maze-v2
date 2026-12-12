@@ -12,7 +12,7 @@ import { createLandlordAttention } from "./landlordAttention";
 import { createLandlordCoffee } from "./landlordCoffee";
 import { createLandlordEarbudGesture } from "./landlordEarbudGesture";
 import { landlordCallPose } from "./landlordCall";
-import { landlordKeyBeat,type LandlordKeysVisual } from "./landlordKeys";
+import { LANDLORD_KEY_FACING, landlordKeyBeat,type LandlordKeysVisual } from "./landlordKeys";
 import { landlordRoutine } from "./landlordRoutine";
 import { createLandlordChairClearance } from "./landlordChairClearance";
 import { createLandlordArmPose } from "./landlordArmPose";
@@ -547,6 +547,13 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
       worldFwd.set(0,0,1).applyQuaternion(actorQ);
       // The standing base pose writes these joints every frame. Shift the
       // torso/shoulder over the supporting side without moving foot plants.
+      // The living driver already turns the feet toward Alex. Retain at
+      // most 14° of shoulder bias toward the lock; no turn when the two
+      // directions coincide. Do not write to root or the key/lock IK.
+      const toAlex=Math.atan2(player.x-root.position.x,player.z-root.position.z);
+      const workYaw=engaged ? .24*Math.sin(LANDLORD_KEY_FACING-toAlex)*acting.workBias : 0;
+      applyWorldLayer(spine,yAxis,workYaw*.42);
+      applyWorldLayer(chest,yAxis,workYaw*.58);
       applyWorldLayer(spine,worldFwd,acting.stance*.065);
       applyWorldLayer(chest,worldFwd,acting.stance*-.028);
       applyWorldLayer(bone("clavicle_r"),worldFwd,-acting.arm*.060);
@@ -564,12 +571,15 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
       eyeFocus.sub(standingWrist);
       awayLookYaw=T.MathUtils.damp(awayLookYaw,engaged?T.MathUtils.clamp(Math.atan2(eyeFocus.x,eyeFocus.z),-.42,.42):0,6,_dt);
       awayLookPitch=T.MathUtils.damp(awayLookPitch,engaged?T.MathUtils.clamp(-Math.atan2(eyeFocus.y,Math.hypot(eyeFocus.x,eyeFocus.z)),-.19,.13):0,6,_dt);
+      // Counter-rotate the neck/head pair to keep his eyes on Alex, not
+      // the lock. The gesture is authored independently of the mouth.
+      const lookYaw=awayLookYaw-workYaw;
       if (neck) {
-        applyWorldLayer(neck,yAxis,awayLookYaw*.37);
+        applyWorldLayer(neck,yAxis,lookYaw*.37);
         applyWorldLayer(neck,worldSide,awayLookPitch*.33);
       }
       if (head) {
-        applyWorldLayer(head,yAxis,awayLookYaw*.63);
+        applyWorldLayer(head,yAxis,lookYaw*.63);
         applyWorldLayer(head,worldSide,awayLookPitch*.67 + (allowHeadCues ? cue : 0));
       }
     }

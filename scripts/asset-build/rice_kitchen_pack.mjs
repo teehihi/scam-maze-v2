@@ -1,0 +1,57 @@
+// Kitchen-display LOD built from the same Blender dishes used by the eater.
+// Bake repeated servings offline; do not issue additional game-time meal loads.
+import {createRequire} from 'node:module';
+import {mkdir} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {workSurface} from './rice_kitchen_finish.mjs';
+const req=createRequire(new URL('../../apps/game/package.json',import.meta.url));
+const {NodeIO}=req('@gltf-transform/core');
+const {ALL_EXTENSIONS}=req('@gltf-transform/extensions');
+const {dedup,meshopt,prune,dequantize,simplify,weld,mergeDocuments,join,flatten,unpartition}=req('@gltf-transform/functions');
+const {MeshoptDecoder,MeshoptEncoder,MeshoptSimplifier}=req('meshoptimizer');
+const sharp=req('sharp');
+const destination=resolve(import.meta.dirname,'../../apps/game/public/assets/chapter1/rice');
+await mkdir(destination,{recursive:true});
+await Promise.all([MeshoptEncoder.ready,MeshoptDecoder.ready,MeshoptSimplifier.ready]);
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder});
+const glb=await io.read(resolve(process.argv[2],'kitchen.glb'));
+const stage=glb.getRoot().listScenes()[0];
+await workSurface(glb,sharp);
+for (const [dish,x,z] of [['pork',.343,-.144],['braised',.616,-.144],['chicken',.343,.127],['egg',.616,.127],['setting',-.497,-.038]]) {
+  const rice=dish==='setting';
+  const source=await io.read(resolve(process.argv[3]??destination,dish+'.glb'));
+  const scene=source.getRoot().listScenes()[0];
+  if(rice) for(const node of scene.listChildren()) if(!/^rice[1-6]$/.test(node.getName())) node.dispose();
+  for(const m of source.getRoot().listMaterials()) m.setNormalTexture(null);
+  await source.transform(prune(),dequantize(),weld(),simplify({simplifier:MeshoptSimplifier,ratio:rice?.026:.103,error:.045}),join());
+  for(const texture of source.getRoot().listTextures()) {
+    const jpeg=await sharp(texture.getImage()).resize(192,192,{fit:'inside'}).jpeg({quality:83}).toBuffer();
+    texture.setImage(jpeg).setMimeType('image/jpeg');
+  }
+  const copies=rice?[[-.042,-.042,0,.07],[.042,-.042,0,.2],[-.045,.045,.003,-.22],[.045,.044,.003,.1],[0,0,.016,.52]]:
+    [[-.041,-.022,0,-.21],[.04,.025,.016,.2],[-.007,-.011,.039,-.82]];
+  // Same grilled pork placed on the heated grate. The 6mm top wire is at .797 m.
+  if(dish==='pork') for (const [dx,dz,a] of [[-.093,-.076,.35],[.084,-.057,-.47],[-.034,.085,1.64]]) {
+    copies.push([-1.067+dx-x,.012+dz-z,-.052,a]);
+  }
+  const originals=scene.listChildren();
+  for(const [dx,dz,dh,yaw] of copies) {
+    const stack=source.createNode().setTranslation([x+dx,(rice?.994:.85)+dh,z+dz])
+       .setRotation([0,Math.sin(yaw/2),0,Math.cos(yaw/2)]);
+    const anchor=source.createNode().setTranslation([rice?.045:-.046,-.005,rice?-.004:-.018]);
+    for (const piece of originals) anchor.addChild(source.createNode().setMesh(piece.getMesh()).setMatrix(piece.getMatrix()));
+    scene.addChild(stack.addChild(anchor));
+  }
+  for(const original of originals) original.dispose();
+  await source.transform(flatten(),join(),prune());
+  const incoming=mergeDocuments(glb,source).get(scene);
+  let stockIndex=0;
+  for(const node of incoming.listChildren()) {
+    stage.addChild(node);
+    node.setName('stock-'+dish+(stockIndex++?'-'+stockIndex:''));
+  }
+  incoming.dispose();
+}
+await glb.transform(unpartition(),dedup(),prune(),meshopt({encoder:MeshoptEncoder,level:'medium',quantizePosition:15}));
+await io.write(resolve(destination,'kitchen.glb'),glb);

@@ -281,14 +281,47 @@ const direction: Record<string,readonly (readonly [number,LandlordMood])[]>={
   "06":[[0,"neutral"],[.58,"friendly"],[1.48,"smile"],[2.04,"friendly"]],
 };
 
+// The V6 homecoming is a different scene, not a reprise of the afternoon
+// conversation. Keep the emotional thought through the real speech gaps.
+// .03–.10 = deposit lost; .11–.13 = Alex refused the transfer.
+const homecoming: Record<string,readonly (readonly [number,LandlordMood])[]> = {
+  "m03.s10.landlord.01": [[0,"surprise"],[.46,"friendly"],[.98,"question"]],
+  "m03.s10.landlord.02": [[0,"friendly"],[.76,"question"]],
+  "m03.s10.landlord.03": [[0,"surprise"],[.57,"question"],[1.22,"worried"]],
+  "m03.s10.landlord.04": [[0,"worried"],[.37,"question"]],
+  "m03.s10.landlord.05": [[0,"worried"],[.84,"serious"],[1.46,"worried"]],
+  "m03.s10.landlord.06": [[0,"worried"],[.85,"focused"],[3.55,"serious"],[5.08,"friendly"]],
+  "m03.s10.landlord.07": [[0,"neutral"],[.79,"friendly"],[2.75,"focused"]],
+  "m03.s10.landlord.08": [[0,"friendly"],[1.36,"serious"],[3.53,"worried"]],
+  "m03.s10.landlord.09": [[0,"listening"],[.92,"worried"],[2.30,"question"]],
+  "m03.s10.landlord.10": [[0,"friendly"],[1.89,"question"],[3.02,"friendly"]],
+  "m03.s10.landlord.11": [[0,"focused"],[.66,"friendly"],[2.34,"smile"]],
+  "m03.s10.landlord.12": [[0,"friendly"],[1.96,"neutral"],[3.87,"focused"]],
+  "m03.s10.landlord.13": [[0,"smile"],[.61,"friendly"],[2.90,"question"]],
+  "en:m03.s10.landlord.01": [[0,"surprise"],[.63,"friendly"],[1.32,"question"]],
+  "en:m03.s10.landlord.02": [[0,"friendly"],[1.15,"question"]],
+  "en:m03.s10.landlord.03": [[0,"surprise"],[.96,"question"],[1.51,"worried"]],
+  "en:m03.s10.landlord.04": [[0,"worried"],[.54,"question"]],
+  "en:m03.s10.landlord.05": [[0,"worried"],[1.41,"serious"],[2.26,"worried"]],
+  "en:m03.s10.landlord.06": [[0,"worried"],[.57,"focused"],[2.35,"serious"],[4.44,"friendly"]],
+  "en:m03.s10.landlord.07": [[0,"neutral"],[.71,"friendly"],[3.33,"focused"]],
+  "en:m03.s10.landlord.08": [[0,"friendly"],[1.06,"serious"],[3.50,"worried"]],
+  "en:m03.s10.landlord.09": [[0,"listening"],[1.02,"worried"],[2.08,"question"]],
+  "en:m03.s10.landlord.10": [[0,"friendly"],[2.58,"question"],[4.15,"friendly"]],
+  "en:m03.s10.landlord.11": [[0,"focused"],[.58,"friendly"],[1.98,"smile"]],
+  "en:m03.s10.landlord.12": [[0,"friendly"],[1.70,"neutral"],[3.52,"focused"]],
+  "en:m03.s10.landlord.13": [[0,"smile"],[.75,"friendly"],[3.38,"question"]],
+};
+
 export function landlordLineMood(voiceId?:string, voiceTime=0):LandlordMood {
   if(!voiceId) return "neutral";
   const id=voiceId.slice(-2);
-  if(voiceId.startsWith("en:")) {
+  if(voiceId.startsWith("en:m03.s03.landlord.")) {
     // The English takes have different timing. Never use Vietnamese word cues.
     return id==="01" || id==="06" ? "friendly" : id==="02" ? "question" : "serious";
   }
-  const cues=direction[id];
+  const cues=Object.hasOwn(homecoming,voiceId) ? homecoming[voiceId]
+    :voiceId.startsWith("m03.s03.landlord.") ? direction[id] : undefined;
   if(cues) for(let i=cues.length-1;i>=0;--i) {
     if(voiceTime>=cues[i][0]) return cues[i][1];
   }

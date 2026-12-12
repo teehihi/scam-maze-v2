@@ -195,6 +195,11 @@ export interface ViewPose extends ViewLens {
   /** The room window is on screen (its glass shows this world's view). Omitted: guessed from `yaw`. */
   windowInView?: boolean;
 }
+export interface TableView {
+  eye: T.Vector3;
+  yaw: number;
+  pitch: number;
+}
 export interface PlayInput extends ViewLens {
   keys: ReadonlySet<string>;
   yaw: number;
@@ -208,6 +213,8 @@ export interface PlayResult {
   inRoom: boolean;
   /** Metres walked this frame (footsteps). */
   moved: number;
+  /** Hide the normal viewmodel while an interactive prop owns both hands. */
+  stowArms?: boolean;
   /** One-time facing when taking an authored seat; after that the player can look around. */
   lookOverride?: { yaw: number; pitch: number };
 }
@@ -2097,8 +2104,23 @@ export class OpenWorldEngine {
     if (!this.onBus || !this.busSeat || this.route.phase !== "boarding") return;
     if (this.route.pay(true)) this.route.depart(true, false);
   }
+  // An optional, mounted Chapter 1 seat changes the view only. Alex's feet stay on
+  // a traversable checkpoint; a movement key releases the camera on the same step.
+  private readTableView?: (keys: ReadonlySet<string>) => TableView | null;
+  private tableView: TableView | null = null;
+  public attachTableView(read: (keys: ReadonlySet<string>) => TableView | null) {
+    this.readTableView = read;
+    return () => {
+      if (this.readTableView === read) {
+        this.readTableView = undefined;
+        this.tableView = null;
+      }
+    };
+  }
   private syncCamera() {
-    if (this.onBus) {
+    if (this.tableView && !this.onBus) {
+      this.camera.position.copy(this.tableView.eye);
+    } else if (this.onBus) {
       // The bus matrix is refreshed first: a stale one put the eye a frame behind the bus and the view shook.
       this.bus.root.updateMatrixWorld(true);
       const L = this.busSeat ? this.busSeat : this.busLocal;
@@ -2357,7 +2379,9 @@ export class OpenWorldEngine {
     this.elapsed += dt;
     this.keys.clear();
     input.keys.forEach((k) => this.keys.add(k));
-    const look = this.benchLook;
+    this.tableView = this.readTableView && !this.onBus && !this.benchSeat && !this.storyNpcs.getActiveDialogue()
+      ? this.readTableView?.(input.keys) ?? null : null;
+    const look = this.tableView ?? this.benchLook;
     this.benchLook = undefined;
     this.yaw = look?.yaw ?? input.yaw;
     this.pitch = look?.pitch ?? input.pitch;
@@ -2368,7 +2392,8 @@ export class OpenWorldEngine {
     this.wantBackdrop = true;
     this.backdropPortal = null;
     this.frame(dt);
-    if (look && this.benchSeat) out.lookOverride = look;
+    out.stowArms = !!this.tableView;
+    if (look && (this.benchSeat || this.tableView)) out.lookOverride = look;
     out.moved = this.onBus ? this.busWalked : Math.hypot(this.feet.x - fx, this.feet.z - fz);
     out.inRoom = !this.onBus && this.isInsideRoom(this.feet.x, this.feet.y, this.feet.z);
     out.position.copy(this.camera.position).sub(ROOM_ANCHOR);

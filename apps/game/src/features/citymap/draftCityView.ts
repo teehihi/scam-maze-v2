@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { draftWallImages } from './draftWallImages';
 import { HOUSES, isHouseType } from '../map-editor/houses';
 import { crosswalkStripes } from '../map-editor/crosswalk';
 import type { City, CityRect } from './cityGen';
@@ -108,7 +109,8 @@ const markMaterial=()=>new T.MeshStandardMaterial({color:'#dccda5',roughness:.86
 
 export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:((x:number,z:number)=>number), localLight?: {city:Pick<City,"buildings"|"props">;night:()=>number;sun?:AlexSun}){
  const group=new T.Group();group.name='saigon-draft-review-details';root.add(group);
- const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+ const walls=draftWallImages();
+ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(walls.register);
  const templates=new Map<string,Promise<T.Object3D>>();
  const assetUrls=import.meta.glob<string>('../../../map-editor-assets/houses/*.glb',{eager:true,query:'?url',import:'default'});
  const loaded:string[]=[],failed:string[]=[],pending:Promise<void>[]=[];
@@ -181,5 +183,7 @@ export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:(
    if(key)visualModels[f.id]=key;
   }).catch(()=>{failed.push(f.id);}));
  }
- return {solids,loaded,failed,visualModels,ready:Promise.all(pending),stop:()=>{disposed=true;finish?.dispose();}};
+ const releaseTemplates=()=>{walls.release();templates.clear();};
+ const ready=Promise.all(pending).finally(releaseTemplates);
+ return {solids,loaded,failed,visualModels,ready,stop:()=>{disposed=true;releaseTemplates();finish?.dispose();}};
 }
