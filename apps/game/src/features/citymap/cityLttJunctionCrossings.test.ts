@@ -1,3 +1,4 @@
+import { isParkedBinhTayShutterCollider } from "../testbus/openworld/world/binhTayIndoorStalls";
 import { overlapsBinhTayExpansion } from "../testbus/openworld/world/binhTayExpansionPlan";
 import { BINH_TAY_WORKING_HALL_SOLIDS } from "../testbus/openworld/world/binhTayWorkingHall";
 import { writeFileSync } from "node:fs";
@@ -322,7 +323,13 @@ it("opens the saved alley mouth and gives each boulevard sidewalk exactly one ow
     const fishFixtures = new Set(BINH_TAY_WORKING_HALL_SOLIDS);
     expect(live.solids.filter(s => fishFixtures.has(s))).toEqual(BINH_TAY_WORKING_HALL_SOLIDS);
     // The separately activated market annex can only add/move solids on its reserved lots.
-    expect(live.solids.filter(s => !fishFixtures.has(s) && !overlapsBinhTayExpansion(s)))
+    // A parked door slot is degenerate and outside the world until its timed shutter closes.
+    const parked = live.solids.filter(isParkedBinhTayShutterCollider);
+    let registeredShutters = 0;
+    live.root.traverse(o => { if (o.name.startsWith("BinhTay-stall-shutter-")) registeredShutters++; });
+    expect(registeredShutters).toBeGreaterThan(0);
+    expect(parked).toHaveLength(registeredShutters);
+    expect(live.solids.filter(s => !isParkedBinhTayShutterCollider(s) && !fishFixtures.has(s) && !overlapsBinhTayExpansion(s)))
       .toEqual(original.solids.filter(s=>!overlapsBinhTayExpansion(s)));
   } finally {
     original.dispose();live.dispose();canvas.mockRestore();file.mockRestore();

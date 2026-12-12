@@ -17,6 +17,12 @@ export interface IndoorStall {
 }
 export type StallPhase = "closed" | "arriving" | "opening" | "trading" | "packing" | "closing" | "leaving";
 export const STALL_SHUTTER_TOP = 2.69;
+const PARKED_SHUTTER_COLLIDER = rect(1e6, 1e6, 0, 0);
+/** An open shutter reserves a mutable slot, not physical space on the map. */
+export function isParkedBinhTayShutterCollider(solid: Solid) {
+  const p = PARKED_SHUTTER_COLLIDER;
+  return solid.x0 === p.x0 && solid.x1 === p.x1 && solid.z0 === p.z0 && solid.z1 === p.z1;
+}
 const OPEN_LEAF = .17;
 const OPEN_DURATION = 3 / 60;
 const CLOSE_DURATION = 3 / 60;
@@ -60,7 +66,7 @@ export function makeIndoorStallRuntime(root: T.Group, solids: Solid[], floor: nu
   shutters.name = "BinhTay-annex-rolling-stall-doors";
   root.add(shutters);
   const entries: { stall: IndoorStall; leaf: T.Group; collider: Solid; closed: Solid; last: number }[] = [];
-  const parked = rect(1e6, 1e6, 0, 0);
+  const parked = PARKED_SHUTTER_COLLIDER;
   const leafHeight = STALL_SHUTTER_TOP - floor - .035;
   function update(hour: number, px: number, pz: number) {
     for (const item of entries) {
