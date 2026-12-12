@@ -9,7 +9,7 @@ import { use, useEffect, useMemo, type FC } from "react";
 import * as THREE from "three";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
 import { CharacterAssetCache } from "../../player/runtime/CharacterAssetCache";
-import { createPhoneReflectionMap } from "./phoneReflections";
+import { acquirePhoneReflections } from "./phoneReflections";
 
 /** The pose: a clip and the time it is frozen at (the relaxed idle hand curls its fingers). */
 const POSE_CLIP = "rig|Idle";
@@ -119,7 +119,7 @@ export const HeldHand: FC = () => {
   }, [gltf]);
   // Own materials, with the phone's studio reflections at a lower strength.
   useEffect(() => {
-    const envMap = createPhoneReflectionMap(gl);
+    const reflections = acquirePhoneReflections(gl);
     const owned: THREE.Material[] = [];
     arms.traverse((object) => {
       const mesh = object as THREE.Mesh;
@@ -128,7 +128,7 @@ export const HeldHand: FC = () => {
       const copies = list.map((material) => {
         const copy = material.clone();
         if (copy instanceof THREE.MeshStandardMaterial) {
-          copy.envMap = envMap;
+          copy.envMap = reflections.texture;
           copy.envMapIntensity = SKIN_ENV_INTENSITY;
           copy.color.multiplyScalar(SKIN_TINT);
         }
@@ -140,7 +140,7 @@ export const HeldHand: FC = () => {
     invalidate();
     return () => {
       owned.forEach((material) => material.dispose());
-      envMap.dispose();
+      reflections.release();
     };
   }, [arms, gl, invalidate]);
   return <primitive object={arms} />;
