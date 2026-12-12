@@ -286,6 +286,7 @@ export class OpenWorldEngine {
   private roomAccentLight!: T.PointLight;
   private software: boolean;
   readonly cityRenderBudget: SaigonRenderBudget;
+  private readonly deferUnseenSkyline: boolean;
   canalReflectionsHigh = false;
   readonly isSoftwareRenderer: boolean;
 
@@ -764,6 +765,7 @@ export class OpenWorldEngine {
 
     const deferOptionalLife = external?.roomFirst || external?.deferDistrictLife;
     const lowTextures = this.cityRenderBudget === "compatibility" && requestedQuality !== "medium" && requestedQuality !== "high";
+    this.deferUnseenSkyline = !!external && lowTextures;
     const fleet = this.software && deferOptionalLife ? createStreetFleet(lowTextures) : undefined;
     this.streetFleet = fleet;
     const loadBoardingProp = createBoardingPropLoader(fleet && (url => fleet.load(url, true)));
@@ -2686,6 +2688,11 @@ export class OpenWorldEngine {
       this.camera.position.y,
       this.camera.position.z,
       this.software,
+      // The closed-window preview already omits both landmark towers.
+      // Request them as the opening starts, before exposing the full street.
+      this.deferUnseenSkyline
+        ? (indoors ? (sealExterior ? "sealed" : undefined) : this.camera)
+        : undefined,
     );
 
     // 7. Unified Saigon Street Simulation + Bus 06 Hub (skipped while sealed inside Room 6.07!)

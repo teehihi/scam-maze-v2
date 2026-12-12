@@ -15,6 +15,8 @@ export interface StreamChunk {
   nearDist: number;
   lodDist: number;
   alwaysVisible?: boolean;
+  /** Height of optional tower artwork, not the already-mounted street/plaza. */
+  skylineHeight?: number;
   state?: "near" | "lod" | "culled";
   hydrate?: (signal: AbortSignal) => Promise<void>;
   hydrated?: boolean;
@@ -50,6 +52,7 @@ const within=(distance2:number,radius:number)=>radius>0&&distance2<=radius*radiu
 
 export class WorldStreamer {
   private chunks: StreamChunk[] = [];
+  private readonly skylineForward = new T.Vector3();
   private hysteresis = 10;
   public landmarksReady = 0;
   private readonly active = new Map<StreamChunk,AbortController>();
@@ -205,7 +208,7 @@ export class WorldStreamer {
     }
   }
 
-  update(px: number, py: number, pz: number, software: boolean): StreamingStats {
+  update(px: number, py: number, pz: number, software: boolean, skyline?: T.Camera | "sealed"): StreamingStats {
     let activeNear = 0;
     let activeLod = 0;
     let culled = 0;
@@ -238,7 +241,21 @@ export class WorldStreamer {
       if(c.hydrate&&!c.hydrated&&!c.hydrating&&(this.failures.get(c)?.until??0)<=now){
         const dist=Math.sqrt(dist2);
         const predicted=Math.hypot(tx-c.cx,tz-c.cz);
-        if(Math.min(dist,predicted)<prefetch){
+        const closest = Math.min(dist, predicted);
+        // The plaza and all logical geometry remain active. Defer only a
+        // tower's first decode behind a closed portal or well behind Alex.
+        // Use a whole forward half-space, not a tight frustum: 100 m covers
+        // the tower footprint plus turn lead. Looking up includes the crown.
+        let canRequest = true;
+        if (software && skyline && c.skylineHeight) {
+          if (skyline === "sealed") canRequest = false;
+          else if (closest > 145) {
+            const dir = skyline.getWorldDirection(this.skylineForward);
+            const height = dir.y > 0 ? c.skylineHeight : 0;
+            canRequest = -dx * dir.x + (height - py) * dir.y - dz * dir.z >= -100;
+          }
+        }
+        if(canRequest && closest < prefetch){
           // Favour nearby real geometry, then upcoming chunks in the player's direction.
           const near=dist<=nearThreshold;
           const score=Math.min(dist,predicted+18);

@@ -213,7 +213,7 @@ it("uses visible treads in both directions rather than treating the avatar's who
       const ground=COURTYARD_Y+(FLOOR2_Y-COURTYARD_Y)*(x-STAIR.xBottom)/length;
       holder.position.set(x,ground,z);
       d+=i===0?0:length/500;
-      mobility.apply({mode:"walk",distance:d,speed:.56,dt:1/60,groundY:ground,groundAt:landlordFootGroundAt,stairDirection:dir});
+      mobility.apply({mode:"walk",distance:d,speed:.56,dt:1/60,groundY:ground,groundAt:(x,z)=>landlordFootGroundAt(x,z,ground),stairDirection:dir});
       let support=Infinity;
       for(const n of ["foot_l","foot_r"]){
         const p=world(n);

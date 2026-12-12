@@ -114,3 +114,65 @@ it("keeps the diffusers below the soffit and over 2.3 m above the actual treads"
     load.mockRestore();
   }
 });
+
+it("lights the visible desk-to-store route without charging an extra software slot", () => {
+  const load = vi.spyOn(GLTFLoader.prototype, "loadAsync").mockRejectedValue(new Error("offline"));
+  const house = buildBoardingHouse(new T.Scene(), undefined, true);
+  try {
+    const key = new T.PointLight();
+    const view = new T.Vector3();
+    const pool = { streetLamps: [key], software: true, softwareView: view, state: {nightFactor: 1, wetness: 0} };
+    const focus = (x: number, y: number, z: number, ax: number, az: number, indoors = false) => {
+      const eye = new T.Vector3(x, y, z);
+      view.set(ax, 1.06, az).sub(eye).normalize();
+      AtmosphereSystem.prototype.updateOutdoorLightPool.call(pool as unknown as AtmosphereSystem,
+        house.lightSpecs, eye, indoors);
+    };
+    house.setEnvironment(1, 0, 0);
+
+    // At the exit from behind the chair the old source was less than
+    // 60 cm from the head. It must also continue to cover the ledger.
+    focus(19.62, 1.73, -10.36, 17.05, -8.01);
+    expect(key.position.distanceTo(new T.Vector3(17.05, 1.78, -8.01))).toBeGreaterThan(.85);
+    expect(direct([key], 18.30, .937, -8.05)).toBeGreaterThan(1.2);
+    focus(17.23, 1.59, -8.57, 18.45, -7.76); // close over the ledger
+    expect(direct([key], 18.30, .937, -8.05)).toBeGreaterThan(2.3);
+    const desk = key.position.clone();
+    focus(16.39, 1.94, -10.12, 18.2, -7.79); // same desk from the other side
+    expect(key.position.distanceTo(desk)).toBeLessThan(.03);
+    const d = desk.distanceTo(new T.Vector3(18.46, 1.30, -7.76));
+    // Keep the sconce close to its seated-face calibration (3.84),
+    // but avoid inverse-square glare under it even with three slots.
+    expect(key.intensity / d ** key.decay).toBeCloseTo(3.84, 0);
+    expect(key.intensity / .5 ** key.decay).toBeLessThan(12);
+
+    // Actual reverse views from the soffit and the desk. The lamp
+    // nearest the eye is not necessarily the one lighting the visible path.
+    focus(18.58, 1.72, -12.04, 16.77, -9.55);
+    expect(direct([key], 16.77, .16, -9.55)).toBeGreaterThan(.3);
+    focus(19.31, 1.63, -8.61, 21.85, -11.89);
+    expect(direct([key], 21.85, .16, -11.89)).toBeGreaterThan(.16);
+    focus(20.35, 1.54, -14.1, 19.19, -13.14);
+    expect(key.position.x).toBeGreaterThan(20); // from outside the leaf
+    expect(direct([key], 19.19, 1.15, -13.14)).toBeGreaterThan(1);
+
+    // Moving through the middle must not swap to a lamp ~5 m away.
+    const previous = new T.Vector3();
+    for (let i = 0; i <= 80; i++) {
+      focus(18.6, 1.7, -9 - i * .045, 18.75, -10.75);
+      if (i) expect(previous.distanceTo(key.position)).toBeLessThan(.5);
+      previous.copy(key.position);
+    }
+    focus(18.6, 1.7, -10, 18.75, -11, true);
+    expect(key.intensity).toBe(0);
+    focus(23, FLOOR2_Y + 1.6, -16, 19, -10);
+    expect(key.intensity).toBe(0);
+    house.setEnvironment(0, 0, 0);
+    focus(19.31, 1.63, -8.61, 21.85, -11.89);
+    expect(key.intensity).toBe(0);
+    expect(pool.streetLamps).toEqual([key]);
+  } finally {
+    house.dispose();
+    load.mockRestore();
+  }
+});

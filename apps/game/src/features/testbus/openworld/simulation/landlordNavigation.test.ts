@@ -165,3 +165,15 @@ it("keeps standing turn behind the desktop and samples all 18 physical step bloc
   expect(landlordFootGroundAt(STAIR.xTop+.24,mid)).toBe(FLOOR2_Y);
   expect(landlordFootGroundAt(STAIR.xTop,mid+2)).toBeUndefined();
 });
+
+it("separates the landing from the storeroom directly beneath it, including the approach",()=>{
+  const nav=createLandlordNavigation();
+  const p=nav.points.storage;
+  // Same sandal X/Z, two different walkable surfaces.
+  expect(landlordFootGroundAt(p.x,p.z)).toBe(FLOOR2_Y);
+  expect(landlordFootGroundAt(p.x,p.z,FLOOR2_Y)).toBe(FLOOR2_Y);
+  expect(landlordFootGroundAt(p.x,p.z,p.y)).toBeUndefined();
+  for(const sample of nav.route("desk","storage")!) {
+    expect(landlordFootGroundAt(sample.x,sample.z,sample.y)??sample.y).toBe(sample.y);
+  }
+});

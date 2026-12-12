@@ -39,6 +39,51 @@ export function pooledLightViewWeight(zone: PooledLightSpec["viewZone"], x: numb
   return T.MathUtils.smoothstep(gap,0,zone.fade);
 }
 
+// The ground-floor route in the open courtyard. Stop at the wall,
+// before the boarding rooms, stairs and upper-level walkway.
+const aisleView = { x0: 14.9, x1: 22.5, z0: -14.75, z1: -6.85, y0: .16, y1: 3.35, fade: .6 };
+// Cast toward worktop height; don't project past a close object when looking down.
+function aisleLookAhead(eyeHeight: number, sightY: number) {
+  return T.MathUtils.clamp((eyeHeight - .95) / Math.max(.1, -sightY), .6, 2.4);
+}
+const aisleColor = new T.Color();
+
+/** Conserve one software slot by approximating the two practicals in this
+ * open bay as one area source. Never add light to the rest of the scene. */
+function mergeAisleLight(light: T.PointLight, selected: PooledLightSpec, desk: PooledLightSpec,
+  store: PooledLightSpec, focus: T.Vector3, sight: T.Vector3, amount: number) {
+  const dx = store.x - desk.x, dz = store.z - desk.z;
+  const span2 = dx * dx + dz * dz;
+  const ahead = aisleLookAhead(focus.y, sight.y);
+  const x = focus.x + ahead * sight.x, z = focus.z + ahead * sight.z;
+  // Project the east-running aisle onto the line between the lamps.
+  // From beneath the soffit favour the visible apron in front of it;
+  // further into the yard bias the pool toward the viewer's side so
+  // the subject isn't backlit when seen from the desk.
+  const underSoffit = T.MathUtils.smoothstep((focus.z - desk.z) / dz, .45, .85);
+  const depth = (focus.z + sight.z * ahead * (.5 + .5 * underSoffit) - desk.z) / dz;
+  const east = Math.max(0, x - (desk.x + dx * depth));
+  const along = depth + east * dx / span2;
+  // Don't move the sconce when looking directly at the desk. Ease
+  // into the aisle over its first metre, then fade to the normal pool
+  // at the boundaries of the courtyard, including its upper landing.
+  const offDesk = Math.max(desk.z - z, Math.abs(x - desk.x) - 1.5);
+  const mix = T.MathUtils.smoothstep(along, -.08, .98) * T.MathUtils.smoothstep(offDesk, 0, .9);
+  const t = T.MathUtils.lerp(selected === store ? 1 : 0, mix, amount);
+  light.position.lerpVectors(desk, store, t);
+  light.color.setHex(desk.color).lerp(aisleColor.setHex(store.color), t);
+  light.distance = T.MathUtils.lerp(desk.distance, store.distance, t);
+  light.decay = T.MathUtils.lerp(desk.decay, store.decay, t);
+  // The mean squared distance to the originals equals the squared
+  // distance to their centroid plus the spatial variance. Retain this
+  // term so merging doesn't create a new hotspot in the middle.
+  const spread2 = t * (1 - t) * span2;
+  const d2 = (x - light.position.x) ** 2 + (z - light.position.z) ** 2 + (light.position.y - .16) ** 2;
+  const power = T.MathUtils.lerp(desk.intensity, store.intensity, t);
+  const attenuation = (d2 / (d2 + spread2)) ** (.5 * light.decay);
+  light.intensity = T.MathUtils.lerp(light.intensity, power * attenuation, amount);
+}
+
 export class AtmosphereSystem {
   private scene: T.Scene;
   private software: boolean;
@@ -67,6 +112,7 @@ export class AtmosphereSystem {
   private readonly roadMirrorPilot: boolean;
   private poolMask: T.Texture;
   private streetLamps: T.PointLight[] = [];
+  private readonly softwareView = new T.Vector3();
 
   private lightningTimer = 6;
   /** Strength of the lightning flashes (embedded in the room: a soft flicker, not a white-out of the doorway). */
@@ -617,8 +663,8 @@ export class AtmosphereSystem {
   }
 
   /**
-   * Assign the 4 closest active outdoor lights (boarding house + districts + Lý Thái Tổ streetlamps)
-   * into our FIXED 4-PointLight pool using .intensity only (NEVER toggles .visible -> 0ms shader recompile!).
+   * Assign active fixtures to the fixed outdoor pool (one slot in software,
+   * three otherwise). Leave visibility alone to keep shader variants stable.
    */
   updateOutdoorLightPool(specs: readonly PooledLightSpec[], focusPos: T.Vector3, indoors: boolean) {
     if (this.streetLamps.length === 0) return;
@@ -648,13 +694,31 @@ export class AtmosphereSystem {
 
     // Fill remaining pool slots with closest active boarding-house / district light specs
     const remSlots = poolCount - aveSlotCount;
+    let desk: PooledLightSpec | undefined, store: PooledLightSpec | undefined;
+    const sight = softwarePool && poolCount === 1 ? this.softwareView : undefined;
+    const aisle = sight ? pooledLightViewWeight(aisleView, focusPos.x, focusPos.z, focusPos.y) : 0;
     for (let i = 0; i < specs.length; i++) {
       const sp = specs[i];
       if ((softwarePool && !sp.allowOnSoftware) || sp.intensity < 0.05) continue;
-      const weight = pooledLightViewWeight(sp.viewZone, focusPos.x, focusPos.z, focusPos.y);
+      let weight = pooledLightViewWeight(sp.viewZone, focusPos.x, focusPos.z, focusPos.y);
+      if (aisle && sight && sp.courtyardEnd) {
+        if (sp.courtyardEnd === "desk") desk = sp;
+        else {
+          store = sp;
+          // The soffit opens directly onto this courtyard. Looking into it
+          // from the parking side must not select the wall light behind us.
+          const ahead = pooledLightViewWeight(sp.viewZone, focusPos.x,
+            focusPos.z + aisleLookAhead(focusPos.y, sight.y) * sight.z, focusPos.y);
+          weight = Math.max(weight, aisle * ahead);
+        }
+      }
       if (weight === 0) continue;
-      const dx = focusPos.x - sp.x;
-      const dz = focusPos.z - sp.z;
+      let dx = focusPos.x - sp.x;
+      let dz = focusPos.z - sp.z;
+      if (sight && aisle && sp.courtyardEnd) {
+        dx += sight.x * aisle;
+        dz += sight.z * aisle;
+      }
       const dy = focusPos.y - sp.y;
       const d2 = dx * dx + dz * dz + (sp.viewZone?.y0 === undefined ? 0 : dy*dy);
       const maxR = sp.distance + 14;
@@ -685,6 +749,9 @@ export class AtmosphereSystem {
         l.distance = sp.distance;
         l.decay = sp.decay;
         l.intensity = sp.intensity * pooledLightViewWeight(sp.viewZone, focusPos.x, focusPos.z, focusPos.y);
+        if (sight && desk && store && sp.courtyardEnd) {
+          mergeAisleLight(l, sp, desk, store, focusPos, sight, aisle);
+        }
       } else {
         l.intensity = 0;
       }
@@ -723,6 +790,10 @@ export class AtmosphereSystem {
 
     // Reuse the one existing target on wet, near roads. No citywide mirror or render while dry.
     this.roadMirrorCamera = primaryCamera;
+    if (this.software && cameraPos.x > aisleView.x0 && cameraPos.x < aisleView.x1 &&
+        cameraPos.z > aisleView.z0 && cameraPos.z < aisleView.z1) {
+      primaryCamera.getWorldDirection(this.softwareView);
+    }
     const eligible = roadMirrorEnabled(this.reflectorSuppressed, this.reflectionsEnabled,
       this.streetEffects?.tier, s.wetness, cameraPos.y);
     const road = eligible

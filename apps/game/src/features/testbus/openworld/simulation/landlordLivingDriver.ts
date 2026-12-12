@@ -82,12 +82,13 @@ export function createLandlordLivingDriver(root:T.Group, nav:Navigation, body:Mo
     travelled+=step;walkTurn=angle;
     return false;
   }
+  const footGroundAt=(x:number,z:number)=>nav.footGroundAt(x,z,root.position.y);
   function tickInternal(input:LandlordLivingInput){
     const dt=T.MathUtils.clamp(input.dt,0,.20);
     movementSpeed=0;stairDirection=0;
     keysVisual.seatBeat=0;keysVisual.lowering=false;keysVisual.lockBeat=-1;
     const apply:Mobility["apply"] = pose=>{if(input.animate!==false)body.apply({
-      ...pose,dt,speed:movementSpeed,stairDirection,groundAt:nav.footGroundAt,
+      ...pose,dt,speed:movementSpeed,stairDirection,groundAt:footGroundAt,
     });};
     const currentGate=gate?.state();
     const frame=life.update({dt,hour:input.hour,narrative:input.narrative,dialogue:input.engaged,

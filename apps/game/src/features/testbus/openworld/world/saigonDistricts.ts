@@ -1354,6 +1354,7 @@ export function buildSaigonDistricts(
     nearDist: 450,
     lodDist: 900,
     alwaysVisible: true,
+    skylineHeight: 264,
     hydrate: hydrateBitexco,
   });
 
@@ -1539,6 +1540,7 @@ export function buildSaigonDistricts(
     nearDist: 560,
     lodDist: 1000,
     alwaysVisible: true,
+    skylineHeight: 464,
     hydrate: hydrateLandmark81,
   });
 

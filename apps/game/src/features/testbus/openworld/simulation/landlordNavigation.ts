@@ -33,8 +33,13 @@ function intersects(a: Point, b: Point, box: Solid, r=radius) {
 /** Tread heights match the visible staircase while route elevation stays
  * the shared continuous movement ramp. Outside the stair corridor callers
  * fall back to their known storey, not a guessed floor. */
-export function landlordFootGroundAt(x:number,z:number):number|undefined {
+export function landlordFootGroundAt(x:number,z:number,routeY?:number):number|undefined {
   if(z<STAIR.z0+.02||z>STAIR.z1-.02||x<STAIR.xBottom-.4||x>STAIR.xTop+.42)return undefined;
+  // The storeroom shares X/Z with the landing overhead. A foot may
+  // straddle a few treads either side of the route ramp, never a storey.
+  const fraction=Math.min(1,Math.max(0,(x-STAIR.xBottom)/(STAIR.xTop-STAIR.xBottom)));
+  const ramp=COURTYARD_Y+(FLOOR2_Y-COURTYARD_Y)*fraction;
+  if(routeY!==undefined && Math.abs(routeY-ramp)>.70)return undefined;
   if(x<STAIR.xBottom)return COURTYARD_Y;
   if(x>=STAIR.xTop)return FLOOR2_Y;
   const size=(STAIR.xTop-STAIR.xBottom)/STAIR.steps;

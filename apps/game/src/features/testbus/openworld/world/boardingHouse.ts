@@ -60,6 +60,8 @@ export interface PooledLightSpec {
   intensity: number;
   /** A small task light that remains available in the one-slot software pool. */
   allowOnSoftware?: boolean;
+  /** The two ends of the shared desk-to-storage aisle, on the same floor. */
+  courtyardEnd?: "desk" | "store";
   /** A light inside an enclosed passage should not take pool slots from the street or another hall. */
   viewZone?: Readonly<{x0:number;x1:number;z0:number;z1:number;fade:number;y0?:number;y1?:number}>;
 }
@@ -464,21 +466,25 @@ export function buildBoardingHouse(
   // there's no ceiling at Y2: a tube there would hang across the stairs.
   // Bolt the downstairs diffusers BELOW the concrete, the upstairs ones
   // onto the wall. Keep all fixtures in the existing shared point-light pool.
-  const passageTube = (x: number, upstairs: boolean) => {
+  const passageTube = (x: number, upstairs: boolean, overStore = false) => {
     const y = upstairs ? Y2 + 2.57 : Y2 - .291;
-    const z = upstairs ? -14.39 : -12.76;
+    const z = upstairs ? -14.39 : overStore ? -13.53 : -12.76;
     if (upstairs) box(root, [x, y + .044, -14.535], [.26, .07, .22], darkIron, false);
     box(root, [x, y + .041, z], [.65, .06, .14], darkIron, false);
     box(root, [x, y, z], [.57, .028, .095], passageLens, false);
     registerPractical({
       x, y: y - .12, z: z + .10, color: 0xffebd7, distance: 6.3, decay: 2,
       intensity: 0, allowOnSoftware: true,
+      courtyardEnd: overStore ? "store" : undefined,
       viewZone: upstairs
         ? {x0: 14, x1: 31.7, z0: -14.77, z1: -12.05, y0: Y2 + .14, y1: 6.4, fade: .5}
         : {x0: 15.3, x1: 31.7, z0: -14.77, z1: -11.24, y0: Y1, y1: Y2 + .26, fade: .6},
     }, upstairs ? 13 : 15);
   };
-  for (const x of [19.62, 24.75, 29.85]) passageTube(x, false);
+  // Centre the first tube over the clear approach, not directly above
+  // the key user's head or behind the support column at (19.3, -12.52).
+  passageTube(20.38, false, true);
+  for (const x of [24.75, 29.85]) passageTube(x, false);
   for (const x of [18.75, 22.65, 26.65, 29.86]) passageTube(x, true);
 
   // A small bulkhead on the east wall lights the tea table and the end
@@ -700,9 +706,12 @@ export function buildBoardingHouse(
   const diffuser = new T.Mesh(new T.CylinderGeometry(.112, .112, .013, 16), deskLampLens);
   diffuser.position.set(lampX, lampY - .031, lampZ);
   root.add(diffuser);
+  // A diffuser is not a bare point lamp. Soften its near-field falloff
+  // (standing heads pass within ~50 cm), calibrate at the seated face
+  // ~1.2 m away and shorten the cutoff to keep spill out of the aisle.
   const deskLight: PooledLightSpec = {
-    x: lampX + .062, y: lampY - .31, z: lampZ - .40,
-    color: 0xffdbad, distance: 5.2, decay: 2, intensity: 0, allowOnSoftware: true,
+    x: lampX + .062, y: lampY - .29, z: lampZ - .40, courtyardEnd: "desk",
+    color: 0xffdbad, distance: 4.8, decay: 1.2, intensity: 0, allowOnSoftware: true,
     viewZone: {x0: 13.45, x1: 23.2, z0: -12.2, z1: -6.89, y0:Y1, y1:Y2+.15, fade: .55},
   };
   lightSpecs.push(deskLight);
@@ -807,7 +816,7 @@ export function buildBoardingHouse(
       lastLit = lit;
       const deskLit = T.MathUtils.smoothstep(nightFactor, .16, .63);
       deskLampLens.emissiveIntensity = deskLit * 2.3;
-      deskLight.intensity = deskLit * 5.8;
+      deskLight.intensity = deskLit * 5.05;
       warmWindow.emissiveIntensity = 0.08 + lit * 1.15;
       warmLampMat.emissiveIntensity = 0.25 + lit * 2.5;
       coolTubeMat.emissiveIntensity = 0.25 + lit * 2.1;
