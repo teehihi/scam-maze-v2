@@ -16,6 +16,9 @@ export interface IndoorStall {
   buyer: { x: number; z: number };
   merchant: { x: number; z: number };
 }
+/** The trading footprint and its seller anchor are independent of the uneven pier spacing. */
+type ShutterOpening = Pick<IndoorStall, "z" | "width">;
+
 export type StallPhase = "closed" | "arriving" | "opening" | "trading" | "packing" | "closing" | "leaving";
 export const STALL_SHUTTER_TOP = 2.69;
 const PARKED_MARKET_COLLIDER = rect(1e6, 1e6, 0, 0);
@@ -65,9 +68,9 @@ export function indoorStallAt(stall: IndoorStall, hour: number) {
 }
 
 /** Keep the way out clear for someone already inside, including on save/load. */
-export function playerNeedsShutterClear(stall: IndoorStall, px: number, pz: number) {
+export function playerNeedsShutterClear(stall: IndoorStall, px: number, pz: number, opening: ShutterOpening = stall) {
   const signed = (px - stall.x) * stall.facing;
-  return signed > -2.48 && signed < .36 && Math.abs(pz - stall.z) <= stall.width / 2 + .22;
+  return signed > -2.48 && signed < .36 && Math.abs(pz - opening.z) <= opening.width / 2 + .22;
 }
 
 export function makeIndoorStallRuntime(root: T.Group, solids: Solid[], floor: number, materials: readonly (T.Material & { color: T.Color })[]) {
@@ -75,14 +78,17 @@ export function makeIndoorStallRuntime(root: T.Group, solids: Solid[], floor: nu
   shutters.name = "BinhTay-annex-rolling-stall-doors";
   root.add(shutters);
   const finish = rollingShutterFinish();
-  const entries: { stall: IndoorStall; leaf: T.Mesh; setDrop: (value: number) => void; collider: Solid; closed: Solid; last: number }[] = [];
+  const entries: {
+    stall: IndoorStall; opening: ShutterOpening; leaf: T.Mesh; setDrop: (value: number) => void;
+    collider: Solid; closed: Solid; last: number;
+  }[] = [];
   const parked = PARKED_MARKET_COLLIDER;
   const leafHeight = STALL_SHUTTER_TOP - floor - .035;
   function update(hour: number, px: number, pz: number) {
     for (const item of entries) {
       const { stall, collider, closed, leaf } = item;
       const s = indoorStallAt(stall, hour);
-      const liftForExit = playerNeedsShutterClear(stall, px, pz);
+      const liftForExit = playerNeedsShutterClear(stall, px, pz, item.opening);
       const q = liftForExit ? 0 : s.shutter;
       if (leaf.userData.phase !== s.phase) leaf.userData.phase = s.phase;
       const quantized = Math.round(q * 80) / 80;
@@ -93,19 +99,19 @@ export function makeIndoorStallRuntime(root: T.Group, solids: Solid[], floor: nu
       Object.assign(collider, STALL_SHUTTER_TOP - rolled - floor < 1.86 ? closed : parked);
     }
   }
-  function register(stall: IndoorStall, index: number) {
+  function register(stall: IndoorStall, index: number, opening: ShutterOpening = stall) {
     // One shared opaque material per finish, no extra light or shadow passes.
-    const { mesh: leaf, setDrop } = makeRollingShutter(stall.width, leafHeight,
+    const { mesh: leaf, setDrop } = makeRollingShutter(opening.width, leafHeight,
       materials[index % materials.length].color, finish, index + stall.facing*11);
     leaf.name = `BinhTay-stall-shutter-${stall.id}`;
     leaf.userData.stallId = stall.id;
-    leaf.position.set(stall.x, STALL_SHUTTER_TOP, stall.z);
+    leaf.position.set(stall.x, STALL_SHUTTER_TOP, opening.z);
     leaf.rotation.y = stall.facing * Math.PI / 2;
     shutters.add(leaf);
     // The engine shallow-copies solids on startup, so mutate this object in place.
     const collider = reserveBinhTayCollider("shutter");
     solids.push(collider);
-    entries.push({ stall, leaf, setDrop, collider, closed: rect(stall.x, stall.z, .105, stall.width), last: NaN });
+    entries.push({ stall, opening, leaf, setDrop, collider, closed: rect(stall.x, opening.z, .105, opening.width), last: NaN });
   }
   return { register, update, stalls: () => entries.map(item => item.stall) };
 }

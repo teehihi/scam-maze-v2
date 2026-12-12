@@ -79,7 +79,7 @@ function stockSample(job: CounterJob, id: string) {
 /** Analytic, clamped two-bone reach from the actual HY3D shoulder/elbow/wrist lengths.
  * The elbow pole is outside and below the chest. Feet, hips and stance never move.
  */
-function armSolver(upper: T.Bone, elbow: T.Bone, wrist: T.Bone, sign: number) {
+function limbSolver(upper: T.Bone, elbow: T.Bone, wrist: T.Bone, bendPole: T.Vector3) {
   const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
   const axis = new T.Vector3(), pole = new T.Vector3(), bend = new T.Vector3(), end = new T.Vector3();
   const from = new T.Vector3(), to = new T.Vector3();
@@ -110,7 +110,7 @@ function armSolver(upper: T.Bone, elbow: T.Bone, wrist: T.Bone, sign: number) {
       end.copy(a).addScaledVector(axis,d);
       const along = (first * first - second * second + d * d) / (2 * d);
       const radius = Math.sqrt(Math.max(0, first * first - along * along));
-      pole.set(sign, -.72, -.16).transformDirection(actor.matrixWorld);
+      pole.copy(bendPole).transformDirection(actor.matrixWorld);
       pole.addScaledVector(axis, -pole.dot(axis)).normalize();
       bend.copy(a).addScaledVector(axis, along).addScaledVector(pole,radius);
       aim(upper, b.sub(a), bend.sub(a), weight);
@@ -132,8 +132,8 @@ export function mountCounterTask(actor: T.Group, skin: T.SkinnedMesh, stall: Ind
   actor.updateWorldMatrix(true,true);
   const rightX = actor.worldToLocal(r[2].getWorldPosition(new T.Vector3())).x;
   const side = Math.sign(rightX) || 1;
-  const primary = armSolver(r[0],r[1],r[2],side);
-  const secondary = armSolver(l[0],l[1],l[2],-side);
+  const primary = limbSolver(r[0],r[1],r[2],new T.Vector3(side,-.72,-.16));
+  const secondary = limbSolver(l[0],l[1],l[2],new T.Vector3(-side,-.72,-.16));
   const prop = stockSample(job,stall.id);
   const goal = new T.Vector3(), wrist = new T.Vector3(), elbow = new T.Vector3(), grip = new T.Vector3();
   prop.visible=false;
@@ -180,5 +180,44 @@ export function mountCounterTask(actor: T.Group, skin: T.SkinnedMesh, stall: Ind
         head.quaternion.multiply(glance);
       }
     },
+  };
+}
+
+/** Two hands meet the cart grip; foot lift and reach are limited by the rig’s real limb lengths. */
+export function mountPackPose(actor:T.Group, skin:T.SkinnedMesh) {
+  const legs = [-1,1].flatMap(sign=>{
+    const side = sign < 0 ? "L" : "R";
+    const bone=(name:string)=>skin.skeleton.getBoneByName(name+"_"+side);
+    const thigh=bone("Thigh"), shin=bone("Shin"), foot=bone("Foot");
+    if(!thigh||!shin||!foot)return [];
+    const rest=actor.worldToLocal(foot.getWorldPosition(new T.Vector3()));
+    return [{leg:limbSolver(thigh,shin,foot,new T.Vector3(0,0,1)),offset: sign<0?0:.5,rest}];
+  });
+  const hands = [-1,1].flatMap(sign=>{
+    const side = sign < 0 ? "L" : "R";
+    const bone=(name:string)=>skin.skeleton.getBoneByName(name+"_"+side);
+    const upper=bone("UpperArm"), elbow=bone("Forearm"), hand=bone("Hand");
+    if(!upper||!elbow||!hand)return [];
+    const actualSide=Math.sign(actor.worldToLocal(hand.getWorldPosition(new T.Vector3())).x)||sign;
+    return [{arm:limbSolver(upper,elbow,hand,new T.Vector3(actualSide,-.7,-.2)), sign:actualSide}];
+  });
+  const goal=new T.Vector3();
+  return (gait:number, walking:boolean, grip:number, shut:number) => {
+    actor.updateWorldMatrix(true,true);
+    for(const {leg,offset,rest} of legs) {
+      const phase = (gait + offset) % 1;
+      const stride = phase<.58 ? .14-phase*.48 : -.138 + (phase-.58)*.662;
+      const lift = phase<.58 ? 0 : .052*Math.sin(Math.PI*(phase-.58)/.42);
+      goal.copy(rest);
+      if(walking) {goal.z += stride*(grip>.3?-1:1); goal.y += lift;}
+      leg.point(actor.localToWorld(goal),actor,.96);
+    }
+    const hold=Math.max(grip,shut);
+    if (hold<.001) return;
+    for(const {arm,sign} of hands) {
+      if (shut>.01 && sign<0) continue;
+      goal.set(sign*.205,grip>=shut?.61:.83+.28*shut,grip>=shut?.168:.255);
+      arm.point(actor.localToWorld(goal),actor,hold*.97);
+    }
   };
 }

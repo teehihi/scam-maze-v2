@@ -271,17 +271,33 @@ export function createAnnexStock(shift = 0, illuminate = false) {
   };
 }
 
+const mobileBay = (bay: Bay) => bay.section === "south-housewares" || bay.section === "south-dry-goods" || bay.section === "west-wholesale";
+
+export function mobileBinhTayStock(parent:T.Group, stock:ReturnType<typeof createAnnexStock>, code:string) {
+  const number = Number(code.slice(1));
+  const index = code.startsWith("E") ? number - 1 : number + 2;
+  const bay = BINH_TAY_ANNEX_MERCHANT_BAYS[index];
+  if (!bay || !mobileBay(bay)) throw new Error("Missing cart merchandise for " + code);
+  const kit = makeMarketMeshBuilder();
+  merchAt(kit, {...bay,x:0,z:0,top:.849,depth:.80}, true);
+  const mesh = kit.mesh(stock.surface);
+  mesh.castShadow=false;
+  mesh.geometry.computeBoundingBox();
+  parent.add(mesh);
+}
+
 /** Creates independently culled opaque zone batches from the same stock palette as the old hall.
  * No colliders, per-frame updates, new downloads, or scenario state are introduced here. */
-export function mountBinhTayAnnexMerchants(root: T.Group, shared?: ReturnType<typeof createAnnexStock>): void {
+export function mountBinhTayAnnexMerchants(root: T.Group, shared?: ReturnType<typeof createAnnexStock>, movable=false): void {
   if (root.getObjectByName(KIT_NAME)) return;
   const market = new T.Group();
   market.name = KIT_NAME;
   const stock = shared ?? createAnnexStock();
   const builders = new Map(SECTIONS.map(section => [section, makeMarketMeshBuilder()] as const));
   for (const bay of BINH_TAY_ANNEX_MERCHANT_BAYS)
-    merchAt(builders.get(bay.section)!, bay, bay.type !== "pallet" && bay.type !== "produce");
+    if (!movable || !mobileBay(bay)) merchAt(builders.get(bay.section)!, bay, bay.type !== "pallet" && bay.type !== "produce");
   for (const [section, kit] of builders) {
+    if (movable && (section.startsWith("south") || section === "west-wholesale")) continue;
     const mesh = kit.mesh(stock.surface);
     mesh.name = `BinhTay-annex-stock-${section}`;
     if (section.startsWith("south")) stock.prepareSouth(mesh.geometry);
@@ -332,10 +348,11 @@ export function mountBinhTayAnnexWallStock(root: T.Group, stock=createAnnexStock
     if(bay.section==="west-backstock"||bay.section==="produce-canopy")continue;
     const positive=bay.section==="south-housewares";
     const facade=bay.section==="west-wholesale"?-65.41:bay.x+(positive?-.55:.57);
-    const x=facade+(positive?-.98:1.0);
+    const shelfSetback=southShift===undefined?.99:1.47;
+    const x=facade+(positive?-shelfSetback:shelfSetback);
     const baseKit = byWing[Number(bay.section.startsWith("west"))];
     const type=bay.type;
-    if(type!=="pallet" && type!=="produce") addBinhTayWholesaleDisplay(baseKit,applyAtlasUv,{
+    if(southShift === undefined && type!=="pallet" && type!=="produce") addBinhTayWholesaleDisplay(baseKit,applyAtlasUv,{
       ...bay,type,facing:positive?1:-1,
     });
     const slots=bay.section==="west-wholesale"?west.map(z=>z-1.18):[...south].reverse();

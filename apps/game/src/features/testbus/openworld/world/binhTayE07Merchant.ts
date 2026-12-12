@@ -5,7 +5,8 @@ import { attachHumanGroundShadow } from "../simulation/humanGroundShadow";
 import { disposeScene } from "../simulation/scene-kit";
 import { indoorStallAt, type IndoorStall } from "./binhTayIndoorStalls";
 import { E07_MERCHANT_ID, indoorMerchantActivity, e07WorkPosition } from "./binhTayE07Schedule";
-import { mountCounterTask } from "./binhTayMerchantTasks";
+import { mountCounterTask, mountPackPose } from "./binhTayMerchantTasks";
+import { stallPackUp } from "./binhTayStallPackUp";
 import type { MerchantArt } from "./binhTayMerchantRoster";
 
 export async function mountBinhTayIndoorMerchant(parent: T.Group, stall: IndoorStall, art: MerchantArt, floor: number, signal: AbortSignal) {
@@ -45,6 +46,7 @@ export async function mountBinhTayIndoorMerchant(parent: T.Group, stall: IndoorS
   parent.add(actor);
 
   const task = mountCounterTask(actor, skin, stall, bounds.max.y - bounds.min.y);
+  const packPose = mountPackPose(actor,skin);
   actor.userData.job = task?.job;
   const mixer = new T.AnimationMixer(scene);
   const actions = { idle: mixer.clipAction(idle), stock: mixer.clipAction(work) };
@@ -53,7 +55,9 @@ export async function mountBinhTayIndoorMerchant(parent: T.Group, stall: IndoorS
   const stepSeconds = 1 / 20;
   const offset = stall.id === E07_MERCHANT_ID ? 0 : (stall.id.charCodeAt(0) * 5 + Number(stall.id.slice(1)) * 7) % 29;
   return (hour: number, time: number, px: number, pz: number) => {
-    const activity = parent.visible ? indoorMerchantActivity(stall, hour, time, px, pz, offset) : null;
+    const near = (px-stall.x)**2 + (pz-stall.z)**2 < 22**2;
+    const pack = near && parent.visible ? stallPackUp(stall,hour).pose : null;
+    const activity = pack ? "idle" : parent.visible ? indoorMerchantActivity(stall, hour, time, px, pz, offset) : null;
     actor.visible = activity !== null;
     if (!activity) {
       if (active) mixer.stopAllAction();
@@ -61,7 +65,14 @@ export async function mountBinhTayIndoorMerchant(parent: T.Group, stall: IndoorS
       lastStep = -1;
       return;
     }
-    actor.userData.activity = activity;
+    if (pack) {
+      actor.position.set(stall.x+stall.facing*pack.u,floor,stall.z+pack.v);
+      actor.rotation.y=stall.facing*(Math.PI/2-pack.yaw);
+    } else {
+      actor.position.set(pos.x,floor,pos.z);
+      actor.rotation.y=stall.facing*Math.PI/2;
+    }
+    actor.userData.activity = pack ? (pack.grip>.3 ? "pull-cart" : pack.shut>.3 ? "lower-shutter" : "close-shop") : activity;
     actor.userData.phase = indoorStallAt(stall, hour).phase;
     const next = actions[activity];
     const step = Math.floor(time / stepSeconds);
@@ -74,8 +85,13 @@ export async function mountBinhTayIndoorMerchant(parent: T.Group, stall: IndoorS
     if (changed || step !== lastStep) {
       const dt = lastStep < 0 ? 0 : Math.max(0, Math.min((step - lastStep) * stepSeconds, .10));
       mixer.update(dt);
-      task?.apply(next.time / next.getClip().duration, activity === "stock",
-        (px - stall.x)**2 + (pz - stall.z)**2 < 13.5**2, next.getEffectiveWeight());
+      if(pack) {
+        if(task)task.prop.visible=false;
+        packPose(pack.gait,pack.walking??false,pack.grip,pack.shut);
+      } else {
+        task?.apply(next.time / next.getClip().duration, activity === "stock",
+          (px - stall.x)**2 + (pz - stall.z)**2 < 13.5**2, next.getEffectiveWeight());
+      }
     }
     lastStep = step;
   };

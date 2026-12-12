@@ -78,7 +78,7 @@ export function buildChoLon(
     root.add(expansion);
     const annex = buildBinhTayExpansion(expansion, solids, hall.roofMaterial, hall.interiorFloorMaterial, layout);
     setAnnexPavingHour=annex.setPavingHour;
-    updateAnnexDoors=annex.rollingStalls?.update;
+    updateAnnexDoors=annex.updateAnnexTrading;
     // Shelves and wares are already batched by room. Cull each set cheaply
     // from the opposite side of the block without removing its counter.
     if (layout) {

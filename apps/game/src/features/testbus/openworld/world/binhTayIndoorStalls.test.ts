@@ -27,6 +27,22 @@ describe("authored Bình Tây indoor stall schedules", () => {
     expect(makeIndoorStall("D01","backstock",0,1,-72,-140,3).merchantId).toBeNull();
   });
 
+  it("protects a late shopper at both edges of a skew opening without moving the stall or seller", () => {
+    const root = new T.Group(), solids: Solid[] = [];
+    const control = makeIndoorStallRuntime(root, solids, .171, [new T.MeshBasicMaterial()]);
+    const original = structuredClone(bay);
+    control.register(bay, 0, { z: bay.z + .35, width: 7.1 });
+    const [collider] = solids;
+    for (const z of [bay.z-3, bay.z+3.7]) {
+      control.update(22, bay.x-.2, z);
+      expect(collider.x0).toBe(1e6);
+      control.update(22, bay.x+1, z);
+      expect(collider.z0).toBeCloseTo(bay.z-3.2);
+      expect(collider.z1).toBeCloseTo(bay.z+3.9);
+    }
+    expect(control.stalls()).toEqual([original]);
+  });
+
   it("moves the existing collider, restores from saved time and lets a customer out", () => {
     const root = new T.Group(), solids: Solid[] = [];
     const control = makeIndoorStallRuntime(root, solids, .171, [new T.MeshBasicMaterial()]);

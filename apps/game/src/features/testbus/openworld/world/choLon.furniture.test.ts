@@ -1,9 +1,12 @@
+import { activeSaigonMap } from "../../../citymap/draftCityView";
+import { BINH_TAY_TRADING_BAYS } from "./binhTayTrading";
+import { installBinhTayShutters } from "./binhTayRealProps";
 import { pooledLightViewWeight } from "./AtmosphereSystem";
 import { BINH_TAY_WEST_RIG, BINH_TAY_WEST_LIGHT_SPECS } from "./binhTayWestInfrastructure";
 import { binhTayAisleTint } from "./binhTayAisleLight";
 import { BINH_TAY_FACING, BINH_TAY_FACING_EDGE } from "./binhTayFacingAisle";
 import { BINH_TAY_REAR_BYPASS_X } from "../../../citymap/cityBinhTayRearAisle";
-import { BINH_TAY_ANNEX_DATUM, binhTaySurfacePlan, binhTayAnnexWalkY, BINH_TAY_INFILL, BINH_TAY_NEW_COURT, BINH_TAY_ANNEX_EAST_PASSAGE, BINH_TAY_SOUTH_HALL_ENTRY, BINH_TAY_TON_THAT_TUNG_ENTRY } from "./binhTayExpansionPlan";
+import { approvedBinhTayLayout, BINH_TAY_ANNEX_DATUM, binhTaySurfacePlan, binhTayAnnexWalkY, BINH_TAY_INFILL, BINH_TAY_NEW_COURT, BINH_TAY_ANNEX_EAST_PASSAGE, BINH_TAY_SOUTH_HALL_ENTRY, BINH_TAY_TON_THAT_TUNG_ENTRY } from "./binhTayExpansionPlan";
 import { binhTayWestGalleryX } from "./binhTaySite";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import * as T from "three";
@@ -423,6 +426,63 @@ describe("Bình Tây playable hall", () => {
     expect(fresh.userData.fixtureCount).toBeGreaterThan(100);
     for(let z=-89;z<-51;z+=.2) expect(handles.solids.some(b=>
       -35.75>b.x0-.28 && -35.75<b.x1+.28 && z>b.z0-.28 && z<b.z1+.28)).toBe(false);
+  });
+
+  it("closes all 35 D/E, facing and west doors between actual jambs on the approved map", () => {
+    const root = new T.Group();
+    const layout = approvedBinhTayLayout(activeSaigonMap(""))!;
+    const streamer = { register: noop } as unknown as Parameters<typeof buildChoLon>[1];
+    const hall = buildChoLon(root, streamer, [], [], 5173, undefined, layout);
+    const model = new T.Group();
+    model.add(new T.Mesh(new T.BoxGeometry(1, 2, .5), new T.MeshStandardMaterial()));
+    expect(installBinhTayShutters(root, model)).toBe(true);
+    hall.setTradingHour(22);
+    hall.updateAmbientMarket(0, 0, 0);
+    root.updateMatrixWorld(true);
+
+    // Ray tests at waist height catch an undersized curtain even if its top box
+    // has the correct extents. Check the guides, seams and sheet, not metadata.
+    function check(door: T.Object3D, lo: number, hi: number, face: number) {
+      const bounds = new T.Box3().setFromObject(door);
+      expect(bounds.min.z, door.name).toBeCloseTo(lo,4);
+      expect(bounds.max.z, door.name).toBeCloseTo(hi,4);
+      for (const z of [lo+.005,lo+.046,lo+.08,(lo+hi)/2,hi-.08,hi-.046,hi-.005]) {
+        const ray = new T.Raycaster(new T.Vector3(door.position.x+face,1.38,z),new T.Vector3(-face,0,0));
+        expect(ray.intersectObject(door,true).length, door.name).toBeGreaterThan(0);
+      }
+    }
+    const annex = root.getObjectByName("BinhTay-annex-rolling-stall-doors")!;
+    expect(annex.children).toHaveLength(24);
+    for (const door of annex.children) {
+      const {x,z} = door.position;
+      const piers = hall.solids.filter(r => Math.abs((r.x0+r.x1)/2-x)<1e-5 && Math.abs(r.z1-r.z0-.195)<1e-5);
+      const lo = Math.max(...piers.filter(r=>r.z1<z).map(r=>r.z1));
+      const hi = Math.min(...piers.filter(r=>r.z0>z).map(r=>r.z0));
+      check(door,lo,hi,Math.sign(door.rotation.y));
+      expect(hall.solids.some(r=>Math.abs(r.x0-(x-.0525))<1e-5 &&
+        Math.abs(r.z0-lo)<1e-5 && Math.abs(r.z1-hi)<1e-5),door.name).toBe(true);
+    }
+    const facing = root.getObjectByName("BinhTay-facing-aisle-structure")!;
+    for (const {code,z} of BINH_TAY_FACING.bays) {
+      const lo = z-1.4+(code === "C15" ? .12 : .0785);
+      const hi = z+1.4-(code === "C12" ? .12 : .0785);
+      check(root.getObjectByName("BinhTay-facing-blind-"+code)!,lo,hi,-1);
+      for (const edge of [lo-.005,hi+.005]) {
+        const ray = new T.Raycaster(new T.Vector3(BINH_TAY_FACING.front-.5,1.38,edge),new T.Vector3(1,0,0),0,.5);
+        expect(ray.intersectObject(facing,true).length, code).toBeGreaterThan(0);
+      }
+    }
+    const jambs = root.getObjectByName("BinhTay-end-bay-jambs") as T.InstancedMesh;
+    const post = (n: number) => {
+      const transform = new T.Matrix4();
+      jambs.getMatrixAt(n,transform);
+      return new T.Box3().setFromBufferAttribute(jambs.geometry.attributes.position as T.BufferAttribute).applyMatrix4(transform);
+    };
+    expect(BINH_TAY_TRADING_BAYS).toHaveLength(7);
+    for (const {index} of BINH_TAY_TRADING_BAYS) {
+      const offset = (6 + index)*3;
+      check(root.getObjectByName("BinhTay-trading-blind-"+index)!,post(offset+1).max.z,post(offset).min.z,1);
+    }
   });
 
   it("closes the new bays from the same clock without moving collision", () => {
