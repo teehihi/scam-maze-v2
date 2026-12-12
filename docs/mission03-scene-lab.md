@@ -26,7 +26,8 @@ See the [actor lab controls](../apps/game/src/dev/TUAN-LAB.md). Its frame counte
 describes the fixture only.
 
 The development-only entry is not imported by the menu or any production entry
-point. It is excluded from the Vite build and does not read or write the user's
+point. The production build also checks the emitted HTML, JavaScript and CSS
+for all three lab entry points. The chapter lab does not read or write the user's
 save slot. Its starting shortcuts cannot validate a continuous playthrough or
 production Continue. Most seeds replay real accepted story actions; physical
 travel between test checkpoints is intentionally skipped. No actor parameter
