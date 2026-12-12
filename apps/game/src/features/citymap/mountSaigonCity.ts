@@ -286,6 +286,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           chunkMeters: resolveCityChunkMeters(options.chunkMeters),
           parent: root,
           protectedSolidRects,
+          districtSolids: engine.districts.solids,
           coreAttached: coreEnabled,
           draftPavement:review?.pavement,
           draftProps:review,

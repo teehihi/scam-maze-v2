@@ -1,4 +1,4 @@
-import { BINH_TAY_ANNEX_DATUM, BINH_TAY_SOUTH_TRADE_ROWS } from "./binhTayExpansionPlan";
+import { BINH_TAY_ANNEX_DATUM, BINH_TAY_SOUTH_BAYS, BINH_TAY_SOUTH_TRADE_ROWS } from "./binhTayExpansionPlan";
 
 // Shared in-game seafood shift. Dry goods and the quest counter keep their own hours.
 export const fishShiftOpen = (hour: number) => hour >= 7 && hour < 16.5;
@@ -20,7 +20,7 @@ export const BINH_TAY_SUPPORT_BAYS = [
   {z:-60.3,d:1.72,kind:"eggs"},
 ] as const;
 
-export function binhTayVendorSlots(): VendorSlot[] {
+export function binhTayVendorSlots(southShift = 0): VendorSlot[] {
   const g=BINH_TAY_ANNEX_DATUM,x=BINH_TAY_FRESH_BENCH_X;
   return [
     ...BINH_TAY_FRESH_BAYS.flatMap(({z,kind,top,d},i)=>{
@@ -41,12 +41,16 @@ export function binhTayVendorSlots(): VendorSlot[] {
       ...(i===2?[p("insulated-box",x+.89,g+.292,z+.36,.08,1.08)]:
         [p("market-crate",x+.89,g+.301,z+.35,-.16,1.16)]),
     ]),
-    // Original wholesale geometry stays; put logistics stock on the existing shelf
-    // on the seller side, not on the floor of the buyer's aisle.
-    ...[-44.2,-50.9,-58.7,-66.2,-71.7].flatMap((z,i)=>[
-      p("taped-carton",BINH_TAY_SOUTH_TRADE_ROWS.dry+.60,g,z-.73,Math.PI/2+i*.11,1.16),
-      p("taped-carton",BINH_TAY_SOUTH_TRADE_ROWS.dry+.57,g+.34,z-.72,Math.PI*.48,1.0),
-      p("taped-carton",BINH_TAY_SOUTH_TRADE_ROWS.housewares-.67,g,z+.73,Math.PI*1.46,1.13),
-    ]),
+    // The open end alternates with the return worktop and reserve sacks.
+    // Move the whole stack with its bay, keeping the fresh strip fixed.
+    ...BINH_TAY_SOUTH_BAYS.flatMap((base,i)=>{
+      const z=base+southShift, end=i%2 ? .82 : -.82;
+      const {dry,housewares}=BINH_TAY_SOUTH_TRADE_ROWS;
+      return [
+        p("taped-carton",dry+.43,g,z+end,Math.PI/2+i*.11,1.16),
+        p("taped-carton",dry+.40,g+.298*1.16,z+end+.01,Math.PI*.48),
+        p("taped-carton",housewares-.45,g,z-end,Math.PI*1.46,1.13),
+      ];
+    }),
   ];
 }

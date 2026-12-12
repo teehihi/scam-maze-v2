@@ -1,6 +1,7 @@
 import * as T from "three";
-import { BINH_TAY_ANNEX_DATUM, BINH_TAY_SOUTH_TRADE_ROWS } from "./binhTayExpansionPlan";
+import { BINH_TAY_ANNEX_DATUM, BINH_TAY_SOUTH_BAYS as south, BINH_TAY_SOUTH_TRADE_ROWS } from "./binhTayExpansionPlan";
 import { planBinhTayShelfLots } from "./binhTayStockClustering";
+import { lightSouthStock, southCounterLights } from "./binhTaySouthLight";
 import { makeMarketMeshBuilder } from "./binhTayMerchandise";
 import { addBinhTayWholesaleDisplay } from "./binhTayWholesaleDisplay";
 import albedoUrl from "./assets/binh-tay-stock-albedo.webp";
@@ -21,7 +22,6 @@ const SECTIONS: readonly Section[] = ["south-housewares", "south-dry-goods", "we
 const table = (section: Section, type: Stock, x: number, z: number, i: number): Bay => ({
   section, type, x, z, top: section==="produce-canopy"?.491:.849, width: 1.36 + (i % 2) * .23, depth: .69 + (i % 3) * .084, seed: i,
 });
-const south = [-44.2, -50.9, -58.7, -66.2, -71.7] as const;
 const west = [-153.5, -147.1, -140, -133.8, -126.5, -120.2, -113.3] as const;
 export const BINH_TAY_ANNEX_MERCHANT_BAYS: readonly Bay[] = [
   ...south.map((z, i) => table("south-housewares", i % 3 === 1 ? "enamel" : "ceramic", BINH_TAY_SOUTH_TRADE_ROWS.housewares, z, i)),
@@ -55,6 +55,7 @@ function applyAtlasUv(geo: T.BufferGeometry, finish: Finish) {
 }
 
 function buildSurface() {
+  if (typeof document === "undefined") return makeSurface();
   const textures = new T.TextureLoader();
   const map = textures.load(albedoUrl);
   map.colorSpace = T.SRGBColorSpace;
@@ -256,20 +257,33 @@ function merchAt(kit: Kit, bay: InfillMerchBay, tightDisplay = false) {
   }
 }
 
+/** Retain one set of texture objects for the counters, wall stock and infill. */
+export function createAnnexStock(shift = 0, illuminate = false) {
+  const lights = illuminate ? southCounterLights(shift) : [];
+  return {
+    surface: buildSurface(),
+    lights,
+    prepareSouth(geometry: T.BufferGeometry) {
+      if (shift) geometry.translate(0, 0, shift);
+      if (lights.length) lightSouthStock(geometry, lights);
+    },
+  };
+}
+
 /** Creates independently culled opaque zone batches from the same stock palette as the old hall.
  * No colliders, per-frame updates, new downloads, or scenario state are introduced here. */
-export function mountBinhTayAnnexMerchants(root: T.Group, southShift=0): void {
+export function mountBinhTayAnnexMerchants(root: T.Group, shared?: ReturnType<typeof createAnnexStock>): void {
   if (root.getObjectByName(KIT_NAME)) return;
   const market = new T.Group();
   market.name = KIT_NAME;
-  const surface = typeof document === "undefined" ? makeSurface() : buildSurface();
+  const stock = shared ?? createAnnexStock();
   const builders = new Map(SECTIONS.map(section => [section, makeMarketMeshBuilder()] as const));
   for (const bay of BINH_TAY_ANNEX_MERCHANT_BAYS)
     merchAt(builders.get(bay.section)!, bay, bay.type !== "pallet" && bay.type !== "produce");
   for (const [section, kit] of builders) {
-    const mesh = kit.mesh(surface);
+    const mesh = kit.mesh(stock.surface);
     mesh.name = `BinhTay-annex-stock-${section}`;
-    if (section.startsWith("south") && southShift) mesh.geometry.translate(0,0,southShift);
+    if (section.startsWith("south")) stock.prepareSouth(mesh.geometry);
     mesh.castShadow = false;
     mesh.matrixAutoUpdate = false;
     mesh.geometry.computeBoundingBox();
@@ -280,10 +294,9 @@ export function mountBinhTayAnnexMerchants(root: T.Group, southShift=0): void {
 }
 
 // Reuse the textured old hall stock rather than inventing untextured variants.
-export function mountBinhTayInfillMerchants(root:T.Group, bays:readonly InfillMerchBay[]) {
+export function mountBinhTayInfillMerchants(root:T.Group, bays:readonly InfillMerchBay[], surface=buildSurface()) {
   const stockGroup=new T.Group();
   stockGroup.name="BinhTay-infill-stock";
-  const surface=typeof document === "undefined" ? makeSurface() : buildSurface();
   const zones=[makeMarketMeshBuilder(),makeMarketMeshBuilder(),makeMarketMeshBuilder()];
   for(const bay of bays) merchAt(zones[bay.z < -150 ? 0 : bay.x < -60 ? 1 : 2],bay);
   for(const kit of zones) {
@@ -310,8 +323,7 @@ export function binhTayRearStockSpan(slotZ:number, slots:readonly number[], seed
 // substitute for the vertically dense, varied displays of occupied market
 // stalls. This wall stock sits behind the existing counters, entirely inside
 // the room created by the solid uprights. One material for both culled wings.
-export function mountBinhTayAnnexWallStock(root: T.Group, southShift=0): void {
-  const surface = typeof document === "undefined" ? makeSurface() : buildSurface();
+export function mountBinhTayAnnexWallStock(root: T.Group, stock=createAnnexStock()): void {
   const byWing = [makeMarketMeshBuilder(),makeMarketMeshBuilder()];
   for(const bay of BINH_TAY_ANNEX_MERCHANT_BAYS) {
     if(bay.section==="west-backstock"||bay.section==="produce-canopy")continue;
@@ -383,8 +395,8 @@ export function mountBinhTayAnnexWallStock(root: T.Group, southShift=0): void {
   const wallStock=new T.Group();
   wallStock.name="BinhTay-annex-wall-merch";
   for (const kit of byWing) {
-    const mesh=kit.mesh(surface);
-    if (kit===byWing[0] && southShift) mesh.geometry.translate(0,0,southShift);
+    const mesh=kit.mesh(stock.surface);
+    if (kit===byWing[0]) stock.prepareSouth(mesh.geometry);
     mesh.castShadow=false;
     mesh.geometry.computeBoundingSphere();
     wallStock.add(mesh);

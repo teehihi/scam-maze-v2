@@ -538,13 +538,12 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = fal
     courtPavingMaterial: skyCourtPaving,
     interiorFloorMaterial: terrazzo,
     setHour: (hour: number) => updateBinhTayTrading(group, hour),
-    async applyFinishes(signal?:AbortSignal) {
-      const [roof, normals, floor, paving] = await Promise.allSettled([
-        fileTexture("roof.webp", true), fileTexture("roof-normal.webp", false), fileTexture("terrazzo-hall.webp", true),
-        fileTexture("garden-pavers-color.webp", true, `${import.meta.env.BASE_URL}assets/saigon/park/`),
+    async applyRoof(signal: AbortSignal) {
+      const [roof, normals] = await Promise.allSettled([
+        fileTexture("roof.webp", true), fileTexture("roof-normal.webp", false),
       ]);
-      if(signal?.aborted){
-        for(const result of [roof,normals,floor,paving])if(result.status==="fulfilled")result.value.dispose();
+      if(signal.aborted){
+        for(const result of [roof,normals])if(result.status==="fulfilled")result.value.dispose();
         return;
       }
       if (roof.status === "fulfilled") {
@@ -556,6 +555,16 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = fal
         roofCladding.normalScale.setScalar(0.69);
       }
       roofCladding.needsUpdate = true;
+    },
+    async applyFloors(signal: AbortSignal) {
+      const [floor, paving] = await Promise.allSettled([
+        fileTexture("terrazzo-hall.webp", true),
+        fileTexture("garden-pavers-color.webp", true, `${import.meta.env.BASE_URL}assets/saigon/park/`),
+      ]);
+      if(signal.aborted){
+        for(const result of [floor,paving])if(result.status==="fulfilled")result.value.dispose();
+        return;
+      }
       if (floor.status === "fulfilled") {
         terrazzo.map = floor.value;
         terrazzo.color.set(0xc3b8a4);

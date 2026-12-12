@@ -13,6 +13,7 @@ import { mountBinhTayForegroundMerch } from "./binhTayMerchandise";
 import { marketFixtureSolid, planBinhTayInterior } from "./binhTayInteriorFixtures";
 import { BINH_TAY_WEST_LIGHT_SPECS } from "./binhTayWestInfrastructure";
 import type { BinhTayLayout } from "./binhTayExpansionPlan";
+import { binhTayVendorSlots } from "./binhTayVendorLayout";
 import { buildBinhTayExpansion } from "./binhTayExpansion";
 import { parkMarketBikes } from "./binhTayParkedBikes";
 import { mountBinhTayWorkingHall } from "./binhTayWorkingHall";
@@ -90,6 +91,9 @@ export function buildChoLon(
     streamer.register({
       id: "binh-tay-expansion", name: "Nhà lồng Chợ Bình Tây", district: "Quận 6",
       cx: -49, cz: -102, near: expansion, nearDist: 160, lodDist: 0,
+      // Both halls share this material. A street arrival can be 90 m from
+      // the story counter, well outside its near-detail streaming radius.
+      hydrate: layout ? hall.applyRoof : undefined,
     });
     const vendors=new T.Group();
     vendors.name="BinhTay-annex-vendor-detail";
@@ -100,7 +104,7 @@ export function buildChoLon(
       cx:-46,cz:-73,near:vendors,nearDist:59,lodDist:0,
       hydrate:async signal=>{
         const {mountBinhTayVendorKit}=await import("./binhTayVendorKit");
-        await mountBinhTayVendorKit(vendors,signal);
+        await mountBinhTayVendorKit(vendors,signal,binhTayVendorSlots(layout?.southShift));
       },
     });
     // Keep one pair of workers in the live hall. The comparison rigs and
@@ -199,7 +203,8 @@ export function buildChoLon(
       hall.signStalls(stalls);
       mountBinhTayForegroundMerch(stalls, BINH_TAY_STALLS);
       await Promise.allSettled([
-        hall.applyFinishes(signal),
+        !layout && hall.applyRoof(signal),
+        hall.applyFloors(signal),
         import("./binhTayRealProps").then(({ mountBinhTayRealProps }) => mountBinhTayRealProps(hall.group, signal, routeProps)),
         import("./binhTayUmbrellas").then(({ mountBinhTayUmbrellas }) => mountBinhTayUmbrellas(stalls,signal)),
         import("./binhTayStallModels").then(({ mountBinhTayStallModels }) => mountBinhTayStallModels(stalls,signal)),

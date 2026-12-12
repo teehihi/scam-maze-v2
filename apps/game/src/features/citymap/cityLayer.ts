@@ -2,6 +2,7 @@ import { mountCityGardenTowers } from "./cityGardenTower";
 import type { CityGardenSlot } from "./cityGardenPlan";
 import { BINH_TAY_WASH_GLSL } from "../testbus/openworld/world/binhTayWashPlan";
 import { binhTayDryFloorGLSL, BINH_TAY_FLOOR_AGE_GLSL } from "../testbus/openworld/world/binhTayAnnexFloor";
+import { makeSouthLightField, SOUTH_FLOOR_LIGHT_GLSL } from "../testbus/openworld/world/binhTaySouthLight";
 import { showBinhTayAnnexTest } from "./draftCityView";
 import { BINH_TAY } from "../testbus/openworld/world/binhTaySite";
 import { approvedBinhTayLayout, binhTayAnnexProfileY, binhTaySurfacePlan } from "../testbus/openworld/world/binhTayExpansionPlan";
@@ -111,6 +112,8 @@ export interface CityLayerOptions {
   parent?: THREE.Object3D;
   /** Existing OpenWorldEngine/core building footprints; city road surfaces must stop before these solids. */
   protectedSolidRects?: readonly CityRect[];
+  /** Includes individual counters and columns, for local floor occlusion only. */
+  districtSolids?: readonly CityRect[];
   coreAttached?: boolean;
   reserveVinfastShowroom?: boolean;
   /** The live traffic graph publishes its validated crossing shape, not a second list of coords. */
@@ -372,7 +375,20 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   const washDaylight={value:1};
   const marketFinish={value:typeof location==="undefined" ||
     new URLSearchParams(location.search).get("marketFinish")!=="0" ? 1 : 0};
+  const southField = marketLayout && marketFinish.value && opts.districtSolids
+    ? makeSouthLightField(marketLayout, opts.districtSolids) : undefined;
+  const southSunRain = new THREE.Vector4(0, 0, -1, 0);
+  if (southField) {
+    ground.material.defines.USE_SOUTH_HALL = 1;
+    ground.material.addEventListener("dispose", () => southField.dispose());
+  }
   if(hasMarketCourt) ground.material.onBeforeCompile=shader => {
+    if (marketLayout && southField) {
+      const {x0,z0,x1,z1}=marketLayout.south;
+      shader.uniforms.uSouthLight={value:southField};
+      shader.uniforms.uSouthBounds={value:new THREE.Vector4(x0,z0,x1,z1)};
+      shader.uniforms.uSouthSunRain={value:southSunRain};
+    }
     shader.uniforms.uBinhTayWashDay=washDaylight;
     shader.uniforms.uBinhTayFinish=marketFinish;
     shader.uniforms.uBinhTayGroundCenter={value:new THREE.Vector2(groundX,-groundZ)};
@@ -395,6 +411,9 @@ float marketCloud(vec2 p) {
 ${BINH_TAY_WASH_GLSL}
 ${binhTayDryFloorGLSL(marketLayout?.south)}
 ${BINH_TAY_FLOOR_AGE_GLSL}
+#ifdef USE_SOUTH_HALL
+${SOUTH_FLOOR_LIGHT_GLSL}
+#endif
 `+shader.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
       float marketStandingWater=0.;
       vec3 marketWaterGlint=vec3(0.);
@@ -462,6 +481,12 @@ ${BINH_TAY_FLOOR_AGE_GLSL}
       .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
         roughnessFactor=mix(roughnessFactor,.47,marketStandingWater*.68);`)
       .replace("#include <opaque_fragment>",`outgoingLight+=marketWaterGlint;
+#ifdef USE_SOUTH_HALL
+if(abs(vMarketSurface.z-2.)<.5) {
+  vec2 p=(vMarketSurface.xy+uBinhTayGroundCenter)*vec2(1.,-1.);
+  outgoingLight=southHallLight(p,outgoingLight,diffuseColor.rgb);
+}
+#endif
 #include <opaque_fragment>`);
   };
   ground.name = "city-ground";
@@ -1564,6 +1589,7 @@ const addChunked = (
       broadleafPilot?.update(cameraX,cameraZ);
       riverView?.setNight(nightFactor);
       washDaylight.value=1-THREE.MathUtils.smoothstep(nightFactor,.12,.89);
+      if (southField && sun) southSunRain.set(sun.x,sun.y,sun.z,rain);
       canalView?.update(waterTime, nightFactor, rain, sun);
       for (const {mesh,center,radius} of furnitureDraws) {
         const max=(mesh.visible?137:119)+radius;

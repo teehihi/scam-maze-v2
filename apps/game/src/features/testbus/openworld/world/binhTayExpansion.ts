@@ -8,8 +8,10 @@ import { BINH_TAY } from "./binhTaySite";
 import { BINH_TAY_FRESH_BAYS, BINH_TAY_FRESH_BENCH_X, BINH_TAY_SUPPORT_BAYS } from "./binhTayVendorLayout";
 import { binhTayDryFloorTint, BINH_TAY_FLOOR_AGE_GLSL } from "./binhTayAnnexFloor";
 import { BINH_TAY_FLOOR_REPEAT_METRES } from "./binhTayAisleLight";
-import { mountBinhTayAnnexMerchants, mountBinhTayAnnexWallStock, mountBinhTayInfillMerchants, type InfillMerchBay } from "./binhTayAnnexMerchants";
+import { SOUTH_BEAMS } from "./binhTaySouthLight";
+import { createAnnexStock, mountBinhTayAnnexMerchants, mountBinhTayAnnexWallStock, mountBinhTayInfillMerchants, type InfillMerchBay } from "./binhTayAnnexMerchants";
 import {
+  BINH_TAY_SOUTH_BAYS,
   type BinhTayLayout, BINH_TAY_ANNEX_DATUM, BINH_TAY_ANNEX_INDOORS, BINH_TAY_ENTRY_BLEND_Z, binhTayAnnexProfileY, subtractMarketFloor, BINH_TAY_INFILL, BINH_TAY_NEW_COURT, BINH_TAY_ANNEX_EAST_PASSAGE, BINH_TAY_EXPANSION_PARCELS, BINH_TAY_EXPANSION_WINGS, BINH_TAY_TON_THAT_TUNG_ENTRY, BINH_TAY_SOUTH_HALL_ENTRY, BINH_TAY_SOUTH_TRADE_ROWS,
 } from "./binhTayExpansionPlan";
 
@@ -328,6 +330,7 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
   // the goods at their original support positions and preserving the walking lane.
   const interiorColours=[material(0xb49069,.94),material(0x9c9882,.94),material(0x8e9483,.96)];
   function indoorShopRow(x: number, frontDirection: number, slots: readonly number[], variant: "south" | "west") {
+    const finishes=layout && marketWorn && variant==="south" ? [plaster,base,pier] : interiorColours;
     const count=slots.length, first=slots[0]-(slots[1]-slots[0])*.46;
     const last=slots[count-1]+(slots[count-1]-slots[count-2])*.46;
     const back=x-frontDirection*2.13;
@@ -337,14 +340,16 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
     const openSigns = variant === "west"
       ? frontDirection>0 ? ["ĐÓNG KIỆN","KHO THÙNG","LẤY HÀNG","HÀNG SỈ"] : ["HÀNG KHÔ","MỨT · TRÀ","GIA VỊ","HẠT KHÔ"]
       : frontDirection>0 ? ["GIA DỤNG","ĐỒ BẾP","CHÉN DĨA","ĐỒ MEN"] : ["TRÀ KHÔ","GIA VỊ","HẠT KHÔ","BÁNH · MỨT"];
-    along(first,last,1.433,2.78,back,.135,interiorColours[frontDirection>0?0:1]);
+    along(first,last,1.433,2.78,back,.135,finishes[frontDirection>0?0:1]);
     solids.push(rect(back,(first+last)/2,.135,last-first));
     along(first,last,2.89,.18,front,.20,trim);
     along(first,last,3.043,.092,front+frontDirection*.055,.129,roofRidge);
     for(let i=0;i<=count;i++){
       const z=i===0?first:i===count?last:(slots[i-1]+slots[i])*.5;
       part([front,1.40,z],[.22,2.8,.195],pier,true);
-      part([front-frontDirection*.79,1.44,z],[1.50,2.38,.135],interiorColours[i%3],true);
+      part([front-frontDirection*.79,1.44,z],[1.50,2.38,.135],finishes[i%3],true);
+      if (variant==="south" && layout && marketWorn)
+        part([front-frontDirection*.79,.352,z],[1.50,.365,.146],base);
       part([front, .41,z],[.26,.81,.217],base);
     }
     for(const [i,z] of slots.entries()) {
@@ -423,11 +428,37 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
   raisedVent(entry.x,south.z0+5.8,south.z1-5.5,6.1,7.29);
   // Broad two-way walk stays centered, with moderately narrow shutter spans
   // on the parallel trade fronts instead of tables set against blank walls.
-  const southSlots=[-71.7,-66.2,-58.7,-50.9,-44.2].map(z=>z+southShift);
+  const southSlots=BINH_TAY_SOUTH_BAYS.map(z=>z+southShift).reverse();
   const runs=BINH_TAY_SOUTH_TRADE_ROWS;
+  const wares=createAnnexStock(southShift, !!layout && marketWorn);
   indoorShopRow(runs.housewares-.7,1,southSlots,"south");
   indoorShopRow(runs.dry+.72,-1,southSlots,"south");
-  marketAisleCeiling(runs.housewares-.7,runs.dry+.72,south.z0+3.9,south.z1-2.7,5.7,3.89);
+  marketAisleCeiling(runs.housewares-.7,runs.dry+.72,
+    south.z0+SOUTH_BEAMS.offset,south.z1-SOUTH_BEAMS.end,SOUTH_BEAMS.step,3.89);
+  // Brackets above the shutter carry narrow diffusers over the actual worktops.
+  // Use the existing iron and tube batches, including on the software renderer.
+  if (layout && marketWorn) {
+    // Seat each formerly floating crossbeam on the row headers. The exposed
+    // iron knees stop above the signs and leave the vent slot clear.
+    for (let z=south.z0+SOUTH_BEAMS.offset; z<south.z1-SOUTH_BEAMS.end; z+=SOUTH_BEAMS.step) {
+      for (const [x,facing] of [[runs.housewares-.55,1],[runs.dry+.57,-1]]) {
+        part([x,3.41,z],[.195,.71,.19],pier);
+        const brace=part([x+facing*.35,3.48,z],[.92,.064,.082],iron);
+        brace.rotation.z=facing*.64;
+        part([x+facing*.07,3.68,z],[.39,.13,.26],base);
+      }
+    }
+    for (const {x,y,z,length,facing} of wares.lights) {
+      for (const end of [-1,1]) {
+        const anchor=z+end*length*.39;
+        part([x-facing*.45,2.94,anchor],[.94,.032,.034],iron);
+        part([x,(2.94+y)/2,anchor],[.014,2.94-y,.014],iron);
+        part([x,y,z+end*(length/2+.014)],[.10,.067,.032],iron);
+      }
+      part([x,y+.041,z],[.124,.042,length+.05],gray);
+      part([x,y,z],[.068,.048,length],tubeGlass);
+    }
+  }
   const sackShape=marketWorn?new T.LatheGeometry([
     new T.Vector2(.0,0),new T.Vector2(.35,.015),new T.Vector2(.51,.115),new T.Vector2(.50,.42),
     new T.Vector2(.42,.68),new T.Vector2(.36,.78),new T.Vector2(.14,.90),new T.Vector2(.12,.98),
@@ -1187,8 +1218,8 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
     }
   }
   batch(wings);
-  mountBinhTayAnnexMerchants(wings,southShift);
-  mountBinhTayAnnexWallStock(wings,southShift);
-  mountBinhTayInfillMerchants(wings,infillStock);
+  mountBinhTayAnnexMerchants(wings,wares);
+  mountBinhTayAnnexWallStock(wings,wares);
+  mountBinhTayInfillMerchants(wings,infillStock,wares.surface);
   return { paving, wings, setPavingHour };
 }

@@ -14,6 +14,7 @@ import type { CityRect } from "./cityGen";
 import { createSaigonMinimapMap } from "../chapter1/hud/saigonMinimapMap";
 import { BINH_TAY } from "../testbus/openworld/world/binhTaySite";
 import { approvedBinhTayLayout, binhTaySurfacePlan, overlapsBinhTayExpansion } from "../testbus/openworld/world/binhTayExpansionPlan";
+import { makeSouthLightField, southCounterLights } from "../testbus/openworld/world/binhTaySouthLight";
 
 const noop = () => {};
 const gradient = () => ({ addColorStop: noop });
@@ -78,6 +79,31 @@ it("joins the approved Bình Tây lots to the original playable hall without rep
     expect(roofs).not.toContainEqual(saved.before!.points);
     const expansion=districts.root.getObjectByName("BinhTay-market-expansion")!;
     const wares = expansion.getObjectByName("BinhTay-annex-stock-south-housewares")!;
+    const surfaces = new Set<T.Material>();
+    expansion.traverse(node => {
+      if(node instanceof T.Mesh && node.material.name==="BinhTay-annex-shared-stock-PBR")
+        surfaces.add(node.material);
+    });
+    expect(surfaces.size).toBe(1);
+    // Check the field against the district that owns the actual blockers.
+    const field=makeSouthLightField(market,solids);
+    const {width,height,data}=field.image;
+    const {x0,z0,x1,z1}=market.south;
+    const sample=(x:number,z:number,channel:number)=>{
+      const i=Math.floor((x-x0)*width/(x1-x0)), j=Math.floor((z-z0)*height/(z1-z0));
+      return data[4*(i+width*j)+channel];
+    };
+    expect(data.byteLength).toBeLessThan(524288);
+    const lights=southCounterLights(market.southShift);
+    expect(lights).toHaveLength(10);
+    for (const {x,z,facing} of lights) {
+      expect(sample(x,z,0)).toBeGreaterThan(235);
+      expect(sample(x,z,facing>0 ? 2 : 3)).toBeGreaterThan(250);
+      expect(sample(x,z,facing>0 ? 3 : 2)).toBe(0);
+      expect(sample(-61.45,z,0)).toBe(0);
+    }
+    expect(sample(-61.45,z0+3.9,1)).toBeGreaterThan(250);
+    field.dispose();
     streamer.update(-61,1.65,-46,true);
     expect(wares.visible).toBe(true);
     streamer.update(-62,1.65,-144,false);

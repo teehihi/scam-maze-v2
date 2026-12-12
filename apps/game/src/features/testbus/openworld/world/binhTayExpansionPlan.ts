@@ -23,6 +23,8 @@ export const BINH_TAY_TON_THAT_TUNG_ENTRY = { x: -61.45, half: 2.1 } as const;
 // Table positions for the two parallel indoor rows, inset from the side
 // walls. The signed central entrance/spine remains untouched.
 export const BINH_TAY_SOUTH_TRADE_ROWS = { housewares: -64.98, dry: -57.75 } as const;
+// From Tôn Thất Tùng towards the court, before applying the editor's southShift.
+export const BINH_TAY_SOUTH_BAYS = [-44.2, -50.9, -58.7, -66.2, -71.7] as const;
 export const BINH_TAY_SOUTH_HALL_ENTRY = { x: -39.45, half: 1.63 } as const;
 
 // Reviewed v2 footprint, inspired by Bình Tây's roofed galleries around open
