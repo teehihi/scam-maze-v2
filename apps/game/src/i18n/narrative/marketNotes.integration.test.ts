@@ -1,15 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
-import { LAST_SUBMISSION_NARRATIVE_VI } from "../../../i18n/narrative/lastSubmission.vi";
-import { encodeProgress, restoreProgress } from "../../saves/chapterProgress";
-import { selectDeviceView } from "../device";
-import { localizeScenario } from "../localize";
-import { chapterReducer, createInitialState } from "../reducer";
-import type { CoreAction } from "../types";
-import { LAST_SUBMISSION_SCENARIO as S } from "./lastSubmission";
-import { MISSION_02_CONFIG } from "./mission02";
-import { storyTurn } from "./mission03";
+import { LAST_SUBMISSION_NARRATIVE_VI } from "./lastSubmission.vi";
+import { encodeProgress, restoreProgress } from "../../game/saves/chapterProgress";
+import { selectDeviceView } from "../../game/narrative/device";
+import { localizeScenario } from "../../game/narrative/localize";
+import { chapterReducer, createInitialState } from "../../game/narrative/reducer";
+import type { CoreAction } from "../../game/narrative/types";
+import { LAST_SUBMISSION_SCENARIO as S } from "../../game/narrative/chapter1/lastSubmission";
+import { MISSION_02_CONFIG } from "../../game/narrative/chapter1/mission02";
+import { storyTurn } from "../../game/narrative/chapter1/mission03";
 
-vi.mock("../../../i18n/narrative/lastSubmission.vi", async original => original());
+// This integration test must use the real Vietnamese overlay, not the suite-wide stub.
+vi.mock("./lastSubmission.vi", async original => original());
 const viScenario = localizeScenario(S, LAST_SUBMISSION_NARRATIVE_VI);
 const journal = "file.m02-market-notes";
 const topics = ["coba_transfer_check", "coba_process", "coba_exception"];
