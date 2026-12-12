@@ -7,6 +7,7 @@ import type { HumanPresenceSystem } from "./humanPresence";
 import { upgradeHumanMaterials } from "./humanRealism";
 import { CART_CROSSING_X, CART_CROSSING_Z, type MarketGuideState } from "./marketGuide";
 import { batch, box, disposeScene, material, rod, rounded } from "./scene-kit";
+import { marketTrolleyPush } from "./marketTrolley";
 import { streetClips } from "./streetClips";
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -65,7 +66,7 @@ async function loadWorker(file: string, height: number) {
   const walk = mixer.clipAction(clips.walk).play(), idle = mixer.clipAction(clips.idle).play();
   let weight = 0;
   return {
-    root, left: reach(root, "l"), right: reach(root, "r"),
+    root, model: scene, left: reach(root, "l"), right: reach(root, "r"),
     advance(dt: number, speed: number) {
       weight = T.MathUtils.damp(weight, speed > .02 ? 1 : 0, 9, dt);
       walk.setEffectiveWeight(weight).setEffectiveTimeScale((speed || 1) / clips.walkSpeedAt(height));
@@ -149,6 +150,7 @@ export function createMarketWork(parent: T.Group, ba: T.Group, presence?: HumanP
     register(actor.root, .31);
   }).catch(() => { /* A missing extra cannot gate a story turn. */ });
 
+  let push: ReturnType<typeof marketTrolleyPush> | undefined;
   async function preparePorter() {
     const worker = await loadWorker("npc-alan.optimized.glb", 1.69);
     if (!worker) return;
@@ -163,8 +165,7 @@ export function createMarketWork(parent: T.Group, ba: T.Group, presence?: HumanP
     worker.root.visible = false;
     root.add(worker.root);
     register(worker.root, .32);
-    cart.scene.scale.setScalar(.85);
-    cart.scene.position.set(0, 0, .52);
+    push = marketTrolleyPush(worker.root, worker.model, cart.scene, worker.left, worker.right);
     worker.root.add(cart.scene);
     const load = new T.Object3D();
     load.position.z = .72;
@@ -238,8 +239,7 @@ export function createMarketWork(parent: T.Group, ba: T.Group, presence?: HumanP
       porter.root.position.set(CART_CROSSING_X, ground, z);
       porter.root.rotation.y = Math.PI;
       porter.advance(dt, speed);
-      porter.left(target.set(CART_CROSSING_X - .175, ground + 1.044, z - .36));
-      porter.right(target.set(CART_CROSSING_X + .175, ground + 1.044, z - .36));
+      push?.(dt, speed > 0);
       if (gap < 1.85 && gap > .08) {
         greeting += dt;
         left(target.set(ba.position.x-.33, ground+1.50+.05*Math.sin(greeting*9), ba.position.z+.39),
