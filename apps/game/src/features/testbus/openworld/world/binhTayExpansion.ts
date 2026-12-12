@@ -1,3 +1,4 @@
+import { binhTayMerchantRole } from "./binhTayMerchantRoster";
 import { makeIndoorStall, makeIndoorStallRuntime, reserveBinhTayCollider } from "./binhTayIndoorStalls";
 import * as T from "three";
 import { rect, type Solid } from "../simulation/boarding";
@@ -366,7 +367,7 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
       const code = `${variant === "west" ? "D" : "E"}${String(i + 1 + (frontDirection > 0 ? 0 : count)).padStart(2, "0")}`;
       stallBoards.push({
         x:front+frontDirection*.12,y:2.734,z:z-.12,w:1.44+i%3*.2,yaw:frontDirection*Math.PI/2,
-        name:code === "E07" && layout ? "BÁNH · MỨT" : openSigns[(i+(frontDirection>0?0:2))%openSigns.length],
+        name: (layout && binhTayMerchantRole(code)?.sign) || openSigns[(i+(frontDirection>0?0:2))%openSigns.length],
         code,
       });
       // Less than a third of stalls have a partly lowered entrance. The

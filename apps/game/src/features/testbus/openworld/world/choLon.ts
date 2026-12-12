@@ -14,7 +14,7 @@ import { mountBinhTayForegroundMerch } from "./binhTayMerchandise";
 import { marketFixtureSolid, planBinhTayInterior } from "./binhTayInteriorFixtures";
 import { BINH_TAY_WEST_LIGHT_SPECS } from "./binhTayWestInfrastructure";
 import { BINH_TAY_ANNEX_DATUM, type BinhTayLayout } from "./binhTayExpansionPlan";
-import { E07_MERCHANT_ID } from "./binhTayE07Schedule";
+import { availableBinhTayMerchants } from "./binhTayMerchantRoster";
 import { binhTayVendorSlots } from "./binhTayVendorLayout";
 import { buildBinhTayExpansion } from "./binhTayExpansion";
 import { parkMarketBikes } from "./binhTayParkedBikes";
@@ -64,7 +64,7 @@ export function buildChoLon(
   const rand = random(seed);
   const layout = typeof showExpansion === "object" ? showExpansion : undefined;
   const hall = buildBinhTayHall(chunk, solids, !!showExpansion);
-  let updateE07: ((hour:number,time:number,x:number,z:number)=>void) | undefined;
+  const updateIndoorMerchants: Array<(hour:number,time:number,x:number,z:number)=>void> = [];
   let updateAnnexDoors: ((hour:number,x:number,z:number)=>void) | undefined;
   let setAnnexPavingHour: ((hour:number)=>void) | undefined;
   let hourNow=10;
@@ -116,18 +116,18 @@ export function buildChoLon(
         },
       });
     }
-    const e07 = annex.rollingStalls?.stalls().find(stall => stall.id === E07_MERCHANT_ID);
-    if (e07) {
+    for (const { stall, art } of availableBinhTayMerchants(annex.rollingStalls?.stalls() ?? [])) {
       const merchant = new T.Group();
-      merchant.name = "BinhTay-annex-E07";
+      merchant.name = `BinhTay-annex-${stall.id}`;
       merchant.visible = false;
       expansion.add(merchant);
       streamer.register({
-        id: "binh-tay-e07-candied-merchant", name: "", district: "",
-        cx: e07.x, cz: e07.z, near: merchant, nearDist: 30, lodDist: 0,
+        id: `binh-tay-merchant-${stall.id}`, name: "", district: "",
+        cx: stall.x, cz: stall.z, near: merchant, nearDist: 28, lodDist: 0, prefetchMargin: 6,
         hydrate: async signal => {
-          const { mountE07Merchant } = await import("./binhTayE07Merchant");
-          updateE07 = await mountE07Merchant(merchant, e07, BINH_TAY_ANNEX_DATUM, signal);
+          const { mountBinhTayIndoorMerchant } = await import("./binhTayE07Merchant");
+          const tick = await mountBinhTayIndoorMerchant(merchant, stall, art, BINH_TAY_ANNEX_DATUM, signal);
+          if (tick) updateIndoorMerchants.push(tick);
         },
       });
     }
@@ -425,7 +425,7 @@ export function buildChoLon(
     root: chunk, solids, lightSpecs: lightSpecsLocal,
     rainRoofs: binhTayRainRoofs(layout ?? (showExpansion === true ? true : undefined)),
     setTradingHour: hour=>{hourNow=hour;hall.setHour(hour);setAnnexPavingHour?.(hour);},
-    updateAmbientMarket: (time,x,z)=>{updateAnnexDoors?.(hourNow,x,z);updateE07?.(hourNow,time,x,z);prepareFishWorkers?.(time,x,z);updateLiveFish?.(hourNow,time,x,z);updateFishWorker?.(hourNow,time,x,z);tickWorkingHall?.(hourNow,time,x,z);},
+    updateAmbientMarket: (time,x,z)=>{updateAnnexDoors?.(hourNow,x,z);for(const tick of updateIndoorMerchants)tick(hourNow,time,x,z);prepareFishWorkers?.(time,x,z);updateLiveFish?.(hourNow,time,x,z);updateFishWorker?.(hourNow,time,x,z);tickWorkingHall?.(hourNow,time,x,z);},
     cobaStall: { x: FRONT_X + 1.15, z: cobaZ, yaw: -Math.PI / 2 },
     receiptNail: { x: nailX, y: 1.6, z: nailZ },
     busStops: [

@@ -4,16 +4,17 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { attachHumanGroundShadow } from "../simulation/humanGroundShadow";
 import { disposeScene } from "../simulation/scene-kit";
 import { indoorStallAt, type IndoorStall } from "./binhTayIndoorStalls";
-import { E07_MERCHANT_ID, e07Activity, e07WorkPosition } from "./binhTayE07Schedule";
+import { E07_MERCHANT_ID, indoorMerchantActivity, e07WorkPosition } from "./binhTayE07Schedule";
+import type { MerchantArt } from "./binhTayMerchantRoster";
 
-export async function mountE07Merchant(parent: T.Group, stall: IndoorStall, floor: number, signal: AbortSignal) {
-  if (signal.aborted || stall.id !== E07_MERCHANT_ID || stall.merchantId === null) return;
+export async function mountBinhTayIndoorMerchant(parent: T.Group, stall: IndoorStall, art: MerchantArt, floor: number, signal: AbortSignal) {
+  if (signal.aborted || stall.merchantId === null) return;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const { scene, animations } = await loader.loadAsync(
-    `${import.meta.env.BASE_URL}assets/saigon/binh-tay/merchants/e07-banh-mut.glb`,
+    `${import.meta.env.BASE_URL}assets/saigon/binh-tay/merchants/${art.model}`,
   );
-  const idle = T.AnimationClip.findByName(animations, "E07Idle");
-  const work = T.AnimationClip.findByName(animations, "E07CheckStock");
+  const idle = T.AnimationClip.findByName(animations, art.idle);
+  const work = T.AnimationClip.findByName(animations, art.stock);
   const bounds = new T.Box3().setFromObject(scene, true);
   let skinned = false;
   scene.traverse(object => {
@@ -25,11 +26,11 @@ export async function mountE07Merchant(parent: T.Group, stall: IndoorStall, floo
   });
   if (signal.aborted || !idle || !work || !skinned || bounds.isEmpty() || !Number.isFinite(bounds.min.y)) {
     disposeScene(scene);
-    if (!signal.aborted) throw new Error("Missing geometry, rig or work clips for Bình Tây merchant E07");
+    if (!signal.aborted) throw new Error(`Missing geometry, rig or work clips for Bình Tây merchant ${stall.id}`);
     return;
   }
   const actor = new T.Group();
-  actor.name = "BinhTay-indoor-seller-E07";
+  actor.name = `BinhTay-indoor-seller-${stall.id}`;
   actor.userData.merchantId = stall.merchantId;
   actor.userData.stallId = stall.id;
   const pos = e07WorkPosition(stall);
@@ -47,8 +48,9 @@ export async function mountE07Merchant(parent: T.Group, stall: IndoorStall, floo
   let active: T.AnimationAction | undefined;
   let lastStep = -1;
   const stepSeconds = 1 / 20;
+  const offset = stall.id === E07_MERCHANT_ID ? 0 : (stall.id.charCodeAt(0) * 5 + Number(stall.id.slice(1)) * 7) % 29;
   return (hour: number, time: number, px: number, pz: number) => {
-    const activity = parent.visible ? e07Activity(stall, hour, time, px, pz) : null;
+    const activity = parent.visible ? indoorMerchantActivity(stall, hour, time, px, pz, offset) : null;
     actor.visible = activity !== null;
     if (!activity) {
       if (active) mixer.stopAllAction();
