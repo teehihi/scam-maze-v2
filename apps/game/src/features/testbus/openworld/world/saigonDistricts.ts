@@ -1,3 +1,4 @@
+import type { StreetFleet } from "../simulation/streetFleet";
 import { registerSaigonStreetPeople } from "./saigonStreetPeople";
 import { planAuthoredMainRouteHouse, type CityBuildingAssetSlot } from "../../../citymap/cityBuildingAssetPlan";
 import { approvedBinhTayLayout } from "./binhTayExpansionPlan";
@@ -220,6 +221,7 @@ export interface SaigonDistrictsOptions {
   cityExpansion?: boolean;
   useApprovedSaigonMap?: boolean;
   deferOptionalLife?: boolean;
+  streetFleet?: StreetFleet;
   junctionCrossingRamps?: boolean;
 }
 
@@ -1613,16 +1615,17 @@ export function buildSaigonDistricts(
   const managedCrews: { root: T.Object3D; vehRoot: T.Object3D }[] = [];
 
   const loadExpandedFleet = async () => {
+    const vehicle = options.streetFleet?.load ?? ((url: string) => loader.loadAsync(url));
     const base = `/assets/testbus/ow/models/`;
     const [taxiGltf, sedanGltf, suvGltf, vanGltf, truckGltf, motoGltf, riderGltf, baothuGltf] = await Promise.all([
-      loader.loadAsync(`${base}vehicles/taxi_corolla.glb`).catch(() => null),
-      loader.loadAsync(`${base}vehicles/harmony.glb`).catch(() => null),
-      loader.loadAsync(`${base}vehicles/savanna.glb`).catch(() => null),
-      loader.loadAsync(`${base}vehicles/mula_van.glb`).catch(() => null),
-      loader.loadAsync(`${base}vehicles/mula_van.glb`).catch(() => null),
-      loader.loadAsync(`${base}vehicles/motorbike.glb`).catch(() => null),
-      loader.loadAsync(`${base}bike-rider.optimized.glb`).catch(() => null),
-      loader.loadAsync(`${base}baothu.optimized.glb`).catch(() => null),
+      vehicle(`${base}vehicles/taxi_corolla.glb`).catch(() => null),
+      vehicle(`${base}vehicles/harmony.glb`).catch(() => null),
+      vehicle(`${base}vehicles/savanna.glb`).catch(() => null),
+      vehicle(`${base}vehicles/mula_van.glb`).catch(() => null),
+      vehicle(`${base}vehicles/mula_van.glb`).catch(() => null),
+      vehicle(`${base}vehicles/motorbike.glb`).catch(() => null),
+      vehicle(`${base}bike-rider.optimized.glb`).catch(() => null),
+      vehicle(`${base}baothu.optimized.glb`).catch(() => null),
     ]);
     if (disposed) return;
 
@@ -2567,7 +2570,7 @@ export function buildSaigonDistricts(
     lightSpecs: [...districtLights.map((d) => d.spec), ...(specialtyRetail.coffee?.lightSpecs ?? [])],
     choLon,
     setStreetPeopleHour: (hour:number) => {streetPeopleHour=hour;},
-    startOptionalLife: () => optionalLife?.start(),
+    startOptionalLife: () => { options.streetFleet?.start(); optionalLife?.start(); },
     setWindowPreviewMode(enabled: boolean) {
       if (enabled) {
         savedVis = {

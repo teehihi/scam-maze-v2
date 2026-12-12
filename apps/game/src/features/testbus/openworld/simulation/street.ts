@@ -1,3 +1,4 @@
+import type { StreetFleet } from "./streetFleet";
 import { nativeSidewalkRemainder } from "../../../citymap/nativeSidewalkRemainder";
 import type { Point as DraftPoint } from "../../../map-editor/types";
 import { draftPropEdits } from "../../../citymap/draftGameProps";
@@ -190,7 +191,7 @@ export function buildStreet(
   manager?: T.LoadingManager,
   onAssetLoaded?: (obj: T.Object3D) => void,
   trafficMgr?: SaigonTrafficManager,
-  opts: { loadBoardingProp?: LoadBoardingProp; lttSouthSetback?: boolean; thdLink?: boolean; pasteurThroughRoad?: boolean; missionHouses?: boolean; marketWestMouths?: boolean; useApprovedSaigonMap?: boolean;
+  opts: { streetFleet?: StreetFleet; loadBoardingProp?: LoadBoardingProp; lttSouthSetback?: boolean; thdLink?: boolean; pasteurThroughRoad?: boolean; missionHouses?: boolean; marketWestMouths?: boolean; useApprovedSaigonMap?: boolean;
     broadleafMarketPilot?: boolean; midblockCrossingRamps?: boolean; junctionCrossingRamps?: boolean } = {},
 ) {
   const environment = new T.Group(); scene.add(environment);
@@ -1157,7 +1158,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
   const fleet = streetVehicles(
     traffic, parkedMPV, van, truck, parkedBikeSlots, onAssetLoaded,
     (index, rig) => pendingTraffic.set(index, rig),
-    Boolean(trafficMgr), opts.loadBoardingProp,
+    Boolean(trafficMgr), opts.loadBoardingProp, opts.streetFleet,
   );
   let nextAdmission = 0;
   const admitReadyTraffic = (player: Point, time: number) => {

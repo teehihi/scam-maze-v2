@@ -470,7 +470,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
         if (!ambientQueue) vinfastStaff = mountVinfastStaff(root, layer.surface, software);
       }
       showroom = mountCityShowroom(root, city, layer.surface, software, protectedSolidRects, registerLotSolid, assetReveal.stage);
-      mountCityExtraLots(root, city, layer.surface, software, registerLotSolid);
+      mountCityExtraLots(root, city, layer.surface, software, registerLotSolid, engine.streetFleet);
       const deadEndCaps=planCityDeadEndCaps(city,layer.surface,mapSolidRects);
       mountCityDeadEndCaps(root,deadEndCaps,software,registerLotSolid);
       if (showroom && !deadEndCaps.some(cap=>cap.id==="long-q9-highlands-spur")) {
@@ -535,6 +535,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       const coreBuildStarted = performance.now();
       const attachment = coreAttachment;
       void buildCoreWorld(city.core.x, city.core.z, {
+        streetFleet: engine.streetFleet,
         adjustLot:review?index=>{
           const e=coreReviewPlots[index];if(!e)return undefined;
           if(!e.after)return null;
@@ -712,6 +713,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     if (cityEnabled && options.vehicles !== false) mountAmbient(() => {
       riderHelmets = mountCityRiderHelmets(engine.traffic.vehicles);
       void spawnCityVehicles(engine.traffic, extension, root, {
+        streetFleet: engine.streetFleet,
         compatibility:software,
         cooperative:true,
         player:() => ({x:engine.feet.x,z:engine.feet.z}),

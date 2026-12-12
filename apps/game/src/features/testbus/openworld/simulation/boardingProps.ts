@@ -10,10 +10,11 @@ export type LoadBoardingProp = (file: BoardingProp) => Promise<{ scene: T.Group 
 // Three's FileLoader already coalesces the HTTP request, but each GLTFLoader
 // callback would parse the same file and decode its embedded bitmaps again.
 // Share only in-flight work inside this world; no warm cache across retries.
-export function createBoardingPropLoader(): LoadBoardingProp {
+export function createBoardingPropLoader(loadParkedBike?: (url: string) => Promise<{scene: T.Group}>): LoadBoardingProp {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const pending = new Map<BoardingProp, Promise<{ scene: T.Group }>>();
   return (file) => {
+    if (file === "vehicles/motorbike.glb" && loadParkedBike) return loadParkedBike(`/assets/testbus/ow/models/${file}`);
     const active = pending.get(file);
     if (active) return active.then(({scene}) => ({scene: copyModel(scene)}));
     const request = loader.loadAsync(`/assets/testbus/ow/models/${file}`)
@@ -26,7 +27,7 @@ export function createBoardingPropLoader(): LoadBoardingProp {
 
 // These are rigid props. Share immutable geometry/textures, never transforms
 // or material state: a moving bike's brake lamps must not affect parked ones.
-function copyModel(source: T.Group): T.Group {
+export function copyModel(source: T.Group): T.Group {
   const model = source.clone(true);
   const materials = new Map<T.Material, T.Material>();
   const copy = (material: T.Material) => {

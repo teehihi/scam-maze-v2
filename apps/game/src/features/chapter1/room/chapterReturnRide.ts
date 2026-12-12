@@ -105,6 +105,12 @@ export function createChapterReturnRide(
       boardTime = r.leg || r.index ? 1 : 0;
       PATH.getTangentAt(distance / LENGTH, tangent);
       yaw = Math.atan2(tangent.x, tangent.z);
+      // Checkpoints intentionally omit the mounted camera. Start Continue
+      // facing the actual direction of travel, then preserve normal free look.
+      if (boardTime === 1) {
+        userYaw = yaw + Math.PI;
+        pitch = -.075;
+      }
       rideLoaded = true;
     }
     const prev = speed;
@@ -244,7 +250,7 @@ export function createChapterReturnRide(
     const aim = Math.atan2(world.feet.x - look.x, world.feet.z - look.z);
     return {
       yaw: userYaw + angleDiff(aim, userYaw) * (1 - Math.exp(-dt * 5)),
-      pitch: T.MathUtils.damp(pitch, inAlley ? -.08 : -.11, 5, dt), ending: false, riding: false,
+      pitch: T.MathUtils.damp(pitch, neighborSpeaking ? -.14 : -.225, 5, dt), ending: false, riding: false,
     };
   }
 

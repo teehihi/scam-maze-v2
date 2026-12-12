@@ -1,3 +1,4 @@
+import type { StreetFleet } from "./streetFleet";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -66,8 +67,10 @@ export function streetVehicles(
   onRigReady?: (index: number, info: LoadedVehicleRigInfo) => void,
   managed = Boolean(onRigReady),
   loadBoardingProp = createBoardingPropLoader(),
+  streetFleet?: StreetFleet,
 ) {
   const load = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const vehicle = streetFleet?.load ?? ((url: string) => load.loadAsync(url));
   let disposed = false;
   const moving: { root: T.Group; wheels: { node: T.Object3D; sign: number }[]; z: number; wheelRadius: number }[] = [];
   // When managed by TrafficManager, `host` sits inside `chassis` with `host.rotation.y = Math.PI`,
@@ -127,7 +130,11 @@ export function streetVehicles(
   let crewCount = 0;
 
   async function addRider(file: string, slots: number[]) {
-    const gltf = await load.loadAsync(`/assets/testbus/ow/models/${file}.optimized.glb`);
+    const gltf = await vehicle(`/assets/testbus/ow/models/${file}.optimized.glb`).catch(error => {
+      if (!disposed) console.warn("[street] Could not load rider", file, error);
+      return null;
+    });
+    if (!gltf) return;
     if (disposed) {
       disposeScene(gltf.scene);
       return;
@@ -258,26 +265,31 @@ export function streetVehicles(
     if (crew) onAssetLoaded?.(crew.root);
     registerMoving(index, host, wheels, direction, fallbackRadius, undefined, crew?.root);
   }
-  async function addRealisticFourWheelers() {
-    const [taxiGltf, suvGltf, vanGltf] = await Promise.all([
-      load.loadAsync("/assets/testbus/ow/models/vehicles/taxi_corolla.glb").catch(() => null),
-      load.loadAsync("/assets/testbus/ow/models/vehicles/savanna.glb").catch(() => null),
-      load.loadAsync("/assets/testbus/ow/models/vehicles/mula_van.glb").catch(() => null),
-    ]);
+  async function addTaxi() {
+    const taxiGltf = await vehicle("/assets/testbus/ow/models/vehicles/taxi_corolla.glb").catch(() => null);
     if (disposed) {
       if (taxiGltf) disposeScene(taxiGltf.scene);
+      return;
+    }
+    const taxiHost = traffic[7]?.body;
+    if (taxiHost && taxiGltf) {
+      const { root } = normalizeVehicleToGround(taxiGltf.scene, 4.45, true, false);
+      await equipFourWheeler(7, taxiHost, root, traffic[7].direction, 0.34);
+    }
+  }
+
+  async function addRealisticFourWheelers() {
+    const [suvGltf, vanGltf] = await Promise.all([
+      vehicle("/assets/testbus/ow/models/vehicles/savanna.glb", true).catch(() => null),
+      vehicle("/assets/testbus/ow/models/vehicles/mula_van.glb", true).catch(() => null),
+    ]);
+    if (disposed) {
       if (suvGltf) disposeScene(suvGltf.scene);
       if (vanGltf) disposeScene(vanGltf.scene);
       return;
     }
 
     if (vanGltf) fixVanWheels(vanGltf.scene);
-    // Moving Saigon Corolla Taxi on Lý Thái Tổ lane (with a driver)
-    const taxiHost = traffic[7]?.body;
-    if (taxiHost && taxiGltf) {
-      const { root } = normalizeVehicleToGround(taxiGltf.scene, 4.45, true, false);
-      await equipFourWheeler(7, taxiHost, root, traffic[7].direction, 0.34);
-    }
 
     // Parked realistic urban SUV beside Lý Thái Tổ Bus Station curb
     if (suvGltf) {
@@ -311,6 +323,7 @@ export function streetVehicles(
     addRider("bike-rider", [1, 3]),
     addRider("baothu", [0, 4, 6]),
     addRealisticMotorbikes([2, 5]),
+    addTaxi(),
     addRealisticFourWheelers(),
   ]).catch(console.error);
 

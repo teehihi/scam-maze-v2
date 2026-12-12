@@ -1,3 +1,4 @@
+import { createStreetFleet, type StreetFleet } from "../simulation/streetFleet";
 import { createBoardingPropLoader } from "../simulation/boardingProps";
 import { approvedBinhTayLayout } from "./binhTayExpansionPlan";
 import { activeSaigonMap, showBinhTayAnnexTest } from "../../../citymap/draftCityView";
@@ -299,6 +300,7 @@ export class OpenWorldEngine {
   /** Chapter 1 already owns this room; only the standalone world builds one here. */
   public apartment: Apartment | null = null;
   public boardingHouse: BoardingHouse;
+  public readonly streetFleet?: StreetFleet;
   public street: ReturnType<typeof buildStreet>;
   public route: BusRouteController;
   public bus: ReturnType<typeof buildBus>;
@@ -737,6 +739,10 @@ export class OpenWorldEngine {
           }
         }
       });
+      // Chapter 1 supplies its own room: the standalone room's second
+      // shader variant never draws there. Don't compile either speculatively
+      // for offscreen assets on the compatibility path.
+      if (external && this.software) return;
       // Compile both light-set variants (with / without Room 6.07 lights) so walking away from the room never
       // triggers a lazy program link. compileAsync collects the lights synchronously, so toggling around it is safe.
       const roomLightsWereOn = this.roomLightsGroup.visible;
@@ -749,7 +755,11 @@ export class OpenWorldEngine {
     this.onStreetFixtureReady = onAssetLoaded;
     this.unsubPbrWarmup = onPbrTextureLoaded(enqueueTex);
 
-    const loadBoardingProp = createBoardingPropLoader();
+    const deferOptionalLife = external?.roomFirst || external?.deferDistrictLife;
+    const lowTextures = this.cityRenderBudget === "compatibility" && requestedQuality !== "medium" && requestedQuality !== "high";
+    const fleet = this.software && deferOptionalLife ? createStreetFleet(lowTextures) : undefined;
+    this.streetFleet = fleet;
+    const loadBoardingProp = createBoardingPropLoader(fleet && (url => fleet.load(url, true)));
     this.boardingHouse = buildBoardingHouse(extScene, onAssetLoaded, cityExpansion, loadBoardingProp);
     this.streamer.register({
       id: "boarding-house",
@@ -772,7 +782,7 @@ export class OpenWorldEngine {
     this.traffic = new SaigonTrafficManager();
 
     // 5b. FOUNDATIONAL BUS STATION HUB (ĐƯỜNG LÝ THÁI TỔ — EXACT SOURCE HUB + UNIFIED TRAFFIC FLEET)
-    this.street = buildStreet(streetScene, this.software, undefined, onAssetLoaded, this.traffic, { loadBoardingProp, lttSouthSetback: cityExpansion, thdLink: cityExpansion, pasteurThroughRoad: cityExpansion, missionHouses: cityExpansion, marketWestMouths:cityExpansion, useApprovedSaigonMap:cityExpansion });
+    this.street = buildStreet(streetScene, this.software, undefined, onAssetLoaded, this.traffic, { streetFleet: fleet, loadBoardingProp, lttSouthSetback: cityExpansion, thdLink: cityExpansion, pasteurThroughRoad: cityExpansion, missionHouses: cityExpansion, marketWestMouths:cityExpansion, useApprovedSaigonMap:cityExpansion });
     this.street.blocks.forEach((blk, idx) => {
       this.streamer.register({
         id: `ly-thai-to-block-${idx}`,
@@ -836,7 +846,7 @@ export class OpenWorldEngine {
       onAssetLoaded,
       this.traffic,
       this.humanPresence,
-      {cityExpansion, useApprovedSaigonMap:cityExpansion, deferOptionalLife: external?.roomFirst || external?.deferDistrictLife},
+      {cityExpansion, useApprovedSaigonMap:cityExpansion, deferOptionalLife, streetFleet: fleet},
     );
     this.storyNpcs = createStoryNpcDirector(onAssetLoaded, this.humanPresence, {
       gateLayout: this.boardingHouse.entrance?.gate,
@@ -3269,6 +3279,7 @@ export class OpenWorldEngine {
     cancelAnimationFrame(this.raf);
     this.cleanupListeners();
     this.audio.dispose();
+    this.streetFleet?.dispose();
     this.traffic.dispose();
     this.streamer.dispose();
     this.atmosphere.dispose();

@@ -13,7 +13,7 @@ const POT = new T.Vector3(2.15, .16, -13.82);
 const NOZZLE = new T.Vector3(2.71, .18, -13.52);
 const TAIL = new T.Vector3(4.1, .175, -13.55);
 
-export function mountReturnNeighbor(world: OpenWorldEngine, loader: GLTFLoader) {
+export function mountReturnNeighbor(world: OpenWorldEngine, loader: GLTFLoader, bike: T.Group) {
   let disposed = false, requested = false;
   let play: ((r: ReturnRide, dt: number) => T.Vector3 | undefined) | undefined;
   let release: (() => void) | undefined;
@@ -62,6 +62,7 @@ export function mountReturnNeighbor(world: OpenWorldEngine, loader: GLTFLoader) 
     const jet = new T.Mesh(new T.CylinderGeometry(.003, .01, 1, 5), new T.MeshBasicMaterial({ color: 0xb6dbed, opacity: .55, transparent: true, depthWrite: false }));
     const trail = hose.clone();
     group.add(hose, trail, jet);
+    const alexEyes = new T.Vector3(), driverEyes = new T.Vector3();
     const up = new T.Vector3(0, 1, 0), axis = new T.Vector3();
     function connect(tube: T.Mesh, a: T.Vector3, b: T.Vector3) {
       axis.subVectors(b, a);
@@ -80,7 +81,14 @@ export function mountReturnNeighbor(world: OpenWorldEngine, loader: GLTFLoader) 
       const goal = close ? CURB : GARDEN;
       const remaining = actor.position.distanceTo(goal);
       const walking = remaining > .01;
-      const facing = walking ? goal : engaged ? world.feet : POT;
+      // Look at Alex while listening, then address the seated driver during
+      // his objection. The gaze controller takes eye positions, not feet.
+      alexEyes.copy(world.feet);
+      alexEyes.y += 1.62;
+      driverEyes.copy(bike.position);
+      driverEyes.y += 1.5;
+      const listener = engaged && r.index >= 5 && r.index <= 7 ? driverEyes : alexEyes;
+      const facing = walking ? goal : engaged ? listener : POT;
       const yaw = Math.atan2(facing.x - actor.position.x, facing.z - actor.position.z);
       const delta = yaw - actor.rotation.y;
       actor.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 7));
@@ -91,7 +99,7 @@ export function mountReturnNeighbor(world: OpenWorldEngine, loader: GLTFLoader) 
       walk?.setEffectiveWeight(weight).setEffectiveTimeScale(.84);
       mixer.update(dt);
       holding = T.MathUtils.damp(holding, close || walking ? 0 : 1, 8, dt);
-      rig.update({ dt, time, playerPos: world.feet, moveSpeed: speed, focusPoint: engaged ? world.feet : POT,
+      rig.update({ dt, time, playerPos: alexEyes, moveSpeed: speed, focusPoint: engaged ? listener : POT,
         activity: walking ? "walking" : speaking ? "talking" : engaged ? "listening" : "idle",
         hasActiveMixer: true, holdingProp: holding > .5 });
       if (hand) {

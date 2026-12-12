@@ -1,22 +1,28 @@
 import * as T from "three";
 
 /** Bounded approximation of courtyard bounce, before BRDF and tone mapping.
- * Scope it to the head of the Tuấn body atlas, not the scene or arm materials.
+ * The face atlas is masked in bind space to protect clothing. The separate
+ * skin-only palm and arm primitives get the same fill term, not a texture tint.
  * No shadow light, additional draw call, or skin emission. */
+export function isLandlordLimbMaterial(material: T.MeshStandardMaterial) {
+  return material.name === "Tuan skin at hands" || material.name === "Tuấn MakeHuman anatomy transfer";
+}
+
 export function attachLandlordSkinLight(model: T.Object3D) {
   const bounce = {value: .48};
   const materials = new Set<T.MeshStandardMaterial>();
   model.traverse(node => {
     if (!(node instanceof T.SkinnedMesh)) return;
     for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
-      if (!(material instanceof T.MeshStandardMaterial) || material.name !== "Material.001" || materials.has(material)) continue;
-      // Some simple test actors do not use the scanned material atlas.
-      if (!material.map) continue;
+      if (!(material instanceof T.MeshStandardMaterial) || materials.has(material)) continue;
+      const limb = isLandlordLimbMaterial(material);
+      // In the hero rig only, leave accessories and the chair unmodified.
+      if (!limb && (material.name !== "Material.001" || !material.map)) continue;
       materials.add(material);
       const compile = material.onBeforeCompile.bind(material);
       const cacheKey = material.customProgramCacheKey.bind(material);
       const baseKey = cacheKey();
-      material.customProgramCacheKey = () => baseKey + ":tuan-courtyard-bounce-1";
+      material.customProgramCacheKey = () => baseKey + (limb ? ":tuan-courtyard-limb-2" : ":tuan-courtyard-face-2");
       material.onBeforeCompile = (shader, renderer) => {
         compile(shader,renderer);
         shader.uniforms.tuanCourtyardBounce = bounce;
@@ -24,7 +30,7 @@ export function attachLandlordSkinLight(model: T.Object3D) {
           .replace("#include <common>", "#include <common>\nvarying float vTuanHead;")
           .replace("#include <begin_vertex>", `#include <begin_vertex>
             // Tuấn GLB uses a normalized, uniformly quantized bind-space body.
-            vTuanHead = smoothstep(.68,.79,position.y);`);
+            vTuanHead = ${limb ? ".84" : "smoothstep(.68,.79,position.y)"};`);
         shader.fragmentShader = shader.fragmentShader
           .replace("#include <common>", "#include <common>\nvarying float vTuanHead;\nuniform float tuanCourtyardBounce;")
           .replace("#include <lights_fragment_end>", `

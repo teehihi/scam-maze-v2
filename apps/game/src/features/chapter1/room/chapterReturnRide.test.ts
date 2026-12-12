@@ -168,6 +168,23 @@ describe("Chapter 1 V6 · Super Cub at Bình Tây", () => {
     expect(t.state.story?.phase).toBe("backHome");
   });
 
+  it("resumes the last physical leg facing forward, retains free look and finishes outstanding speech", () => {
+    const t = run(false);
+    t.next(); t.choose("ask"); t.next(); t.choose("board");
+    t.tick(1300);
+    expect(t.state.story?.returnRide).toMatchObject({ scene: "riding", leg: 5, index: 0 });
+    t.replay();
+    const first = t.trip.step(.05, 1, -.7, true, false)!;
+    expect(Math.cos(first.yaw - t.root.rotation.y)).toBeCloseTo(-1);
+    expect(first.pitch).toBeCloseTo(-.075);
+    const second = t.trip.step(.05, .28, .15, true, false)!;
+    expect(second.yaw).toBeCloseTo(.28);
+    expect(second.pitch).toBeCloseTo(.15);
+    expect(t.next()).toEqual(["pay", "insist", "neighbor"]);
+    expect(t.heard.has("m03.s09.driver.13")).toBe(true);
+    expect(t.state.resources.cash).toBe(300_000);
+  });
+
   it("waits for a green signal, permits fast travel only in the quiet leg, and resumes progress after a reload", () => {
     const t = run(false, 73_000);
     t.next(); t.choose("ask"); t.next(); t.choose("board");

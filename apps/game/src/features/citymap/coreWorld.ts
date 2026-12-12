@@ -8,6 +8,7 @@
  * khác là chúng được gắn vào scene của thành phố, dời tới đúng vị trí, và tắt hai thứ chỉ dành cho
  * màn đứng riêng: tấm nền 440 m và dãy nhà xa giả (thành phố thật đã ở đó).
  */
+import type { StreetFleet } from "../testbus/openworld/simulation/streetFleet";
 import * as THREE from 'three';
 import { Physics } from '../khupho/world/physics';
 import { Interactions } from '../khupho/world/interact';
@@ -15,7 +16,7 @@ import { buildNeighborhood } from '../khupho/world/neighborhood';
 import { buildLife, PERSON_GROUPS, type Life } from '../khupho/world/people';
 import { loadStreetProps } from '../khupho/world/streetProps';
 import { loadStreetFurniture, placeStreetFurniture } from '../khupho/world/streetFurniture';
-import { loadBaoThu, loadBikeRider } from '../khupho/world/bikeRider';
+import { loadBaoThu, loadBikeRider, prepareBikeRider } from '../khupho/world/bikeRider';
 import { HumanLibrary } from '../khupho/world/humans';
 import { mulberry32 } from '../khupho/world/util';
 import { setNightEmit, setWet, windUniform } from '../khupho/world/materials';
@@ -48,6 +49,7 @@ export interface CoreWorld {
 }
 
 export interface CoreWorldOptions {
+  streetFleet?: StreetFleet;
   /** Gọi sau mỗi bước nặng để thanh tải của trang kịp vẽ. */
   onStep?: (step: 'world' | 'life' | 'props', fraction: number) => void;
   /**
@@ -110,7 +112,12 @@ export async function buildCoreWorld(x: number, z: number, opts: CoreWorldOption
   const furnitureReady = loadStreetFurniture().catch((err) => {
     console.warn('[citymap] street furniture failed to load', err);
   });
-  const bikeRider = loadBikeRider().catch(() => null);
+  // This file and the core rider are byte-identical. Reuse the running
+  // world source; do not stall attaching the neighbourhood on ambient life.
+  const bikeRider = opts.nolife ? Promise.resolve(null) : (opts.streetFleet
+    ? opts.streetFleet.load("/assets/testbus/ow/models/bike-rider.optimized.glb", true)
+        .then(({scene}) => prepareBikeRider(scene))
+    : loadBikeRider()).catch(() => null);
   const baothu = opts.baothu ? loadBaoThu().catch(() => null) : Promise.resolve(null);
   const humans = opts.humans
     ? HumanLibrary.load().catch((err) => {

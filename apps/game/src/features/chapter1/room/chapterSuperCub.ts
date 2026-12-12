@@ -156,7 +156,7 @@ export function mountChapterSuperCub(world: OpenWorldEngine, story: SuperCubStor
     ready = true;
   });
 
-  const neighbor = mountReturnNeighbor(world, loader);
+  const neighbor = mountReturnNeighbor(world, loader, root);
   let lastSpeed = 0, checkedParking = false;
   const home = createChapterReturnRide(world, root, story, ({ travel, speed, grounded, steering }) => {
     if (front) front.rotation.x += travel / .261;

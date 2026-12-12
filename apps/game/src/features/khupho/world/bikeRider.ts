@@ -31,8 +31,12 @@ export async function loadBikeRider(url: string = BIKE_RIDER_GLB, rearPivotZ = 0
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const gltf = await loader.loadAsync(url);
+  return prepareBikeRider(gltf.scene, url, rearPivotZ);
+}
+
+export function prepareBikeRider(scene: THREE.Group, url: string = BIKE_RIDER_GLB, rearPivotZ = 0): BikeRiderTemplate {
   const levels = ['BikeRider_LOD0', 'BikeRider_LOD1', 'BikeRider_LOD2'].map((name) => {
-    const level = gltf.scene.getObjectByName(name);
+    const level = scene.getObjectByName(name);
     if (!level) throw new Error(`[khupho] "${name}" missing in ${url}`);
     level.removeFromParent();
     level.traverse((o) => {

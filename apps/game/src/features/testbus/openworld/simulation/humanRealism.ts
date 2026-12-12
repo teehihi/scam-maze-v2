@@ -1,5 +1,6 @@
 import * as T from "three";
 import { warmSkin } from "./drive-look";
+import { isLandlordLimbMaterial } from "./landlordSkinLight";
 
 /**
  * GTA-6 / Cyberpunk-grade procedural human realism layer for EVERY living character in Saigon.
@@ -119,7 +120,12 @@ export function upgradeHumanMaterials(root: T.Object3D, castCachedShadow = false
         mat.envMapIntensity = 0.68;
       }
 
-      if (/humanbody|skin|face|head|body/i.test(combined) && !/cloth|shirt|pant|shoe|hair|eye/i.test(combined)) {
+      if (isLandlordLimbMaterial(mat)) {
+        // Preserve the asset's matched matte response. Do not apply the generic
+        // glossy skin clamp to the palms but not the adjacent forearm.
+        mat.metalness = 0;
+        mat.envMapIntensity = 0.7;
+      } else if (/humanbody|skin|face|head|body/i.test(combined) && !/cloth|shirt|pant|shoe|hair|eye/i.test(combined)) {
         warmSkin(mat);
         mat.roughness = T.MathUtils.clamp(mat.roughness, 0.52, 0.66);
         mat.metalness = 0.0;

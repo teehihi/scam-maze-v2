@@ -220,6 +220,8 @@ describe("App chapter routing", () => {
     writeV3Save();
     harness.sessionOrigin = "saved-game";
     const menuTrack = { name: "menu_music.mp3" };
+    const menuRequests: AbortSignal[] = [];
+    let menuDecodes = 0;
     const playingMenuSources: Array<{ stop: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> }> = [];
     const gains: Array<{
       gain: { cancelScheduledValues: ReturnType<typeof vi.fn>; setValueAtTime: ReturnType<typeof vi.fn> };
@@ -230,7 +232,10 @@ describe("App chapter routing", () => {
       destination = {};
       close = async () => {};
       resume = async () => {};
-      decodeAudioData = async (decoded: unknown) => decoded;
+      decodeAudioData = async (decoded: unknown) => {
+        if (decoded === menuTrack) menuDecodes++;
+        return decoded;
+      };
       createGain() {
         const node = {
           gain: {
@@ -264,6 +269,7 @@ describe("App chapter routing", () => {
     vi.stubGlobal("fetch", (input: RequestInfo | URL, options?: RequestInit) => {
       const url = String(input);
       if (!url.startsWith("/assets/audio/")) return realFetch(input, options);
+      if (url.endsWith("/menu_music.mp3")) menuRequests.push(options!.signal!);
       return Promise.resolve({
         arrayBuffer: async () => url.endsWith("/menu_music.mp3") ? menuTrack : { url },
       });
@@ -276,6 +282,8 @@ describe("App chapter routing", () => {
         fireEvent.click(continueButton());
         expect(harness.loadingRequest).toEqual({ kind: "continue" });
         expect(first.stop).toHaveBeenCalledTimes(1);
+        expect(menuRequests[0].aborted).toBe(true);
+        expect(menuDecodes).toBe(1);
         expect(first.disconnect).toHaveBeenCalledTimes(1);
         expect(gains[1].gain.cancelScheduledValues).toHaveBeenLastCalledWith(8);
         expect(gains[1].gain.setValueAtTime).toHaveBeenLastCalledWith(0, 8);
@@ -287,6 +295,8 @@ describe("App chapter routing", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Stub loading back" }));
         await waitFor(() => expect(playingMenuSources).toHaveLength(2));
+        expect(menuDecodes).toBe(2);
+        expect(menuRequests[1].aborted).toBe(false);
 
         fireEvent.click(continueButton());
         fireEvent.click(screen.getByRole("button", { name: "Stub enter chapter" }));
@@ -294,6 +304,8 @@ describe("App chapter routing", () => {
         expect(playingMenuSources[1].stop).toHaveBeenCalledTimes(1);
         fireEvent.click(screen.getByRole("button", { name: "Return to menu" }));
         await waitFor(() => expect(playingMenuSources).toHaveLength(3));
+        expect(menuDecodes).toBe(3);
+        expect(menuRequests[1].aborted).toBe(true);
       } finally {
         unmount();
       }

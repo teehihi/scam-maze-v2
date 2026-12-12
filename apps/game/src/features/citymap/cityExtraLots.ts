@@ -1,3 +1,4 @@
+import type { StreetFleet } from "../testbus/openworld/simulation/streetFleet";
 import { SAIGON_GROVE_PLAZA, SAIGON_WORK_SITE } from "./cityAuthoredSiteBounds";
 export { SAIGON_GROVE_PLAZA, SAIGON_WORK_SITE } from "./cityAuthoredSiteBounds";
 import * as THREE from "three";
@@ -213,7 +214,7 @@ function worksiteHazardStripe(width:number) {
   return new THREE.MeshStandardMaterial({map,roughness:.92});
 }
 
-function mountWorkYard(parent: THREE.Object3D, software: boolean, extendCorner: boolean, register?: RegisterSolid) {
+function mountWorkYard(parent: THREE.Object3D, software: boolean, extendCorner: boolean, register?: RegisterSolid, streetFleet?: StreetFleet) {
   const g = new THREE.Group();
   g.name = "saigon-drainage-works";
   parent.add(g);
@@ -327,7 +328,8 @@ function mountWorkYard(parent: THREE.Object3D, software: boolean, extendCorner: 
   }
 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  void loader.loadAsync(url("testbus/ow/models/vehicles/mula_van.glb")).then(({ scene }) => {
+  const file = url("testbus/ow/models/vehicles/mula_van.glb");
+  void (streetFleet?.load(file, true) ?? loader.loadAsync(file)).then(({ scene }) => {
     if (!g.parent?.parent) return;
     const bounds = new THREE.Box3().setFromObject(scene), size = bounds.getSize(new THREE.Vector3());
     if (Math.max(size.x,size.z) <= .1) return;
@@ -435,7 +437,7 @@ function mountGroveApproachGrass(parent: THREE.Object3D, city: City, surface: Ci
 }
 
 export function mountCityExtraLots(parent: THREE.Object3D, city: City, surface: CitySurface,
-  software: boolean, register?: RegisterSolid): THREE.Group {
+  software: boolean, register?: RegisterSolid, streetFleet?: StreetFleet): THREE.Group {
   const lots = new THREE.Group();
   lots.name = "saigon-extra-lots";
   parent.add(lots);
@@ -457,7 +459,7 @@ export function mountCityExtraLots(parent: THREE.Object3D, city: City, surface: 
   mountCityCornerGreens(lots, city, surface, software, register);
   if (canPlaceCityExtraLot(SAIGON_WORK_SITE, city, surface, false)) {
     const cornerPad = { x0:343.31, x1:354.74, z0:-51.43, z1:-47.63 };
-    mountWorkYard(lots, software, canPlaceCityExtraLot(cornerPad, city, surface, false), register);
+    mountWorkYard(lots, software, canPlaceCityExtraLot(cornerPad, city, surface, false), register, streetFleet);
   }
   return lots;
 }
