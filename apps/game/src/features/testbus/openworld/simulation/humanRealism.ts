@@ -11,7 +11,6 @@ import { warmSkin } from "./drive-look";
  * - Personal-space lean-back when crowded by the player.
  * - Live speech-synced jaw/mouth viseme articulation + asymmetric conversational hand beat-gestures.
  * - Contextual everyday poses (checking phone, shielding eyes in Saigon rain, chatting, waiting for bus).
- * - Grounded radial soft ambient-occlusion contact shadow beneath shoes so no human looks pasted on.
  */
 
 export type HumanActivity =
@@ -69,69 +68,48 @@ export function softClamp(angle: number, limit: number, softStart = 0.7): number
   return angle < 0 ? -clamped : clamped;
 }
 
-let sharedContactShadowTex: T.CanvasTexture | null = null;
-let sharedContactShadowGeo: T.PlaneGeometry | null = null;
+// Object identity matters because skinned clones may share authored materials.
+const probeAdjusted = new WeakSet<T.MeshStandardMaterial>();
+const materialsTuned = new WeakSet<T.MeshStandardMaterial>();
 
-function getContactShadowTexture(): T.CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  if (sharedContactShadowTex) return sharedContactShadowTex;
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-  const g = ctx.createRadialGradient(32, 32, 3, 32, 32, 30);
-  g.addColorStop(0, "rgba(10, 12, 18, 0.56)");
-  g.addColorStop(0.5, "rgba(10, 12, 18, 0.24)");
-  g.addColorStop(1, "rgba(10, 12, 18, 0.0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 64, 64);
-  sharedContactShadowTex = new T.CanvasTexture(canvas);
-  sharedContactShadowTex.needsUpdate = true;
-  return sharedContactShadowTex;
-}
-
-/** Attach a subtle, grounded AO shadow disc right under a character's shoes (no floating cutouts!). */
-export function attachContactShadow(root: T.Object3D, radius = 0.44): void {
-  if (root.userData.__hasContactShadow) return;
-  const tex = getContactShadowTexture();
-  if (!tex) return;
-  if (!sharedContactShadowGeo) {
-    sharedContactShadowGeo = new T.PlaneGeometry(1, 1);
-    sharedContactShadowGeo.rotateX(-Math.PI / 2);
-  }
-  const mat = new T.MeshBasicMaterial({
-    map: tex,
-    transparent: true,
-    opacity: 0.65,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-  });
-  const disc = new T.Mesh(sharedContactShadowGeo, mat);
-  disc.name = "__human_contact_shadow";
-  disc.scale.set(radius * 2, 1, radius * 2);
-  disc.position.y = 0.014;
-  disc.renderOrder = 1;
-  root.add(disc);
-  root.userData.__hasContactShadow = true;
+/** Three uses scene.environmentIntensity for inherited probes; keep the artist's per-surface response. */
+function tuneSharedSkyProbe(mat: T.MeshStandardMaterial) {
+  if (mat.envMap || probeAdjusted.has(mat)) return;
+  probeAdjusted.add(mat);
+  const strength = mat.envMapIntensity;
+  const compile = mat.onBeforeCompile;
+  const cacheKey = mat.customProgramCacheKey();
+  mat.onBeforeCompile = (shader, renderer) => {
+    compile.call(mat, shader, renderer);
+    shader.uniforms.uHumanProbeStrength = { value: strength };
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <envmap_physical_pars_fragment>",
+      `uniform float uHumanProbeStrength;
+${T.ShaderChunk.envmap_physical_pars_fragment.replaceAll(
+  "envMapIntensity", "(envMapIntensity * uHumanProbeStrength)",
+)}`,
+    );
+  };
+  mat.customProgramCacheKey = () => `${cacheKey}:human-shared-sky-v1`;
+  mat.needsUpdate = true;
 }
 
 /**
  * Upgrade PBR human materials across ALL character GLBs so none look like plastic or metallic statues.
  * Fixes known asset quirks (e.g. `juno3` / `rowan` / `taixe` metallic=1.00 baked materials, glossy skin, flat cloth).
  */
-export function upgradeHumanMaterials(root: T.Object3D): void {
+export function upgradeHumanMaterials(root: T.Object3D, castCachedShadow = false): void {
   root.traverse((node) => {
     if (!(node instanceof T.Mesh)) return;
-    if (node.name === "__human_contact_shadow") return;
-    node.castShadow = true;
+    if (node.name === "saigon-human-ground-shadow") return;
+    node.castShadow = castCachedShadow;
     node.receiveShadow = true;
     const meshName = (node.name || "").toLowerCase();
     const mats = Array.isArray(node.material) ? node.material : [node.material];
 
     for (const mat of mats) {
-      if (!(mat instanceof T.MeshStandardMaterial)) continue;
+      if (!(mat instanceof T.MeshStandardMaterial) || materialsTuned.has(mat)) continue;
+      materialsTuned.add(mat);
       const matName = (mat.name || "").toLowerCase();
       const combined = `${meshName} ${matName}`;
 
@@ -178,6 +156,7 @@ export function upgradeHumanMaterials(root: T.Object3D): void {
         mat.roughness = Math.max(mat.roughness, 0.72);
         mat.envMapIntensity = Math.min(Math.max(mat.envMapIntensity || 0.85, 0.86), 1.12);
       }
+      tuneSharedSkyProbe(mat);
     }
   });
 }
@@ -216,9 +195,6 @@ export function createHumanRealismRig(
   modelObj: T.Object3D,
   seed = 1,
 ): HumanRealismRig {
-  // Ground every living human with a soft contact shadow under their shoes.
-  attachContactShadow(root, 0.42);
-
   const head = findBone(modelObj, [/^head$/i, /^mixamorig:head$/i, /^head_01$/i]);
   const neck = findBone(modelObj, [/^neck_01$/i, /^neck$/i, /^mixamorig:neck$/i]);
   const spineUpper = findBone(modelObj, [/^spine_03$/i, /^chest$/i, /^mixamorig:spine2$/i, /^spine1$/i]);

@@ -5,6 +5,7 @@ import { CURB_HEIGHT } from "../simulation/boarding";
 import { disposeScene } from "../simulation/scene-kit";
 import { bindBinhTayTrading, isBinhTayTradingBay } from "./binhTayTrading";
 import { BINH_TAY, BINH_TAY_WEST_SHUTTERS } from "./binhTaySite";
+import { fitRouteProp, ROUTE_PROP_URL, type RoutePropSlot } from "./saigonRouteProps";
 
 const assets = `${import.meta.env.BASE_URL}assets/saigon/binh-tay/fixtures/`;
 const finish = [0x8e907c, 0x929183, 0x858d80] as const;
@@ -113,19 +114,46 @@ export function installBinhTayTrolley(hall: T.Group, scene: T.Group): boolean {
   return true;
 }
 
-export async function mountBinhTayRealProps(hall: T.Group, signal?: AbortSignal): Promise<void> {
+export const BINH_TAY_LOADED_TROLLEY: RoutePropSlot = {
+  id: "binh-tay-service-loaded-trolley", kind: "market-trolley-loaded",
+  x: -34.88, y: CURB_HEIGHT + .011, z: -108.71, yaw: Math.PI / 2,
+  maxWidth: .84, maxDepth: .67, maxHeight: 1.30, maxScale: 1.02, castShadow: false,
+};
+
+/** Same service pocket and collision; the GLB already carries crates, so avoid doubly stacking stock. */
+export function installBinhTayLoadedTrolley(hall: T.Group, scene: T.Group): boolean {
+  const frame = hall.getObjectByName("BinhTay-service-cart"), stock = hall.getObjectByName("BinhTay-service-stock");
+  if (!frame || !stock) return false;
+  const fitted = fitRouteProp(scene, BINH_TAY_LOADED_TROLLEY);
+  if (!fitted) return false;
+  fitted.name = "BinhTay-real-trolley";
+  hall.add(fitted);
+  frame.visible = false;
+  stock.visible = false;
+  return true;
+}
+
+export async function mountBinhTayRealProps(hall: T.Group, signal?: AbortSignal, useLoadedTrolley = false): Promise<void> {
   if (signal?.aborted || hall.userData.realProps) return;
   hall.userData.realProps = true;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const jobs = [
-    ["market-roller-shutter.glb", "BinhTay-real-shutters", installBinhTayShutters],
-    ["market-platform-trolley.glb", "BinhTay-real-trolley", installBinhTayTrolley],
+    [assets + "market-roller-shutter.glb", "BinhTay-real-shutters", installBinhTayShutters],
+    [useLoadedTrolley ? ROUTE_PROP_URL + "market-trolley-loaded.glb" : assets + "market-platform-trolley.glb",
+      "BinhTay-real-trolley", useLoadedTrolley ? installBinhTayLoadedTrolley : installBinhTayTrolley],
   ] as const;
   try {
     await Promise.allSettled(jobs.map(async ([file, name, mount]) => {
       if (hall.getObjectByName(name)) return;
-      const { scene } = await loader.loadAsync(assets + file);
-      if (signal?.aborted || !mount(hall, scene)) disposeScene(scene);
+      const model = await loader.loadAsync(file).catch(() => null);
+      if (model) {
+        if (!signal?.aborted && mount(hall, model.scene)) return;
+        disposeScene(model.scene);
+      }
+      if (mount !== installBinhTayLoadedTrolley || signal?.aborted) return;
+      // The previous real cart is a second fallback if the newer GLB is unavailable or damaged.
+      const { scene } = await loader.loadAsync(assets + "market-platform-trolley.glb");
+      if (signal?.aborted || !installBinhTayTrolley(hall, scene)) disposeScene(scene);
     }));
   } finally {
     delete hall.userData.realProps;

@@ -1,4 +1,5 @@
 import { upgradeHumanMaterials, createHumanRealismRig, type HumanActivity } from "./humanRealism";
+import { attachHumanGroundShadow, type HumanGroundLight } from "./humanGroundShadow";
 import type { HumanPresenceSystem } from "./humanPresence";
 import { streetClips } from "./streetClips";
 import { actorDetail } from "./detail";
@@ -8,8 +9,6 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import {
   disposeScene,
-  contact,
-  contactMaterial,
   rounded,
   material,
   tube,
@@ -63,13 +62,14 @@ export function castStreet(
 ) {
   let disposed = false;
   const details: Awaited<ReturnType<typeof actorDetail>>[] = [];
+  const groundShadows: ReturnType<typeof attachHumanGroundShadow>[] = [];
   const presenceCleanups: (() => void)[] = [];
   const others: T.Group[] = [];
-  const shadow = contactMaterial(0.53);
+  let groundLight: HumanGroundLight | undefined;
   let rainIntensity = 0;
   const busFocus = new T.Vector3();
   const actors: ((dt: number, t: number, cam: T.Vector3) => void)[] = [];
-  async function load(file: string, height: number, parent: T.Object3D) {
+  async function load(file: string, height: number, parent: T.Object3D, actor = true) {
     const data = await loader
       .loadAsync(`/assets/testbus/ow/models/${file}.glb`)
       .catch((error) => {
@@ -99,7 +99,7 @@ export function castStreet(
     root.add(obj);
     parent.add(root);
     root.updateMatrixWorld(true);
-    upgradeHumanMaterials(obj);
+    upgradeHumanMaterials(obj, !actor);
     onChange();
     return { root, obj, data, clips, height };
   }
@@ -212,16 +212,11 @@ export function castStreet(
           9,
         );
       }
-      const feetShadow = contact(
-        root,
-        0,
-        seated ? 0.398 : 0.01,
-        0,
-        0.72,
-        0.5,
-        shadow,
-      );
-      feetShadow.renderOrder = 1;
+      const groundShadow = attachHumanGroundShadow(root, seated
+        ? { height: .398, sheltered: true }
+        : { length: .5 });
+      groundShadows.push(groundShadow);
+      held?.traverse(node => { if (node instanceof T.Mesh) node.castShadow = false; });
       root.position.set(x, seated ? -0.23 : 0.16, z);
       root.rotation.y = seated ? -Math.PI / 2 : -1.8 + (i % 3) * 0.34;
       const detail = await actorDetail(obj);
@@ -419,6 +414,7 @@ export function castStreet(
         root.visible = distance < 52;
         detail.update(distance);
         if (!root.visible) return;
+        groundShadow.update(approach >= 1 ? Infinity : distance, groundLight);
         mixer?.update(dt);
         if (vendor) {
           vendorGreetT -= dt;
@@ -476,7 +472,7 @@ export function castStreet(
       ["bike-supercub", 1.02, 4.0, 8],
       ["table-set", 0.72, 4.4, -19],
     ] as const) {
-      const prop = await load(name + ".optimized", h, scene);
+      const prop = await load(name + ".optimized", h, scene, false);
       if (prop) {
         prop.root.position.set(x, 0.16, z);
         prop.root.rotation.y = -0.95;
@@ -488,8 +484,9 @@ export function castStreet(
     onCore();
   });
   return {
-    update(dt: number, t: number, cam: T.Vector3, rain = 0) {
+    update(dt: number, t: number, cam: T.Vector3, rain = 0, light?: HumanGroundLight) {
       rainIntensity = rain;
+      groundLight = light;
       actors.forEach((f) => f(dt, t, cam));
     },
     dispose() {
@@ -497,6 +494,8 @@ export function castStreet(
       for (const cleanup of presenceCleanups) cleanup();
       presenceCleanups.length = 0;
       details.forEach((d) => d.dispose());
+      groundShadows.forEach(shadow => shadow.dispose());
+      groundShadows.length = 0;
       actors.length = 0;
     },
   };

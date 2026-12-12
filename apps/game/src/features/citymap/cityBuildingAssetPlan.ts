@@ -1,9 +1,11 @@
 import type { CityBuilding, CityRect } from "./cityGen";
+import { ROUTE_AUTHORED_HOUSES, ROUTE_GENERATED_HOUSES, type RouteHouseModel } from "./mainRouteHousePlan";
+import { footprintBounds, type DraftEdit } from "./draftCityPlan";
 import type { CitySurface } from "./citySurface";
 import { AUTHORED_LOT_RESERVATIONS, Q10_POCKET_PARK } from "./cityAuthoredSiteBounds";
 import { PASTEUR_HOUSE_KIT, type PasteurHouseAsset } from "./pasteurHouseKitPlan";
 
-export type CityBuildingAssetId = "saigon-loggia" | "saigon-limestone-office" | "modern-villa" | `pasteur-${PasteurHouseAsset}`;
+export type CityBuildingAssetId = "saigon-loggia" | "saigon-limestone-office" | "modern-villa" | `pasteur-${PasteurHouseAsset}` | `route-${RouteHouseModel}`;
 
 // Optical swaps only: the VinFast/petrol corridor, the public side of
 // Sông Xanh. Match reviewed
@@ -121,4 +123,52 @@ export function planLongQ9Backfill(
     kind:"house", on:"street", street:"Đường 3/2", facing:"n", heightM:12, floors:3 };
   return { asset:"saigon-loggia", building, width:rect.x1-rect.x0, depth:rect.z1-rect.z0,
     maxHeight:building.heightM, yaw:Math.PI, addition:true };
+}
+
+const routeById = new Map(ROUTE_GENERATED_HOUSES.map(lot => [lot.id, lot]));
+const close = (a: number, b: number) => Math.abs(a - b) < FIT_EPSILON;
+
+export function selectMainRouteHouseSlots(
+  buildings: readonly CityBuilding[],
+  surface: Pick<CitySurface, "intersectsReservation">,
+  protectedRects: readonly CityRect[],
+  draftEdits: readonly DraftEdit[],
+): CityBuildingAssetSlot[] {
+  const authoredIds = new Set(draftEdits.map(edit => edit.id));
+  return buildings.flatMap(building => {
+    const lot = routeById.get(building.id);
+    if (!lot || authoredIds.has(`building:${building.id}`) || building.street !== lot.street ||
+      building.facing !== lot.facing || building.walkable || building.anchor || building.poi || building.shuttered ||
+      building.on !== (lot.on ?? "street") || !["house", "room", "kho"].includes(building.kind)) return [];
+    const alongX = building.facing === "n" || building.facing === "s";
+    const dx = building.x1 - building.x0, dz = building.z1 - building.z0;
+    const width = alongX ? dx : dz, depth = alongX ? dz : dx;
+    if (!close(width, lot.width) || !close(depth, lot.depth) || !close(building.heightM, lot.height) ||
+      !close((building.x0 + building.x1) / 2, lot.x) || !close((building.z0 + building.z1) / 2, lot.z) ||
+      surface.intersectsReservation(building) || protectedRects.some(rect => overlaps(rect, building))) return [];
+    return [{ asset: `route-${lot.asset}` as const, building, width, depth, maxHeight: lot.visualHeight ?? building.heightM, yaw: YAW[building.facing] }];
+  });
+}
+
+export function planAuthoredMainRouteHouse(
+  footprint: CityRect, height: number, facing: "n" | "s", edit: DraftEdit | undefined,
+): CityBuildingAssetSlot | undefined {
+  if (!edit?.before || !edit.after || edit.before.kind !== "building" || edit.after.kind !== "building" ||
+    edit.after.geometry !== "polygon" || edit.after.houseType || edit.after.houseAngle !== undefined ||
+    edit.after.height !== edit.before.height) return;
+  const lot = ROUTE_AUTHORED_HOUSES.find(site => site.id === edit.id);
+  if (!lot || lot.facing !== facing || !close(height, lot.height) ||
+    !close((footprint.x0 + footprint.x1) / 2, lot.x) || !close((footprint.z0 + footprint.z1) / 2, lot.z) ||
+    !close(footprint.x1 - footprint.x0, lot.width) || !close(footprint.z1 - footprint.z0, lot.depth)) return;
+  const before = footprintBounds(edit.before.points), after = footprintBounds(edit.after.points);
+  if (!close(footprint.x0, before.x0) || !close(footprint.x1, before.x1) ||
+    !close(footprint.z0, before.z0) || !close(footprint.z1, before.z1)) return;
+  const width = after.x1 - after.x0, depth = after.z1 - after.z0;
+  if (!close(width, lot.width) || !close(depth, lot.depth)) return;
+  const dx = after.x0 - before.x0, dz = after.z0 - before.z0;
+  if (edit.before.points.length !== 4 || edit.after.points.length !== 4 ||
+    !edit.before.points.every(([x, z]) => edit.after!.points.some(([u, v]) => close(x + dx, u) && close(z + dz, v)))) return;
+  const building: CityBuilding = { ...after, id: lot.id, street: lot.street, kind: "house", district: "native-d32-frontage",
+    on: "street", facing, heightM: height, floors: Math.round(height / 3.3) };
+  return { asset: `route-${lot.asset}`, building, width, depth, maxHeight: height, yaw: YAW[facing], baseY: 0 };
 }

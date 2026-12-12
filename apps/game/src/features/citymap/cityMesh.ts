@@ -1,3 +1,4 @@
+import { matchCityGardenShaft, type CityGardenSlot } from "./cityGardenPlan";
 import { isCityTubeHouse, towerFinishFor, towerCharacterFor, tubeCharacterFor, TUBE_CHARACTERS, isCityMidrise, midriseCharacterFor, MIDRISE_CHARACTERS, type TowerFinish } from "./cityBuildingCharacter";
 import { planThiNgheBridgeMedian } from "./cityThiNgheBridge";
 import { hasMetroConstructionVisual } from "./cityMetroConstructionPlan";
@@ -278,6 +279,8 @@ export interface BuildCityMeshOptions {
   furnitureExclusions?: readonly CityRect[];
   buildingAssetLots?: ReadonlySet<string>;
   preserveBuildingAssetFacade?: ReadonlySet<string>;
+  cityGardenShafts?: CityGardenSlot[];
+  excludedCityGardenLots?: ReadonlySet<string>;
 }
 
 export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): CityMesh => {
@@ -1251,6 +1254,7 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
       box({ x: cx, y: 0, z: cz, sx: w, sy: podH, sz: d, color: base, distantFacade:podiumFinish });
       streetFront(podH);
       addCornerFront(podH);
+
       if (!b.anchor && isSouthSkylineTower(b)) {
         const parts=southTowerParts(b,podH,h,mixHex(base,"#dad6cb",.36));
         for(const kind of Object.keys(parts) as Array<keyof typeof parts>)
@@ -1273,6 +1277,14 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
           z0:b.z0+d*insets[1]+dz, z1:b.z1-d*insets[1]+dz };
       };
       const s1 = towerCharacter ? fitted(towerCharacter.body) : inset(b, towerFinish === 3 ? (wide ? .075 : .055) : (wide ? .05 : .025));
+      const shaftX = (s1.x0 + s1.x1) / 2, shaftZ = (s1.z0 + s1.z1) / 2;
+      if (opts.cityGardenShafts && !opts.excludedCityGardenLots?.has(b.id) &&
+          matchCityGardenShaft(b, shaftX, shaftZ)) {
+        opts.cityGardenShafts.push({ id: b.id, x: shaftX, z: shaftZ, baseY: podH, topY: h,
+          width: s1.x1 - s1.x0, depth: s1.z1 - s1.z0 });
+        buildingAssetFallback = b.id;
+      }
+
       push(prisms, {
         x: (s1.x0 + s1.x1) / 2, y: podH, z: (s1.z0 + s1.z1) / 2,
         sx: (s1.x1 - s1.x0) / 2, sy: shaftTop - podH, sz: (s1.z1 - s1.z0) / 2,

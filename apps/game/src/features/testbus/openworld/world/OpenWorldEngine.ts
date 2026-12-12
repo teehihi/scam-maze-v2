@@ -1,3 +1,5 @@
+import { showBinhTayAnnexTest } from "../../../citymap/draftCityView";
+import { binhTayAnnexWalkY } from "./binhTayExpansionPlan";
 import { lttEastJunctionHeightFraction, lttMidblockHeightFraction } from "../simulation/lttMidblockCrossing";
 import { createStaticSolidResolver, resolveSolids, type StaticSolidResolver } from "./staticSolidCollision";
 import { readSaigonPreference, resolveSaigonRenderBudget, resolveSaigonStreetEffects, isSaigonSoftwareContext, saigonDpr, type SaigonQualityPreference, type SaigonRenderBudget } from "../../../citymap/saigonRenderBudget";
@@ -211,6 +213,7 @@ export class OpenWorldEngine {
   /** Embedded and the player is in the room: the room drives the camera, this world only runs and draws. */
   private viewMode: boolean;
   private readonly cityExpansion: boolean;
+  private readonly reviewBinhTayAnnex: boolean;
   /** Embedded: colour + depth of this world, drawn with the room camera, composited under the room. */
   private backdropRT: T.WebGLRenderTarget | null = null;
   private wantBackdrop = false;
@@ -447,6 +450,7 @@ export class OpenWorldEngine {
     this.external = external ?? null;
     this.viewMode = !!external;
     this.cityExpansion = cityExpansion;
+    this.reviewBinhTayAnnex = cityExpansion && showBinhTayAnnexTest();
     const initW = container.clientWidth || window.innerWidth;
     const initH = Math.max(1, container.clientHeight || window.innerHeight);
     this.renderer =
@@ -1357,6 +1361,8 @@ export class OpenWorldEngine {
     const structureFloor = this.cityStructure?.floorAt(x,z,curY);
     if (structureFloor !== undefined) return structureFloor;
     if (this.boardingHouse?.entrance?.includes(x,z)) return COURTYARD_Y;
+    const annexFloor=this.reviewBinhTayAnnex ? binhTayAnnexWalkY(x,z) : undefined;
+    if(annexFloor!==undefined)return annexFloor;
     const pedestrianGround=this.cityPedestrianGround?.(x,z);
     if(pedestrianGround!==undefined)return pedestrianGround;
     const nativeCrossing=lttMidblockHeightFraction(x,z,ROAD_WIDTH) ?? lttEastJunctionHeightFraction(x,z);
@@ -2571,12 +2577,14 @@ export class OpenWorldEngine {
       sceneFog?.color,
       sceneFog?.density ?? 0.0024,
     );
+    const groundLight = { sunDir: this.atmosphere.sunDir, night: atm.nightFactor, rain: atm.rainIntensity };
     const sealExterior = indoors && this.doorAnim < 0.02 && this.winAnim < 0.02;
 
     this.atmosphere.updateOutdoorLightPool(this.outdoorLightSpecs, this.camera.position, indoors);
     if (!sealExterior) {
       this.districts.choLon.setTradingHour(atm.timeOfDay);
-      this.districts.update(dt, this.elapsed, this.feet.x, this.feet.z);
+      this.districts.setStreetPeopleHour(atm.timeOfDay);
+      this.districts.update(dt, this.elapsed, this.feet.x, this.feet.z, groundLight);
     }
 
     // Dynamic Eye-Adaptation Exposure calibrated for true Khronos AgX (natural photographic midtones, zero neon bloom!)
@@ -2671,11 +2679,11 @@ export class OpenWorldEngine {
     const showBusCast = !indoors && this.outdoorWarmupFrames >= 3 && distToBusHub < 105;
     this.busCastGroup.visible = showBusCast;
     if (showBusCast) {
-      this.cast.update(dt, this.elapsed, this.camera.position, atm.rainIntensity);
+      this.cast.update(dt, this.elapsed, this.camera.position, atm.rainIntensity, groundLight);
     }
     this.storyNpcs.group.visible = !indoors && this.outdoorWarmupFrames >= 3;
     if (this.storyNpcs.group.visible) {
-      this.storyNpcs.update(dt, this.elapsed, this.camera.position, atm.rainIntensity);
+      this.storyNpcs.update(dt, this.elapsed, this.camera.position, atm.rainIntensity, groundLight);
     }
 
     // Smooth GTA-6 / Cyberpunk cinematic conversation camera framing (works in BOTH /testbus AND Room Chapter 1!).

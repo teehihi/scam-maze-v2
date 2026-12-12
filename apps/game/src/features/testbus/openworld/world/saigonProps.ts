@@ -6,6 +6,10 @@
 import * as T from "three";
 import { atThdMouth, THD_LINK_Z, THD_LINK_HALF, THD_LINK_WALK } from "./tranHungDaoLink";
 import { CURB_HEIGHT, rect, type Solid } from "../simulation/boarding";
+import { registerRoutePropSwap, type RoutePropSlot } from "./saigonRouteProps";
+import type { WorldStreamer } from "./WorldStreamer";
+import { fitsApprovedSidewalk, registerNeighborhoodProps, ROUTE_PLASTIC_TABLE, ROUTE_UTILITY_POLE,
+  THREE_FEBRUARY_SHOP_PROPS } from "./saigonNeighborhoodProps";
 
 const _m4 = new T.Matrix4();
 const _q = new T.Quaternion();
@@ -73,7 +77,22 @@ function createSoftSprayTexture(): T.CanvasTexture {
   return tex;
 }
 
-export function buildSaigonStreetProps(parent: T.Group, solids: Solid[], thdLink = false): void {
+/** Only replace already-authored spots away from junction throats and walking lines. */
+export const ROUTE_SIDEWALK_PROP_SLOTS: readonly RoutePropSlot[] = [
+  { id: "three-february-lunch-table", kind: "lunch-table",
+    x: 39.5, y: CURB_HEIGHT + .004, z: -66.6, yaw: Math.PI,
+    maxWidth: 1.64, maxDepth: 1.18, maxHeight: .90 },
+  { id: "three-february-tea-urn", kind: "tea-urn",
+    x: 26.5, y: CURB_HEIGHT + .004, z: -66.6, yaw: Math.PI,
+    maxWidth: .84, maxDepth: .68, maxHeight: 1.18 },
+  { id: "bitexco-plaza-wheelie-bin", kind: "wheelie-bin",
+    x: 70.5, y: CURB_HEIGHT, z: -172, yaw: -Math.PI / 2,
+    maxWidth: .47, maxDepth: .47, maxHeight: .88 },
+  ROUTE_PLASTIC_TABLE,
+  ROUTE_UTILITY_POLE,
+];
+
+export function buildSaigonStreetProps(parent: T.Group, solids: Solid[], thdLink = false, streamer?: WorldStreamer): void {
   const darkMetal = new T.MeshStandardMaterial({ color: 0x2a3034, roughness: 0.62, metalness: 0.58 });
   const utilGray = new T.MeshStandardMaterial({ color: 0x8d928c, roughness: 0.78, metalness: 0.28 });
   const binGreen = new T.MeshStandardMaterial({ color: 0x2c4236, roughness: 0.72, metalness: 0.25 });
@@ -155,7 +174,9 @@ export function buildSaigonStreetProps(parent: T.Group, solids: Solid[], thdLink
     [4.0, -230.0],
     [4.0, -278.0],
   ];
+  const utilityFallback = new Map<string, number>();
   for (const [ux, uz] of utilSpots) {
+    utilityFallback.set(`${ux},${uz}`, utilBoxes.length);
     pushMatrix(utilBoxes, ux, CURB_HEIGHT + 0.62, uz, 0.72, 1.24, 0.48, 0);
     solids.push(rect(ux, uz, 0.78, 0.54));
   }
@@ -174,7 +195,9 @@ export function buildSaigonStreetProps(parent: T.Group, solids: Solid[], thdLink
     [14.0, -314.8],
     [38.0, -314.8],
   ];
+  const binFallback = new Map<string, number>();
   for (const [bx, bz] of binSpots) {
+    binFallback.set(`${bx},${bz}`, bins.length);
     pushMatrix(bins, bx, CURB_HEIGHT + 0.44, bz, 0.44, 0.88, 0.44, 0);
     solids.push(rect(bx, bz, 0.48, 0.48));
   }
@@ -190,14 +213,17 @@ export function buildSaigonStreetProps(parent: T.Group, solids: Solid[], thdLink
     [47.4, -95.0],
     [47.4, -129.0],
   ];
+  const tablesFallback = new Map<string, { table: number; stools: number; red: boolean }>();
   for (let i = 0; i < cafeSpots.length; i++) {
     const [cx, cz] = cafeSpots[i];
+    const red = i % 2 === 0;
+    tablesFallback.set(`${cx},${cz}`, { table: tables.length, stools: (red ? redStools : blueStools).length, red });
     pushMatrix(tables, cx, CURB_HEIGHT + 0.52, cz, 0.68, 0.04, 0.52, 0);
     pushMatrix(tables, cx - 0.28, CURB_HEIGHT + 0.26, cz - 0.2, 0.035, 0.52, 0.035, 0);
     pushMatrix(tables, cx + 0.28, CURB_HEIGHT + 0.26, cz - 0.2, 0.035, 0.52, 0.035, 0);
     pushMatrix(tables, cx - 0.28, CURB_HEIGHT + 0.26, cz + 0.2, 0.035, 0.52, 0.035, 0);
     pushMatrix(tables, cx + 0.28, CURB_HEIGHT + 0.26, cz + 0.2, 0.035, 0.52, 0.035, 0);
-    const stoolBucket = i % 2 === 0 ? redStools : blueStools;
+    const stoolBucket = red ? redStools : blueStools;
     pushMatrix(stoolBucket, cx - 0.68, CURB_HEIGHT + 0.22, cz - 0.14, 0.28, 0.44, 0.28, 0.2);
     pushMatrix(stoolBucket, cx + 0.68, CURB_HEIGHT + 0.22, cz + 0.14, 0.28, 0.44, 0.28, -0.3);
     pushMatrix(stoolBucket, cx + 0.05, CURB_HEIGHT + 0.22, cz + 0.58, 0.28, 0.44, 0.28, 0.5);
@@ -209,11 +235,35 @@ export function buildSaigonStreetProps(parent: T.Group, solids: Solid[], thdLink
   arrowGeo.rotateX(-Math.PI / 2);
 
   commitInstances(parent, boxGeo, darkMetal, drains, false);
-  commitInstances(parent, boxGeo, utilGray, utilBoxes, false);
-  commitInstances(parent, boxGeo, binGreen, bins, false);
-  commitInstances(parent, boxGeo, inoxTable, tables, false);
-  commitInstances(parent, boxGeo, stoolRed, redStools, false);
-  commitInstances(parent, boxGeo, stoolBlue, blueStools, false);
+  const utilityBatch = commitInstances(parent, boxGeo, utilGray, utilBoxes, false);
+  const binBatch = commitInstances(parent, boxGeo, binGreen, bins, false);
+  const tableBatch = commitInstances(parent, boxGeo, inoxTable, tables, false);
+  const redBatch = commitInstances(parent, boxGeo, stoolRed, redStools, false);
+  const blueBatch = commitInstances(parent, boxGeo, stoolBlue, blueStools, false);
+  if (thdLink && streamer) {
+    const hidden = new T.Matrix4().makeScale(0, 0, 0);
+    const hide = (mesh: T.InstancedMesh | null, from: number, count: number) => {
+      if (!mesh) return;
+      for (let i = from; i < from + count; i++) mesh.setMatrixAt(i, hidden);
+      mesh.instanceMatrix.needsUpdate = true;
+    };
+    for (const slot of ROUTE_SIDEWALK_PROP_SLOTS) {
+      if ((slot === ROUTE_PLASTIC_TABLE || slot === ROUTE_UTILITY_POLE) && !fitsApprovedSidewalk(slot)) continue;
+      const key = `${slot.x},${slot.z}`;
+      const bin = binFallback.get(key), table = tablesFallback.get(key), utility = utilityFallback.get(key);
+      if (slot.kind === "utility-pole" && utility !== undefined) {
+        registerRoutePropSwap(parent, streamer, slot, () => hide(utilityBatch, utility, 1));
+      } else if (slot.kind === "wheelie-bin" && bin !== undefined) {
+        registerRoutePropSwap(parent, streamer, slot, () => hide(binBatch, bin, 1));
+      } else if (table) {
+        registerRoutePropSwap(parent, streamer, slot, () => {
+          hide(tableBatch, table.table, 5);
+          hide(table.red ? redBatch : blueBatch, table.stools, 3);
+        });
+      }
+    }
+    registerNeighborhoodProps(parent, streamer, solids, THREE_FEBRUARY_SHOP_PROPS);
+  }
   commitInstances(parent, boxGeo, stopBarMat, stopBars, false);
   commitInstances(parent, arrowGeo, arrowMat, arrows, false);
 }

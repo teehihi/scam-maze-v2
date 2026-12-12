@@ -1,3 +1,4 @@
+import { BINH_TAY_WORKING_HALL_SOLIDS } from "../testbus/openworld/world/binhTayWorkingHall";
 import { writeFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
@@ -10,7 +11,7 @@ import { SaigonTrafficManager } from "../testbus/openworld/traffic";
 import { OpenWorldEngine } from "../testbus/openworld/world/OpenWorldEngine";
 import { BUS06_ROUTE_EDGES } from "../testbus/openworld/traffic/busCircuit";
 import { buildSaigonLayout } from "./cityLayoutData";
-import { buildCitySurface } from "./citySurface";
+import { buildCitySurface, q10ApronUV } from "./citySurface";
 import { BINH_TAY_KEEP_CLEAR } from "../testbus/openworld/world/binhTaySite";
 import { activeSaigonMap, editDraftNativeHouses } from "./draftCityView";
 
@@ -270,7 +271,11 @@ it("opens the saved alley mouth through the native 3/2 curb without cutting the 
     expect(curbFace(live.root,56.8)).toBe(false);
     expect(curbFace(live.root,51.5)).toBe(true);
     expect(curbFace(live.root,62.7)).toBe(true);
-    expect(live.solids).toEqual(original.solids);
+    // The approved layout adds only the separate fish-workstation fixtures;
+    // the alley cut is visual and must not remove/move any native solid.
+    const fishFixtures = new Set(BINH_TAY_WORKING_HALL_SOLIDS);
+    expect(live.solids.filter(s => fishFixtures.has(s))).toEqual(BINH_TAY_WORKING_HALL_SOLIDS);
+    expect(live.solids.filter(s => !fishFixtures.has(s))).toEqual(original.solids);
   } finally {
     original.dispose();live.dispose();canvas.mockRestore();file.mockRestore();
   }
@@ -280,18 +285,28 @@ it("uses the approved outer pavers once in front of Bình Tây and leaves native
   const originalUrl = location.href;
   const file = vi.spyOn(THREE.FileLoader.prototype,"load").mockImplementation(function(this:THREE.FileLoader){return this;});
   const canvas = vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockImplementation(((kind:string)=>kind==="2d"?makeCanvasContext():null) as typeof HTMLCanvasElement.prototype.getContext);
-  const before=new THREE.Scene(), after=new THREE.Scene();
+  const before=new THREE.Scene(), after=new THREE.Scene(), reduced=new THREE.Scene();
   history.replaceState(null,"","?map=base");
   const old=buildStreet(before,true,undefined,noop,undefined,{marketWestMouths:true,useApprovedSaigonMap:true});
   history.replaceState(null,"","?");
   const live=buildStreet(after,true,undefined,noop,undefined,{marketWestMouths:true,useApprovedSaigonMap:true});
+  history.replaceState(null,"","?city=0&core=0");
+  const preview=buildStreet(reduced,true,undefined,noop);
   try {
-    before.updateMatrixWorld(true);after.updateMatrixWorld(true);
+    before.updateMatrixWorld(true);after.updateMatrixWorld(true);reduced.updateMatrixWorld(true);
     const oldPaving=before.getObjectByName("ltt-native-pavement")!, livePaving=after.getObjectByName("ltt-native-pavement")!;
+    const previewPaving=reduced.getObjectByName("ltt-native-pavement")!;
     const city=buildSaigonLayout([]);
     const surface=buildCitySurface(city,{draftPavement:activeSaigonMap("")!.pavement});
     for(const z of [-151,-143,-136,-130,-117,-108])for(const x of [-19.25,-17.5,-15.75,-13.2]){
-      expect(cast(oldPaving,x,z)[0]?.point.y).toBeCloseTo(CURB_HEIGHT,4);
+      const nativeTop=cast(oldPaving,x,z)[0]!;
+      expect(nativeTop.point.y).toBeCloseTo(CURB_HEIGHT,4);
+      expect(((nativeTop.object as THREE.Mesh).material as THREE.MeshStandardMaterial).bumpScale).toBeCloseTo(.014);
+      const expectedUv=new THREE.Vector2(...q10ApronUV(x,z));
+      expect(nativeTop.uv!.distanceTo(expectedUv)).toBeLessThan(.00005);
+      const previewTop=cast(previewPaving,x,z)[0]!;
+      expect(previewTop.point.y).toBeCloseTo(CURB_HEIGHT,4);
+      expect(previewTop.uv!.distanceTo(expectedUv)).toBeLessThan(.00005);
       expect(cast(livePaving,x,z)[0]?.point.y).toBeLessThan(CURB_HEIGHT-.01);
       expect(surface.onSurface(x,z,"sidewalk")).toBe(true);
     }
@@ -318,6 +333,6 @@ it("uses the approved outer pavers once in front of Bình Tây and leaves native
     const marketSolids=(xs:typeof live.solids)=>xs.filter(p=>p.x1<0 && p.z0<BINH_TAY_KEEP_CLEAR.z1 && p.z1>BINH_TAY_KEEP_CLEAR.z0);
     expect(marketSolids(live.solids)).toEqual(marketSolids(old.solids));
   } finally {
-    old.dispose();live.dispose();history.replaceState(null,"",originalUrl);canvas.mockRestore();file.mockRestore();
+    old.dispose();live.dispose();preview.dispose();history.replaceState(null,"",originalUrl);canvas.mockRestore();file.mockRestore();
   }
 },30_000);

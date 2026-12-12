@@ -6,6 +6,7 @@ import type { City, CityProp, CityStreet } from "./cityGen";
 import type { HumanPresenceSystem } from "../testbus/openworld/simulation/humanPresence";
 import type { SaigonTrafficManager } from "../testbus/openworld/traffic";
 import type { PedestrianActivity, PedestrianAxis, PedestrianStaticObstacle, PedestrianWaypoint, SmartPedestrianAgent } from "../testbus/openworld/traffic/pedestrianBrain";
+import { attachHumanGroundShadow, type HumanGroundLight } from "../testbus/openworld/simulation/humanGroundShadow";
 import { upgradeHumanMaterials } from "../testbus/openworld/simulation/humanRealism";
 import { disposeScene } from "../testbus/openworld/simulation/scene-kit";
 import { streetClips, type StreetClips } from "../testbus/openworld/simulation/streetClips";
@@ -67,6 +68,8 @@ export interface CityPedestrianPlan {
 
 export interface CityPedestrianPopulationOptions {
   software?: boolean;
+  /** The main Saigon runtime reuses its sun atlas between player cells. */
+  cachedSunShadows?: boolean;
   maxWalkers?: number;
   maxGathering?: number;
   /** Number of nearest residents using real skinned NPC GLBs. */
@@ -113,6 +116,7 @@ interface ResidentTemplate {
 }
 
 interface ResidentVisual {
+  groundShadow: ReturnType<typeof attachHumanGroundShadow>;
   root: THREE.Group;
   motion: CityResidentMotion;
   humano: HumanoTemplate | null;
@@ -443,6 +447,7 @@ export class CityPedestrianPopulation {
   private readonly maxRealNpcVisuals: number;
   private readonly npcVisualsEnabled: boolean;
   private readonly software: boolean;
+  private readonly cachedSunShadows: boolean;
   private readonly presenceProxies = new Map<string, PresenceProxy>();
   private readonly visibleIds = new Set<string>();
   private readonly seeds = new Map<string, number>();
@@ -459,6 +464,7 @@ export class CityPedestrianPopulation {
     this.presence = options.humanPresence;
     this.groundHeightAt = options.groundHeightAt;
     this.software = Boolean(options.software);
+    this.cachedSunShadows = Boolean(options.cachedSunShadows);
     this.maxRealNpcVisuals = resolveRealNpcVisualBudget(
       this.software,
       options.maxRealNpcVisuals ?? DEFAULT_REAL_NPC_BUDGET,
@@ -534,7 +540,7 @@ export class CityPedestrianPopulation {
     return counts;
   }
 
-  update(dt: number, cameraX: number, cameraZ: number, rainIntensity = 0): void {
+  update(dt: number, cameraX: number, cameraZ: number, rainIntensity = 0, groundLight?: HumanGroundLight): void {
     if (this.disposed) return;
     this.ambient?.update(dt, cameraX, cameraZ, rainIntensity);
     const visible: SmartPedestrianAgent[] = [];
@@ -554,7 +560,7 @@ export class CityPedestrianPopulation {
       }
     }
 
-    this.updateResidentVisuals(visible, distances, dt);
+    this.updateResidentVisuals(visible, distances, dt, groundLight);
     for (const agent of this.agents) {
       this.updatePresenceProxy(agent, this.realNpcVisuals.has(agent.id) ? distances.get(agent.id) ?? Infinity : Infinity);
     }
@@ -613,8 +619,8 @@ export class CityPedestrianPopulation {
       upgradeHumanMaterials(gltf.scene);
       gltf.scene.traverse((node) => {
         if (!(node instanceof THREE.Mesh)) return;
-        node.castShadow = !this.software;
-        node.receiveShadow = false;
+        node.castShadow = !this.software && !this.cachedSunShadows;
+        node.receiveShadow = !this.software;
       });
       templates.push({ key: asset.key, vendor: asset.vendor, scene: gltf.scene, clips: { ...clips, idle } });
     }
@@ -629,6 +635,7 @@ export class CityPedestrianPopulation {
     visible: readonly SmartPedestrianAgent[],
     distances: ReadonlyMap<string, number>,
     dt: number,
+    groundLight?: HumanGroundLight,
   ): void {
     if (!this.npcVisualsEnabled || !this.residentTemplates.length) return;
     const candidates = visible
@@ -668,6 +675,8 @@ export class CityPedestrianPopulation {
       visual.root.position.set(agent.x, this.residentGround(agent), agent.z);
       visual.root.rotation.y = agent.yaw;
       visual.root.visible = true;
+      visual.groundShadow.update(Math.sqrt(distances.get(agent.id) ?? Infinity),
+        this.ambient?.getMood(agent.id) === "under-cover" ? undefined : groundLight);
       visual.motion.update(dt, distance, {
         running,
         talking: this.ambient?.isChatting(agent.id),
@@ -684,6 +693,7 @@ export class CityPedestrianPopulation {
       // and materials are shared with the loaded template and are not disposed here.
       if (node instanceof THREE.SkinnedMesh) node.skeleton.dispose();
     });
+    visual.groundShadow.dispose();
     visual.root.removeFromParent();
   }
 
@@ -712,8 +722,8 @@ export class CityPedestrianPopulation {
     model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
     model.traverse((node) => {
       if (!(node instanceof THREE.Mesh)) return;
-      node.castShadow = !this.software;
-      node.receiveShadow = false;
+      node.castShadow = !this.software && !this.cachedSunShadows;
+      node.receiveShadow = !this.software;
     });
 
     const root = new THREE.Group();
@@ -723,11 +733,13 @@ export class CityPedestrianPopulation {
     root.rotation.y = agent.yaw;
     if (!egyptian && !humano && wearsCitySunglasses(template.key)) this.sunglasses?.fit(model);
     root.add(model);
+    const groundShadow = attachHumanGroundShadow(root);
     this.root.add(root);
 
     const mixer = new THREE.AnimationMixer(model);
     return {
       root,
+      groundShadow,
       humano,
       egyptianAsset,
       motion: new CityResidentMotion(

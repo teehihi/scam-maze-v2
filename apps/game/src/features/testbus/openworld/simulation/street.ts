@@ -1,6 +1,7 @@
 import { draftPropEdits } from "../../../citymap/draftGameProps";
 import { activeSaigonMap, findDraftNativePlot, flagDraftNativePlot, replacesNativeCrosswalkPaint } from '../../../citymap/draftCityView';
 import { enableCityBroadleafPilot, HOA_HUNG_TREE_LIMIT, isMarketBroadleaf, type HoaHungTree } from "../../../citymap/cityHoaHungTrees";
+import { q10ApronUV } from "../../../citymap/citySurface";
 import { footprintBounds } from "../../../citymap/draftCityPlan";
 import { planNativeMarketHouse, type CityBuildingAssetSlot } from "../../../citymap/cityBuildingAssetPlan";
 import { atThdMouth, THD_LINK_HALF, THD_LINK_WALK, THD_LINK_Z } from "../world/tranHungDaoLink";
@@ -199,8 +200,8 @@ export function buildStreet(
   const westGap=(side:number,z:number,pad=0)=>west&&side===-1&&atMarketWestMouth(z,pad);
   const midblockRamps = opts.midblockCrossingRamps !== false;
   const junctionRamps = opts.junctionCrossingRamps !== false;
-  const draftPlan = opts.useApprovedSaigonMap &&
-    (typeof location === "undefined" || new URLSearchParams(location.search).get("city") !== "0") ? activeSaigonMap() : undefined;
+  const nativeCityPreview = typeof location !== "undefined" && new URLSearchParams(location.search).get("city") === "0";
+  const draftPlan = opts.useApprovedSaigonMap && !nativeCityPreview ? activeSaigonMap() : undefined;
   const marketPaving = (west ? draftPlan : undefined)?.pavement.find(p => p.id === "base:sidewalk:725" && p.kind === "sidewalk");
   // Native square tiles and draft fan pavers used to occupy exactly the same plane
   // on the market frontage. Only hand over to the draft when its saved rectangle
@@ -396,10 +397,24 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     const x=side===1?3.4:-WIDTH-3.4;
     const source={left:x-3.4,z0,z1:sourceEnd};
     const cuts:Array<{start:number;end:number;render:()=>void}>=[];
-    if (side === -1 && marketPavingOwnsFrontage && z0 <= BINH_TAY_KEEP_CLEAR.z0 && z1 >= BINH_TAY_KEEP_CLEAR.z1) {
+    if (side === -1 && (west || nativeCityPreview) && z0 <= BINH_TAY_KEEP_CLEAR.z0 && z1 >= BINH_TAY_KEEP_CLEAR.z1) {
       const {z0:start,z1:end} = BINH_TAY_KEEP_CLEAR;
-      // Retain the native concrete/kerb and walking profile beneath the single draft wearing surface.
-      cuts.push({start,end,render:()=>{flatWalk(x,start,end,6.8,mat,source,false);}});
+      if (marketPavingOwnsFrontage) {
+        // The approved map renders its own fan tiles. Keep just the native curb and base.
+        cuts.push({start,end,render:()=>{flatWalk(x,start,end,6.8,mat,source,false);}});
+      } else if (!draftPlan) {
+        // Base and city-disabled views use the same red fan tiles as the approved street,
+        // without changing the slab, crossings, or the market hall and interior materials.
+        cuts.push({start,end,render:()=>{
+          const walk = flatWalk(x,start,end,6.8,finishes.apron);
+          if (!walk) return;
+          walk.geometry = walk.geometry.clone();
+          const uv = walk.geometry.getAttribute("uv");
+          for(let i=0;i<uv.count;i++)uv.setXY(i,...q10ApronUV(
+            x-3.4+uv.getX(i)*6.8, end-uv.getY(i)*(end-start),
+          ));
+        }});
+      }
     }
     if (side === -1 && oppositeFlatSpan) {
       const start = Math.max(z0, oppositeFlatSpan.start), end = Math.min(z1, oppositeFlatSpan.end);

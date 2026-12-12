@@ -1,16 +1,19 @@
 import * as T from "three";
-import { BINH_TAY_SOUTH_TRADE_ROWS } from "./binhTayExpansionPlan";
+import { BINH_TAY_ANNEX_DATUM, BINH_TAY_SOUTH_TRADE_ROWS } from "./binhTayExpansionPlan";
+import { planBinhTayShelfLots } from "./binhTayStockClustering";
 import { makeMarketMeshBuilder } from "./binhTayMerchandise";
+import { addBinhTayWholesaleDisplay } from "./binhTayWholesaleDisplay";
 import albedoUrl from "./assets/binh-tay-stock-albedo.webp";
 import normalUrl from "./assets/binh-tay-stock-normal.webp";
 import roughnessUrl from "./assets/binh-tay-stock-roughness.webp";
 
 type Section = "south-housewares" | "south-dry-goods" | "west-wholesale" | "west-backstock" | "produce-canopy";
 type Stock = "ceramic" | "enamel" | "tea" | "spice" | "grain" | "pallet" | "produce";
-type Bay = {
-  readonly section: Section; readonly type: Stock; readonly x: number; readonly z: number;
+export type InfillMerchBay = {
+  readonly type: Stock; readonly x: number; readonly z: number;
   readonly top: number; readonly width: number; readonly depth: number; readonly seed: number;
 };
+type Bay = InfillMerchBay & { readonly section: Section };
 const SECTIONS: readonly Section[] = ["south-housewares", "south-dry-goods", "west-wholesale", "west-backstock", "produce-canopy"];
 
 // The sample tables and pallet supports are existing solids from the annex plan; retain them.
@@ -69,13 +72,17 @@ function makeSurface(map?: T.Texture, normalMap?: T.Texture, roughnessMap?: T.Te
 }
 
 type Kit = ReturnType<typeof makeMarketMeshBuilder>;
-function merchAt(kit: Kit, bay: Bay) {
+function merchAt(kit: Kit, bay: InfillMerchBay, tightDisplay = false) {
   // All model positions are local within a serving table/pallet. No new collider
   // is necessary; the existing table footprint still owns collision and paths.
   const add = (g: T.BufferGeometry, u: number, y: number, v: number, c: number,
     finish: Finish, yaw = 0, grain = .07) => {
     applyAtlasUv(g, finish);
-    kit.add(g.rotateY(yaw).translate(bay.x + u, bay.top + y, bay.z + v), c, grain);
+    g.rotateY(yaw);
+    // The rows with a layered front keep the sample stock on the centre of
+    // the counter. This leaves a separate strip for the near tins and back trays.
+    if (tightDisplay) g.scale(.41,1,1);
+    kit.add(g.translate(bay.x + u * (tightDisplay ? .41 : 1), bay.top + y, bay.z + v), c, grain);
   };
   const block = (u: number, y: number, v: number, w: number, h: number, d: number,
     color: number, finish: Finish, yaw = 0) => add(new T.BoxGeometry(w, h, d), u, y, v, color, finish, yaw);
@@ -257,7 +264,8 @@ export function mountBinhTayAnnexMerchants(root: T.Group): void {
   market.name = KIT_NAME;
   const surface = typeof document === "undefined" ? makeSurface() : buildSurface();
   const builders = new Map(SECTIONS.map(section => [section, makeMarketMeshBuilder()] as const));
-  for (const bay of BINH_TAY_ANNEX_MERCHANT_BAYS) merchAt(builders.get(bay.section)!, bay);
+  for (const bay of BINH_TAY_ANNEX_MERCHANT_BAYS)
+    merchAt(builders.get(bay.section)!, bay, bay.type !== "pallet" && bay.type !== "produce");
   for (const [section, kit] of builders) {
     const mesh = kit.mesh(surface);
     mesh.name = `BinhTay-annex-stock-${section}`;
@@ -268,6 +276,33 @@ export function mountBinhTayAnnexMerchants(root: T.Group): void {
     market.add(mesh);
   }
   root.add(market);
+}
+
+// Reuse the textured old hall stock rather than inventing untextured variants.
+export function mountBinhTayInfillMerchants(root:T.Group, bays:readonly InfillMerchBay[]) {
+  const stockGroup=new T.Group();
+  stockGroup.name="BinhTay-infill-stock";
+  const surface=typeof document === "undefined" ? makeSurface() : buildSurface();
+  const zones=[makeMarketMeshBuilder(),makeMarketMeshBuilder(),makeMarketMeshBuilder()];
+  for(const bay of bays) merchAt(zones[bay.z < -150 ? 0 : bay.x < -60 ? 1 : 2],bay);
+  for(const kit of zones) {
+    const mesh=kit.mesh(surface);
+    mesh.castShadow=false;
+    mesh.geometry.computeBoundingSphere();
+    stockGroup.add(mesh);
+  }
+  root.add(stockGroup);
+}
+
+// Tie the visual stock runs to the same pilaster spacing as the shop rows.
+export function binhTayRearStockSpan(slotZ:number, slots:readonly number[], seed:number) {
+  const i=slots.indexOf(slotZ);
+  if(i<0 || slots.length<2) throw new Error("Unknown Bình Tây stock bay");
+  const before=i>0?(slots[i-1]+slotZ)/2:slotZ-(slots[i+1]-slotZ)*.46;
+  const after=i<slots.length-1?(slots[i+1]+slotZ)/2:slotZ+(slotZ-slots[i-1])*.46;
+  const z0=before+.39+(seed%3)*.12;
+  const z1=after-.42-((seed+1)%3)*.16;
+  return {z0,z1,width:z1-z0,center:(z0+z1)*.5};
 }
 
 // Piled cartons at the west service side and small tabletop samples cannot
@@ -283,39 +318,65 @@ export function mountBinhTayAnnexWallStock(root: T.Group): void {
     const facade=bay.section==="west-wholesale"?-65.41:bay.x+(positive?-.55:.57);
     const x=facade+(positive?-.98:1.0);
     const kit = byWing[Number(bay.section.startsWith("west"))];
-    const z=bay.z+(bay.seed%3===1?.16:-.12), width=2.39+bay.seed%3*.12;
+    const type=bay.type;
+    if(type!=="pallet" && type!=="produce") addBinhTayWholesaleDisplay(kit,applyAtlasUv,{
+      ...bay,type,facing:positive?1:-1,
+    });
+    const slots=bay.section==="west-wholesale"?west.map(z=>z-1.18):[...south].reverse();
+    const {center:z,width}=binhTayRearStockSpan(bay.z,slots,bay.seed);
     const shelf=(geo:T.BufferGeometry,y:number,zz:number,color:number,finish:Finish,xoff=0)=>{
       applyAtlasUv(geo,finish);
       kit.add(geo.translate(x+xoff,y,zz),color,.11);
     };
     const shadowBack=.23*(positive?-1:1);
-    shelf(new T.BoxGeometry(.063,2.15,width),1.32,z,positive?0x706957:0x524f41,"wood",shadowBack);
+    // A low backing plus rails gives the two sides distinct silhouettes.
+    // Above the backing, stock reads against the original plaster wall.
+    const rackUpper=positive ? 1.93 : 2.25;
+    shelf(new T.BoxGeometry(.063,rackUpper-.3,width),(.3+rackUpper)*.5,z,
+      positive?0x706957:0x524f41,"wood",shadowBack);
     for (const d of [-1,1])shelf(new T.BoxGeometry(.36,2.12,.057),1.34,z+d*width*.492,0x666358,"paint");
     for(let row=0;row<4;row++){
-      const y=.43+row*.485+(bay.seed%2)*.035;
+      const y=.44+row*(positive?.43:.49)+(bay.seed%2)*.035;
       shelf(new T.BoxGeometry(.38,.053,width),y,z,0x746956,"wood");
       shelf(new T.BoxGeometry(.034,.062,width),y+.004,z,0x4e5a52,"paint",.197*(positive?1:-1));
-      for(let j=0;j<8;j++){
-        if((j*3+row+bay.seed)%11===0)continue;
-        const pos=z+(j-3.5)*(.267+(bay.seed%3)*.017)+Math.sin(j+bay.seed)*.028;
-        const h=.125+((row*7+j+bay.seed)%7)*.031;
-        const c=(row*3+j*7+bay.seed)%DRY.length;
-        if(positive) {
-          const color=repeat(PALE,c);
-          const cup=new T.LatheGeometry([new T.Vector2(.041,0),new T.Vector2(.09,h*.76),
-            new T.Vector2(.094,h),new T.Vector2(.082,h),new T.Vector2(.068,h*.56)],8);
-          shelf(cup,y+.03,pos,color,"paint");
-          const r=.088+(j%3)*.009;
-          const rim=new T.CylinderGeometry(r,r*.98,.013,8,1,true);
-          shelf(rim,y+.031+h*.9,pos,repeat(INK,j),"paint");
+      for(const {offset,length,lot,column} of planBinhTayShelfLots(width,bay.seed,row)) {
+        const pos=z+offset;
+        const h=.14+((row*7+lot*3+bay.seed)%6)*.038;
+        const c=(row*3+lot*2+bay.seed)%DRY.length;
+        const front=positive?1:-1;
+        const stagger=front*.042*Math.sin(column+lot*2+bay.seed);
+        const packed=(lot+row+bay.seed)%3===1;
+        if(positive && !packed && (row > 0 || lot === 0)) {
+          const rad=Math.min(.158,length*.46);
+          const pts=[new T.Vector2(rad*.62,0),new T.Vector2(rad*.83,h*.28),
+            new T.Vector2(rad*.78,h*.38),new T.Vector2(rad*.94,h*.73),
+            new T.Vector2(rad,h),new T.Vector2(rad*.61,h*.79),new T.Vector2(0,h*.79)];
+          shelf(new T.LatheGeometry(pts,5),y+.028,pos,repeat(PALE,c),"paint",stagger);
         } else {
-          const tired=Number((bay.seed+j+row)%2===0);
-          const shape=new T.BoxGeometry(.13+(j%3)*.032,h,.211+(row%2)*.014).rotateY(.11*Math.sin(j+row));
-          shelf(shape,y+.025+h*.5,pos,repeat(DRY,c),tired?"food":"paper");
-          const side=.076*(positive?1:-1);
-          shelf(new T.BoxGeometry(.011,h*.36,.143),y+.025+h*.55,pos,repeat(LABEL,c),"paint",-side);
+          const d=packed?.28:.19+(lot%2)*.04;
+          const yaw=.07*Math.sin(column*1.77+lot);
+          const shape=new T.BoxGeometry(d,h,length).rotateY(yaw);
+          const color=packed?repeat(CASE,c):repeat(DRY,c);
+          shelf(shape,y+.027+h*.5,pos,color,packed?"paper":"food",stagger);
+          const label=new T.BoxGeometry(.009,h*.30,length*.44).rotateY(yaw);
+          if (column % 3 !== 2) shelf(label,y+.027+h*.51,pos-front*Math.sin(yaw)*(d/2+.004),repeat(LABEL,c),"paper",stagger+front*Math.cos(yaw)*(d/2+.004));
         }
       }
+    }
+    for (const k of [-1,1]) {
+      const zz=z+k*(width*.5-.36);
+      const h=positive?.26+(bay.seed%3)*.055:.39+(bay.seed%3)*.047;
+      const reserve=new T.BoxGeometry(.28,h,.49,1,2,1);
+      if(!positive) {
+        const p=reserve.getAttribute("position");
+        for(let i=0;i<p.count;i++){
+          const end=Math.abs(p.getY(i))>h*.4;
+          if(end) p.setXYZ(i,p.getX(i)*.78,p.getY(i),p.getZ(i)*.86);
+        }
+        reserve.computeVertexNormals();
+      }
+      shelf(reserve,BINH_TAY_ANNEX_DATUM+h/2,zz,positive?repeat(CASE,bay.seed):0xa49976,
+        positive?"paper":"woven",.023*(positive?1:-1));
     }
   }
   const wallStock=new T.Group();

@@ -306,6 +306,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
             });
           },
           reserveVinfastShowroom: true,
+          useCityGardenTower: Boolean(review),
           stageAsset: assetReveal.stage,
           // Start from a bounded High rollout; lowering the Chapter preset turns off
           // the finish at once through the existing live graphics policy.
@@ -320,7 +321,8 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
             if (trafficStaticsReady) updateTrafficStatics();
           },
           nativeBroadleaf: engine.street.nativeBroadleaf,
-          nativeMissionLots: engine.street.nativeMissionLots,
+          nativeMissionLots: [...engine.street.nativeMissionLots, ...engine.districts.routeHouseLots
+            .filter(({ slot }) => native?.matched.has(slot.building.id))],
           onParkPropMounted: (footprint) => { if (!cancelled) engine.citySolids.push(footprint); },
         })
       : {
@@ -667,6 +669,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     if (citySignals || cityCrosswalks || streetNameSigns.length) engine.renderer.shadowMap.needsUpdate = true;
     if (cityEnabled) mountAmbient(() => {
       cityPopulation = addCityPedestrianPopulation(engine.traffic, city, extension, root, {
+        cachedSunShadows: true,
         software,
         humanPresence: engine.humanPresence,
         groundHeightAt: npcBridgeGround,
@@ -791,7 +794,9 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
         residence?.prefetchPool(engine.camera.position);
         if (residenceInView) residence?.update(dt,nightFactor,engine.camera.position,engine.atmosphere.sunDir,engine.atmosphere.skyMat.uniforms.uCloudCover.value);
         else residenceSkyline?.setNight(nightFactor);
-        cityPopulation?.update(dt, x, z, engine.atmosphere.state.rainIntensity);
+        cityPopulation?.update(dt, x, z, rainIntensity, {
+          sunDir: engine.atmosphere.sunDir, night: nightFactor, rain: rainIntensity,
+        });
         petrolimex?.update(nightFactor, x, z, dt);
         showroom?.update(x, z);
         riderHelmets?.update(dt);

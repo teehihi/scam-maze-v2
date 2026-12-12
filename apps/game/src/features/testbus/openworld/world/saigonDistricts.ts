@@ -1,3 +1,5 @@
+import { registerSaigonStreetPeople } from "./saigonStreetPeople";
+import { planAuthoredMainRouteHouse, type CityBuildingAssetSlot } from "../../../citymap/cityBuildingAssetPlan";
 import { activeSaigonMap, findDraftNativePlot, flagDraftNativePlot, replacesNativeCrosswalkPaint, showBinhTayAnnexTest } from '../../../citymap/draftCityView';
 import { cutD32SouthDraftCurb } from '../../../citymap/draftD32SidewalkMouth';
 import { setSaigonRoadWetness } from "./saigonRoadWeather";
@@ -8,6 +10,7 @@ import { atThdMouth, THD_LINK_Z, THD_LINK_HALF, THD_LINK_WALK, THD_FORECOURTS, T
 import { D32_PECHONIMEX_MOUTH, d32NorthSidewalkFixtureX, d32SidewalkSpans, onPechonimexMouth } from "./d32PechonimexMouth";
 import * as T from "three";
 import { streetClips } from "../simulation/streetClips";
+import { attachHumanGroundShadow, type HumanGroundLight } from "../simulation/humanGroundShadow";
 import { createHumanRealismRig, upgradeHumanMaterials, type HumanActivity, type HumanRealismRig } from "../simulation/humanRealism";
 import type { HumanPresenceSystem } from "../simulation/humanPresence";
 import { addHeadlightBeam, attachDynamicLamps, markLampParts, mountGrabLamps, mountRoundLamp, setVehicleLightLevel } from "../simulation/vehicleLights";
@@ -98,11 +101,13 @@ export interface SaigonDistricts {
   root: T.Group;
   solids: Solid[];
   lightSpecs: PooledLightSpec[];
+  routeHouseLots: readonly { slot: CityBuildingAssetSlot; legacy: T.Group }[];
   /** The Chợ Lớn block: Cô Ba's stall and the two bus shelters, addressed by name, not by prompt. */
   choLon: ChoLonHandles;
   isWalkableSidewalk: (x: number, z: number) => boolean;
   isWithinOpenWorld: (x: number, z: number) => boolean;
   setWindowPreviewMode: (enabled: boolean) => void;
+  setStreetPeopleHour(hour: number): void;
   setLttRiversideWestMouth?: (opened: boolean) => void;
   setBenSongSouthMouth?: (opened: boolean) => void;
   startOptionalLife: () => void;
@@ -115,7 +120,7 @@ export interface SaigonDistricts {
     fogColor?: T.Color,
     fogDensity?: number,
   ) => void;
-  update: (dt: number, time: number, playerX: number, playerZ: number) => void;
+  update: (dt: number, time: number, playerX: number, playerZ: number, groundLight?: HumanGroundLight) => void;
   dispose: () => void;
 }
 
@@ -227,6 +232,7 @@ export function buildSaigonDistricts(
   options: SaigonDistrictsOptions = {},
 ): SaigonDistricts {
   const presenceCleanups: (() => void)[] = [];
+  const routeHouseLots: { slot: CityBuildingAssetSlot; legacy: T.Group }[] = [];
   const root = new T.Group();
   root.name = "SaigonOpenWorldDistricts";
   scene.add(root);
@@ -258,6 +264,7 @@ export function buildSaigonDistricts(
   solids.push(longQ9BikeSolid, ...strangerBikeSolids);
   const roamingActors: {
     group: T.Group;
+    groundShadow: ReturnType<typeof attachHumanGroundShadow>;
     mixer?: T.AnimationMixer;
     walkAction?: T.AnimationAction;
     walkClipSpeed: number;
@@ -724,8 +731,11 @@ export function buildSaigonDistricts(
     const frontZ = z + sign * (d * 0.5);
     const backZ = z - sign * (d * 0.5);
 
-    const draftPlot=options.useApprovedSaigonMap ? findDraftNativePlot(rect(x,z,w,d)) : undefined;
+    const footprint = rect(x, z, w, d);
+    const draftPlot=options.useApprovedSaigonMap ? findDraftNativePlot(footprint) : undefined;
     const parcel=draftPlot?new T.Group():chunkNorthView;
+    const routeHouse = planAuthoredMainRouteHouse(footprint, h, facing === "-z" ? "n" : "s", draftPlot);
+    if (routeHouse) routeHouseLots.push({ slot: routeHouse, legacy: parcel });
     if(draftPlot){flagDraftNativePlot(parcel,draftPlot.id);chunkNorthView.add(parcel);}
     // Main masonry stucco volume
     box(parcel, [x, h * 0.5, z], [w - 0.04, h, d], stuccoColors[i % stuccoColors.length]);
@@ -754,7 +764,7 @@ export function buildSaigonDistricts(
 
     // 3D Vietnamese architectural relief strictly on the street-facing facade (ZERO sideways collisions!)
     addVietnameseShophouseRelief(parcel, x, z, w - 0.08, h, d, facing, i + 7, true);
-    solids.push(rect(x, z, w, d));
+    solids.push(footprint);
   };
 
   row1Lots.forEach(([x, w, h], i) => buildTubeHouse(x, row1CenterZ, w, h, row1Depth, "+z", i));
@@ -1136,7 +1146,7 @@ export function buildSaigonDistricts(
   }
 
   // Instanced Saigon street storytelling micro-props (arrows, stop bars, storm drains, cabinets, bins, sidewalk cafés!)
-  buildSaigonStreetProps(dynamicRoot, solids, options.cityExpansion);
+  buildSaigonStreetProps(dynamicRoot, solids, options.cityExpansion, streamer);
 
   streamer.register({
     id: "east-boulevards",
@@ -2361,16 +2371,10 @@ export function buildSaigonDistricts(
       obj.scale.setScalar(s);
       obj.position.set(-((b.max.x + b.min.x) * s) / 2, -b.min.y * s, -((b.max.z + b.min.z) * s) / 2);
       upgradeHumanMaterials(obj);
-      obj.traverse((n) => {
-        if (n instanceof T.Mesh) {
-          n.castShadow = false;
-          n.receiveShadow = true;
-        }
-      });
       const holder = new T.Group();
       holder.add(obj);
       holder.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
-      contact(holder, 0, 0.01, 0, 0.65, 0.65, shade);
+      const groundShadow = attachHumanGroundShadow(holder, { width: .65, length: .65 });
       dynamicRoot.add(holder);
       onAssetLoaded?.(holder);
 
@@ -2424,6 +2428,7 @@ export function buildSaigonDistricts(
       }
       roamingActors.push({
         group: holder,
+        groundShadow,
         mixer,
         walkAction,
         walkClipSpeed,
@@ -2464,10 +2469,11 @@ export function buildSaigonDistricts(
   // =========================================================================
   // The market and its street share the district's tree batch and potted-plant wind, so the new
   // pavement planting sways with the rest of the city instead of standing frozen in it.
+  const newStreetPeople = Boolean(options.cityExpansion && options.useApprovedSaigonMap && activeSaigonMap());
   const choLon = buildChoLon(root, streamer, solids, [], 5173, {
     batch: botanicalBatch,
     potWind,
-  }, Boolean(options.useApprovedSaigonMap && showBinhTayAnnexTest()));
+  }, Boolean(options.useApprovedSaigonMap && showBinhTayAnnexTest()), options.cityExpansion, newStreetPeople);
   for (const spec of choLon.lightSpecs) districtLights.push({ spec, max: spec.intensity });
 
   // Phase 3: 1-Draw-Call Wet-Road Tire Spray Mist System for ALL moving Saigon traffic!
@@ -2522,6 +2528,9 @@ export function buildSaigonDistricts(
     potWind,
   );
 
+  const streetPeople = newStreetPeople
+    ? registerSaigonStreetPeople(dynamicRoot, streamer, solids) : undefined;
+  let streetPeopleHour = 10;
   const optionalLife = options.deferOptionalLife ? createCityAmbientQueue() : null;
   for (const load of [loadExpandedFleet, loadExpandedNPCs, () => loadLongQ9Repair(), loadGrabDrivers]) {
     const start = () => {
@@ -2538,8 +2547,10 @@ export function buildSaigonDistricts(
   return {
     root,
     solids,
+    routeHouseLots,
     lightSpecs: [...districtLights.map((d) => d.spec), ...(specialtyRetail.coffee?.lightSpecs ?? [])],
     choLon,
+    setStreetPeopleHour: (hour:number) => {streetPeopleHour=hour;},
     startOptionalLife: () => optionalLife?.start(),
     setWindowPreviewMode(enabled: boolean) {
       if (enabled) {
@@ -2651,8 +2662,10 @@ export function buildSaigonDistricts(
       if (sunDir) waterMat.uniforms.uSunDir.value.copy(sunDir);
       riversideWorld.setEnvironment(nightFactor, rainIntensity);
     },
-    update(dt: number, time: number, playerX: number, playerZ: number) {
+    update(dt: number, time: number, playerX: number, playerZ: number, groundLight?: HumanGroundLight) {
       windUniforms.uTime.value = time;
+      choLon.updateAmbientMarket(time,playerX,playerZ);
+      streetPeople?.(playerX,playerZ,streetPeopleHour,groundLight);
       specialtyRetail.coffee?.update(playerX, playerZ);
       waterMat.uniforms.uTime.value = time;
       for (const hm of haloMats) hm.uniforms.uTime.value = time;
@@ -2713,6 +2726,7 @@ export function buildSaigonDistricts(
           if (a.walkAction) a.walkAction.timeScale = curSpeed / a.walkClipSpeed;
         }
         if (visible) {
+          a.groundShadow.update(Math.sqrt(dSq), groundLight);
           if (a.mixer) a.mixer.update(dt);
           // Conversing café/plaza pairs keep eye contact with each other unless Alex walks within 3.6m!
           const focusPoint = a.partnerPos && dSq > 3.6 * 3.6 ? a.partnerPos : null;
@@ -2843,6 +2857,8 @@ export function buildSaigonDistricts(
       presenceCleanups.length = 0;
       disposed = true;
       specialtyRetail.coffee?.dispose();
+      for (const actor of roamingActors) actor.groundShadow.dispose();
+      roamingActors.length = 0;
       realisticGrass.dispose();
       tireSpray.dispose();
       riversideWorld.dispose();

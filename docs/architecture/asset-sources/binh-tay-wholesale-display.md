@@ -1,0 +1,5 @@
+# Bình Tây dry wholesale displays
+
+- [Vietnam Coracle field photographs and descriptions of Bình Tây](https://www.vietnamcoracle.com/top-5-markets-saigon/#5) distinguish the piles of candied fruit/nuts, tea displays and housewares inside the market from fresh food outside. The game uses three distinct counter arrangements and leaves produce outside the hall.
+- [Người Lao Động's filmed dry market visit](https://nld.com.vn/video-mua-kho-ca-hat-dieu-o-cho-binh-tay-ngay-gan-tet-196250116171708748.htm) and [Tuổi Trẻ's photographs of vendors preparing the stalls](https://tuoitre.vn/tieu-thuong-tat-bat-chuan-bi-khi-cho-binh-tay-hoat-dong-tro-lai-20181112173310363.htm) informed the little product groups, case storage, and overlapping silhouettes. The tours document the actual market; each in-game bay is a fictional reconstruction, not a claim about an address or trader.
+- All newly added geometry is original, and reuses the existing project-owned photo-free stock atlas. There are no external downloads, character assets, collision changes, or additional draw batches for the new display tier.

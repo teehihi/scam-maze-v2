@@ -1,3 +1,10 @@
+import { mountCityGardenTowers } from "./cityGardenTower";
+import type { CityGardenSlot } from "./cityGardenPlan";
+import { BINH_TAY_WASH_GLSL } from "../testbus/openworld/world/binhTayWashPlan";
+import { BINH_TAY_DRY_FLOOR_GLSL, BINH_TAY_FLOOR_AGE_GLSL } from "../testbus/openworld/world/binhTayAnnexFloor";
+import { showBinhTayAnnexTest } from "./draftCityView";
+import { BINH_TAY } from "../testbus/openworld/world/binhTaySite";
+import { binhTayAnnexProfileY, binhTaySurfacePlan } from "../testbus/openworld/world/binhTayExpansionPlan";
 import { resolveDraftProp } from "./draftGameProps";
 import type { DraftCityPlan } from "./draftCityPlan";
 import { setSaigonRoadWetness } from "../testbus/openworld/world/saigonRoadWeather";
@@ -9,7 +16,7 @@ import { buildThiNgheGradeParts, thiNgheGradePart } from "./cityThiNgheGradeMesh
 import { cityBroadleafSection, enableCityBroadleafPilot, HOA_HUNG_TREE_LIMIT, mountHoaHungTreePilot, type BroadleafSection, type HoaHungTree } from "./cityHoaHungTrees";
 import { mountCityMetroConstruction } from "./cityMetroConstruction";
 import { mountCityMetroQuixel } from "./cityMetroQuixel";
-import { planLongQ9Backfill, selectMissionHouseSlots, selectPasteurHouseKitSlots, type CityBuildingAssetSlot } from "./cityBuildingAssetPlan";
+import { planLongQ9Backfill, selectMissionHouseSlots, selectPasteurHouseKitSlots, selectMainRouteHouseSlots, type CityBuildingAssetSlot } from "./cityBuildingAssetPlan";
 import { mountCityBuildingAssets } from "./cityBuildingAssets";
 import { addDistantFacadeLayer, withDistantFacadeData } from "./cityDistantFacades";
 import { buildCityRetailSurfaceGeometry } from "./cityRetailSurfaceGeometry";
@@ -90,6 +97,7 @@ export function resolveCityChunkMeters(value?: number): number {
 
 export interface CityLayerOptions {
   meshData?: CityMesh;
+  useCityGardenTower?: boolean;
   draftProps?: DraftCityPlan;
   draftPavement?: NonNullable<Parameters<typeof buildCitySurface>[1]>["draftPavement"];
   thiNgheArt?: boolean;
@@ -114,7 +122,7 @@ export interface CityLayerOptions {
   missionHouses?: boolean;
   onRescueHouseMounted?: (bounds: CityRect) => void;
   nativeBroadleaf?: readonly {tree:HoaHungTree;fallback:THREE.Object3D}[];
-  nativeMissionLots?: readonly { slot: CityBuildingAssetSlot; legacy: readonly [THREE.Group, THREE.Group] }[];
+  nativeMissionLots?: readonly { slot: CityBuildingAssetSlot; legacy: THREE.Group | readonly [THREE.Group, THREE.Group] }[];
 }
 
 export interface CityLayer {
@@ -138,6 +146,7 @@ export interface CityLayer {
   medianLengthM: number;
   /** Number of instanced batches after spatial chunking. */
   chunks: number;
+  houseAssetState?: ReturnType<typeof mountCityBuildingAssets>["state"];
   /** Updates distance LOD for small storefront / street-prop batches. */
   update(cameraX: number, cameraZ: number, nightFactor?: number, wetness?: number, waterTime?: number, rain?: number, sun?: THREE.Vector3): void;
   disposeBuildingAssets?(): void;
@@ -179,11 +188,16 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
     ? selectMissionHouseSlots(city.buildings, surface, propProtection) : [];
   const pasteurSlots = opts.missionHouses && opts.stageAsset && !opts.meshData
     ? selectPasteurHouseKitSlots(city.buildings, surface, propProtection) : [];
-  const pasteurFallbackIds = new Set(pasteurSlots.map(slot => slot.building.id));
+  const routeSlots = opts.missionHouses && opts.stageAsset && opts.draftProps && !opts.meshData
+    ? selectMainRouteHouseSlots(city.buildings, surface, propProtection, opts.draftProps.edits) : [];
+  const pasteurFallbackIds = new Set([...pasteurSlots, ...routeSlots].map(slot => slot.building.id));
+  const cityGardenSlots: CityGardenSlot[] | undefined = !opts.meshData && opts.stageAsset && opts.useCityGardenTower ? [] : undefined;
   const alleyFinishStrength = { value: opts.thiNgheAlleyFinish === true ? 1 : 0 };
   const rowSites=opts.thiNgheArt&&!opts.meshData?selectThiNgheFrontage(city,surface,new Set([...buildingSlots.map(s=>s.building.id), ...pasteurFallbackIds])):[];
   const fallbackIds=new Set([...buildingSlots.map(s=>s.building.id),...rowSites.map(s=>s.lot.id), ...pasteurFallbackIds]);
   const meshData = opts.meshData ?? buildCityMesh(city, {
+    cityGardenShafts: cityGardenSlots,
+    excludedCityGardenLots: fallbackIds,
     ...(fallbackIds.size ? { buildingAssetLots: fallbackIds } : {}),
     ...(pasteurFallbackIds.size ? { preserveBuildingAssetFacade: pasteurFallbackIds } : {}),
     surface,
@@ -230,7 +244,7 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   );
   const chunkWithMissionFallback = (geometry: THREE.BufferGeometry, parts: Part[], meters: number,
     materials: ChunkMaterials) => {
-    if (!fallbackIds.size) return addChunked(root, geometry, parts, meters, materials);
+    if (!fallbackIds.size && !cityGardenSlots?.length) return addChunked(root, geometry, parts, meters, materials);
     const ordinary: Part[] = [], perLot = new Map<string, Part[]>();
     for (const part of parts) {
       const id = part.buildingAssetFallback;
@@ -309,20 +323,26 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   const groundDepth = city.frame.z1 - city.frame.z0 + 320;
   const groundTexture = makeCityVacantGroundTexture(groundWidth, groundDepth, SOFT_GL);
   const groundX=(city.frame.x0+city.frame.x1)/2, groundZ=(city.frame.z0+city.frame.z1)/2;
+  const previewMarketCourt=showBinhTayAnnexTest();
   const groundGeometry=()=>{
-    if(!city.apartmentClearance && !riverBounds)return new THREE.PlaneGeometry(groundWidth,groundDepth);
+    if(!city.apartmentClearance && !riverBounds && !previewMarketCourt)return new THREE.PlaneGeometry(groundWidth,groundDepth);
     const bounds={x0:groundX-groundWidth/2,x1:groundX+groundWidth/2,z0:groundZ-groundDepth/2,z1:groundZ+groundDepth/2};
-    const position:number[]=[],uv:number[]=[];
+    const position:number[]=[],uv:number[]=[],finishes:number[]=[];
     let patches = riverBounds ? residenceRectOutsideHole(bounds,riverBounds) : [bounds];
     if (city.apartmentClearance) patches = patches.flatMap(rect => residenceRectOutsideHole(rect,RESIDENCE_GARAGE.ramp));
-    for(const r of patches)
+    const market = previewMarketCourt ? binhTaySurfacePlan(BINH_TAY) : [];
+    // Owned by the same visible ground pass that renders the rest of the city.
+    for(const r of market) patches=patches.flatMap(rect=>residenceRectOutsideHole(rect,r));
+    for(const r of [...patches.map(rect=>({...rect,finish:0})),...market])
       for(const [x,z] of [[r.x0,r.z1],[r.x1,r.z1],[r.x1,r.z0],[r.x0,r.z1],[r.x1,r.z0],[r.x0,r.z0]]){
-        position.push(x-groundX,groundZ-z,0);
+        position.push(x-groundX,groundZ-z,r.finish ? binhTayAnnexProfileY(z)+.12 : 0);
         uv.push((x-bounds.x0)/groundWidth,(bounds.z1-z)/groundDepth);
+        finishes.push(r.finish);
       }
     const g=new THREE.BufferGeometry();
     g.setAttribute("position",new THREE.Float32BufferAttribute(position,3));
     g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+    if(previewMarketCourt) g.setAttribute("marketFinish",new THREE.Float32BufferAttribute(finishes,1));
     g.computeVertexNormals();
     return g;
   };
@@ -337,6 +357,101 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
       emissiveIntensity: 0.22,
     }),
   );
+  const washDaylight={value:1};
+  const marketFinish={value:typeof location==="undefined" ||
+    new URLSearchParams(location.search).get("marketFinish")!=="0" ? 1 : 0};
+  if(previewMarketCourt) ground.material.onBeforeCompile=shader => {
+    shader.uniforms.uBinhTayWashDay=washDaylight;
+    shader.uniforms.uBinhTayFinish=marketFinish;
+    shader.uniforms.uBinhTayGroundCenter={value:new THREE.Vector2(groundX,-groundZ)};
+    shader.vertexShader="attribute float marketFinish;\nvarying vec3 vMarketSurface;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvMarketSurface=vec3(position.xy,marketFinish);");
+    shader.fragmentShader=`varying vec3 vMarketSurface;
+uniform vec2 uBinhTayGroundCenter;
+uniform float uBinhTayWashDay;
+uniform float uBinhTayFinish;
+float marketHash(vec2 p) {
+  vec3 h=fract(vec3(p.xyx)*0.1031);
+  h+=dot(h,h.yzx+33.33);
+  return fract((h.x+h.y)*h.z);
+}
+float marketCloud(vec2 p) {
+  vec2 i=floor(p), f=fract(p);
+  f=f*f*(3.-2.*f);
+  return mix(mix(marketHash(i),marketHash(i+vec2(1,0)),f.x),
+             mix(marketHash(i+vec2(0,1)),marketHash(i+vec2(1,1)),f.x),f.y);
+}
+${BINH_TAY_WASH_GLSL}
+${BINH_TAY_DRY_FLOOR_GLSL}
+${BINH_TAY_FLOOR_AGE_GLSL}
+`+shader.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
+      float marketStandingWater=0.;
+      vec3 marketWaterGlint=vec3(0.);
+      if(vMarketSurface.z>0.5) {
+        // Temper seams at distance rather than letting a thin line shimmer.
+        vec2 worldP=vMarketSurface.xy+uBinhTayGroundCenter;
+        vec2 uv=worldP/vec2(0.52,0.34);
+        uv.x += mod(floor(uv.y),2.)*0.5;
+        vec2 st=fract(uv);
+        vec2 d=min(st,1.-st);
+        vec2 aa=clamp(fwidth(uv),vec2(.001),vec2(.5));
+        vec2 edge=1.-smoothstep(vec2(.012)-aa*.5,vec2(.017)+aa*.5,d);
+        float joint=max(edge.x,edge.y);
+        float tone=fract(sin(dot(floor(uv),vec2(127.1,311.7)))*43758.5453);
+        float grain=(sin(worldP.x*87.0+worldP.y*61.0)*sin(worldP.y*101.0-worldP.x*19.0))*.01;
+        grain*=1.-smoothstep(.09,.3,max(aa.x,aa.y));
+        float age=sin(worldP.x*1.7+worldP.y*.8)*cos(worldP.y*2.3)*.017;
+        float finish=vMarketSurface.z;
+        if(finish<1.5) {
+          diffuseColor.rgb=mix(vec3(.176,.181,.179)+tone*.045+age+grain,vec3(.095,.10,.10),joint*.74);
+        } else if(finish<2.5) {
+          vec2 p=worldP*vec2(1.,-1.);
+          vec3 wear=marketDryFloorTint(p);
+          if(uBinhTayFinish>.5) diffuseColor.rgb=marketOldTerrazzo(p,wear*.53+age*.27);
+          else {
+            vec2 panel=worldP/.62, tile=fract(panel);
+            vec2 seam=1.-smoothstep(vec2(.001),vec2(.012)+clamp(fwidth(panel),vec2(.002),vec2(.45)),min(tile,1.-tile));
+            float chips=fract(sin(dot(floor(worldP/.011),vec2(43.2,87.1)))*19341.17);
+            chips=smoothstep(.69,.94,chips)*(1.-smoothstep(.025,.15,max(aa.x,aa.y)));
+            diffuseColor.rgb=mix(wear*.49+age*.42-.075*chips,wear*.34,max(seam.x,seam.y)*.61);
+          }
+        } else if(finish<3.5) {
+          vec2 p=worldP*vec2(1.,-1.);
+          float cloud=marketCloud(p*1.65);
+          float fine=marketCloud(p*vec2(7.4,14.));
+          float edgeWear=(cloud-.5)*.29+(fine-.5)*.20;
+          float basin=marketWashBasins(p)+edgeWear;
+          float bypass=smoothstep(-35.36,-34.87,p.x);
+          float aaWet=clamp(fwidth(basin),.022,.14);
+          // Dampness soaks into broad irregular patches; only the deepest
+          // pockets and rivulets catch light. A washed floor is not a mirror.
+          float spill=bypass * (1.-smoothstep(.45,1.38,basin));
+          float connected=marketCloud(p*vec2(3.3,1.28)+vec2(2.2,5.1));
+          float film=spill * (.53+.47*connected);
+          marketStandingWater=bypass*(1.-smoothstep(.52-aaWet,.82+aaWet,basin))
+            *smoothstep(.36,.77,connected+.23*fine);
+          float grit=(marketCloud(p*24.)-.5)*.043*(1.-smoothstep(.045,.19,max(aa.x,aa.y)));
+          // Old exterior concrete: longitudinal carrying/washing tracks and
+          // past slab repairs remain visible even where no water has pooled.
+          float traffic=marketAgeNoise(p*vec2(5.6,1.55)+23.);
+          float spillDirt=smoothstep(.48,.85,.70*cloud+.30*traffic);
+          float repairSlab=step(.91,marketAgeHash(floor((p+vec2(.19,.32))/vec2(.85,1.21))));
+          vec3 dryCement=(vec3(.130,.120,.109)+(cloud-.5)*.045+grit)
+            *(1.-.23*spillDirt-.10*repairSlab);
+          if(uBinhTayFinish<.5) dryCement=vec3(.117,.108,.094)+(cloud-.5)*.048+grit;
+          vec3 soakedCement=vec3(.051,.047,.040)+(cloud-.5)*.021+grit*.49;
+          diffuseColor.rgb=mix(dryCement,soakedCement,film*.82);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.034,.031,.026),marketStandingWater*.39);
+          vec2 ripples=vec2(marketCloud(p*vec2(8.2,19.))-.5,marketCloud(p*vec2(12.,23.))-.5);
+          marketWaterGlint=marketWashSky(p,ripples,uBinhTayWashDay,.171)*marketStandingWater*.51;
+        } else {
+          diffuseColor.rgb=vec3(.186,.177,.16)+age+grain;
+        }
+      }`)
+      .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+        roughnessFactor=mix(roughnessFactor,.47,marketStandingWater*.68);`)
+      .replace("#include <opaque_fragment>",`outgoingLight+=marketWaterGlint;
+#include <opaque_fragment>`);
+  };
   ground.name = "city-ground";
   ground.rotation.x = -Math.PI / 2;
   ground.position.x = (city.frame.x0 + city.frame.x1) / 2;
@@ -344,6 +459,12 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   ground.position.y = -0.12;
   ground.receiveShadow = false;
   root.add(ground);
+  if(previewMarketCourt){
+    const standalone=scene.getObjectByName("BinhTay-annex-court-pavers");
+    if(standalone)standalone.visible=false;
+    const annex=scene.getObjectByName("BinhTay-market-expansion-paving");
+    if(annex)annex.visible=false;
+  }
 
 const gableGeometry = (): THREE.BufferGeometry => {
   const g = new THREE.BufferGeometry();
@@ -1388,16 +1509,19 @@ const addChunked = (
 
   const rescueHouse = opts.missionHouses && opts.onRescueHouseMounted
     ? planLongQ9Backfill(surface,[...propProtection,...city.buildings,...furniturePlacementBounds,...meshData.poleSolids]) : undefined;
-  const allHouseSlots = [...buildingSlots, ...pasteurSlots, ...nativeLots.map(({slot}) => slot), ...(rescueHouse ? [rescueHouse] : [])];
+  const allHouseSlots = [...buildingSlots, ...pasteurSlots, ...routeSlots, ...nativeLots.map(({slot}) => slot), ...(rescueHouse ? [rescueHouse] : [])];
   const authoredBuildings = opts.stageAsset && allHouseSlots.length
     ? mountCityBuildingAssets(root, allHouseSlots, fallbackGroups, opts.stageAsset, undefined, opts.onRescueHouseMounted) : undefined;
+  const cityGarden = cityGardenSlots?.length && opts.stageAsset
+    ? mountCityGardenTowers(root, cityGardenSlots, generatedFallbacks, opts.stageAsset) : undefined;
   const broadleafPilot = allowBroadleaf && opts.stageAsset
     ? mountHoaHungTreePilot(root,broadleaf,SOFT_GL,opts.stageAsset) : undefined;
   const streetArt=mountThiNgheStreetArt(root,rowSites,generatedFallbacks);
   return {
     root,
     surface,
-    disposeBuildingAssets: () => {streetArt?.stop();authoredBuildings?.stop();},
+    houseAssetState: authoredBuildings?.state,
+    disposeBuildingAssets: () => {streetArt?.stop();authoredBuildings?.stop();cityGarden?.stop();},
     disposeMetroAsset: metroAsset?.stop,
     disposeBroadleaf: broadleafPilot?.stop,
     disposeCanalReflection: canalView?.disposeReflection,
@@ -1423,10 +1547,12 @@ const addChunked = (
       }
       if (!Number.isFinite(cameraX) || !Number.isFinite(cameraZ)) return;
       authoredBuildings?.update(cameraX, cameraZ);
+      cityGarden?.update(cameraX, cameraZ);
       streetArt?.update(cameraX,cameraZ,nightFactor);
       metroAsset?.update(cameraX, cameraZ);
       broadleafPilot?.update(cameraX,cameraZ);
       riverView?.setNight(nightFactor);
+      washDaylight.value=1-THREE.MathUtils.smoothstep(nightFactor,.12,.89);
       canalView?.update(waterTime, nightFactor, rain, sun);
       for (const {mesh,center,radius} of furnitureDraws) {
         const max=(mesh.visible?137:119)+radius;

@@ -16,7 +16,8 @@ import {
   type StoryNpcPropKind,
   type StoryNpcRuntimeContext,
 } from "../../../../game/narrative/chapter1/storyCast";
-import { contact, contactMaterial, disposeScene, material, rounded } from "./scene-kit";
+import { disposeScene, material, rounded } from "./scene-kit";
+import { attachHumanGroundShadow, type HumanGroundLight } from "./humanGroundShadow";
 import { streetClips } from "./streetClips";
 import {
   createHumanRealismRig,
@@ -79,7 +80,7 @@ export interface StoryNpcRadarBlip {
 
 export interface StoryNpcDirector {
   readonly group: T.Group;
-  update(dt: number, time: number, playerPos: T.Vector3, rain: number): void;
+  update(dt: number, time: number, playerPos: T.Vector3, rain: number, groundLight?: HumanGroundLight): void;
   setContext(ctx: Partial<StoryNpcRuntimeContext>): void;
   nearestInteractable(playerPos: T.Vector3, maxDistance?: number): StoryNpcInteractionTarget | null;
   beginDialogue(npcId: StoryNpcId): ActiveStoryNpcDialogue;
@@ -112,6 +113,7 @@ export interface StoryNpcDirector {
 
 interface SpawnedStoryNpc {
   profile: StoryNpcProfile;
+  groundShadow: ReturnType<typeof attachHumanGroundShadow>;
   root: T.Group;
   baseYaw: number;
   eyeHeight: number;
@@ -278,7 +280,6 @@ export function createStoryNpcDirector(
   let busFocus: T.Vector3 | null = null;
   const spawned: SpawnedStoryNpc[] = [];
   const presenceCleanups: (() => void)[] = [];
-  const shadowMat = contactMaterial(0.54);
   const _handPos = new T.Vector3();
 
   const loadAll = async () => {
@@ -313,11 +314,11 @@ export function createStoryNpcDirector(
       root.rotation.y = anchor.yaw;
       root.add(obj);
 
-      // Grounded soft contact shadow ONLY (zero glowing arcade circles on the pavement!).
-      const feetShadow = contact(root, 0, 0.012, 0, 0.72, 0.54, shadowMat);
-      feetShadow.renderOrder = 1;
-
       const { handProp } = buildStoryNpcProps(anchor.propKind, root, group);
+      // Hand props follow the same animation; they cannot enter the cached sun map either.
+      handProp?.traverse(node => { if (node instanceof T.Mesh) node.castShadow = false; });
+      const groundShadow = attachHumanGroundShadow(root);
+
       const handBone =
         obj.getObjectByName("hand_r") ??
         obj.getObjectByName("mixamorig:RightHand") ??
@@ -380,6 +381,7 @@ export function createStoryNpcDirector(
 
       spawned.push({
         profile,
+        groundShadow,
         root,
         baseYaw: anchor.yaw,
         eyeHeight: anchor.height * 0.89,
@@ -409,7 +411,7 @@ export function createStoryNpcDirector(
         flags: { ...context.flags, ...(patch.flags ?? {}) },
       };
     },
-    update(dt, time, playerPos, rain) {
+    update(dt, time, playerPos, rain, groundLight) {
       // Pause/Settings still render the last scene. Three's mixer can skip
       // reapplying the same sample; adding a procedural pose again would bend
       // the character each frozen frame instead of holding the current pose.
@@ -510,6 +512,7 @@ export function createStoryNpcDirector(
           npc.root.rotation.y += diff * Math.min(1, dt * (isTalkingToPlayer ? 6.8 : 3.2));
         }
 
+        npc.groundShadow.update(dist, groundLight);
         npc.mixer?.update(dt);
 
         const slot = resolveNpcSchedule(npc.profile.id, context.elapsedMinutes);

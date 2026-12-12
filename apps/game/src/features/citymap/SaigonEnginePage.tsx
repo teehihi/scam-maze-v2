@@ -258,6 +258,7 @@ export function SaigonEnginePage({ onBackToMenu }: { onBackToMenu?: () => void }
           blockedRoadSamples: audit?.blocked.length ?? 0,
           surfaceAudit: audit,
           cameraCheckpoints: benchmarks,
+          ...(debugEnabled && "houseAssetState" in layer ? { houseAssetState: layer.houseAssetState } : {}),
           getResidenceStreamStats: expansion.getResidenceStreamStats,
           getRenderStats: () => ({
             calls: engine?.renderer.info.render.calls ?? 0,

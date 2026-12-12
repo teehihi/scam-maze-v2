@@ -4,7 +4,8 @@ import { lttPerimeterPavementBounds } from "../../citymap/cityLttPerimeterLink";
 import { D32_EAST_CENTER_Z, D32_EAST_SIDEWALK_M, D32_EAST_WIDTH_M } from "../../citymap/roadSpec";
 import { BINH_TAY } from "../../testbus/openworld/world/binhTaySite";
 import { D32_PECHONIMEX_MOUTH, d32SidewalkSpans } from "../../testbus/openworld/world/d32PechonimexMouth";
-import { BINH_TAY_EXPANSION_LABEL, BINH_TAY_EXPANSION_PARCELS, BINH_TAY_EXPANSION_WINGS } from "../../testbus/openworld/world/binhTayExpansionPlan";
+import { BINH_TAY_EXPANSION_LABEL, BINH_TAY_EXPANSION_PARCELS, BINH_TAY_EXPANSION_WINGS, BINH_TAY_INFILL } from "../../testbus/openworld/world/binhTayExpansionPlan";
+import { showBinhTayAnnexTest } from "../../citymap/draftCityView";
 import { BINH_TAY_REAR_ALLEY_ID } from "../../citymap/cityBinhTayRearAisle";
 import type { City, CityRect } from "../../citymap/cityGen";
 import { CITY_SURFACE_CELL_METERS, type CitySurface, type SurfacePoint } from "../../citymap/citySurface";
@@ -106,7 +107,8 @@ export function createSaigonMinimapMap(
     if (marketExpanded) {
       for (const parcel of BINH_TAY_EXPANSION_PARCELS) add(parcel, "sidewalk");
       // Large roofs are drawn as area footprints, not navigation obstacles.
-      for (const wing of [BINH_TAY,BINH_TAY_EXPANSION_WINGS.west,BINH_TAY_EXPANSION_WINGS.south])
+      const infill = showBinhTayAnnexTest() ? Object.values(BINH_TAY_INFILL) : [];
+      for (const wing of [BINH_TAY,BINH_TAY_EXPANSION_WINGS.west,BINH_TAY_EXPANSION_WINGS.south,...infill])
         add(wing,"building");
     }
     for (const water of city.water) add(water, "water");

@@ -3,15 +3,20 @@ import { BINH_TAY_WEST_RIG, BINH_TAY_WEST_LIGHT_SPECS } from "./binhTayWestInfra
 import { binhTayAisleTint } from "./binhTayAisleLight";
 import { BINH_TAY_FACING, BINH_TAY_FACING_EDGE } from "./binhTayFacingAisle";
 import { BINH_TAY_REAR_BYPASS_X } from "../../../citymap/cityBinhTayRearAisle";
-import { BINH_TAY_SOUTH_HALL_ENTRY, BINH_TAY_TON_THAT_TUNG_ENTRY } from "./binhTayExpansionPlan";
+import { BINH_TAY_ANNEX_DATUM, binhTaySurfacePlan, binhTayAnnexWalkY, BINH_TAY_INFILL, BINH_TAY_NEW_COURT, BINH_TAY_ANNEX_EAST_PASSAGE, BINH_TAY_SOUTH_HALL_ENTRY, BINH_TAY_TON_THAT_TUNG_ENTRY } from "./binhTayExpansionPlan";
 import { binhTayWestGalleryX } from "./binhTaySite";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import * as T from "three";
+import { CURB_HEIGHT, rect } from "../simulation/boarding";
+import { BINH_TAY_WORKING_HALL_SOLIDS } from "./binhTayWorkingHall";
+import { LIVE_FISH_TUB } from "./binhTayLiveFish";
 import { buildChoLon } from "./choLon";
 import { BINH_TAY, BINH_TAY_STALLS } from "./binhTayMarket";
 import { marketFixtureSolid, planBinhTayInterior } from "./binhTayInteriorFixtures";
 import { isWithinOpenWorld } from "./openWorldBounds";
 import type { StreamChunk } from "./WorldStreamer";
+import { BINH_TAY_APPROACH_PROPS, routePropFootprint } from "./saigonNeighborhoodProps";
+import { ROUTE_MARKET_CARGO_BIKE } from "./saigonRouteProps";
 
 /**
  * The market's furniture is real GLB geometry, not primitives.
@@ -98,7 +103,7 @@ vi.mock("../../../khupho/world/streetFurniture", async () => {
 });
 
 /** The market needs a streamer, a solid list and a light list; none of them matter to furniture. */
-function run(root: T.Group, showExpansion = false) {
+function run(root: T.Group, showExpansion = false, liveRoute = false) {
   const chunks: StreamChunk[] = [];
   const streamer = { register: (chunk: StreamChunk) => chunks.push(chunk) };
   const handles = buildChoLon(
@@ -109,6 +114,8 @@ function run(root: T.Group, showExpansion = false) {
     undefined,
     undefined,
     showExpansion,
+    liveRoute,
+    liveRoute,
   );
   return { handles, chunks };
 }
@@ -311,15 +318,26 @@ describe("Bình Tây playable hall", () => {
     for(let x=BINH_TAY_FACING.pathX; x< -20.2; x+=.2)walk(x,-113.02);
     for(let x=BINH_TAY_FACING.pathX; x < -31.55; x+=.2)walk(x,-126.74);
   });
+  it("anchors the live tub outside the through aisle and only in the review market",()=>{
+    const reviewed=run(new T.Group(),true), defaultMarket=run(new T.Group(),false);
+    const {x,z,w,d}=LIVE_FISH_TUB;
+    const bounds=rect(x,z,w,d);
+    expect(reviewed.handles.solids).toContainEqual(bounds);
+    expect(defaultMarket.handles.solids).not.toContainEqual(bounds);
+    expect(bounds.x0).toBeGreaterThan(-34);
+    const crossing=reviewed.handles.solids.some(r=>
+      r.x0< -35.75+.34 && r.x1> -35.75-.34 && r.z0<z+.34 && r.z1>z-.34);
+    expect(crossing).toBe(false);
+  });
   it("keeps paired annex market fronts, a raised roof and a signed path to the actual hall", () => {
     const root = new T.Group();
     const { chunks, handles } = run(root, true);
     const expansion = chunks.find(c => c.id === "binh-tay-expansion")!.near;
     const signs = expansion.getObjectByName("BinhTay-expansion-wayfinding")!;
-    expect(signs.children).toHaveLength(3); // two entry signs and one batched 24-shop atlas
+    expect(signs.children).toHaveLength(3); // two entry signs and one batched 52-shop atlas
     const boards = signs.getObjectByName("BinhTay-annex-shopboards")!;
     expect(boards.children).toHaveLength(1);
-    expect((boards.children[0] as T.Mesh).geometry.index!.count).toBe(24 * 6);
+    expect((boards.children[0] as T.Mesh).geometry.index!.count).toBe((24 + 8 + 5 + 6 + 3 + 6) * 6);
     expect(signs.getObjectByName("BinhTay-TonThatTung-side-door-sign")).toBeTruthy();
     expect(signs.getObjectByName("BinhTay-original-hall-wayfinding")).toBeTruthy();
     expect(new T.Box3().setFromObject(expansion).max.y).toBeGreaterThan(7.75);
@@ -327,6 +345,84 @@ describe("Bình Tây playable hall", () => {
     expect(handles.root.getObjectByName("BinhTay-facing-aisle-structure")).toBeTruthy();
     expect(handles.root.getObjectByName("BinhTay-facing-stock-C12")).toBeTruthy();
     expect(handles.root.getObjectByName("BinhTay-trading-stock-9")).toBeTruthy();
+  });
+
+  it("builds seven roofed infill footprints and keeps both courts open to the sky", () => {
+    const {chunks,handles}=run(new T.Group(),true);
+    const expansion=chunks.find(c=>c.id==="binh-tay-expansion")!.near;
+    const wings=expansion.getObjectByName("BinhTay-market-expansion-wings")!;
+    expect(wings.getObjectByName("BinhTay-infill-stock")?.children).toHaveLength(3);
+    expansion.updateMatrixWorld(true);
+    handles.root.updateMatrixWorld(true);
+    const fromAbove=(x:number,z:number,r:T.Object3D)=>
+      new T.Raycaster(new T.Vector3(x,30,z),new T.Vector3(0,-1,0),0,26.4).intersectObject(r,true);
+    for(const area of Object.values(BINH_TAY_INFILL)) {
+      expect(fromAbove((area.x0+area.x1)/2,(area.z0+area.z1)/2,wings).length).toBeGreaterThan(0);
+    }
+    for(const c of [BINH_TAY_NEW_COURT,BINH_TAY.court])
+      expect(fromAbove((c.x0+c.x1)/2,(c.z0+c.z1)/2,wings)).toHaveLength(0);
+    expect(fromAbove(-34,-132,handles.root)).toHaveLength(0);
+    const z=(BINH_TAY_ANNEX_EAST_PASSAGE.z0+BINH_TAY_ANNEX_EAST_PASSAGE.z1)/2;
+    for(let x=-46.25;x<=-43;x+=.15) expect(handles.solids.some(b=>
+      x>b.x0-.28 && x<b.x1+.28 && z>b.z0-.28 && z<b.z1+.28)).toBe(false);
+  });
+
+  it("renders jointed stone above generic sidewalk without repainting the surveyed street", () => {
+    const {chunks,handles}=run(new T.Group(),true);
+    const annex=chunks.find(c=>c.id==="binh-tay-expansion")!;
+    const court=annex.near.getObjectByName("BinhTay-annex-court-pavers") as T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>;
+    expect(court.material.side).toBe(T.DoubleSide);
+    expect(court.material.depthTest && court.material.depthWrite).toBe(true);
+    expect(court.geometry.groups).toHaveLength(0);
+    const atlas=court.material.map as T.DataTexture;
+    expect(atlas.isDataTexture).toBe(true);
+    expect(atlas.generateMipmaps).toBe(true);
+    const pixels=atlas.image.data as Uint8Array;
+    expect(pixels[0]).toBeLessThan(pixels[(4*128+4)*4]);
+    handles.setTradingHour(12);
+    const daylight=court.material.color.r;
+    handles.setTradingHour(23);
+    expect(court.material.color.r).toBeLessThan(daylight*.5);
+    court.geometry.computeBoundingBox();
+    const bounds=court.geometry.boundingBox!;
+    expect(bounds.min.y).toBeCloseTo(BINH_TAY_ANNEX_DATUM);
+    expect(bounds.min.z).toBeCloseTo(BINH_TAY_NEW_COURT.z0);
+    expect(bounds.max.z).toBeCloseTo(BINH_TAY_NEW_COURT.z1);
+    expect(bounds.min.x).toBeCloseTo(BINH_TAY_NEW_COURT.x0);
+    expect(bounds.max.x).toBeCloseTo(BINH_TAY_NEW_COURT.x1);
+  });
+
+  it("uses one finished height and never overlays two market floors at the same walk point",()=>{
+    const {chunks}=run(new T.Group(),true);
+    const annex=chunks.find(c=>c.id==="binh-tay-expansion")!.near;
+    annex.updateMatrixWorld(true);
+    const cast=(x:number,z:number)=>new T.Raycaster(new T.Vector3(x,.27,z),new T.Vector3(0,-1,0),0,.28)
+      .intersectObject(annex,true).filter(h=>h.object.name.startsWith("BinhTay-annex-"));
+    for(const [x,z,name] of [[-52.73,-92.19,"court-pavers"],[-64.1,-57.4,"terrazzo"],[-64.32,-156.89,"terrazzo"],[-39.16,-107.57,"terrazzo"],[-45.10,-45.5,"terrazzo"],[-61.47,-34.40,"paved-walk"]] as const) {
+      const hits=cast(x,z);
+      expect(hits.map(h=>h.object.name), `x=${x} z=${z}`).toEqual([`BinhTay-annex-${name}`]);
+      expect(hits[0].point.y).toBeCloseTo(binhTayAnnexWalkY(x,z)!,4);
+    }
+    expect(binhTayAnnexWalkY(-61.45,-34.34)).toBeUndefined();
+    expect(binhTayAnnexWalkY(-61.45,-34.38)).toBeCloseTo(CURB_HEIGHT);
+  });
+
+  it("keeps one material per patch and the fresh tables off the through aisle",()=>{
+    const surfaces=binhTaySurfacePlan(BINH_TAY);
+    const at=(x:number,z:number)=>surfaces.filter(r=>r.x0<x&&r.x1>x&&r.z0<z&&r.z1>z).map(r=>r.finish);
+    expect(at(-52,-92)).toEqual([1]); // new open courtyard
+    expect(at(-61,-54)).toEqual([2]); // wholesale hall
+    expect(at(-34,-78)).toEqual([3]); // fresh-food canopy
+    expect(at(-52,-79)).toEqual([4]); // exterior apron
+    expect(at(-36,-132)).toEqual([]); // original Quách Đàm court
+    expect(at(-61,-34)).toEqual([]); // public road not affected
+    for(const [i,a] of surfaces.entries()) for(const b of surfaces.slice(i+1))
+      expect(a.x0<b.x1 && a.x1>b.x0 && a.z0<b.z1 && a.z1>b.z0).toBe(false);
+    const {chunks,handles}=run(new T.Group(),true);
+    const fresh=chunks.find(c=>c.id==="binh-tay-expansion")!.near.getObjectByName("BinhTay-fresh-market")!;
+    expect(fresh.userData.fixtureCount).toBeGreaterThan(100);
+    for(let z=-89;z<-51;z+=.2) expect(handles.solids.some(b=>
+      -35.75>b.x0-.28 && -35.75<b.x1+.28 && z>b.z0-.28 && z<b.z1+.28)).toBe(false);
   });
 
   it("closes the new bays from the same clock without moving collision", () => {
@@ -427,5 +523,55 @@ describe("Bình Tây playable hall", () => {
     expect(props.lodDist).toBe(0);
     expect(new Set(BINH_TAY_STALLS.map(stall => stall.kind)).size).toBe(4);
     expect(BINH_TAY_STALLS).toHaveLength(10);
+  });
+});
+
+describe("ordinary Bình Tây seafood workers", () => {
+  it("adds only the two working corners and leaves the hall, transit and Cô Ba routes alone", () => {
+    const standard = run(new T.Group(), false, false);
+    const live = run(new T.Group(), false, true);
+    const { chunks, handles } = live;
+    expect(chunks.map(c => c.id)).toContain("binh-tay-working-fish-bay");
+    expect(chunks.some(c => c.id === "binh-tay-expansion")).toBe(false);
+    expect(standard.chunks.some(c => c.id === "binh-tay-working-fish-bay")).toBe(false);
+    expect(handles.cobaStall).toEqual(standard.handles.cobaStall);
+    expect(handles.receiptNail).toEqual(standard.handles.receiptNail);
+    expect(handles.busStops).toEqual(standard.handles.busStops);
+    for (const shelf of BINH_TAY_WORKING_HALL_SOLIDS) {
+      expect(shelf.x0).toBeGreaterThan(BINH_TAY.x0 + 1);
+      expect(shelf.x1).toBeLessThan(BINH_TAY.court.x0);
+      expect(shelf.z0).toBeGreaterThan(BINH_TAY.z0 + 1);
+      expect(shelf.z1).toBeLessThan(BINH_TAY.court.z0);
+      expect(standard.handles.solids.some(old => shelf.x0 < old.x1 && shelf.x1 > old.x0 && shelf.z0 < old.z1 && shelf.z1 > old.z0)).toBe(false);
+    }
+    const blocked = (x:number,z:number) => handles.solids.some(r =>
+      x > r.x0 - .26 && x < r.x1 + .26 && z > r.z0 - .26 && z < r.z1 + .26);
+    // Main gallery to the east and a continuous shopper lane to the west.
+    for(let z=-148.6;z<=-140;z+=.18) {
+      expect(blocked(-49.1,z), `west z=${z}`).toBe(false);
+      expect(blocked(-45.4,z), `east z=${z}`).toBe(false);
+    }
+  });
+});
+
+describe("main-route morning asset market pockets", () => {
+  it("mounts every approved exterior prop without crossing the road or cutting a gate throat", () => {
+    const { handles, chunks } = run(new T.Group(), false, true);
+    const expected = [ROUTE_MARKET_CARGO_BIKE,...BINH_TAY_APPROACH_PROPS];
+    expect(chunks.filter(c=>c.id.startsWith("route-prop:")).map(c=>c.id))
+      .toEqual(expected.map(s=>`route-prop:${s.id}`));
+    for (const slot of BINH_TAY_APPROACH_PROPS) {
+      const footprint = routePropFootprint(slot);
+      expect(handles.solids).toContainEqual(footprint);
+      expect(footprint.x0 - BINH_TAY.x1, slot.id).toBeGreaterThan(.4);
+      expect(-12.56 - footprint.x1, slot.id).toBeGreaterThan(4.0);
+      for (const z of [BINH_TAY.entry, ...BINH_TAY.sideEntrances]) {
+        expect(footprint.z0 > z + .9 || footprint.z1 < z - .9, slot.id).toBe(true);
+      }
+    }
+    for (const z of [BINH_TAY.entry,...BINH_TAY.sideEntrances]) {
+      for(let x=-15;x>=-27.7;x-=.15) expect(handles.solids.some(b=>
+        x>b.x0-.26&&x<b.x1+.26&&z>b.z0-.26&&z<b.z1+.26), `x=${x},z=${z}`).toBe(false);
+    }
   });
 });
