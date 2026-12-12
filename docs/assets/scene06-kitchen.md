@@ -5,7 +5,10 @@ hot rice pot, paddle, spring tongs, four stainless pans and adjoining charcoal
 grill. The menu and prices match the four options in `riceMeal.ts`. Stock is
 baked from the game's actual Blender food asset export; it does not fetch four
 playable meals to draw the shopfront. Worktop contact stains, satin wear and
-sign wear are seeded offline. Dimensions are metres throughout.
+sign wear are seeded offline. The three cuts on the grill are shaped in
+metre space, across the grain, glaze and meat together. A separate browning
+pass lines up scorch marks with the 21 mm grate pitch. Their bases are
+seated individually on the grate; no player portions are deformed. Dimensions are metres throughout.
 
 ## Rebuild
 
@@ -55,6 +58,8 @@ both to SHA-256 and creates no new recordings.
 * Original cart, tools and grill built in Blender; cabinet dimensions and
   display arrangement informed by [Thanh Niên](https://thanhnien.vn/com-tam-la-45-nam-cua-vo-chong-gia-o-tphcm-ky-luc-ban-1-tieng-het-185231109104011008.htm)
   and [CaféF](https://cafef.vn/quan-com-tam-duy-nhat-o-sai-gon-co-mon-cha-cua-nuong-noi-gang-dinh-nhat-la-mieng-suon-bu-tran-dia-188230906154050217.chn).
+  Grate patina, meat cuts and char references: [Thanh Niên, District 8](https://thanhnien.vn/quan-com-tam-o-tphcm-ban-chi-1-tieng-cua-3-anh-em-ruot-song-thi-nen-biet-du-185230720134023267.htm)
+  and [Vietnam Découverte](https://vietnamdecouverte.com/pic/blog/images/thit-nuong-com-tam.jpg).
   No photograph, brand, face or character from the articles is embedded.
 * [Sizzle Mhh.mp3 — guterton.wav, Freesound 325366](https://freesound.org/people/guterton.wav/sounds/325366/),
   recorded frying meat, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).

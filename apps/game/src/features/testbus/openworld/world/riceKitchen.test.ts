@@ -46,6 +46,13 @@ describe('Bình Tây public-side rice kitchen', () => {
     expect(doc.nodes.map((node: {name:string})=>node.name)).toEqual(expect.arrayContaining([
       'RiceKitchen','RicePaddle','RiceTongsL','RiceTongsR','stock-setting',
       'stock-pork','stock-chicken','stock-braised','stock-egg']));
+    // The grill gets wear and independent cut silhouettes, not a second
+    // full-resolution order or its own repeated runtime meal loads.
+    let indices=0;
+    for (const mesh of doc.meshes) for (const prim of mesh.primitives) indices+=doc.accessors[prim.indices].count;
+    expect(indices/3).toBeLessThan(53_000);
+    expect(doc.materials.find((m:{name:string})=>m.name==='Seasoned grate')
+      .pbrMetallicRoughness.metallicRoughnessTexture).toBeDefined();
     expect(glb.length).toBeLessThan(900_000);
     expect(doc.images.every((image: {uri?:string})=>!image.uri)).toBe(true);
   });

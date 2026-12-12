@@ -193,9 +193,10 @@ for radius,h,material in [(.188,.017,dark),(.17,.020,bright),(.118,.023,steel)]:
 section(cx,.196,1.057,.101,.053,.023,rubber,.008)
 # Low charcoal stove. A ventilated charcoal bed and steel grate carrying the
 # real pork model beside the cabinet, clear of the glass shield and hot pot.
-iron = finish('Patinated iron',(58,62,58),.67,.51)
-ash = finish('Burnt charcoal',(107,91,78),.83)
-ember = finish('Sweet ember',(207,77,23),.82)
+iron = finish('Patinated iron',(59,55,50),.70,.42)
+grate = finish('Seasoned grate',(110,105,95),.68,.44)
+ash = finish('Burnt charcoal',(111,104,99),.89)
+ember = finish('Sweet ember',(98,34,20),.84)
 cx, cz = -1.067, .012
 for dx in (-.189,.189):
     for dz in (-.174,.174):
@@ -206,24 +207,32 @@ section(cx,cz,.222,.400,.350,.022,iron,.003)
 section(cx,cz,.585,.443,.432,.029,iron,.005)
 for dz in (-.214,.214):
     section(cx,cz+dz,.688,.449,.016,.197,iron,.004)
-    section(cx,cz+dz,.780,.457,.023,.011,steel,.004)
+    section(cx,cz+dz,.780,.457,.023,.011,grate,.004)
     for ix in range(-6,7):
         section(cx+.031*ix,cz+dz*1.043,.657,.014,.004,.038,rubber,.002)
 for dx in (-.218,.218):
     section(cx+dx,cz,.688,.015,.422,.197,iron,.005)
-    section(cx+dx,cz,.78,.019,.431,.011,steel,.004)
-for dz in (-.146,.146):
-    section(cx,cz+dz,.788,.464,.006,.006,dark)
+    section(cx+dx,cz,.78,.019,.431,.011,grate,.004)
+for dz in (-.19,.0,.19):
+    section(cx,cz+dz,.788,.464,.006,.006,grate)
+rng=random.Random(46)
 for i in range(-10,11):
-    section(cx+i*.021,cz,.794,.0044,.45,.006,steel)
+    # Heat-bowed round stock, not rectangular bars across the food.
+    rows=[]
+    for distance in (-.225,0,.225):
+        h=.794 + (rng.uniform(-.0011,.0004) if not distance else 0)
+        centre=cx+i*.021+rng.uniform(-.00075,.00075)
+        rows.append([(centre+.0025*cos(tau*k/7),cz+distance,h-.0025*sin(tau*k/7)) for k in range(7)])
+    loft(rows,grate,True,True)
 rng=random.Random(46)
 for ix in range(-4,5):
     for iz in range(-4,5):
         x=cx+.045*ix+rng.uniform(-.008,.008)
         z=cz+.044*iz+rng.uniform(-.008,.008)
         r=rng.uniform(.020,.032)
-        h=rng.uniform(.716,.749)
+        h=rng.uniform(.709,.749)
         color=rng.choices([ash,ember,iron],[5,1,6])[0]
+        if color==ember: h-=.017
         loft([[(x+r*k*cos(tau*i/6),z+r*k*sin(tau*i/6),h+y+rng.uniform(-.006,.006))
                for i in range(6)] for k,y in [(.67,-.034),(1,0),(.72,.019)]],color)
 finish_node('RiceKitchen')

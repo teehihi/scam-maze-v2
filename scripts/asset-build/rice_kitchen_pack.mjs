@@ -4,10 +4,11 @@ import {createRequire} from 'node:module';
 import {mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {workSurface} from './rice_kitchen_finish.mjs';
+import {weatherGrill,seasonPork,chops} from './rice_grill_finish.mjs';
 const req=createRequire(new URL('../../apps/game/package.json',import.meta.url));
 const {NodeIO}=req('@gltf-transform/core');
 const {ALL_EXTENSIONS}=req('@gltf-transform/extensions');
-const {dedup,meshopt,prune,dequantize,simplify,weld,mergeDocuments,join,flatten,unpartition}=req('@gltf-transform/functions');
+const {dedup,meshopt,prune,dequantize,simplify,weld,mergeDocuments,join,flatten,unpartition,transformPrimitive}=req('@gltf-transform/functions');
 const {MeshoptDecoder,MeshoptEncoder,MeshoptSimplifier}=req('meshoptimizer');
 const sharp=req('sharp');
 const destination=resolve(import.meta.dirname,'../../apps/game/public/assets/chapter1/rice');
@@ -18,6 +19,7 @@ const io=new NodeIO().registerExtensions(ALL_EXTENSIONS)
 const glb=await io.read(resolve(process.argv[2],'kitchen.glb'));
 const stage=glb.getRoot().listScenes()[0];
 await workSurface(glb,sharp);
+await weatherGrill(glb,sharp);
 for (const [dish,x,z] of [['pork',.343,-.144],['braised',.616,-.144],['chicken',.343,.127],['egg',.616,.127],['setting',-.497,-.038]]) {
   const rice=dish==='setting';
   const source=await io.read(resolve(process.argv[3]??destination,dish+'.glb'));
@@ -31,8 +33,8 @@ for (const [dish,x,z] of [['pork',.343,-.144],['braised',.616,-.144],['chicken',
   }
   const copies=rice?[[-.042,-.042,0,.07],[.042,-.042,0,.2],[-.045,.045,.003,-.22],[.045,.044,.003,.1],[0,0,.016,.52]]:
     [[-.041,-.022,0,-.21],[.04,.025,.016,.2],[-.007,-.011,.039,-.82]];
-  // Same grilled pork placed on the heated grate. The 6mm top wire is at .797 m.
-  if(dish==='pork') for (const [dx,dz,a] of [[-.093,-.076,.35],[.084,-.057,-.47],[-.034,.085,1.64]]) {
+  // Three cuts of the same ingredient. 5 mm wire crown at about .796 m.
+  if(dish==='pork') for (const [dx,dz,a] of chops) {
     copies.push([-1.067+dx-x,.012+dz-z,-.052,a]);
   }
   const originals=scene.listChildren();
@@ -45,6 +47,15 @@ for (const [dish,x,z] of [['pork',.343,-.144],['braised',.616,-.144],['chicken',
   }
   for(const original of originals) original.dispose();
   await source.transform(flatten(),join(),prune());
+  if(dish==='pork') {
+    // join() preserves the first destination transform. Bake this isolated
+    // copy before sampling the pan and grate locations in metre space.
+    for(const node of scene.listChildren()) if(node.getMesh()) {
+      for(const prim of node.getMesh().listPrimitives()) transformPrimitive(prim,node.getMatrix());
+      node.setTranslation([0,0,0]).setRotation([0,0,0,1]).setScale([1,1,1]);
+    }
+    seasonPork(source,scene);
+  }
   const incoming=mergeDocuments(glb,source).get(scene);
   let stockIndex=0;
   for(const node of incoming.listChildren()) {
