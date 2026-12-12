@@ -5,6 +5,7 @@ import { RENT_MEETING_MINUTE, meetingCall } from "../game/narrative/chapter1/ren
 import { LAST_CALL_MINUTE, RENT_DEPOSIT, depositSequences } from "../game/narrative/chapter1/rentalDeposit";
 import { MARKET_SHOULDER, returnLine, returnChoices } from "../game/narrative/chapter1/returnRide";
 import type { RiceDish } from "../game/narrative/chapter1/riceMeal";
+import { minutesFromStart } from "../game/narrative/resources";
 import { chapterReducer, createInitialState } from "../game/narrative/reducer";
 import type { CoreAction } from "../game/narrative/types";
 import { elapsedMinutes, settleWorld } from "../game/narrative/world";
@@ -94,6 +95,9 @@ export function makeLabSession(options: LabOptions): ChapterSession {
     finishUntil("m03.s03.landlord.04");
     hear("tonight");
     finishWhilePresent();
+    // V6 says Wednesday evening, not the interview's 11:33 shortcut. Use 20:00
+    // for the lab. Later scene replays then also date the four texts to tonight.
+    if (options.light === "authored") waitTo(minutesFromStart(3, 20));
     step({type:"STORY_ARRIVE",place:"room"});
   }
   if (scene >= 5) {
