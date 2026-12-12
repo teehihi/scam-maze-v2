@@ -432,10 +432,11 @@ describe("Bình Tây playable hall", () => {
     const original = structuredClone(handles.solids);
     handles.setTradingHour(9);
     expect(stock.visible).toBe(true);
-    expect(blind.scale.y).toBeLessThan(.1);
+    expect(blind.scale.y).toBe(1);
+    expect(blind.userData.drop).toBeCloseTo(2.66*.065);
     handles.setTradingHour(19);
     expect(stock.visible).toBe(false);
-    expect(blind.scale.y).toBe(1);
+    expect(blind.userData.drop).toBeCloseTo(2.66);
     expect(handles.solids).toEqual(original);
   });
 

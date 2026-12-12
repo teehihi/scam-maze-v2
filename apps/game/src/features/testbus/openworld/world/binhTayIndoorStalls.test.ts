@@ -39,7 +39,8 @@ describe("authored Bình Tây indoor stall schedules", () => {
     expect(collider.z0).toBeCloseTo(-62.6);
     expect(playerNeedsShutterClear(bay, -65.4, -61)).toBe(true);
     control.update(23, -65.4, -61);
-    expect(node.scale.y).toBeLessThan(.1);
+    expect(node.scale.y).toBe(1);
+    expect(node.userData.drop).toBeCloseTo(.17);
     expect(collider.x0).toBe(1e6);
     control.update(23, -64.1, -61);
     expect(collider.x0).toBeCloseTo(-65.0525);

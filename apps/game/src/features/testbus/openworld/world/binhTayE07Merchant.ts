@@ -5,6 +5,7 @@ import { attachHumanGroundShadow } from "../simulation/humanGroundShadow";
 import { disposeScene } from "../simulation/scene-kit";
 import { indoorStallAt, type IndoorStall } from "./binhTayIndoorStalls";
 import { E07_MERCHANT_ID, indoorMerchantActivity, e07WorkPosition } from "./binhTayE07Schedule";
+import { mountCounterTask } from "./binhTayMerchantTasks";
 import type { MerchantArt } from "./binhTayMerchantRoster";
 
 export async function mountBinhTayIndoorMerchant(parent: T.Group, stall: IndoorStall, art: MerchantArt, floor: number, signal: AbortSignal) {
@@ -16,15 +17,15 @@ export async function mountBinhTayIndoorMerchant(parent: T.Group, stall: IndoorS
   const idle = T.AnimationClip.findByName(animations, art.idle);
   const work = T.AnimationClip.findByName(animations, art.stock);
   const bounds = new T.Box3().setFromObject(scene, true);
-  let skinned = false;
+  let skin: T.SkinnedMesh | undefined;
   scene.traverse(object => {
-    if (object instanceof T.SkinnedMesh) skinned = true;
+    if (object instanceof T.SkinnedMesh) skin = object;
     if (object instanceof T.Mesh) {
       object.castShadow = false; // Do not dirty the cached district shadow map every pose.
       object.receiveShadow = true;
     }
   });
-  if (signal.aborted || !idle || !work || !skinned || bounds.isEmpty() || !Number.isFinite(bounds.min.y)) {
+  if (signal.aborted || !idle || !work || !skin || bounds.isEmpty() || !Number.isFinite(bounds.min.y)) {
     disposeScene(scene);
     if (!signal.aborted) throw new Error(`Missing geometry, rig or work clips for Bình Tây merchant ${stall.id}`);
     return;
@@ -43,6 +44,8 @@ export async function mountBinhTayIndoorMerchant(parent: T.Group, stall: IndoorS
   actor.visible = false;
   parent.add(actor);
 
+  const task = mountCounterTask(actor, skin, stall, bounds.max.y - bounds.min.y);
+  actor.userData.job = task?.job;
   const mixer = new T.AnimationMixer(scene);
   const actions = { idle: mixer.clipAction(idle), stock: mixer.clipAction(work) };
   let active: T.AnimationAction | undefined;
@@ -62,13 +65,18 @@ export async function mountBinhTayIndoorMerchant(parent: T.Group, stall: IndoorS
     actor.userData.phase = indoorStallAt(stall, hour).phase;
     const next = actions[activity];
     const step = Math.floor(time / stepSeconds);
-    if (active !== next) {
+    const changed = active !== next;
+    if (changed) {
       next.reset().setEffectiveWeight(1).play();
       if (active) next.crossFadeFrom(active, .24, false);
       active = next;
-      if (lastStep === -1) mixer.update(0);
     }
-    if (lastStep >= 0 && step > lastStep) mixer.update(Math.min((step - lastStep) * stepSeconds, .10));
+    if (changed || step !== lastStep) {
+      const dt = lastStep < 0 ? 0 : Math.max(0, Math.min((step - lastStep) * stepSeconds, .10));
+      mixer.update(dt);
+      task?.apply(next.time / next.getClip().duration, activity === "stock",
+        (px - stall.x)**2 + (pz - stall.z)**2 < 13.5**2, next.getEffectiveWeight());
+    }
     lastStep = step;
   };
 }

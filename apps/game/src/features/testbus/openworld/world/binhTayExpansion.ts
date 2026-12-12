@@ -505,7 +505,7 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
       }
     }
   };
-  const newFronts=marketWorn&&typeof location!=="undefined" && new URLSearchParams(location.search).get("stallFrontMix")==="1";
+  const newFronts=!rollingStalls&&marketWorn&&typeof location!=="undefined" && new URLSearchParams(location.search).get("stallFrontMix")==="1";
   const shutterBlue=createWorldFacadePBR("concrete_wall_007","#546260",1.15,.22,.92);
   const shutterGrey=createWorldFacadePBR("concrete_wall_007","#7f7e70",1.05,.23,.92);
   for (const [i,z] of [...southSlots].reverse().entries()) {
