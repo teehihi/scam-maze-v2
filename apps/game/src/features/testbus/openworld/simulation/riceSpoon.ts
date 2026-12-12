@@ -4,7 +4,10 @@ import type { BiteFrame } from './riceRestaurant';
 
 // Local +Z points towards the diner. Dimensions (metres) include the 1.4 mm
 // base of the tray. The bowl is centred at the origin; the tang runs along +Z.
-const dock = new T.Vector3(.133, .0028, -.042);
+// Lay the bowl behind the ceramic rim, angling the tang into the narrow
+// gap before the tray wall. Dock, pickup and return share this same frame.
+const dockYaw = .057, dockPitch = .06;
+const dock = new T.Vector3(.128, .0016, -.08);
 const ready = new T.Vector3(.108, .091, .029);
 const hover = new T.Vector3(.104, .136, .134);
 const linear = T.MathUtils.lerp;
@@ -69,7 +72,7 @@ export function makeRiceSpoon(portions: ReadonlyMap<string, T.Object3D>) {
     load.visible = false;
     if (!frame) {
       spoon.position.copy(dock);
-      turn(-.05, .063);
+      turn(dockYaw, dockPitch);
       return;
     }
     const { phase, index, progress: t } = frame;
@@ -77,7 +80,9 @@ export function makeRiceSpoon(portions: ReadonlyMap<string, T.Object3D>) {
     const [rice, side] = mouthfuls[index];
     const ricePart = portions.get(rice)!;
     pick.copy(ricePart.position);
-    pick.y = Math.max(.017, pick.y + .005);
+    // The outer row of rice is on the sloped porcelain. Clear it with the
+    // leading edge of the tilted bowl, not just its centre.
+    pick.y = Math.max(pick.x < -.04 ? .023 : .017, pick.y + .005);
     approach.copy(pick).add(new T.Vector3(.041, .052, .024));
     towardLips.copy(mouth).add(new T.Vector3(.018, -.017, -.067));
     load.visible = phase === 'lift' || (phase === 'eat' && t < .62);
@@ -98,7 +103,7 @@ export function makeRiceSpoon(portions: ReadonlyMap<string, T.Object3D>) {
       case 'grasp': {
         const lift = smooth(t, .48, 1);
         p.lerpVectors(dock, ready, lift);
-        turn(linear(-.05, .52, lift), linear(.063, -.21, lift));
+        turn(linear(dockYaw, .52, lift), linear(dockPitch, -.21, lift));
         break;
       }
       case 'lower':
@@ -138,7 +143,7 @@ export function makeRiceSpoon(portions: ReadonlyMap<string, T.Object3D>) {
         const settle = smooth(t, 0, .71);
         p.lerpVectors(hover, dock, settle);
         p.y += .018 * 4 * settle * (1 - settle);
-        turn(linear(.88, -.05, settle), linear(-.1, .063, settle));
+        turn(linear(.88, dockYaw, settle), linear(-.1, dockPitch, settle));
       }
     }
   }

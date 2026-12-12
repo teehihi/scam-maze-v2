@@ -64,6 +64,69 @@ describe('S06 physical meal rig', () => {
     disposeScene(root);
   });
 
+  it('clears the real ceramic lip and steel tray through all six scoops and returns', async () => {
+    const dish = makeRiceDish('pork', name=>disk(RICE_MODELS+name+'.glb'));
+    expect(await dish.ready).toBe(true);
+    const utensil = makeRiceSpoon(dish.portions);
+    const parts = utensil.spoon.children.filter((obj): obj is T.Mesh => obj instanceof T.Mesh);
+    expect(parts).toHaveLength(2); // pressed bowl and tang; not the lifted food
+    const ray = new T.Ray(new T.Vector3(0,1,0),new T.Vector3(0,-1,0));
+    const point = new T.Vector3(), hit = new T.Vector3(), mouth = new T.Vector3(.008,.298,.368);
+    const cell = (n:number)=>Math.floor(n*100);
+    const surfaces = ['porcelain','tray'].map(name=>{
+      const root = dish.plate.getObjectByName(name)!;
+      const box = new T.Box3().setFromObject(root,true);
+      // Bin triangles by XZ only. Use their actual height at each test point,
+      // not the AABB: the rice is below the rim and the plate slopes outward.
+      const bins = new Map<number,T.Triangle[]>();
+      root.traverse(obj=>{
+        if (!(obj instanceof T.Mesh)) return;
+        const positions = obj.geometry.attributes.position, index = obj.geometry.index;
+        const v = (i:number)=>new T.Vector3().fromBufferAttribute(positions,index ? index.getX(i) : i)
+          .applyMatrix4(obj.matrixWorld);
+        for (let i=0;i<(index?.count ?? positions.count);i+=3) {
+          const t=new T.Triangle(v(i),v(i+1),v(i+2));
+          const {min,max}=new T.Box3().setFromPoints([t.a,t.b,t.c]);
+          for (let x=cell(min.x);x<=cell(max.x);x++) for (let z=cell(min.z);z<=cell(max.z);z++) {
+            const key = x*100+z;
+            const bin = bins.get(key);
+            if (bin) bin.push(t);
+            else bins.set(key,[t]);
+          }
+        }
+      });
+      return {name,bins,box,clearance:Infinity};
+    });
+    for (const index of mouthfuls.keys()) {
+      for (const phase of ['grasp','lower','scoop','lift','eat','chew','swallow','return'] as const) {
+        for (let frame=0;frame<=24;frame++) {
+          utensil.animate({index,phase,progress:frame/24},mouth);
+          utensil.spoon.updateMatrixWorld(true);
+          for (const part of parts) {
+            const positions = part.geometry.attributes.position;
+            for (let i=0;i<positions.count;i++) {
+              point.fromBufferAttribute(positions,i).applyMatrix4(part.matrixWorld);
+              if (point.y > .025) continue;
+              ray.origin.set(point.x,1,point.z);
+              for (const surface of surfaces) {
+                if (point.y > surface.box.max.y+.003) continue;
+                const triangles = surface.bins.get(cell(point.x)*100+cell(point.z));
+                if (!triangles) continue;
+                for (const t of triangles) if (ray.intersectTriangle(t.a,t.b,t.c,false,hit))
+                  surface.clearance = Math.min(surface.clearance,point.y-hit.y);
+              }
+            }
+          }
+        }
+      }
+    }
+    for (const {name,clearance} of surfaces) {
+      expect(clearance,name).toBeGreaterThan(0);
+      expect(clearance,name).toBeLessThan(.002);
+    }
+    utensil.dispose(); disposeScene(utensil.spoon); dish.dispose(); disposeScene(dish.plate);
+  },12000);
+
   it('keeps Alex’s original bone lengths, limits wrist folding and lifts two matching portions per bite', async () => {
     const source = await disk(ARMS_MODEL_PATH);
     let skin!: T.SkinnedMesh<T.BufferGeometry,T.MeshStandardMaterial>;
