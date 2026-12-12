@@ -36,6 +36,7 @@ export type RingReason = "first-interaction" | "exploration-timer" | "re-ring" |
 
 export type CoreAction =
   | import("./chapter1/mission03").MainStoryAction
+  | import("./chapter1/riceMeal").RiceAction
   | { type: "START_CHAPTER" }
   | { type: "INTERACT_OBJECT"; objectId: InteractableId }
   | { type: "INSPECT_EVIDENCE"; evidenceId: EvidenceId }
@@ -126,6 +127,7 @@ export interface ConversationState {
 
 export interface ChapterState {
   story?: import("./chapter1/mission03").MainStory;
+  riceMeal?: import("./chapter1/riceMeal").RiceMeal;
   chapterId: "chapter-1";
   status: ChapterStatus;
   objectives: { active: ObjectiveId[]; completed: ObjectiveId[] };

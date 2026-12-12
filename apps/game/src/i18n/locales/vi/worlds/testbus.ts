@@ -25,6 +25,10 @@ const testbus: LocaleShape<typeof en> = {
       },
       prompt: {
         sitBench: "[E] Ngồi xuống ghế",
+        openTuanDrawer: "[E] Kéo ngăn kéo",
+        closeTuanDrawer: "[E] Đóng ngăn kéo",
+        openTuanCabinet: "[E] Mở cửa tủ",
+        closeTuanCabinet: "[E] Đóng cửa tủ",
         standUpBench: "[E] Đứng dậy khỏi ghế",
         enterDisplayCar: "[E] Ngồi vào {{name}}",
         leaveDisplayCar: "[E] Ra khỏi xe",

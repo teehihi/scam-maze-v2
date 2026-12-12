@@ -69,7 +69,10 @@ describe("story NPC proximity greetings and opening", () => {
       await waitFor(() => expect(loaded).toHaveBeenCalledTimes(OPEN_WORLD_STORY_NPCS.length));
       const anchor = STORY_NPC_MAP.landlord_q10.worldAnchor!;
       const nearby = new T.Vector3(anchor.x + 1, anchor.y, anchor.z);
-      director.update(.1, 9, nearby, 0);
+      // Engine passes both camera and grounded feet. A camera at ankle height
+      // would put the fallback feet on the floor below the courtyard.
+      const eye = nearby.clone().add(new T.Vector3(0, 1.55, 0));
+      director.update(.1, 9, eye, 0, undefined, nearby);
       expect(director.nearestInteractable(nearby)?.npc.id).not.toBe("landlord_q10");
       expect(director.getAmbientBark()?.npcId).not.toBe("landlord_q10");
       let story: MainStory = {
@@ -84,7 +87,10 @@ describe("story NPC proximity greetings and opening", () => {
           return next ?? undefined;
         },
       });
-      director.update(.1, 10, nearby, 0);
+      const upstairs = new T.Vector3(0, 3, 0);
+      director.update(.1, 9.5, eye.clone().add(upstairs), 0, undefined, nearby.clone().add(upstairs));
+      expect(director.getActiveDialogue()).toBeNull();
+      director.update(.1, 10, eye, 0, undefined, nearby);
       expect(director.getActiveDialogue()).toMatchObject({
         npcId: "landlord_q10", scripted: true, currentVoiceId: "m03.s03.landlord.01",
       });
@@ -107,7 +113,7 @@ describe("story NPC proximity greetings and opening", () => {
       expect(director.advanceDialogue()?.currentVoiceId).toBe(response);
       expect(director.advanceDialogue()).toBeNull();
       expect(story).toMatchObject({ phase: "upstairs", line: null, choice });
-      director.update(.1, 12, nearby, 0);
+      director.update(.1, 12, eye, 0, undefined, nearby);
       expect(director.getActiveDialogue()).toBeNull();
       expect(director.nearestInteractable(nearby)?.npc.id).not.toBe("landlord_q10");
       expect(director.getAmbientBark()?.npcId).not.toBe("landlord_q10");

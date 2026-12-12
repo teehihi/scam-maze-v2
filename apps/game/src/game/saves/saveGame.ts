@@ -1,6 +1,8 @@
 import type { SceneId } from "@scammaze/shared-types";
 import { isCoreAction } from "../narrative/reducer";
 import type { CoreAction } from "../narrative/types";
+import { parseLandlordCheckpoint } from "./landlordCheckpoint";
+import type { LandlordLivingSnapshot } from "../../features/testbus/openworld/simulation/landlordLivingDriver";
 import { PLAYER_PLACEMENT_VERSION, type PlayerPlacement } from "./playerPlacement";
 
 export { PLAYER_PLACEMENT_VERSION, type PlayerPlacement } from "./playerPlacement";
@@ -45,6 +47,8 @@ export interface SavedPlayerPose {
   position: [number, number, number];
   yaw: number;
   placement?: PlayerPlacement;
+  /** Optional ambient exterior state; an invalid extension never damages a V3 save. */
+  landlord?: LandlordLivingSnapshot;
 }
 
 export interface ChapterProgressV3 {
@@ -107,6 +111,8 @@ function parsePlayerPose(raw: unknown): SavedPlayerPose | null | undefined {
   if (typeof raw.yaw !== "number") return undefined;
   // Finite checks belong to `restoreProgress`.
   const pose: SavedPlayerPose = { position: [x, y, z], yaw: raw.yaw };
+  const landlord=parseLandlordCheckpoint(raw.landlord);
+  if(landlord)pose.landlord=landlord;
   const placement = raw.placement;
   if (isRecord(placement) && placement.version === PLAYER_PLACEMENT_VERSION &&
       (placement.space === "room-607" || placement.space === "saigon") &&

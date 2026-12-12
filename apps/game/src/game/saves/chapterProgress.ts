@@ -1,3 +1,4 @@
+import { parseLandlordCheckpoint } from "./landlordCheckpoint";
 // Chapter progress encode and restore for save format version 3.
 // Pure TypeScript: no React, Three.js, R3F, Drei, Rapier, Zustand or Dexie imports.
 // See .kiro/specs/chapter-01-double-deception/design.md, "Save format v3", and
@@ -91,10 +92,12 @@ export function restoreProgress(
   if (pose !== null && !isFinitePose(pose)) {
     return { ok: false, reason: RESTORE_REASONS.invalidPose };
   }
+  const landlord=parseLandlordCheckpoint(pose?.landlord);
   const restoredPose: SavedPlayerPose | null = pose === null ? null : {
     position: [...pose.position],
     yaw: pose.yaw,
     ...(pose.placement ? { placement: { ...pose.placement } } : {}),
+    ...(landlord ? {landlord} : {}),
   };
 
   let state = createInitialState(scenario);

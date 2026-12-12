@@ -1,6 +1,7 @@
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { createBoardingPropLoader } from "./boardingProps";
 import { disposeScene } from "./scene-kit";
 import { bakeStaticVehicle, fixVanWheels, instantiateBaked, mergeVehicleBody, simplifyInPlace, type BakedLevel } from "./vehicleLod";
 import { equipVehicle, wheelRadius, wheelSpinSigns } from "./vehicleCrew";
@@ -64,6 +65,7 @@ export function streetVehicles(
   onAssetLoaded?: (obj: T.Object3D) => void,
   onRigReady?: (index: number, info: LoadedVehicleRigInfo) => void,
   managed = Boolean(onRigReady),
+  loadBoardingProp = createBoardingPropLoader(),
 ) {
   const load = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   let disposed = false;
@@ -165,9 +167,9 @@ export function streetVehicles(
 
   async function addRealisticMotorbikes(slots: number[]) {
     const [motoGltf, pcxGltf, cubGltf] = await Promise.all([
-      load.loadAsync("/assets/testbus/ow/models/vehicles/motorbike.glb").catch(() => null),
-      load.loadAsync("/assets/testbus/ow/models/bike-pcx.optimized.glb").catch(() => null),
-      load.loadAsync("/assets/testbus/ow/models/bike-supercub.optimized.glb").catch(() => null),
+      loadBoardingProp("vehicles/motorbike.glb").catch(() => null),
+      loadBoardingProp("bike-pcx.optimized.glb").catch(() => null),
+      loadBoardingProp("bike-supercub.optimized.glb").catch(() => null),
     ]);
     if (disposed) {
       if (motoGltf) disposeScene(motoGltf.scene);

@@ -58,6 +58,8 @@ export interface RoomChapterPageProps {
   saveSource?: SaveGameSource;
 }
 
+const RiceCounter = lazy(() => import("./RiceCounter"));
+
 export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
   session,
   settings,
@@ -120,6 +122,7 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
   const firstFrameScope = useRef<AbortController | null>(null);
   useEffect(() => () => firstFrameScope.current?.abort(), []);
   // The Saigon open world around the room: live through the window and the open door, walkable with no cut.
+  const [mealStore, setMealStore] = useState<import("../../../game/narrative/store").ChapterStore>();
   const [roomEngine, setRoomEngine] = useState<RoomEngine | null>(null);
   const [storyContext, setStoryContext] = useState<Partial<StoryNpcRuntimeContext> | undefined>(undefined);
   // Flush before the outside hook detaches the world. The saver may run again during layer
@@ -378,6 +381,7 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
               } : undefined}
               hideHud={inStreetDialogue || cartScannerActive}
               onIntroBegin={finishIntro}
+              onStoreReady={setMealStore}
               onStoryContext={setStoryContext}
             />
           }
@@ -415,6 +419,15 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
         </SceneTransition>
       )}
 
+      {playing && outside.outdoors && outside.mealWorld && mealStore && outside.radar &&
+        (storyContext?.story?.phase === "waiting" || mealStore.getState().riceMeal) &&
+        Math.hypot(outside.radar.position.x + 18.61, outside.radar.position.z + 132.5) < 28 && (
+          <Suspense fallback={null}>
+            <RiceCounter world={outside.mealWorld} store={mealStore} bridge={bridge} vi={settings.language === "vi"}
+              voiceGain={settings.soundEnabled ? settings.voiceVolume : 0}
+              paused={motionPaused || mapToggle[0] || inStreetDialogue || cartScannerActive} />
+          </Suspense>
+        )}
       {playing && !paused && !inStreetDialogue && (
         // The chapter layer draws the map, the status ring, the clock and cash itself.
         <PrologueHud objective={null} prompt={null} showResume={showResume} cursorMode={cursorMode} crosshair={false} mouseKeyHint={false} />

@@ -32,9 +32,10 @@ const WEATHER_TARGETS: Record<WeatherPreset, { rain: number; wet: number; wind: 
 };
 
 /** Portal-edge attenuation keeps enclosed fixtures from illuminating adjacent districts. */
-export function pooledLightViewWeight(zone: PooledLightSpec["viewZone"], x: number, z: number): number {
+export function pooledLightViewWeight(zone: PooledLightSpec["viewZone"], x: number, z: number, y?: number): number {
   if (!zone) return 1;
-  const gap=Math.min(x-zone.x0,zone.x1-x,z-zone.z0,zone.z1-z);
+  const heightGap=y===undefined ? Infinity : Math.min(y-(zone.y0??-Infinity),(zone.y1??Infinity)-y);
+  const gap=Math.min(x-zone.x0,zone.x1-x,z-zone.z0,zone.z1-z,heightGap);
   return T.MathUtils.smoothstep(gap,0,zone.fade);
 }
 
@@ -279,13 +280,13 @@ export class AtmosphereSystem {
     this.hemiLight = new T.HemisphereLight(0x8bb6dc, 0x3b352c, 0.72);
     scene.add(this.hemiLight);
 
-    // 4. Fixed Pool of 3 Outdoor PointLights (NEVER toggle .visible -> ZERO WebGL shader recompiles!)
-    if (!software) {
-      for (let i = 0; i < 3; i++) {
-        const l = new T.PointLight(0xffc380, 0, 24, 1.8);
-        scene.add(l);
-        this.streetLamps.push(l);
-      }
+    // Keep the number of lights stable to avoid recompiling terrain shaders.
+    // Software renders only authored, short-range task lights in its one slot.
+    const outdoorSlots = software ? 1 : 3;
+    for (let i = 0; i < outdoorSlots; i++) {
+      const l = new T.PointLight(0xffc380, 0, 24, 1.8);
+      scene.add(l);
+      this.streetLamps.push(l);
     }
 
     // 5. AAA GPU-Driven Rain Streaks, Ground Ripple Splashes & Monsoon Mist (3 single draw calls, ZERO CPU loop!)
@@ -633,7 +634,8 @@ export class AtmosphereSystem {
     const bestScore: number[] = [Infinity, Infinity, Infinity, Infinity];
 
     // Only allocate Lý Thái Tổ avenue lamp slots when actually near/on Lý Thái Tổ (NEVER steal Dãy Trọ 462/14 lights!)
-    const aveSlotCount = lampLit > 0.04 && focusPos.x < 10.5 && focusPos.z > -205 ? 2 : 0;
+    const softwarePool = this.software;
+    const aveSlotCount = !softwarePool && lampLit > 0.04 && focusPos.x < 10.5 && focusPos.z > -205 ? 2 : 0;
     const baseIdx = Math.floor((focusPos.z + 192.85) / 21);
     for (let i = 0; i < aveSlotCount; i++) {
       const l = this.streetLamps[i];
@@ -648,19 +650,25 @@ export class AtmosphereSystem {
     const remSlots = poolCount - aveSlotCount;
     for (let i = 0; i < specs.length; i++) {
       const sp = specs[i];
-      if (sp.intensity < 0.05 || pooledLightViewWeight(sp.viewZone, focusPos.x, focusPos.z) === 0) continue;
+      if ((softwarePool && !sp.allowOnSoftware) || sp.intensity < 0.05) continue;
+      const weight = pooledLightViewWeight(sp.viewZone, focusPos.x, focusPos.z, focusPos.y);
+      if (weight === 0) continue;
       const dx = focusPos.x - sp.x;
       const dz = focusPos.z - sp.z;
-      const d2 = dx * dx + dz * dz;
+      const dy = focusPos.y - sp.y;
+      const d2 = dx * dx + dz * dz + (sp.viewZone?.y0 === undefined ? 0 : dy*dy);
       const maxR = sp.distance + 14;
       if (d2 > maxR * maxR) continue;
+      // Retain the established nearest-light policy outside the software
+      // boarding-house fallback; one slot picks the more useful light here.
+      const score = softwarePool ? (d2+.25) / Math.sqrt(sp.intensity*weight) : d2;
       for (let k = 0; k < remSlots; k++) {
-        if (d2 < bestScore[k]) {
+        if (score < bestScore[k]) {
           for (let j = remSlots - 1; j > k; j--) {
             bestScore[j] = bestScore[j - 1];
             bestIdx[j] = bestIdx[j - 1];
           }
-          bestScore[k] = d2;
+          bestScore[k] = score;
           bestIdx[k] = i;
           break;
         }
@@ -676,7 +684,7 @@ export class AtmosphereSystem {
         l.color.setHex(sp.color);
         l.distance = sp.distance;
         l.decay = sp.decay;
-        l.intensity = sp.intensity * pooledLightViewWeight(sp.viewZone, focusPos.x, focusPos.z);
+        l.intensity = sp.intensity * pooledLightViewWeight(sp.viewZone, focusPos.x, focusPos.z, focusPos.y);
       } else {
         l.intensity = 0;
       }

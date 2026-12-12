@@ -4,6 +4,7 @@ export interface HumanGroundLight {
   /** World-space unit vector towards the sun. */
   readonly sunDir: T.Vector3;
   readonly night: number;
+  readonly timeOfDay?: number;
   readonly rain: number;
 }
 

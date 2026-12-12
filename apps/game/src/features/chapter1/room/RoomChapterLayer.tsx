@@ -83,6 +83,10 @@ import { deviceAppEntries } from "../device/deviceApps";
 import { chapterReducer } from "../../../game/narrative/reducer";
 import { isStreetRideRecord, selectDeviceView } from "../../../game/narrative/device";
 import { openCobaMarketConversation } from "./chapterMarketConversation";
+import { atMarketGate, RENT_GATE } from "../../../game/narrative/chapter1/rentalMeeting";
+import { depositDue } from "../../../game/narrative/chapter1/rentalDeposit";
+import { riceMenu } from "../../../game/narrative/chapter1/riceMeal";
+import { Maskbook, RentalNotes, rentalChat } from "./RentalSearch";
 import { STORY_NPC_MAP, type StoryNpcRuntimeContext } from "../../../game/narrative/chapter1/storyCast";
 import { ThesisPanel, type ThesisPanelProps } from "../world/ThesisPanel";
 import { useWorldClock } from "../world/useWorldClock";
@@ -1121,6 +1125,9 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   const visibleRadar = useMemo(() => {
     if (!outdoors || !outsideRadar) return null;
     if (roomCare !== null || outsideRadar.dogThreat) return outsideRadar;
+    if (currentStep?.id === "renter-call") {
+      return { ...outsideRadar, questPin: { ...RENT_GATE, label: locale === "vi" ? "Chợ Bình Tây" : "Binh Tay Market" } };
+    }
     const visitingMarket = trackedMission?.id === "m02.the-ride" &&
       (currentStep?.id === "arrive" || currentStep?.id === "ask" || currentStep?.id === "follow" || currentStep?.id === "delivery");
     const returningHome = trackedMission?.id === MISSION_03_HOME.id && currentStep?.id === "return-home";
@@ -1193,17 +1200,24 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   // Mission 1 first gets its actual mail objective. Keeping the contact itself available
   // preserves previous saves and the optional street route into Mission 2.
   const firstMailArrived = useChapterState(store, (state) => Object.hasOwn(state.device.items, "mail.clearance"));
+  // The simulated time of day also schedules the renter’s callback during a meal.
+  const narrativeState = useChapterState(store, (s) => s);
+  const currentElapsedMinutes = elapsedMinutes(narrativeState, scenario);
+  const rentalDue = depositDue(narrativeState.story, currentElapsedMinutes);
   const incoming = useIncomingCall({
     store, scenario,
     enabled: taskMode && engineReady && !introOpen && !callOpen && !clockPaused,
-    allowStart: firstMailArrived && (
+    allowStart: firstMailArrived && !rentalDue && narrativeState.story?.deposit?.phase !== "call" && (
       (overlays.length === 0 && inspecting === null) ||
       (overlays[0]?.kind === "laptop" && (overlays.length === 1 ||
         (overlays.length === 2 && overlays[1].kind === "phone")))
     ),
   });
-  const incomingCaller = incoming.callerId === null ? null : (phoneDevice.apps.contacts.find((item) => item.id === incoming.callerId) ?? null);
-  const incomingRinging = incoming.phase === "ringing" && incomingCaller !== null;
+  const regularCaller = incoming.callerId === null ? null : (phoneDevice.apps.contacts.find((item) => item.id === incoming.callerId) ?? null);
+  const rentalRinging = rentalDue && !callOpen && !clockPaused && !introOpen && engineReady && status === "playing" &&
+    incoming.phase !== "ringing" && !narrativeState.conversation && !cartScannerActive;
+  const incomingCaller = rentalRinging && narrativeState.story ? rentalChat(narrativeState.story, locale) : regularCaller;
+  const incomingRinging = rentalRinging || (incoming.phase === "ringing" && incomingCaller !== null);
   // The phone vibrates and rings while the call is waiting to be picked up.
   useEffect(() => {
     if (!engineReady || !incomingRinging) return undefined;
@@ -1219,15 +1233,21 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   // The parked story ("The Urgent Call") has laptop device actions and its own fixed room clock.
   const legacyLaptop = Object.keys(scenario.deviceActions).length > 0;
   const storyClockOn = gameplay.clockRuns || !legacyLaptop;
-  // The simulated time of day shows on the wall clock, the 3D screens, the phone status bar and the laptop.
-  const narrativeState = useChapterState(store, (s) => s);
-  const currentElapsedMinutes = elapsedMinutes(narrativeState, scenario);
   const dispatchStory = useCallback<NonNullable<StoryNpcRuntimeContext["dispatchStory"]>>((action) => {
     const result = store.dispatch(action);
     if (!result.accepted) return undefined;
     if (action.type !== "STORY_WALK") saveNow();
     return result.state.story;
   }, [store, saveNow]);
+
+  // Silence a missed ring without resolving the decision. A new attempt can arrive later.
+  useEffect(() => {
+    if (!rentalRinging) return;
+    const timer = window.setTimeout(() => {
+      if (!document.hidden) dispatchStory({ type: "STORY_DEPOSIT", step: "later" });
+    }, INCOMING_RING_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [dispatchStory, rentalRinging]);
 
   // An indoor render during checkpoint warm-up is not a return through the door.
   const wasOutdoors = useRef(outdoors);
@@ -1546,7 +1566,16 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
     },
     [bridge, store],
   );
+  const unpaidMeal = narrativeState.riceMeal?.order;
+  const rental = narrativeState.story?.rentReplies ? {
+    balance: narrativeState.resources.cash,
+    reserved: unpaidMeal && !unpaidMeal.paid ? riceMenu[unpaidMeal.dish].price : 0,
+    story: narrativeState.story, locale, send: dispatchStory, minute: currentElapsedMinutes,
+    atGate: outdoors && atMarketGate(outsideRadar?.position),
+    sound: settings.soundEnabled && settings.voiceVolume > 0, paused: clockPaused,
+  } : undefined;
   const laptopTabs: LaptopExtraTab[] = [
+    ...(rental ? [{ id: "device-housing", label: "Maskbook", content: <Maskbook {...rental} /> }] : []),
     ...(legacyLaptop
       ? [
           { id: "bank", label: text("laptop.apps.bank"), content: <BankApp view={buildBankAppView(laptopView)} dispatch={dispatchVoid} /> },
@@ -1593,6 +1622,9 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
       content: legacyLaptop ? (
         <ThesisPanel {...thesisProps} />
       ) : (
+        <div className="flex h-full min-h-0 flex-col">
+        {narrativeState.story?.phase === "room" && !writingActive && <RentalNotes locale={locale} send={dispatchStory} />}
+        <div className="min-h-0 flex-1">
         <ThesisWindow
           {...thesisProps}
           onWork={(minutes) => store.dispatch({ type: "WORK_ON_THESIS", minutes }).accepted}
@@ -1603,6 +1635,7 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
           draftDeadlineMinutesLeft={draftDeadlineMinutesLeft}
           writing={writingHost}
         />
+        </div></div>
       ),
     },
     ...(legacyLaptop
@@ -1653,6 +1686,7 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
         return (
           <div key="phone" className={cartScannerActive ? "invisible pointer-events-none" : "contents"} inert={cartScannerActive}>
           <PhoneOverlay
+            rental={rental?.story.rentReplies?.length ? rental : undefined}
             records={phoneRecords}
             messages={phoneMessages}
             onInspectEvidence={(evidenceId: EvidenceId) => dispatchVoid({ type: "INSPECT_EVIDENCE", evidenceId })}
@@ -1668,7 +1702,11 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
               subtitlesEnabled: settings.subtitlesEnabled, englishVoiceFallback: settings.englishVoiceFallback, paused: clockPaused }}
             onCallActiveChange={handleDeviceCallActive}
             held={phoneCarried ? { screenSink: callSink, mode: modelAllowed ? "model" : "fallback", besideLaptop: laptopOpen } : undefined}
-            incomingCall={incomingRinging && incomingCaller ? { caller: incomingCaller, onAccept: incoming.answer, onDecline: declineIncoming } : undefined}
+            incomingCall={incomingRinging && incomingCaller ? {
+              caller: incomingCaller,
+              onAccept: rentalRinging ? () => dispatchStory({ type: "STORY_DEPOSIT", step: "answer" }) : incoming.answer,
+              onDecline: rentalRinging ? () => dispatchStory({ type: "STORY_DEPOSIT", step: "later" }) : declineIncoming,
+            } : undefined}
           />
           </div>
         );

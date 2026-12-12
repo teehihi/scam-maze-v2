@@ -15,6 +15,7 @@
 // No verdict is attached to an offer; the player reads the costs and decides.
 import { minutesFromStart, type PersistentFlagId } from "../resources";
 import type { Condition, DeviceItemDef, GameEventDef, MissionDef, MissionStepDef } from "../types";
+import { RENT_MEETING_MINUTE } from "./rentalMeeting";
 import { STREET_PEER_ITEM } from "./chapterStreetPeers";
 
 export const MISSION_02_CONFIG = {
@@ -150,6 +151,23 @@ export const MISSION_02_DEVICE_ITEMS: DeviceItemDef[] = [
     arrives: { when: [MINH_BOOKING_KNOWN] },
   },
 
+  {
+    id: "file.m03-findings",
+    app: "files",
+    folder: "thesis",
+    title: "Section 3.3 — interview findings",
+    body: "Cô Ba checks the incoming payment, sender and amount in her banking app before releasing goods. When a transfer is delayed, she keeps the goods and verifies the transaction with the customer or the bank. A screenshot alone is not proof of payment.",
+    arrives: { when: [persistent("rentalNotesCompiled")] },
+  },
+  {
+    id: "cal.m03-room",
+    app: "calendar",
+    title: "Room viewing",
+    detail: "Binh Tay Market · Thursday, 4 PM",
+    body: "Call the landlord from Messages at the market entrance.",
+    startsAtMinute: RENT_MEETING_MINUTE,
+    arrives: { when: [persistent("rentalMeetingSet")] },
+  },
   // --- The appointment and the two ways to reach it ----------------------------------------------
   {
     id: "cal.m02-interview",
@@ -770,6 +788,36 @@ export const MISSION_03_HOME: MissionDef = {
   opensWhen: { when: [{ kind: "missionStatus", missionId: "m02.the-ride", status: "completed" }] },
   completeWhen: [persistent("safeHousing")],
   paths: [
+    {
+      id: "missed-viewing",
+      when: [persistent("rentalUnreachable")],
+      objective: "The landlord cannot be reached.",
+      steps: [{ id: "by-diner", label: "Head toward the rice stall by the market." }],
+    },
+    {
+      id: "deposit",
+      when: [persistent("rentalDepositRequested")],
+      objective: "A room in Cho Lon",
+      steps: [{ id: "review-deposit", label: "Check the landlord’s messages.", target: "phone", app: "messages" }],
+    },
+    {
+      id: "waiting",
+      when: [persistent("rentalCallDone")],
+      objective: "Wait for the landlord to call back.",
+      steps: [{ id: "wait-renter", label: "You can explore the market while you wait." }],
+    },
+    {
+      id: "appointment",
+      when: [persistent("rentalMeetingSet")],
+      objective: "Binh Tay Market · Thursday, 4 PM",
+      steps: [{ id: "renter-call", label: "At the market entrance, call the landlord from Messages.", target: "phone", app: "messages" }],
+    },
+    {
+      id: "listing",
+      when: [persistent("rentalNotesCompiled")],
+      objective: "Find a room on Maskbook.",
+      steps: [{ id: "renter-message", label: "Open Maskbook and message the landlord.", target: "laptop", app: "housing" }],
+    },
     {
       id: "room",
       when: [persistent("room607Reached")],

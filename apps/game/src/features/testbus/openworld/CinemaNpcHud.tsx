@@ -15,7 +15,8 @@ export interface CinemaNpcHudProps {
   crowdReaction: CrowdReactionBark | null;
   onSelectReply?: (index: number) => void;
   onCloseDialogue?: () => void;
-  onAdvanceDialogue?: () => void;
+  choicesLocked?: boolean;
+  subtitleFallback?: boolean;
 }
 
 const FILM_SHADOW: React.CSSProperties = {
@@ -84,7 +85,8 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
   crowdReaction,
   onSelectReply,
   onCloseDialogue,
-  onAdvanceDialogue,
+  choicesLocked = false,
+  subtitleFallback = false,
 }) => {
   const isVi = language === "vi";
   const spokenFull = dialogue
@@ -101,7 +103,7 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
   // Highlighted reply: follows hover/focus and Up/Down. Number keys and Esc stay in useOutsideWorld.
   const [activeIndex, setActiveIndex] = useState(0);
   activeIndexRef.current = activeIndex;
-  const replyCount = dialogue && !dialogue.closing ? dialogue.turn.replies.length : 0;
+  const replyCount = dialogue && !choicesLocked && !dialogue.closing ? dialogue.turn.replies.length : 0;
   const lineKeyNow = dialogue?.lineKey ?? 0;
   useEffect(() => {
     setActiveIndex(0);
@@ -219,13 +221,7 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
                 data-testid="cinema-reply-list"
                 className="flex max-h-[34vh] flex-col gap-2 overflow-y-auto overscroll-contain p-0.5"
               >
-                {dialogue.scripted && !replyCount ? (
-                  <li className="flex justify-end">
-                    <ChoicePill selected keyHint="E" onClick={() => onAdvanceDialogue?.()}>
-                      {isVi ? "Tiếp tục" : "Continue"}
-                    </ChoicePill>
-                  </li>
-                ) : !dialogue.closing ? (
+                {dialogue.scripted && !replyCount ? null : !dialogue.closing ? (
                   dialogue.turn.replies.map((reply, idx) => {
                     const asked = dialogue.askedReplyIds.includes(reply.id);
                     const on = idx === activeIndex;
@@ -267,6 +263,11 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
                 </button>
               )}
             </div>
+            {subtitleFallback && (
+              <span role="status" data-testid="street-subtitle-fallback" className="text-xs text-white/75">
+                {isVi ? "Chỉ phụ đề · Thiếu bản thu" : "Subtitles only · Recording unavailable"}
+              </span>
+            )}
             {/* Speaker + Subtitle Block at the bottom (click to instant-reveal while speaking) */}
             <div
               className="pointer-events-auto max-w-3xl cursor-default text-center"

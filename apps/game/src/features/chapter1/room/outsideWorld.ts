@@ -308,6 +308,8 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
     },
     enterPlay: (eye, yaw, pitch) => world.enterPlay(eye, yaw, pitch),
     checkpointFeet: () => checkpointStreetFeet(world, cub?.active === true),
+    checkpointLandlord: () => world.storyNpcs.checkpointLandlord?.(),
+    restoreLandlord: (landlord) => world.storyNpcs.restoreLandlord?.(landlord),
     restoreCheckpoint: (pose) => restoreStreetFeet(world, pose, city?.city?.apartmentClearance?.parcel),
     stepPlay: (dt, input) => {
       const delta = activeDelta(dt);

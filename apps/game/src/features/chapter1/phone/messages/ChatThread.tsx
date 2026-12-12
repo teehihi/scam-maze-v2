@@ -32,6 +32,8 @@ const WEEKDAY_KEYS = [
 
 export interface ChatThreadProps {
   item: DeviceItemView;
+  textOnly?: boolean;
+  attachment?: (lineKey: string) => ReactNode;
   onBack: () => void;
   onUseItem: (itemId: string, actionId: string) => void;
   closeControl?: ReactNode;
@@ -41,7 +43,7 @@ export interface ChatThreadProps {
 const startsTimeGroup = (minute: number, previous?: number) =>
   previous === undefined || weekdayOf(minute) !== weekdayOf(previous) || minute - previous >= 5;
 
-export function ChatThread({ item, onBack, onUseItem, closeControl, replyHost }: ChatThreadProps) {
+export function ChatThread({ textOnly, attachment, item, onBack, onUseItem, closeControl, replyHost }: ChatThreadProps) {
   const { t: translate } = useTranslation("chapter1");
   const t = translate as unknown as Tx;
   const locale = useGameLocale();
@@ -132,8 +134,9 @@ export function ChatThread({ item, onBack, onUseItem, closeControl, replyHost }:
                       {inlineLink.address}
                     </button>
                   </> : bubble.text}</p>
+                  {bubble.lineKey && attachment?.(bubble.lineKey)}
                 </div>
-                {bubble.lineKey !== null && <div className="messages-listen">
+                {!textOnly && bubble.lineKey !== null && <div className="messages-listen">
                   <LineListen lineKey={bubble.lineKey} text={bubble.text} voiceId={bubble.voiceId} />
                 </div>}
               </div>
@@ -172,6 +175,10 @@ export function ChatThread({ item, onBack, onUseItem, closeControl, replyHost }:
             {reason && <p id={reason.id} className="messages-blocked">{reason.text}</p>}
           </li>;
         })}</ul>
+      </footer>}
+      {textOnly && !replyHost && replies.length > 0 && <footer className="messages-footer">
+        {replies.map(action => <button type="button" key={action.id} className="messages-choice"
+          disabled={!action.available} onClick={() => useAction(action)}>{action.label}</button>)}
       </footer>}
       {replyHost && replies.length > 0 && createPortal(
         <ul className="messages-game-replies" aria-label={t("phone.chat.replyHeading")} data-testid="chat-game-replies">

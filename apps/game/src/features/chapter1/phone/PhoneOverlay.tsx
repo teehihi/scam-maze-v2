@@ -36,6 +36,7 @@ import { CallsApp, type CallsTab } from "./calls/CallsApp";
 import type { DeviceCallSettings } from "./calls/CallScreen";
 import { CALL_GLASS_BACKGROUND } from "./calls/callAppearance";
 import { PhoneReplyLayer } from "./messages/PhoneReplyLayer";
+import { RentalThread, rentalChat, type RentalProps } from "../room/RentalSearch";
 import { MessagesHub } from "./messages/MessagesHub";
 import { PhoneAppTile } from "./PhoneAppIcon";
 import { CartBankApp, type CartBankContext } from "./CartBankApp";
@@ -72,6 +73,7 @@ export interface PhoneMobileFacts {
 }
 
 export interface PhoneOverlayProps {
+  rental?: RentalProps;
   /** From `selectPhoneRecords(state, scenario)`. */
   records: PhoneRecordsView;
   /** From `selectPhoneMessages(state, scenario)`. The voicemail and call summary show in Voicemail. */
@@ -139,6 +141,7 @@ const CALLS_CONTACT_KEY = "phone:calls-contact";
 const deviceKey = (app: string) => `device:${app}`;
 
 export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
+  rental,
   records,
   messages,
   onInspectEvidence,
@@ -276,6 +279,9 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   let content: ReactNode;
   if (route === "cart-bank" && cartBank) {
     content = <CartBankApp context={cartBank} />;
+  } else if (route === "messages" && rental && (openItems[deviceKey("messages")] === "maskbook.renter" || rental.story.phase === "calling" || rental.story.deposit?.phase === "call")) {
+    content = <RentalThread {...rental} phone replyHost={replyHost} close={<PhoneCloseButton onClose={onClose} />}
+      back={() => remember(deviceKey("messages"), null)} />;
   } else if (route === "messages") {
     content = (
       <MessagesHub
@@ -285,7 +291,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
         onInspectEvidence={onInspectEvidence}
         storyOpenId={openItems[MESSAGE_KEY] ?? null}
         onStoryOpen={(id) => remember(MESSAGE_KEY, id)}
-        chats={device?.view.apps.messages ?? []}
+        chats={rental ? [rentalChat(rental.story, rental.locale), ...(device?.view.apps.messages ?? [])] : device?.view.apps.messages ?? []}
         openChatId={openItems[deviceKey("messages")] ?? null}
         onOpenChat={(id) => remember(deviceKey("messages"), id)}
         onOpenItem={(itemId) => device?.onOpenItem(itemId)}
@@ -358,6 +364,12 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
           vibrateIcon={held?.mode !== "model"}
           onAccept={() => {
             setLocked(false);
+            if (caller.id === "maskbook.renter") {
+              remember(deviceKey("messages"), caller.id);
+              setRoute("messages");
+              incomingCall.onAccept();
+              return;
+            }
             remember(CALLS_TAB_KEY, "contacts");
             remember(CALLS_CONTACT_KEY, caller.id);
             setAnsweredCallId(caller.id);

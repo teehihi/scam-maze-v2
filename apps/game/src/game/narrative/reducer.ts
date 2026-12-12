@@ -19,6 +19,7 @@ import {
 } from "./saigonDogLedger";
 import { canPayStreetCart, CART_LEDGER_ID, CART_PRICE } from "./streetCartLedger";
 import { canPayRepeatStreetCart, CART_REPEAT_LEDGER_ID } from "./streetCartRepeatLedger";
+import { validRiceAction, progressRiceMeal, riceMenu } from "./chapter1/riceMeal";
 import { CHAPTER_1_SCENARIO } from "./chapter1/scenario";
 import {
   CALL_IDS,
@@ -51,6 +52,8 @@ import {
   type PersistentFlagId,
   type ResourceId,
 } from "./resources";
+import { depositSteps, progressDeposit, rentalWaitMinutes, RENT_DEPOSIT } from "./chapter1/rentalDeposit";
+import { progressRental } from "./chapter1/rentalMeeting";
 import { legacyInterview, progressMainStory, startInterview, type MainStory } from "./chapter1/mission03";
 import { MISSION_02_CONFIG } from "./chapter1/mission02";
 import { applyEffect, applyEffects, evaluateConditions, recordTransaction } from "./conditions";
@@ -241,6 +244,13 @@ export function isCoreAction(value: unknown): value is CoreAction {
         (value.usedLiveClock === undefined || (value.usedLiveClock === true && value.taskId === "draft.final" && value.approachId === undefined));
     case "OPEN_DEVICE_ITEM":
       return isShortId(value.itemId);
+    case "RICE_MEAL":
+      return validRiceAction(value);
+    case "STORY_DEPOSIT":
+      return isOneOf(depositSteps, value.step) && (value.step === "heard" ? isShortId(value.line) : value.line === undefined);
+    case "STORY_RENT":
+      return isOneOf(["notes", "reply", "dial", "heard"], value.step) &&
+        typeof value.cursor === "number" && Number.isInteger(value.cursor) && value.cursor >= 0 && value.cursor < 5;
     case "STORY_TURN":
       return isShortId(value.line) && (value.reply === undefined || isShortId(value.reply));
     case "STORY_ARRIVE":
@@ -492,6 +502,9 @@ const STORY_MILESTONES: Partial<Record<MainStory["phase"], PersistentFlagId>> = 
   home: "interviewCompleted",
   upstairs: "tuanSpoken",
   room: "room607Reached",
+  listing: "rentalNotesCompiled",
+  appointment: "rentalMeetingSet",
+  waiting: "rentalCallDone",
 };
 
 function applyMainStory(state: ChapterState, story: MainStory, scenario: ScenarioDefinition): ChapterState {
@@ -916,6 +929,56 @@ function applyAction(state: ChapterState, action: Exclude<CoreAction, { type: "R
       };
       next = applyEffects(next, item.onOpen, scenario);
       return accept(next, [`${WORLD_TAG_PREFIX}item:${action.itemId}:opened`]);
+    }
+    case "RICE_MEAL": {
+      if (state.status !== "playing" || (state.call.current && action.step !== "serve")) return reject(REASONS.itemActionUnavailable);
+      const riceMeal = progressRiceMeal(state.riceMeal, action, state.resources.cash);
+      if (!riceMeal) return reject(REASONS.itemActionUnavailable);
+      const next = { ...state, riceMeal };
+      if (action.step === "pay" && riceMeal.order) {
+        const { dish, id } = riceMeal.order;
+        return accept(recordTransaction(next, scenario, "rice-meal", -riceMenu[dish].price, null, "rice-meal", String(id)));
+      }
+      if (action.step === "bite") {
+        return accept(applyEffects(next, [
+          { kind: "adjustResource", resource: "fatigue", delta: -1 },
+          { kind: "adjustResource", resource: "timeMinutes", delta: -5 },
+        ], scenario));
+      }
+      return accept(next);
+    }
+    case "STORY_DEPOSIT": {
+      if (!state.story || state.status !== "playing" || state.call.current || state.conversation || state.resources.timeMinutes <= 0)
+        return reject(REASONS.itemActionUnavailable);
+      const order = state.riceMeal?.order;
+      const reserved = order && !order.paid ? riceMenu[order.dish].price : 0;
+      const now = elapsedMinutes(state, scenario);
+      if (action.step === "wait") {
+        const minutes = rentalWaitMinutes(state.story, now);
+        if (!minutes || reserved) return reject(REASONS.itemActionUnavailable);
+        return accept(applyEffect(state, { kind: "adjustResource", resource: "timeMinutes", delta: -minutes }, scenario));
+      }
+      const story = progressDeposit(state.story, action, now, state.resources.cash - reserved);
+      if (!story) return reject(REASONS.itemActionUnavailable);
+      let next: ChapterState = { ...state, story };
+      if (story.deposit?.phase === "choose")
+        next = applyEffect(next, { kind: "setPersistent", flag: "rentalDepositRequested", value: true }, scenario);
+      if (story.deposit?.phase === "unreachable")
+        next = applyEffect(next, { kind: "setPersistent", flag: "rentalUnreachable", value: true }, scenario);
+      if (action.step === "pay") {
+        next = recordTransaction(next, scenario, "rental-deposit", -RENT_DEPOSIT, null, "maskbook.renter", "pay", "loss");
+        next = applyEffect(next, { kind: "setPersistent", flag: "housingDepositLost", value: true }, scenario);
+      }
+      return accept(next);
+    }
+    case "STORY_RENT": {
+      if (!state.story || state.status !== "playing" || state.call.current || state.conversation || state.resources.timeMinutes <= 0)
+        return reject(REASONS.itemActionUnavailable);
+      const story = progressRental(state.story, action, elapsedMinutes(state, scenario));
+      if (!story) return reject(REASONS.itemActionUnavailable);
+      let next = applyMainStory(state, story, scenario);
+      if (action.step === "dial") next = applyEffect(next, { kind: "setLocation", placeId: "district5" }, scenario);
+      return accept(next);
     }
     case "STORY_TURN":
     case "STORY_WALK":

@@ -23,7 +23,7 @@ vi.mock("./speakSynthetic", () => ({
   },
 }));
 
-import { CLIP_LOAD_MS, lineVoiceKey, playLineVoice, setLineAudioFactoryForTests, setLineVoiceHeld, stopLineVoice, subscribeLineVoice, type LineAudio } from "./lineVoice";
+import { CLIP_LOAD_MS, lineVoiceClock, lineVoiceKey, playLineVoice, setLineAudioFactoryForTests, setLineVoiceHeld, stopLineVoice, subscribeLineVoice, type LineAudio } from "./lineVoice";
 
 class FakeAudio implements LineAudio {
   src = "";
@@ -86,6 +86,24 @@ afterEach(() => {
 });
 
 describe("playLineVoice", () => {
+  it("pairs render time with the active take and drops held, skipped and interrupted clips", async () => {
+    await playLineVoice("street-line:1", "", "vi", "/vi.mp3", { synthetic: false });
+    created[0].currentTime = .31;
+    expect(lineVoiceClock("street-line:1")).toMatchObject({ time: .31, clipUrl: "/vi.mp3" });
+    expect(lineVoiceClock("street-line:2")).toBeNull();
+    setLineVoiceHeld(true);
+    expect(lineVoiceClock("street-line:1")).toBeNull();
+    setLineVoiceHeld(false);
+    expect(lineVoiceClock("street-line:1")?.time).toBe(.31);
+    const swap = playLineVoice("street-line:1", "", "en", "/en.mp3", { synthetic: false });
+    expect(lineVoiceClock("street-line:1")).toBeNull();
+    await swap;
+    created[0].fire("ended");
+    expect(lineVoiceClock("street-line:1")).toMatchObject({ time: 0, clipUrl: "/en.mp3" });
+    stopLineVoice();
+    expect(lineVoiceClock("street-line:1")).toBeNull();
+  });
+
   it("plays the recorded clip when there is one, and does not use the computer voice", async () => {
     const result = await playLineVoice("a/call/0", "Hello", "en", "/clip.mp3", { synthetic: true });
     expect(result).toBe("clip");

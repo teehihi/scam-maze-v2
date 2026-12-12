@@ -19,6 +19,7 @@ import {makeSurveyKit,SURVEY} from './survey462';
 import {freezeStaticMatrices} from '../world/meshBatcher';
 import { SAIGON_SHADER_UNIFORMS } from "../world/pbrTextures";
 import { installSaigonRoadWeather, setSaigonRoadWetness } from "../world/saigonRoadWeather";
+import type { LoadBoardingProp } from "./boardingProps";
 import {streetVehicles, VAN_LENGTH, type ParkedBikeSlot, type LoadedVehicleRigInfo} from './vehicles';
 import { attachDynamicLamps } from './vehicleLights';
 import { type SaigonTrafficManager } from '../traffic';
@@ -189,7 +190,7 @@ export function buildStreet(
   manager?: T.LoadingManager,
   onAssetLoaded?: (obj: T.Object3D) => void,
   trafficMgr?: SaigonTrafficManager,
-  opts: { lttSouthSetback?: boolean; thdLink?: boolean; pasteurThroughRoad?: boolean; missionHouses?: boolean; marketWestMouths?: boolean; useApprovedSaigonMap?: boolean;
+  opts: { loadBoardingProp?: LoadBoardingProp; lttSouthSetback?: boolean; thdLink?: boolean; pasteurThroughRoad?: boolean; missionHouses?: boolean; marketWestMouths?: boolean; useApprovedSaigonMap?: boolean;
     broadleafMarketPilot?: boolean; midblockCrossingRamps?: boolean; junctionCrossingRamps?: boolean } = {},
 ) {
   const environment = new T.Group(); scene.add(environment);
@@ -1156,7 +1157,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
   const fleet = streetVehicles(
     traffic, parkedMPV, van, truck, parkedBikeSlots, onAssetLoaded,
     (index, rig) => pendingTraffic.set(index, rig),
-    Boolean(trafficMgr),
+    Boolean(trafficMgr), opts.loadBoardingProp,
   );
   let nextAdmission = 0;
   const admitReadyTraffic = (player: Point, time: number) => {

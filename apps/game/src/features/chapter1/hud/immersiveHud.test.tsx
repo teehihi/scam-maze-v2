@@ -217,18 +217,22 @@ describe("AAA Immersive UI/UX Overhaul", () => {
       };
     };
 
-    it.each(["en", "vi"] as const)("shows the %s courtyard options, then a single continue control for Alex", (language) => {
+    it.each(["en", "vi"] as const)("shows the %s courtyard options, only after voice, with automatic Alex lines", (language) => {
       const { turn, dialogue } = makeDialogue();
-      const onSelectReply = vi.fn(), onAdvanceDialogue = vi.fn();
-      const props = { language, ambientBark: null, crowdReaction: null, onSelectReply, onAdvanceDialogue };
+      const onSelectReply = vi.fn();
+      const props = { language, ambientBark: null, crowdReaction: null, onSelectReply };
       const menu = { ...dialogue, scripted: true, currentText: turn.lines[0], currentVoiceId: turn.openingVoiceId };
-      const { rerender } = render(<CinemaNpcHud {...props} dialogue={menu} />);
+      const { rerender } = render(<CinemaNpcHud {...props} dialogue={menu} choicesLocked />);
+      expect(screen.queryByTestId("choice-pill")).toBeNull();
+      fireEvent.keyDown(window, { code: "Enter" });
+      expect(onSelectReply).not.toHaveBeenCalled();
+      rerender(<CinemaNpcHud {...props} dialogue={menu} />);
       const pills = screen.getAllByTestId("choice-pill");
       expect(pills).toHaveLength(3);
       pills.forEach((pill, i) => expect(pill.textContent).toContain(turn.replies[i].label[language]));
       fireEvent.click(pills[1]);
       expect(onSelectReply).toHaveBeenCalledWith(1);
-      expect(onAdvanceDialogue).not.toHaveBeenCalled();
+
 
       const alex = resolveStoryNpcDialogue("landlord_q10", {
         elapsedMinutes: 1300, thesisProgress: 40, fatigue: 20, money: 4500000, flags: { interviewCompleted: true },
@@ -237,10 +241,9 @@ describe("AAA Immersive UI/UX Overhaul", () => {
       const answer = { ...menu, lineKey: 2, turn: alex, currentText: alex.lines[0], currentVoiceId: alex.openingVoiceId };
       rerender(<CinemaNpcHud {...props} dialogue={answer} />);
       expect(screen.getByTestId("cinema-npc-dialogue").textContent).toContain(alex.lines[0][language]);
-      const next = screen.getByTestId("choice-pill");
-      expect(next.textContent).toContain(language === "vi" ? "Tiếp tục" : "Continue");
-      fireEvent.click(next);
-      expect(onAdvanceDialogue).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId("choice-pill")).toBeNull();
+      rerender(<CinemaNpcHud {...props} dialogue={answer} subtitleFallback />);
+      expect(screen.getByTestId("street-subtitle-fallback")).toBeTruthy();
       expect(onSelectReply).toHaveBeenCalledTimes(1);
     });
 

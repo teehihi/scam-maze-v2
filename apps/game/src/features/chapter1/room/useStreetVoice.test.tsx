@@ -1,7 +1,7 @@
 // The player picks Alex's reply as text. Only the NPC can play voice during the street exchange.
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { lineVoiceKey, setLineAudioFactoryForTests, setLineVoiceHeld, type LineAudio } from "../device/lineVoice";
+import { stopLineVoice, lineVoiceKey, setLineAudioFactoryForTests, setLineVoiceHeld, type LineAudio } from "../device/lineVoice";
 import type { ActiveStoryNpcDialogue, AmbientStreetBark } from "../../testbus/openworld/simulation/storyNpcs";
 import { startInterview, storyTurn } from "../../../game/narrative/chapter1/mission03";
 import { useStreetVoice } from "./useOutsideWorld";
@@ -54,11 +54,12 @@ function setup() {
   });
 }
 
-afterEach(() => setLineAudioFactoryForTests(null));
+afterEach(() => { setLineAudioFactoryForTests(null); vi.useRealTimers(); });
 
 describe("street voice", () => {
   it("advances a scripted turn on natural completion only and waits for explicit choices", async () => {
     setup();
+    vi.useFakeTimers();
     const advance = vi.fn();
     const view = renderHook(({ line, replies }: { line: number; replies: number }) => {
       const turn = storyTurn({ ...startInterview(), line: replies ? "m02.s00.coba.02" : "m02.s00.coba.01" });
@@ -70,14 +71,123 @@ describe("street voice", () => {
     await ready(1);
     created[0].fire("ended");
     expect(advance).not.toHaveBeenCalled();
-    created[1].fire("ended");
+    act(() => created[1].fire("ended"));
+    vi.advanceTimersByTime(999);
+    expect(advance).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
     expect(advance).toHaveBeenCalledOnce();
     view.rerender({ line: 3, replies: 3 });
     await ready(2);
-    created[2].fire("ended");
+    act(() => created[2].fire("ended"));
+    vi.advanceTimersByTime(30000);
     expect(advance).toHaveBeenCalledOnce();
     view.unmount();
     expect(lineVoiceKey()).toBeNull();
+  });
+
+  it.each(["missing", "load", "decode", "muted", "interrupted"])("uses a finite subtitle beat for %s", async mode => {
+    setup();
+    vi.useFakeTimers();
+    const advance = vi.fn();
+    const turn = storyTurn({ ...startInterview(), line: "m02.s00.coba.01" });
+    const view = renderHook(() => useStreetVoice({
+      ...dialogue(null, mode === "missing" ? null : "coba"), scripted: true, turn, currentText: turn.lines[0],
+    }, null, "vi", { soundEnabled: mode !== "muted", englishFallback: false }, null, false, null, advance));
+    if (mode === "decode" || mode === "interrupted") await ready(0);
+    if (mode === "interrupted") act(() => stopLineVoice());
+    else if (created.length) await act(async () => created[0].fire("error"));
+    expect(view.result.current.fallback).toBe(mode !== "muted");
+    vi.advanceTimersByTime(1500);
+    expect(advance).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(20000);
+    expect(advance).toHaveBeenCalledOnce();
+  });
+
+  it("holds the remaining beat on pause and cancels stale beats on language swap and exit", async () => {
+    setup();
+    vi.useFakeTimers();
+    const advance = vi.fn();
+    const turn = storyTurn({ ...startInterview(), line: "m02.s00.coba.01" });
+    const view = renderHook(({ paused, locale }: { paused: boolean; locale: "vi" | "en" }) =>
+      useStreetVoice({ ...dialogue(null), scripted: true, turn }, null, locale, undefined, null, paused, null, advance),
+      { initialProps: { paused: false, locale: "vi" as const } });
+    await ready(0);
+    act(() => created[0].fire("ended"));
+    vi.advanceTimersByTime(600);
+    view.rerender({ paused: true, locale: "vi" });
+    vi.advanceTimersByTime(30000);
+    expect(advance).not.toHaveBeenCalled();
+    view.rerender({ paused: false, locale: "vi" });
+    vi.advanceTimersByTime(399);
+    expect(advance).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(advance).toHaveBeenCalledOnce();
+    view.rerender({ paused: false, locale: "en" });
+    await ready(1);
+    act(() => created[1].fire("ended"));
+    view.rerender({ paused: false, locale: "vi" });
+    await ready(2);
+    vi.advanceTimersByTime(3000);
+    expect(advance).toHaveBeenCalledOnce();
+    act(() => created[2].fire("ended"));
+    view.unmount();
+    vi.advanceTimersByTime(3000);
+    expect(advance).toHaveBeenCalledOnce();
+  });
+
+  it("unlocks choices only after audio and replays the saved line on Continue without old callbacks", async () => {
+    setup();
+    vi.useFakeTimers();
+    const advance = vi.fn();
+    const turn = storyTurn({ ...startInterview(), line: "m02.s00.coba.02" });
+    const useChoice = () => useStreetVoice({ ...dialogue(null), scripted: true, turn },
+      null, "vi", undefined, null, false, null, advance);
+    const first = renderHook(useChoice);
+    await ready(0);
+    first.unmount();
+    const resumed = renderHook(useChoice);
+    await ready(1);
+    act(() => created[0].fire("ended"));
+    expect(resumed.result.current.locked).toBe(true);
+    act(() => created[1].fire("ended"));
+    expect(resumed.result.current.locked).toBe(false);
+    vi.advanceTimersByTime(30000);
+    expect(advance).not.toHaveBeenCalled();
+  });
+
+  it("never resumes audio under Settings on tab return and freezes the post-voice beat offscreen", async () => {
+    setup();
+    vi.useFakeTimers();
+    const hidden = vi.spyOn(document, "hidden", "get");
+    const change = (value: boolean) => {
+      hidden.mockReturnValue(value);
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    try {
+      const advance = vi.fn();
+      const turn = storyTurn({ ...startInterview(), line: "m02.s00.coba.01" });
+      renderHook(() => useStreetVoice({ ...dialogue(null), scripted: true, turn },
+        null, "vi", undefined, null, false, null, advance));
+      await ready(0);
+      const play = vi.spyOn(created[0], "play");
+      setLineVoiceHeld(true);
+      change(true);
+      change(false);
+      expect(play).not.toHaveBeenCalled();
+      setLineVoiceHeld(false);
+      expect(play).toHaveBeenCalledOnce();
+      act(() => created[0].fire("ended"));
+      vi.advanceTimersByTime(250);
+      change(true);
+      vi.advanceTimersByTime(60000);
+      change(false);
+      vi.advanceTimersByTime(749);
+      expect(advance).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(advance).toHaveBeenCalledOnce();
+    } finally {
+      hidden.mockRestore();
+    }
   });
 
   it("stops the ambient call and plays the NPC’s recorded first line on interaction", async () => {

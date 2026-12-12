@@ -11,6 +11,8 @@ import {
   MISSION_03_HOME,
 } from "../narrative/chapter1/mission02";
 import { localizeScenario, narrativeTextEntries } from "../narrative/localize";
+import { DEPOSIT_WAIT, depositSequences, LAST_CALL_MINUTE, RENT_DEPOSIT, type DepositAction } from "../narrative/chapter1/rentalDeposit";
+import { meetingCall, RENT_MEETING_MINUTE } from "../narrative/chapter1/rentalMeeting";
 import { storyTurn } from "../narrative/chapter1/mission03";
 import { encodeProgress, restoreProgress } from "../saves/chapterProgress";
 import { chapterReducer, createInitialState } from "../narrative/reducer";
@@ -481,5 +483,76 @@ describe("V4 interview-to-room checkpoints", () => {
     expect(state.story).toMatchObject({phase:"room",line:null,choice});
     expect(state.world.missions[MISSION_03_HOME.id]?.status).toBe("open");
     expect(chapterReducer(state,{type:"STORY_ARRIVE",place:"courtyard"},scenario).accepted).toBe(false);
+    // V6: one explicit send per text. Replay at each transition, including mid-call.
+    if (order[0] !== ask[0] || order[1] !== ask[1]) return;
+    const rent = (step: "notes" | "reply" | "dial" | "heard", cursor: number): CoreAction =>
+      ({ type: "STORY_RENT", step, cursor });
+    const blocked = (action: CoreAction) => expect(chapterReducer(state, action, scenario).accepted).toBe(false);
+    blocked(rent("reply", 0));
+    apply(rent("notes", 0)); restore();
+    expect(state.story?.phase).toBe("listing");
+    expect(selectDeviceView(state, scenario, "laptop").apps.files.some(i => i.id === "file.m03-findings")).toBe(true);
+    blocked(rent("notes", 0));
+    for (let cursor = 0; cursor < 4; cursor++) {
+      blocked(rent("reply", cursor + 1));
+      apply(rent("reply", cursor)); restore();
+      blocked(rent("reply", cursor));
+    }
+    expect(state.story?.phase).toBe("appointment");
+    expect(selectDeviceView(state, scenario, "phone").apps.calendar.find(i => i.id === "cal.m03-room")?.startsAtMinute).toBe(RENT_MEETING_MINUTE);
+    blocked(rent("dial", 0));
+    apply(advance(RENT_MEETING_MINUTE - (72 * 60 - state.resources.timeMinutes)));
+    apply(rent("dial", 0)); restore();
+    for (const [cursor] of meetingCall.entries()) {
+      expect(state.story?.rentCallIndex).toBe(cursor);
+      apply(rent("heard", cursor)); restore();
+      blocked(rent("heard", cursor));
+    }
+    expect(state.story?.phase).toBe("waiting");
+    expect(state.persistent.rentalCallDone).toBe(true);
+    expect(state.story?.waitStartedAt).toBe(RENT_MEETING_MINUTE);
+    blocked(rent("dial", 0));
+    const deposit = (step: DepositAction["step"], line?: string): DepositAction => ({ type: "STORY_DEPOSIT", step, line });
+    const playCall = (kind: keyof typeof depositSequences) => {
+      for (const line of depositSequences[kind]) {
+        blocked(deposit("heard", "m03.s07.renter.99"));
+        apply(deposit("heard", line));
+        blocked(deposit("heard", line));
+      }
+      restore();
+    };
+    const wallet = state.resources.cash;
+    blocked(deposit("answer")); blocked(deposit("pay"));
+    apply(deposit("wait")); restore(); blocked(deposit("wait"));
+    apply(deposit("later")); blocked(deposit("answer"));
+    apply(advance(5)); apply(deposit("answer")); restore();
+    playCall("request");
+    expect(state.story?.deposit?.phase).toBe("choose");
+    expect(state.persistent.rentalDepositRequested).toBe(true);
+    blocked(deposit("wait"));
+    expect(state.resources.cash).toBe(wallet);
+    if (choice !== "extend") {
+      apply(deposit("defer")); blocked(deposit("answer"));
+      apply(advance(DEPOSIT_WAIT));
+      apply(deposit("answer")); playCall("remind");
+    }
+    if (choice === "later") {
+      blocked(deposit("dial"));
+      apply(advance(LAST_CALL_MINUTE - (72 * 60 - state.resources.timeMinutes)));
+      blocked(deposit("pay"));
+      apply(deposit("dial")); playCall("late");
+      apply(deposit("text")); apply(deposit("retry")); playCall("final");
+      expect(state.resources.cash).toBe(wallet);
+      expect(state.persistent.housingDepositLost).toBe(false);
+    } else {
+      apply(deposit("pay")); restore(); blocked(deposit("pay"));
+      expect(state.resources.cash).toBe(wallet - RENT_DEPOSIT);
+      expect(state.device.ledger.filter(e => e.label === "rental-deposit")).toHaveLength(1);
+      expect(state.persistent.housingDepositLost).toBe(true);
+      apply(deposit("confirm")); apply(deposit("dial")); playCall("paid");
+    }
+    expect(state.story?.deposit?.phase).toBe("unreachable");
+    expect(state.persistent.rentalUnreachable).toBe(true);
+    blocked(deposit("pay")); blocked(deposit("answer"));
   });
 });

@@ -11,47 +11,11 @@
 // missing recording never blocks the scene and never falls back to another line's audio.
 import type { GameLocale } from "@scammaze/shared-types";
 import { MISSION02_VOICE_BASE } from "../../../config/assetPaths";
-import { mission03Lines } from "../../../game/narrative/chapter1/mission03Lines";
-
-// Decoded MP3 lengths in seconds. Each V4 clip uses its script ID as its filename stem.
-// Only a delivered pair belongs here. An unrecorded line has no audio hold or fallback.
-const MISSION03_VOICE_SECONDS: Readonly<Record<string, Record<GameLocale, number>>> = {
-  "m02.s00.coba.01": { en: 4.989, vi: 6.191 },
-  "m02.s00.coba.02": { en: 5.486, vi: 4.441 },
-  "m02.s00.coba.03": { en: 6.531, vi: 6.922 },
-  "m02.s00.coba.04": { en: 6.609, vi: 5.956 },
-  "m02.s00.coba.05": { en: 7.314, vi: 6.687 },
-  "m02.s00.coba.06": { en: 6.191, vi: 6.687 },
-  "m02.s00.coba.07": { en: 9.639, vi: 10.109 },
-  "m02.s00.coba.08": { en: 13.244, vi: 14.211 },
-  "m02.s00.coba.09": { en: 2.508, vi: 2.038 },
-  "m02.s01.coba.01": { en: 1.567, vi: 1.646 },
-  "m02.s01.coba.02": { en: 7.393, vi: 6.844 },
-  "m02.s01.coba.03": { en: 3.161, vi: 2.847 },
-  "m02.s01.coba.04": { en: 1.489, vi: 1.306 },
-  "m02.s02.fish_vendor.01": { en: 4.911, vi: 4.833 },
-  "m02.s02.coba.01": { en: 3.004, vi: 2.586 },
-  "m02.s02.fish_vendor.02": { en: 4.127, vi: 5.486 },
-  "m02.s02.coba.02": { en: 7.158, vi: 8.046 },
-  "m02.s02.fish_vendor.03": { en: 3.239, vi: 3.082 },
-  "m02.s02.fish_vendor.04": { en: 4.676, vi: 6.191 },
-  "m02.s02.fish_vendor.05": { en: 11.154, vi: 9.482 },
-  "m02.s02.delivery.01": { en: 3.709, vi: 3.051 },
-  "m02.s02.fish_vendor.06": { en: 3.318, vi: 3.866 },
-  "m02.s02.fish_vendor.07": { en: 3.631, vi: 3.631 },
-  "m02.s02.coba.03": { en: 7.079, vi: 7.314 },
-  "m02.s02.coba.04": { en: 1.881, vi: 2.273 },
-  "m03.s03.landlord.01": { en: 2.351, vi: 2.351 },
-  "m03.s03.landlord.02": { en: 5.878, vi: 6.348 },
-  "m03.s03.landlord.03": { en: 6.191, vi: 6.034 },
-  "m03.s03.landlord.04": { en: 3.553, vi: 3.474 },
-  "m03.s03.landlord.05": { en: 4.598, vi: 4.519 },
-  "m03.s03.landlord.06": { en: 3.004, vi: 2.586 },
-};
+import { mission03V6Voice } from "./mission03V6Voice.generated";
 
 export function mission03VoiceSeconds(voiceId: string | null | undefined, locale: GameLocale): number | null {
-  if (!voiceId || !Object.hasOwn(MISSION03_VOICE_SECONDS, voiceId)) return null;
-  return MISSION03_VOICE_SECONDS[voiceId][locale];
+  if (!voiceId || !Object.hasOwn(mission03V6Voice, voiceId)) return null;
+  return mission03V6Voice[voiceId][locale] ?? null;
 }
 
 /**
@@ -60,7 +24,8 @@ export function mission03VoiceSeconds(voiceId: string | null | undefined, locale
  * `mission02Voice.test.ts`).
  */
 export const MISSION02_VOICE_STEMS: Readonly<Record<string, string>> = {
-  ...Object.fromEntries(Object.keys(MISSION03_VOICE_SECONDS).map((id) => [id, id])),
+  ...Object.fromEntries(Object.keys(mission03V6Voice).filter((id) =>
+    mission03V6Voice[id].en !== undefined && mission03V6Voice[id].vi !== undefined).map((id) => [id, id])),
 
   // --- Street driver at the Bus 06 stop -------------------------------------------------------
   "m02.driver.ambient": "driver.ambient.0",
@@ -175,8 +140,8 @@ export function superCubVoiceHoldSeconds(voiceId: string | null | undefined, loc
 
 /** The file a line's recording uses (recorded or placeholder), or null for an unknown voice ID. */
 export function mission02VoiceStem(voiceId: string): string | null {
-  // V4 keeps the approved stem even when Alex has only a subtitle.
-  if (Object.hasOwn(mission03Lines, voiceId)) return voiceId;
+  // Known V6 screenplay IDs keep their stem even when both locales are missing.
+  if (Object.hasOwn(mission03V6Voice, voiceId)) return voiceId;
   if (Object.hasOwn(MISSION02_VOICE_STEMS, voiceId)) return MISSION02_VOICE_STEMS[voiceId];
   if (Object.hasOwn(MISSION02_VI_ONLY_VOICE_STEMS, voiceId)) return MISSION02_VI_ONLY_VOICE_STEMS[voiceId];
   if (Object.hasOwn(MISSION02_VOICE_PLACEHOLDERS, voiceId)) return MISSION02_VOICE_PLACEHOLDERS[voiceId];
@@ -199,6 +164,11 @@ export function mission02VoiceUrl(
   englishFallback = false,
 ): string | null {
   if (!voiceId) return null;
+  if (Object.hasOwn(mission03V6Voice, voiceId)) {
+    const recording = mission03V6Voice[voiceId];
+    const chosen = recording[locale] !== undefined ? locale : englishFallback && recording.en !== undefined ? "en" : null;
+    return chosen ? `${MISSION02_VOICE_BASE}/${chosen}/lines/${voiceId}.mp3` : null;
+  }
   if (Object.hasOwn(MISSION02_VI_ONLY_VOICE_STEMS, voiceId)) {
     return locale === "vi" ? `${MISSION02_VOICE_BASE}/vi/lines/${MISSION02_VI_ONLY_VOICE_STEMS[voiceId]}.mp3` : null;
   }
@@ -212,5 +182,7 @@ export function mission02VoiceUrl(
 
 /** True when the voice ID is one this module can play. */
 export function hasMission02Voice(voiceId: string | null | undefined): boolean {
-  return Boolean(voiceId && (Object.hasOwn(MISSION02_VOICE_STEMS, voiceId) || Object.hasOwn(MISSION02_VI_ONLY_VOICE_STEMS, voiceId)));
+  if (!voiceId) return false;
+  if (Object.hasOwn(mission03V6Voice, voiceId)) return Object.keys(mission03V6Voice[voiceId]).length > 0;
+  return Object.hasOwn(MISSION02_VOICE_STEMS, voiceId) || Object.hasOwn(MISSION02_VI_ONLY_VOICE_STEMS, voiceId);
 }

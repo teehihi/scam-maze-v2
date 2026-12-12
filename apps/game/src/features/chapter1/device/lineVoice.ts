@@ -31,12 +31,16 @@ interface Active {
   key: string;
   kind: "clip" | "synthetic";
   audio: LineAudio | null;
+  clipUrl?: string;
   token: number;
+  failed?: () => void;
+  interrupted?: () => void;
 }
 
 let active: Active | null = null;
 let token = 0;
 let held = false;
+let gamePaused = false;
 const listeners = new Set<() => void>();
 /** Clip urls that failed once. They are not tried again in this run. */
 const missing = new Set<string>();
@@ -60,10 +64,10 @@ export function lineVoiceKey(): string | null {
 }
 
 /** Render-side clock; no new audio node or React renders per frame. */
-export function lineVoiceClock(key: string): Readonly<{ time: number; duration?: number }> | null {
+export function lineVoiceClock(key: string): Readonly<{ time: number; duration?: number; clipUrl?: string }> | null {
   if (held || active?.key !== key || active.kind !== "clip" || !active.audio) return null;
   const { currentTime, duration } = active.audio;
-  return { time: currentTime, duration: duration && Number.isFinite(duration) ? duration : undefined };
+  return { time: currentTime, clipUrl: active.clipUrl, duration: duration && Number.isFinite(duration) ? duration : undefined };
 }
 
 export function stopLineVoice(): void {
@@ -73,13 +77,19 @@ export function stopLineVoice(): void {
   if (current?.kind === "clip") current.audio?.pause();
   if (current?.kind === "synthetic") stopSynthetic();
   if (current !== null) emit();
+  current?.interrupted?.();
 }
 
 function applyHold(): void {
   if (active === null) return;
   if (active.kind === "clip") {
     if (held) active.audio?.pause();
-    else void Promise.resolve(active.audio?.play()).catch(() => undefined);
+    else {
+      const current = active;
+      void Promise.resolve(current.audio?.play()).catch(() => {
+        if (active === current && !held) current.failed?.();
+      });
+    }
   } else if (canSpeakSynthetic()) {
     if (held) window.speechSynthesis.pause();
     else window.speechSynthesis.resume();
@@ -88,6 +98,8 @@ function applyHold(): void {
 
 /** Holds the line (the game is paused) or lets it continue. */
 export function setLineVoiceHeld(next: boolean): void {
+  gamePaused = next;
+  next = gamePaused || (typeof document !== "undefined" && document.hidden);
   if (held === next) return;
   held = next;
   applyHold();
@@ -96,7 +108,8 @@ export function setLineVoiceHeld(next: boolean): void {
 function hookVisibility(): void {
   if (visibilityHooked || typeof document === "undefined") return;
   visibilityHooked = true;
-  document.addEventListener("visibilitychange", () => setLineVoiceHeld(document.visibilityState === "hidden"));
+  setLineVoiceHeld(gamePaused);
+  document.addEventListener("visibilitychange", () => setLineVoiceHeld(gamePaused));
 }
 
 /** Loads a clip. Resolves with the audio when it can play and with null when it cannot. */
@@ -129,6 +142,8 @@ export interface PlayLineOptions {
   signal?: AbortSignal;
   /** Natural clip completion only. Stopping, changing languages and a failed load never advance a scene. */
   onEnded?: () => void;
+  /** Decoder error, interrupted channel or failed resume after successful loading. */
+  onFailed?: () => void;
 }
 
 /**
@@ -161,8 +176,17 @@ export async function playLineVoice(
       onEnd();
       options.onEnded?.();
     }, { once: true });
-    clip.addEventListener("error", onEnd, { once: true });
-    active = { key, kind: "clip", audio: clip, token: mine };
+    const failed = () => {
+      if (active?.token !== mine || options.signal?.aborted) return;
+      clip.pause();
+      onEnd();
+      options.onFailed?.();
+    };
+    clip.addEventListener("error", failed, { once: true });
+    active = {
+      key, kind: "clip", audio: clip, clipUrl, token: mine, failed,
+      interrupted: () => { if (!options.signal?.aborted) options.onFailed?.(); },
+    };
     emit();
     // A request can finish buffering after the player opens Settings.
     // Keep it ready without calling play() under the hold; resume will start it.
@@ -170,6 +194,7 @@ export async function playLineVoice(
     try {
       await Promise.resolve(clip.play());
     } catch {
+      if (held && active?.token === mine) return "clip";
       // The browser refused to start it (no gesture yet): the text stays on screen.
       onEnd();
       return "none";
@@ -193,5 +218,5 @@ export function setLineAudioFactoryForTests(factory: ((url: string) => LineAudio
   makeAudio = factory ?? ((url) => (typeof Audio === "undefined" ? null : (new Audio(url) as unknown as LineAudio)));
   missing.clear();
   stopLineVoice();
-  held = false;
+  held = gamePaused = false;
 }

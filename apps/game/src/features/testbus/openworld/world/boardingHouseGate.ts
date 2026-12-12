@@ -18,7 +18,7 @@ interface GateFeet {x: number; y: number; z: number}
 export interface BoardingGateState { openness: number; remainingHold: number }
 export const initialBoardingGateState = (): BoardingGateState => ({openness:0, remainingHold:0});
 
-export function stepBoardingGate(state: BoardingGateState, dt: number, feet: GateFeet, layout: BoardingGateLayout = BOARDING_GATE): void {
+export function stepBoardingGate(state: BoardingGateState, dt: number, feet: GateFeet, layout: BoardingGateLayout = BOARDING_GATE, operatorOpen = false): void {
   const step = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 0.1) : 0;
   const ground = feet.y <= GROUND_MAX_Y && feet.y >= -0.25;
   const side = Math.abs(feet.z - layout.z);
@@ -30,7 +30,7 @@ export function stepBoardingGate(state: BoardingGateState, dt: number, feet: Gat
   // inward sweep. Never swing a partially-open leaf through an occupied sweep.
   const occupied = ground && side < layout.halfOpening + 0.10 &&
     dx >= -0.45 && dx <= leafWidth(layout) + 0.34;
-  if (approach || occupied) state.remainingHold = CLOSE_DELAY;
+  if (approach || occupied || operatorOpen) state.remainingHold = CLOSE_DELAY;
   else state.remainingHold = Math.max(0, state.remainingHold - step);
   if (occupied) state.openness = 1;
   else if (state.remainingHold > 0) state.openness = Math.min(1, state.openness + step * OPEN_RATE);
@@ -133,11 +133,19 @@ export function mountBoardingHouseGate(root:T.Object3D, visual?: GateVisualOptio
   let liveRight: T.Object3D = right;
   const state = initialBoardingGateState();
   let applied = 0;
+  let operatorOpen = false;
   return {
     group,
     visualReady,
+    setOperatorCommand(command:"open"|"close"|null) { operatorOpen = command === "open"; },
+    operatorState(feet:GateFeet) {
+      const blocked = feet.y <= GROUND_MAX_Y && feet.y >= -.25 &&
+        Math.abs(feet.z-layout.z)<layout.halfOpening+.16 &&
+        feet.x>layout.x-.58 && feet.x<layout.x+leafWidth(layout)+.48;
+      return {open:state.openness>=CLEAR_PROGRESS,blocked,sweeping:state.openness>.01};
+    },
     step(dt:number, feet:GateFeet) {
-      stepBoardingGate(state,dt,feet,layout);
+      stepBoardingGate(state,dt,feet,layout,operatorOpen);
       if (state.openness === applied) return;
       applied = state.openness;
       const eased = applied*applied*(3-2*applied);

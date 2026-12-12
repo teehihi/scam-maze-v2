@@ -46,6 +46,8 @@ export interface OutsideView {
   enterPlay(eye: THREE.Vector3, yaw: number, pitch: number): void;
   /** Feet while standing in the world; undefined while seated, riding, or not on safe ground. */
   checkpointFeet?(): PlayerFeet | undefined;
+  checkpointLandlord?(): SavedPlayerPose["landlord"];
+  restoreLandlord?(landlord:NonNullable<SavedPlayerPose["landlord"]>): void;
   /** Move the exterior controller to the validated standing checkpoint. */
   restoreCheckpoint?(pose: PlacedPlayerPose): PlayerFeet | null;
   /** Player outside: moves with the room's keys and look; returns the camera position and whether they are back in. */
@@ -268,6 +270,7 @@ export class Engine implements RoomStoryCommands {
 
   private checkpointSampleAt = 0;
   private checkpointPose: SavedPlayerPose | null = null;
+  private deferredLandlord: SavedPlayerPose["landlord"];
   private checkpointRestorePending = false;
   private entryCovered = false;
   private lastStreetPreparationInput = -Infinity;
@@ -558,6 +561,8 @@ export class Engine implements RoomStoryCommands {
       // Inspect animations move the camera, not pos/yaw/pitch. Save the standing controls, never the camera.
       this.checkpointPose = makePlayerPlacement({ x: this.pos.x, y: 0, z: this.pos.z }, 'room-607', this.yaw, this.pitch);
     }
+    const landlord=this.outside?.checkpointLandlord?.()??this.deferredLandlord;
+    if(this.checkpointPose && landlord)this.checkpointPose.landlord=landlord;
     return this.checkpointPose;
   }
 
@@ -581,6 +586,10 @@ export class Engine implements RoomStoryCommands {
       this.outdoors = true;
       this.outDoorOpen = false;
       this.outDoorT = 0;
+    }
+    if(pose.landlord){
+      if(this.outside?.restoreLandlord)this.outside.restoreLandlord(pose.landlord);
+      else this.deferredLandlord=pose.landlord;
     }
     this.keys.clear();
     if (this.touchMode) this.clearTouchMovement();
@@ -641,6 +650,9 @@ export class Engine implements RoomStoryCommands {
   setOutside(view: OutsideView | null) {
     if (!view && this.outdoors && this.opts.story) this.getCheckpointPose();
     this.outside = view;
+    if(view?.restoreLandlord && this.deferredLandlord){
+      view.restoreLandlord(this.deferredLandlord);this.deferredLandlord=undefined;
+    }
     view?.setMuted?.(this.audio.muted);
     view?.setSfxVolume?.(this.sfxVolume);
     view?.setDucked?.(this.foregroundVoice);

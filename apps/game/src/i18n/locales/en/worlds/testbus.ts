@@ -24,6 +24,10 @@ const testbus = {
       },
       prompt: {
         sitBench: "[E] Sit on the bench",
+        openTuanDrawer: "[E] Open drawer",
+        closeTuanDrawer: "[E] Close drawer",
+        openTuanCabinet: "[E] Open cabinet",
+        closeTuanCabinet: "[E] Close cabinet",
         standUpBench: "[E] Get up from the bench",
         enterDisplayCar: "[E] Sit in the {{name}}",
         leaveDisplayCar: "[E] Get out of the car",

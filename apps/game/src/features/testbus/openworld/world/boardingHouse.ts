@@ -1,6 +1,6 @@
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { createBoardingPropLoader, type BoardingProp } from "../simulation/boardingProps";
 import { CURB_HEIGHT, rect, type Solid } from "../simulation/boarding";
 import {
   box,
@@ -28,6 +28,7 @@ import { BOARDING_GATE, mountBoardingHouseGate } from "./boardingHouseGate";
 import { HY3D_BOARDING_GATE } from "./boardingHouseGateHy3d";
 import { activeSaigonMap } from "../../../citymap/draftCityView";
 import { boardingAlleyLayout } from "./boardingAlleyLayout";
+import { mountLandlordStoreroom } from "./landlordStoreroom";
 
 /**
  * World-space anchor for "The Room" (Phòng 6.07) — exact untouched apartment.ts geometry.
@@ -57,8 +58,10 @@ export interface PooledLightSpec {
   distance: number;
   decay: number;
   intensity: number;
+  /** A small task light that remains available in the one-slot software pool. */
+  allowOnSoftware?: boolean;
   /** A light inside an enclosed passage should not take pool slots from the street or another hall. */
-  viewZone?: Readonly<{x0:number;x1:number;z0:number;z1:number;fade:number}>;
+  viewZone?: Readonly<{x0:number;x1:number;z0:number;z1:number;fade:number;y0?:number;y1?:number}>;
 }
 
 export interface BoardingHouse {
@@ -68,12 +71,17 @@ export interface BoardingHouse {
   lightSpecs: PooledLightSpec[];
   entrance?: ReturnType<typeof boardingAlleyLayout>;
   gate: ReturnType<typeof mountBoardingHouseGate>;
+  storeroom: ReturnType<typeof mountLandlordStoreroom>;
   setEnvironment: (nightFactor: number, wetness: number, windStrength: number) => void;
   update: (time: number) => void;
   dispose: () => void;
 }
 
 function noticeBoardMat() {
+  // The public world uses a non-dialable number. An owner's private scene
+  // preview may opt in to a supplied number through ignored local settings.
+  const previewPhone: unknown = import.meta.env.DEV ? import.meta.env.VITE_SCAMMAZE_PREVIEW_TUAN_PHONE : undefined;
+  const phone = typeof previewPhone === "string" && /^0[0-9]{9}$/.test(previewPhone) ? previewPhone : "0908 451 xxx";
   return label(512, 640, (ctx) => {
     ctx.fillStyle = "#f2efe4";
     ctx.fillRect(0, 0, 512, 640);
@@ -89,7 +97,7 @@ function noticeBoardMat() {
       "3. Giữ trật tự chung sau 22:00.",
       "4. Tắt điện, khóa nước khi ra khỏi phòng.",
       "5. Tiền điện 3.800đ/kWh · Nước 18.000đ/m³.",
-      "6. Liên hệ Cô Lan (P.5.01): 0903 462 xxx",
+      `6. Liên hệ Anh Tuấn: ${phone}`,
     ];
     ctx.textAlign = "left";
     lines.forEach((l, i) => {
@@ -123,6 +131,7 @@ export function buildBoardingHouse(
   scene: T.Scene,
   onAssetLoaded?: (obj: T.Object3D) => void,
   cityExpansion = false,
+  loadBoardingProp = createBoardingPropLoader(),
 ): BoardingHouse {
   const root = new T.Group();
   root.name = "DayTro_462_14";
@@ -171,6 +180,11 @@ export function buildBoardingHouse(
   const warmLampMat = lamp(0xffdfaa, 1.8);
   emissives.push(warmLampMat);
   const coolTubeMat = lamp(0xe4f1ff, 1.5);
+  const passageLens = lamp(0xffe3bf, 0);
+  const courtyardLightLevels: Array<{spec:PooledLightSpec; peak:number}> = [];
+  const registerPractical = (spec: PooledLightSpec, peak:number) => {
+    lightSpecs.push(spec);courtyardLightLevels.push({spec,peak});
+  };
   emissives.push(coolTubeMat);
   const shade = contactMaterial(0.55);
 
@@ -302,8 +316,12 @@ export function buildBoardingHouse(
   plane(oldGateFrame, [13.02, 3.12, gateZ], [2.4, 0.46], gateSign, -Math.PI / 2);
   plane(oldGateFrame, [13.48, 3.12, gateZ], [2.4, 0.46], gateSign, Math.PI / 2);
   // Small glowing alley lamp over the gate (fed into fixed outdoor PointLight pool -> ZERO shader recompiles!)
-  box(oldGateFrame, [12.95, 2.84, gateZ], [0.16, 0.08, 0.46], coolTubeMat);
-  const gateLight: PooledLightSpec = { x: 12.2, y: 2.7, z: gateZ, color: 0xdcebff, distance: 10.5, decay: 2, intensity: 2.4 };
+  // Fixed to the masonry, so it remains visible with the replacement gate.
+  const gateLampZ = gateZ - .90 * gateWidthScale;
+  box(root, [13.27, 2.91, gateLampZ], [.20,.14,.30], darkIron, false);
+  box(root, [13.25, 2.82, gateLampZ], [.18,.058,.255], passageLens, false);
+  const gateLight: PooledLightSpec = { x: 12.85, y: 2.65, z: gateLampZ, color: 0xe8efff, distance: 6.4, decay: 2, intensity: 0, allowOnSoftware: true,
+    viewZone:{x0:10.05,x1:14.35,z0:gateZ-2.45,z1:gateZ+2.45,y0:Y1,y1:3.65,fade:.43} };
   lightSpecs.push(gateLight);
 
   // Hẻm alley dressing (overhead cables, pipes, wall lamp mid-alley)
@@ -322,7 +340,8 @@ export function buildBoardingHouse(
     );
   }
   box(root, [8.6, 3.45, gateZAt(-12.32)], [0.42, 0.09, 0.12], warmLampMat);
-  const hemLight: PooledLightSpec = { x: 8.6, y: 3.2, z: gateZ, color: 0xffcb88, distance: 9.5, decay: 2, intensity: 2.0 };
+  const hemLight: PooledLightSpec = { x: 8.6, y: 3.2, z: gateZ, color: 0xffcb88, distance: 6.7, decay: 2, intensity: 0, allowOnSoftware: true,
+    viewZone:{x0:5.0,x1:13.8,z0:gateZ-2.35,z1:gateZ+2.35,y0:Y1,y1:3.75,fade:.45} };
   lightSpecs.push(hemLight);
 
   // =========================================================================
@@ -441,15 +460,53 @@ export function buildBoardingHouse(
   // Colliders for Floor 2 balcony railing (leaves wide unobstructed funnel onto stairs at X=19.2!)
   solidsUpper.push(rect(25.45, -12.42, 12.1, 0.16));
 
-  // Corridor warm lights on Floor 2 & Floor 1
-  for (const lx of [16.8, 22.8, 27.8]) {
-    box(root, [lx, Y2 + 2.74, -13.6], [0.58, 0.045, 0.09], coolTubeMat);
-    box(root, [lx, Y1 + 2.86, -13.6], [0.58, 0.045, 0.09], warmLampMat);
-  }
-  const corLight1: PooledLightSpec = { x: 22.6, y: Y2 + 2.55, z: -13.6, color: 0xffe8c6, distance: 12, decay: 2, intensity: 2.0 };
-  const corLight2: PooledLightSpec = { x: 16.6, y: Y2 + 2.55, z: -13.6, color: 0xffe4be, distance: 12, decay: 2, intensity: 1.8 };
-  const yardLight: PooledLightSpec = { x: 22.0, y: Y1 + 3.0, z: -9.8, color: 0xffdeb4, distance: 18, decay: 2, intensity: 3.0 };
-  lightSpecs.push(corLight1, corLight2, yardLight);
+  // The balcony soffit only begins at X=19.1. West of that boundary
+  // there's no ceiling at Y2: a tube there would hang across the stairs.
+  // Bolt the downstairs diffusers BELOW the concrete, the upstairs ones
+  // onto the wall. Keep all fixtures in the existing shared point-light pool.
+  const passageTube = (x: number, upstairs: boolean) => {
+    const y = upstairs ? Y2 + 2.57 : Y2 - .291;
+    const z = upstairs ? -14.39 : -12.76;
+    if (upstairs) box(root, [x, y + .044, -14.535], [.26, .07, .22], darkIron, false);
+    box(root, [x, y + .041, z], [.65, .06, .14], darkIron, false);
+    box(root, [x, y, z], [.57, .028, .095], passageLens, false);
+    registerPractical({
+      x, y: y - .12, z: z + .10, color: 0xffebd7, distance: 6.3, decay: 2,
+      intensity: 0, allowOnSoftware: true,
+      viewZone: upstairs
+        ? {x0: 14, x1: 31.7, z0: -14.77, z1: -12.05, y0: Y2 + .14, y1: 6.4, fade: .5}
+        : {x0: 15.3, x1: 31.7, z0: -14.77, z1: -11.24, y0: Y1, y1: Y2 + .26, fade: .6},
+    }, upstairs ? 13 : 15);
+  };
+  for (const x of [19.62, 24.75, 29.85]) passageTube(x, false);
+  for (const x of [18.75, 22.65, 26.65, 29.86]) passageTube(x, true);
+
+  // A small bulkhead on the east wall lights the tea table and the end
+  // of the parking row, beyond the throw of the central parking lamp.
+  box(root, [31.54, Y1 + 2.56, -9.55], [.10, .22, .40], darkIron, false);
+  rounded(root, [31.47, Y1 + 2.56, -9.55], [.075, .13, .31], .03, passageLens, false);
+  registerPractical({
+    x: 31.24, y: Y1 + 2.45, z: -9.55, color: 0xffe4c9, distance: 6.2, decay: 2,
+    intensity: 0, allowOnSoftware: true,
+    viewZone: {x0: 25.45, x1: 31.7, z0: -13.78, z1: -6.86, y0: Y1, y1: Y2 + .2, fade: .55},
+  }, 14);
+
+  // P. 6.07 threshold: accent only. Do not evict the broad hallway light
+  // on software rendering where only a single point-light slot exists.
+  box(root,[23.2,Y2+2.22,-14.454],[.33,.168,.12],darkIron,false);
+  rounded(root,[23.2,Y2+2.22,-14.384],[.254,.101,.057],.021,passageLens,false);
+  registerPractical({x:23.2,y:Y2+2.16,z:-14.16,color:0xffdfb6,distance:3.2,decay:2,intensity:0,
+    viewZone:{x0:21.75,x1:24.65,z0:-14.72,z1:-12.18,y0:Y2+.35,y1:6.4,fade:.30}},4.8);
+
+  // The row of scooters is lit from the nearest arm on the boundary wall.
+  const parkingX=24.2, parkingY=Y1+2.55, parkingZ=-7.05;
+  box(root,[parkingX,parkingY,-6.79],[.18,.17,.13],darkIron,false);
+  rod(root,[parkingX,parkingY,-6.83],[parkingX,parkingY,parkingZ],.031,darkIron);
+  const parkingShade=box(root,[parkingX,parkingY,parkingZ],[.42,.11,.21],darkIron,false);
+  parkingShade.rotation.x=.24;
+  box(root,[parkingX,parkingY-.045,parkingZ-.025],[.35,.045,.17],passageLens,false);
+  registerPractical({x:parkingX,y:parkingY-.16,z:parkingZ-.28,color:0xffebd1,distance:8.2,decay:2,intensity:0,allowOnSoftware:true,
+    viewZone:{x0:19.7,x1:31.7,z0:-13.85,z1:-6.86,y0:Y1,y1:Y2+.20,fade:.58}},23);
 
   // Hanging laundry line on Floor 2 balcony (east of Room 6.07) with live wind sway shader
   rod(root, [24.6, Y2 + 2.15, -12.56], [29.4, Y2 + 2.15, -12.56], 0.008, aluFrame);
@@ -486,6 +543,19 @@ export function buildBoardingHouse(
   const stairMidZ = (STAIR.z0 + STAIR.z1) * 0.5;
   const stepDx = runX / STAIR.steps;
   const stepDy = dropY / STAIR.steps;
+  // Wall-side fixture above the foot of the stairs. Even at the uphill
+  // end of the bracket we have >2.3 m to the tread, not a hotspot at eye level.
+  const stairX = STAIR.xBottom + 1.14;
+  const stairLampY = Y2 + .55;
+  box(root, [stairX, stairLampY, -14.63], [.21, .21, .095], darkIron, false);
+  rod(root, [stairX, stairLampY, -14.57], [stairX, stairLampY, -14.26], .025, darkIron);
+  box(root, [stairX, stairLampY, -14.25], [.37, .116, .22], darkIron, false);
+  box(root, [stairX, stairLampY - .064, -14.25], [.31, .024, .17], passageLens, false);
+  registerPractical({
+    x: stairX, y: stairLampY - .18, z: -14.16, color: 0xffdcb6, distance: 6.4, decay: 2,
+    intensity: 0, allowOnSoftware: true,
+    viewZone: {x0: 13.36, x1: 19.8, z0: -15, z1: -10.03, y0: Y1, y1: Y2 + 1.25, fade: .48},
+  }, 16);
 
   for (let i = 0; i < STAIR.steps; i++) {
     const stepX = STAIR.xBottom + (i + 0.5) * stepDx;
@@ -505,6 +575,8 @@ export function buildBoardingHouse(
     concrete,
   );
   stringer.rotation.z = slopeAngle;
+  const storeroom = mountLandlordStoreroom(root, { stucco: wallCream, iron: darkIron });
+  solidsGround.push(...storeroom.solids);
 
   // Handrail along the south side of the staircase (Z = -12.68)
   rod(root, [STAIR.xBottom, Y1 + 0.96, STAIR.z1 - 0.04], [STAIR.xTop, Y2 + 0.96, STAIR.z1 - 0.04], 0.028, greenIron);
@@ -608,6 +680,34 @@ export function buildBoardingHouse(
   box(root, [18.5, Y1 + 1.48, -6.8], [0.98, 1.24, 0.06], darkIron);
   plane(root, [18.5, Y1 + 1.48, -6.84], [0.9, 1.14], noticeBoardMat(), Math.PI);
 
+  // Compact warm gooseneck sconce on the courtyard side of the south wall.
+  // Project it off the wall and to Tuấn's left so light reaches the front
+  // of his face and the working surface, not just his hair or the board.
+  const deskLampHousing = material(0x384842, .48, .39);
+  const deskLampLens = new T.MeshStandardMaterial({
+    color: 0xffece0, roughness: .66, emissive: 0xffcb8f, emissiveIntensity: 0,
+  });
+  const lampX = 17.45, lampY = Y1 + 2.04, lampZ = -7.88;
+  const lampBase = box(root, [lampX, lampY + .31, -6.79], [.16, .24, .08], deskLampHousing, false);
+  lampBase.name = "462/14: Tuấn desk lamp mount";
+  tube(root, [
+    [lampX, lampY + .32, -6.83], [lampX, lampY + .44, -7.13],
+    [lampX, lampY + .34, -7.61], [lampX, lampY + .10, lampZ],
+  ], .022, deskLampHousing, 12);
+  const lampShade = new T.Mesh(new T.CylinderGeometry(.068, .129, .126, 16), deskLampHousing);
+  lampShade.position.set(lampX, lampY + .037, lampZ);
+  root.add(lampShade);
+  const diffuser = new T.Mesh(new T.CylinderGeometry(.112, .112, .013, 16), deskLampLens);
+  diffuser.position.set(lampX, lampY - .031, lampZ);
+  root.add(diffuser);
+  const deskLight: PooledLightSpec = {
+    x: lampX + .062, y: lampY - .31, z: lampZ - .40,
+    color: 0xffdbad, distance: 5.2, decay: 2, intensity: 0, allowOnSoftware: true,
+    viewZone: {x0: 13.45, x1: 23.2, z0: -12.2, z1: -6.89, y0:Y1, y1:Y2+.15, fade: .55},
+  };
+  lightSpecs.push(deskLight);
+
+
   // Photorealistic Lathe-Turned Vietnamese Ceramic Pots + Alpha-Cutout Bougainvillea & Tropical Foliage (Batched into 4 GPU draw calls!)
   const potPlacements: { pos: [number, number, number]; scale: number; hasFlowers: boolean }[] = [
     { pos: [14.1, Y1, -7.4], scale: 1.15, hasFlowers: true },
@@ -627,9 +727,8 @@ export function buildBoardingHouse(
   }
 
   // Load EXACT 3D motorbike & courtyard table models from the Bus Station asset pack!
-  const gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const loadProp = async (file: string, placements: { pos: [number, number, number]; ry: number; targetH: number; col?: [number, number] }[]) => {
-    const data = await gltfLoader.loadAsync(`/assets/testbus/ow/models/${file}`).catch(() => null);
+  const loadProp = async (file: BoardingProp, placements: { pos: [number, number, number]; ry: number; targetH: number; col?: [number, number] }[]) => {
+    const data = await loadBoardingProp(file).catch(() => null);
     if (!data || disposed) return;
     const base = data.scene;
     const box3 = new T.Box3().setFromObject(base, true);
@@ -660,9 +759,9 @@ export function buildBoardingHouse(
   };
 
   // Batch ~260 static boarding-house meshes by material down to ~16 GPU draw calls (ZERO visual change!)
-  const isMovingGate = (object: T.Object3D) => object === gate.group;
-  mergeStaticMeshesByMaterial(root,isMovingGate);
-  freezeStaticMatrices(root,isMovingGate);
+  const isMovingStructure = (object: T.Object3D) => object === gate.group || object === storeroom.group;
+  mergeStaticMeshesByMaterial(root,isMovingStructure);
+  freezeStaticMatrices(root,isMovingStructure);
 
   void Promise.all([
     // Realistic open-source PBR motorbike parked right in the boarding house courtyard!
@@ -694,6 +793,7 @@ export function buildBoardingHouse(
     lightSpecs,
     entrance,
     gate,
+    storeroom,
     setEnvironment(nightFactor: number, wetness: number, windStrength: number) {
       windUniforms.amp.value = 0.4 + windStrength * 2.2;
       // Wet ceramic courtyard & balcony tiles become glossy in tropical rain
@@ -705,14 +805,16 @@ export function buildBoardingHouse(
       // Warm evening/night corridor, courtyard, and neighbor room illumination (physically calibrated candela!)
       const lit = T.MathUtils.smoothstep(nightFactor, 0.15, 0.75);
       lastLit = lit;
+      const deskLit = T.MathUtils.smoothstep(nightFactor, .16, .63);
+      deskLampLens.emissiveIntensity = deskLit * 2.3;
+      deskLight.intensity = deskLit * 5.8;
       warmWindow.emissiveIntensity = 0.08 + lit * 1.15;
       warmLampMat.emissiveIntensity = 0.25 + lit * 2.5;
       coolTubeMat.emissiveIntensity = 0.25 + lit * 2.1;
-      gateLight.intensity = 1.2 + lit * 26.0;
-      hemLight.intensity = 1.0 + lit * 22.0;
-      corLight1.intensity = 1.2 + lit * 24.0;
-      corLight2.intensity = 1.0 + lit * 22.0;
-      yardLight.intensity = 1.8 + lit * 34.0;
+      gateLight.intensity = lit * 20.0;
+      hemLight.intensity = lit * 18.0;
+      passageLens.emissiveIntensity = lit*1.65;
+      for (const {spec,peak} of courtyardLightLevels) spec.intensity=lit*peak;
     },
     update(time: number) {
       windUniforms.time.value = time;
@@ -722,11 +824,12 @@ export function buildBoardingHouse(
         const dip =
           (cycle > 6.85 && cycle < 6.93) || (cycle > 7.01 && cycle < 7.06) ? 0.58 : 1.0;
         coolTubeMat.emissiveIntensity = (0.25 + lastLit * 2.1) * dip;
-        hemLight.intensity = (1.0 + lastLit * 22.0) * (0.75 + 0.25 * dip);
+        hemLight.intensity = lastLit * 18.0 * (0.75 + 0.25 * dip);
       }
     },
     dispose() {
       gate.dispose();
+      storeroom.dispose();
       disposed = true;
     },
   };

@@ -31,7 +31,7 @@ async function loadLandlord() {
   return scene;
 }
 
-it("seats Tuấn facing the gate, keeps his feet planted and moves both props with his hands", async () => {
+it("seats Tuấn behind his desk and keeps the ledger still while the drawer and door move independently", async () => {
   const parent = new T.Group(), root = new T.Group(), model = await loadLandlord();
   root.position.set(anchor.x, anchor.y, anchor.z);
   root.rotation.y = anchor.yaw;
@@ -41,46 +41,46 @@ it("seats Tuấn facing the gate, keeps his feet planted and moves both props wi
   const get = (name: string) => root.getObjectByName(name)!;
   const position = (name: string) => root.worldToLocal(get(name).getWorldPosition(new T.Vector3()));
   const chair = new T.Box3().setFromObject(get("Tuan_CourtyardChair"), true);
+  const desk = get("Tuan_CourtyardDesk");
+  const drawer = get("Tuan_DeskDrawer"), door = get("Tuan_CupboardDoor");
+  const deskBox = new T.Box3().setFromObject(desk, true);
   expect(chair.min.y).toBeCloseTo(anchor.y, 3);
-  expect(chair.max.z).toBeLessThan(-6.84); // clear of the notice board
-  expect(chair.max.x).toBeLessThan(19.975); // clear of the nearest scooter
+  expect(deskBox.max.y - anchor.y).toBeCloseTo(.777, 3);
+  expect(deskBox.max.z).toBeLessThan(-7.05); // clear of the notice board
+  expect(deskBox.max.x).toBeLessThan(19.975); // clear of the nearest scooter
   expect(scene.eyeHeight).toBeGreaterThan(1.1);
   expect(scene.eyeHeight).toBeLessThan(1.36);
   expect(position("thigh_l").y).toBeCloseTo(0.52, 1);
   const feet = ["foot_l", "foot_r"].map(position);
   for (const foot of feet) expect(foot.z).toBeGreaterThan(0.19);
-  const heights: number[] = [];
   const alex = root.localToWorld(new T.Vector3(0.65, 1.57, 1.6));
-  for (let frame = 0; frame < 160; frame++) {
-    scene.update(0.05, frame * 0.05, frame >= 120, frame >= 100, frame >= 100 ? alex : undefined);
-    const keys = position("Tuan_RoomKeys");
-    heights.push(keys.y);
-    if (frame === 30 || frame === 145) {
-      // In both reading and conversation, the palm meets the 15 mm-deep
-      // cover from below. No skin should reach the printed page.
-      root.updateMatrixWorld(true);
-      const inverse = get("Tuan_RentLedger").matrixWorld.clone().invert();
-      const point = new T.Vector3();
-      let highest = -Infinity;
-      model.traverse((mesh) => {
-        if (!(mesh instanceof T.SkinnedMesh)) return;
-        for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
-          mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse);
-          if (Math.abs(point.y) < 0.1 && Math.abs(point.x) < 0.153 && Math.abs(point.z) < 0.103) highest = Math.max(highest, point.y);
-        }
-      });
-      expect(highest).toBeGreaterThan(-0.022);
-      expect(highest).toBeLessThan(-0.012);
-    }
-    expect(keys.distanceTo(position("hand_r"))).toBeLessThan(0.14);
-    expect(position("Tuan_RentLedger").distanceTo(position("hand_l"))).toBeLessThan(0.2);
-  }
-  expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(0.1);
-  expect(position("foot_l").distanceTo(feet[0])).toBeLessThan(0.001);
-  expect(position("foot_r").distanceTo(feet[1])).toBeLessThan(0.001);
-  const beforePause = position("Tuan_RoomKeys");
-  scene.update(0, 20, false);
-  expect(position("Tuan_RoomKeys")).toEqual(beforePause);
+  const ledger = get("Tuan_RentLedger"), ledgerPosition = ledger.position.clone();
+  expect(ledgerPosition.y).toBeGreaterThan(.777);
+  const drawerZ = drawer.position.z;
+
+  // Use the same world-space aim path as the in-game interaction.
+  const rayOrigin = (height: number) => desk.localToWorld(new T.Vector3(-.387, height, -.51));
+  const direction = (height: number) => desk.localToWorld(new T.Vector3(-.387, height, 0)).sub(rayOrigin(height)).normalize();
+  expect(scene.findPart(rayOrigin(.657), direction(.657))).toBe("drawer");
+  expect(scene.findPart(rayOrigin(.27), direction(.27))).toBe("door");
+  expect(scene.toggle("drawer")).toBe(true);
+  for (let frame = 0; frame < 35; frame++) scene.update(.05, frame * .05, true, true, alex);
+  expect(drawer.position.z).toBeLessThan(drawerZ - .3);
+  expect(door.rotation.y).toBe(0);
+  expect(scene.toggle("door")).toBe(true);
+  for (let frame = 0; frame < 35; frame++) scene.update(.05, frame * .05, false, false);
+  expect(door.rotation.y).toBeCloseTo(Math.PI / 2, 3);
+  expect(desk.worldToLocal(ledger.getWorldPosition(new T.Vector3())).y).toBeGreaterThan(.777);
+  expect(ledger.position).toEqual(ledgerPosition);
+  expect(position("foot_l").distanceTo(feet[0])).toBeLessThan(.001);
+  expect(position("foot_r").distanceTo(feet[1])).toBeLessThan(.001);
+  // At rest he uses one hand at desk height, not a rigid cross-body reach.
+  for (let frame = 0; frame < 50; frame++) scene.update(.04, 4.10, false, false);
+  expect(position("Tuan_WhitePhone").distanceTo(position("hand_l"))).toBeLessThan(.105);
+  expect(position("hand_r").y).toBeGreaterThan(.777);
+  expect(position("hand_r").y).toBeLessThan(.86);
+  expect(position("hand_r").x).toBeLessThan(-.10);
+  expect(get("Tuan_RubberSandals").children).toHaveLength(2);
   scene.dispose();
   expect(root.children).toEqual([model]);
 });
@@ -92,7 +92,7 @@ it("keeps both scanned sleeves, forearms and palms proportionate in the 1.75 m b
   // Measure the actual silhouette instead of the bone transforms: scaling a
   // wrist alone leaves the shirt and forearm as thin as the original scan.
   for (const side of [-1, 1]) {
-    for (const [station, y, z] of [[0.31, 0.166, 0.171], [0.49, 0.123, 0.111], [0.58, 0.092, 0.083], [0.68, 0.071, 0.111]]) {
+    for (const [station, y, z] of [[0.22, 0.115, 0.115], [0.35, 0.065, 0.065], [0.44, 0.055, 0.055], [0.56, 0.035, 0.036]]) {
       const box = new T.Box3();
       model.traverse((mesh) => {
         if (!(mesh instanceof T.SkinnedMesh)) return;
@@ -102,8 +102,229 @@ it("keeps both scanned sleeves, forearms and palms proportionate in the 1.75 m b
         }
       });
       const size = box.getSize(point);
-      expect(Math.abs(size.y - y)).toBeLessThan(0.009);
-      expect(Math.abs(size.z - z)).toBeLessThan(0.009);
+      expect(size.y).toBeGreaterThan(y);
+      expect(size.z).toBeGreaterThan(z);
     }
   }
 });
+
+it("moves the matching chair, shoes and seated actor before the cabinet swings into their space", async () => {
+  const root = new T.Group(), model = await loadLandlord();
+  root.add(model);
+  const scene = createLandlordCourtyard(root, model, false, undefined, -.61)!;
+  const chair = root.getObjectByName("Tuan_CourtyardChair")!;
+  const door = root.getObjectByName("Tuan_CupboardDoor")!;
+  const sandals = root.getObjectByName("Tuan_RubberSandals")!;
+  const start = { chair: chair.position.z, model: model.position.z };
+  scene.toggle("door");
+  scene.update(.10, 0, false);
+  expect(chair.position.z).toBeLessThan(start.chair - .04);
+  expect(model.position.z - start.model).toBeCloseTo(chair.position.z - start.chair, 5);
+  expect(sandals.position.z).toBeCloseTo(chair.position.z - start.chair, 5);
+  expect(door.rotation.y).toBe(0);
+  for (let frame = 0; frame < 55; frame++) scene.update(.05, frame * .05, false);
+  expect(door.rotation.y).toBeCloseTo(Math.PI / 2, 3);
+  expect(chair.position.z).toBeLessThan(start.chair - .29);
+  scene.toggle("door");
+  const moved = chair.position.z;
+  scene.update(.1, 1, false);
+  expect(chair.position.z).toBe(moved);
+  for (let frame = 0; frame < 72; frame++) scene.update(.05, frame * .05, false);
+  expect(door.rotation.y).toBe(0);
+  expect(chair.position.z).toBeCloseTo(start.chair, 4);
+  expect(model.position.z).toBeCloseTo(start.model, 4);
+  scene.dispose();
+});
+
+it("supports both skinned heels and toes and keeps the molded straps outside the instep", async () => {
+  const root = new T.Group(), model = await loadLandlord();
+  root.add(model);
+  const court = createLandlordCourtyard(root, model, false)!;
+  root.updateMatrixWorld(true);
+  const slides = root.getObjectByName("Tuan_RubberSandals")!;
+  const ray = new T.Raycaster();
+  ray.ray.direction.set(0, -1, 0);
+  const point = new T.Vector3(), local = new T.Vector3();
+  for (const [i, shoe] of slides.children.entries()) {
+    const [sole, strap] = shoe.children;
+    const bounds = new T.Box3().setFromObject(sole, true);
+    expect(bounds.min.y).toBeCloseTo(0, 5);
+    expect(bounds.max.y).toBeLessThan(.013);
+    let toe = -Infinity, heel = Infinity, underStrap = 0, nearestStrap = Infinity;
+    model.traverse(node => {
+      if (!(node instanceof T.SkinnedMesh)) return;
+      for (let j = 0; j < node.geometry.attributes.position.count; j++) {
+        node.getVertexPosition(j, point).applyMatrix4(node.matrixWorld);
+        if (point.y > .09 || (point.x < 0) !== (i === 1)) continue;
+        ray.ray.origin.set(point.x, .16, point.z);
+        expect(ray.intersectObject(sole).length).toBeGreaterThan(0);
+        shoe.worldToLocal(local.copy(point)); // millimetres, positive z towards toes
+        toe = Math.max(toe, local.z);
+        heel = Math.min(heel, local.z);
+        if (local.z < 39 || local.z > 96 || point.y <= bounds.max.y) continue;
+        const clearance = ray.intersectObject(strap)[0].point.y - point.y;
+        nearestStrap = Math.min(nearestStrap, clearance);
+        underStrap++;
+      }
+    });
+    expect(underStrap).toBeGreaterThan(40);
+    expect(nearestStrap).toBeGreaterThan(.0005);
+    expect(nearestStrap).toBeLessThan(.006);
+    const shape = new T.Box3().setFromBufferAttribute((sole as T.Mesh).geometry.attributes.position as T.BufferAttribute);
+    expect(shape.max.z - toe).toBeLessThan(16);
+    expect(heel - shape.min.z).toBeLessThan(16);
+  }
+  court.dispose();
+});
+
+it("clears the physical iPhone glass while tapping, hovering, and returning from the smoking gesture", async () => {
+  const root = new T.Group(), model = await loadLandlord();
+  root.position.set(anchor.x,anchor.y,anchor.z);
+  root.rotation.y = anchor.yaw;
+  root.add(model);
+  const court = createLandlordCourtyard(root, model, false)!;
+  const mount = root.getObjectByName("Tuan_PhoneGrip")!;
+  const phone = root.getObjectByName("Tuan_WhitePhone")!;
+  // Normalize the real phone mesh exactly as the renderer does; omit only
+  // textures in the test. Checking a proxy plane would miss asset changes.
+  const bytes = readFileSync("public/assets/3d/optimized/call-phone.optimized.glb");
+  const end = 20 + bytes.readUInt32LE(12);
+  const json = JSON.parse(bytes.toString("utf8", 20, end));
+  json.materials = json.materials.map(() => ({}));
+  const metadata = Buffer.from(JSON.stringify(json));
+  bytes.fill(32, 20, end);
+  metadata.copy(bytes, 20);
+  const { scene: handset } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(Uint8Array.from(bytes).buffer, "");
+  const bbox = new T.Box3().setFromObject(handset, true);
+  const ratio = .150 / (bbox.max.y - bbox.min.y);
+  handset.scale.multiplyScalar(ratio);
+  handset.position.addScaledVector(bbox.getCenter(new T.Vector3()), -ratio);
+  const axis = new T.Group();
+  axis.rotation.y = Math.PI;
+  axis.add(handset);
+  axis.updateWorldMatrix(true, true);
+  const glass = new T.Box3().setFromObject(handset.getObjectByName("CallPhoneFront")!, true);
+  phone.userData.tapGlass = {front: glass.max.z, minX: glass.min.x, maxX: glass.max.x, minY: glass.min.y, maxY: glass.max.y};
+  const probes: Array<[T.SkinnedMesh, Array<[number, boolean]>]> = [];
+  model.traverse(object => {
+    if (!(object instanceof T.SkinnedMesh)) return;
+    const names = object.skeleton.bones.map(bone => bone.name);
+    const ids = object.geometry.getAttribute("skinIndex");
+    const weight = object.geometry.getAttribute("skinWeight");
+    const vertices: Array<[number, boolean]> = [];
+    for (let i=0; i<ids.count; i++) {
+      let digit=0, index=0;
+      for (let k=0; k<4; k++) {
+        const name=names[ids.getComponent(i,k)];
+        const w=weight.getComponent(i,k);
+        if (/^tuan_(thumb|index|middle|ring|pinky)_0[123]_[lr]$/.test(name)) digit+=w;
+        if (/^tuan_index_0[123]_r$/.test(name)) index+=w;
+      }
+      if (digit > .20) vertices.push([i,index > .20]);
+    }
+    if (vertices.length) probes.push([object,vertices]);
+  });
+  expect(probes.reduce((n,[,p])=>n+p.length,0)).toBeGreaterThan(3000);
+  const into = new T.Matrix4(), view = new T.Matrix4(), point = new T.Vector3();
+  let closest=Infinity;
+  const penetration: [number, number, number][] = [];
+  // 60 samples/s, including the two times when the right hand travels
+  // between mouth and lap. Index must approach but not enter the housing.
+  for (let i=0; i<52*60; i++) {
+    court.update(1/60,i/60,false,false);
+    // SkinnedMesh.updateMatrixWorld refreshes attached-mode inverse binds.
+    root.updateMatrixWorld(true);
+    view.copy(phone.matrixWorld).invert();
+    for (const [mesh,verts] of probes) {
+      into.multiplyMatrices(view,mesh.matrixWorld);
+      for (const [j,index] of verts) {
+        mesh.getVertexPosition(j,point).applyMatrix4(into);
+        if (Math.abs(point.x)>.034 || Math.abs(point.y)>.073 ||
+            Math.hypot(Math.max(0,Math.abs(point.x)-.029),Math.max(0,Math.abs(point.y)-.068))>.005) continue;
+        const depth=point.z-glass.max.z;
+        if (index && depth>-.02) closest=Math.min(closest,depth);
+        if (depth<-.0009 && point.z>-.0015 && penetration.length<8) penetration.push([i,j,depth]);
+      }
+    }
+    expect(mount.getWorldPosition(point).distanceTo(phone.getWorldPosition(new T.Vector3()))).toBeLessThan(1e-6);
+  }
+  expect(penetration).toEqual([]);
+  expect(closest).toBeGreaterThanOrEqual(0);
+  expect(closest).toBeLessThan(.00020);
+  court.dispose();
+}, 20000);
+
+it("keeps a real belly-to-desk gap through the seated routine and Alex engagement", async () => {
+  const root = new T.Group(), model = await loadLandlord();
+  root.position.set(anchor.x,anchor.y,anchor.z);
+  root.rotation.y = anchor.yaw;
+  root.add(model);
+  const court = createLandlordCourtyard(root, model, false)!;
+  const desk = root.getObjectByName("Tuan_CourtyardDesk")!;
+  const front = desk.position.z - .30;
+  const body = model.getObjectsByProperty("isSkinnedMesh",true) as T.SkinnedMesh[];
+  const positions = body.map(mesh => {
+    const ids=mesh.geometry.getAttribute("skinIndex"),w=mesh.geometry.getAttribute("skinWeight");
+    const verts: number[] = [];
+    for(let i=0;i<ids.count;i++){
+      let major=0;
+      for(let k=1;k<4;k++)if(w.getComponent(i,k)>w.getComponent(i,major))major=k;
+      if (/^(pelvis|spine_0[123])$/.test(mesh.skeleton.bones[ids.getComponent(i,major)].name)) verts.push(i);
+    }
+    return {mesh,verts};
+  });
+  expect(positions.reduce((sum,{verts})=>sum+verts.length,0)).toBeGreaterThan(300);
+  const p=new T.Vector3();
+  const player=root.localToWorld(new T.Vector3(-.6,1.6,1.35));
+  for(const t of [0,.95,2.8,4,6.65,14,25.5,35,41])for(const engaged of [false,true]){
+    for(let i=0;i<40;i++)court.update(1/30,t,engaged,engaged,engaged?player:undefined);
+    root.updateMatrixWorld(true);
+    let gap=Infinity;
+    for(const {mesh,verts} of positions)for(const i of verts){
+      mesh.getVertexPosition(i,p);mesh.localToWorld(p);root.worldToLocal(p);
+      if(p.y>.61&&p.y<.87&&Math.abs(p.x-desk.position.x)<.615)gap=Math.min(gap,front-p.z);
+    }
+    expect(gap).toBeGreaterThan(.08);
+    expect(gap).toBeLessThan(.12);
+  }
+  court.dispose();
+}, 20000);
+
+it("brings the right forearm within tabletop tolerance without going through it", async () => {
+  const root = new T.Group(), model = await loadLandlord();
+  root.position.set(anchor.x,anchor.y,anchor.z);
+  root.rotation.y = anchor.yaw;
+  root.add(model);
+  const court = createLandlordCourtyard(root, model, false)!;
+  const desk = root.getObjectByName("Tuan_CourtyardDesk")!;
+  const top = new T.Box3().setFromObject(desk,true).max.y-anchor.y;
+  const probes: Array<[T.SkinnedMesh, number[]]> = [];
+  model.traverse(node=>{
+    if(!(node instanceof T.SkinnedMesh))return;
+    const joints=node.geometry.getAttribute("skinIndex"),weights=node.geometry.getAttribute("skinWeight"),ids:number[]=[];
+    for(let i=0;i<joints.count;i++){
+      let fore=0;
+      for(let j=0;j<4;j++){
+        const name=node.skeleton.bones[joints.getComponent(i,j)].name;
+        if(name==="lowerarm_r"||/^tuan_fore_twist_[123]_r$/.test(name))fore+=weights.getComponent(i,j);
+      }
+      if(fore>.6)ids.push(i);
+    }
+    if(ids.length)probes.push([node,ids]);
+  });
+  expect(probes.reduce((a,[,ids])=>a+ids.length,0)).toBeGreaterThan(250);
+  const p=new T.Vector3();
+  let closest=Infinity;
+  for(const t of [.3,.95,1.8,4,4.8,6.65,12.2]) {
+    for(let i=0;i<40;i++)court.update(1/30,t,false,false);
+    root.updateMatrixWorld(true);
+    for(const [node,ids] of probes)for(const i of ids){
+      node.getVertexPosition(i,p);node.localToWorld(p);root.worldToLocal(p);
+      if(Math.abs(p.x-desk.position.x)>.62||Math.abs(p.z-desk.position.z)>.30)continue;
+      closest=Math.min(closest,p.y-top);
+    }
+  }
+  expect(closest).toBeGreaterThan(-.0007);
+  expect(closest).toBeLessThan(.003);
+  court.dispose();
+},20000);

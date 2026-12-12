@@ -48,7 +48,12 @@ const choices = [
 
 type Topic = typeof questions[number]["id"];
 export interface MainStory {
-  phase: "interview" | "invitation" | "guide" | "fish" | "home" | "tuan" | "upstairs" | "room";
+  phase: "interview" | "invitation" | "guide" | "fish" | "home" | "tuan" | "upstairs" | "room" | "listing" | "appointment" | "calling" | "waiting";
+  notesCompiledAt?: number;
+  rentReplies?: readonly number[];
+  rentCallIndex?: number;
+  waitStartedAt?: number;
+  deposit?: import("./rentalDeposit").Deposit;
   line: Mission03LineId | null;
   asked: readonly Topic[];
   choice?: typeof choices[number]["id"];
@@ -56,6 +61,8 @@ export interface MainStory {
 }
 
 export type MainStoryAction =
+  | import("./rentalMeeting").RentAction
+  | import("./rentalDeposit").DepositAction
   | { type: "STORY_TURN"; line: string; reply?: string }
   | { type: "STORY_WALK"; metres: number }
   | { type: "STORY_ARRIVE"; place: "fish" | "courtyard" | "room" };
@@ -85,6 +92,7 @@ function options(story: MainStory) {
 
 /** Only the current line can be acknowledged. A late audio callback cannot skip a later turn. */
 export function progressMainStory(story: MainStory, action: MainStoryAction): MainStory | null {
+  if (action.type === "STORY_RENT" || action.type === "STORY_DEPOSIT") return null; // Requires the chapter clock.
   if (action.type === "STORY_WALK") {
     return story.phase === "guide" && action.metres > story.metres ? { ...story, metres: action.metres } : null;
   }

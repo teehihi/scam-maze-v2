@@ -115,6 +115,11 @@ export const PERSISTENT_FLAG_IDS = [
   "tuanSpoken",
   /** Alex crossed the threshold of 6.07 after the courtyard conversation. */
   "room607Reached",
+  "rentalNotesCompiled",
+  "rentalMeetingSet",
+  "rentalCallDone",
+  "rentalDepositRequested",
+  "rentalUnreachable",
   /** The District 5 interview window passed without an interview. */
   "interviewMissed",
   /** Cô Ba agreed to reschedule after Alex arrived too late. */
@@ -213,6 +218,11 @@ export const CHAPTER_1_INITIAL_STATE: ChapterInitialState = {
     interviewCompleted: false,
     tuanSpoken: false,
     room607Reached: false,
+    rentalNotesCompiled: false,
+    rentalMeetingSet: false,
+    rentalCallDone: false,
+    rentalDepositRequested: false,
+    rentalUnreachable: false,
     interviewMissed: false,
     interviewRescheduled: false,
     interviewRescheduleWillDecline: false,

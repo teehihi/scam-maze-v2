@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { MISSION_02_DEVICE_ITEMS } from "../../../game/narrative/chapter1/mission02";
+import { mission03V6Lines } from "../../../game/narrative/chapter1/mission03V6Lines";
+import { mission03V6Voice } from "./mission03V6Voice.generated";
 import { mission03Lines } from "../../../game/narrative/chapter1/mission03Lines";
 import { hasMission02Voice, mission03VoiceSeconds, mission02VoiceStem, mission02VoiceUrl, MISSION02_VOICE_PLACEHOLDERS, MISSION02_VOICE_STEMS } from "./mission02Voice";
 
@@ -142,17 +144,27 @@ describe("V4 interview through the return upstairs", () => {
     }
   });
 
-  it.each(["en", "vi"] as const)("binds only supplied %s clips with their own durations and never requests Alex", (locale) => {
-    for (const id of ids) {
-      const recorded = !id.includes(".alex.");
-      expect(hasMission02Voice(id), id).toBe(recorded);
+  it.each(["en", "vi"] as const)("binds each V6 %s clip to its written ID without cross-language substitutes", (locale) => {
+    for (const id of Object.keys(mission03V6Lines)) {
+      const variants = mission03V6Voice[id];
+      const recorded = variants[locale] !== undefined;
+      expect(hasMission02Voice(id), id).toBe(Object.keys(variants).length > 0);
       expect(existsSync(lineFile(locale, id)), id).toBe(recorded);
       const expected = recorded ? `/audio/mission02/${locale}/lines/${id}.mp3` : null;
       expect(mission02VoiceUrl(id, locale), id).toBe(expected);
-      expect(mission02VoiceUrl(id, locale, true), id).toBe(expected);
-      if (recorded) expect(mission03VoiceSeconds(id, locale), id).toBeGreaterThan(0);
-      else expect(mission03VoiceSeconds(id, locale), id).toBeNull();
+      expect(mission03VoiceSeconds(id, locale), id).toBe(variants[locale] ?? null);
     }
+  });
+
+  it("accounts for the latest 314 recordings without making missing clips requestable", () => {
+    expect(Object.keys(mission03V6Lines)).toHaveLength(184);
+    const entries=Object.values(mission03V6Voice);
+    expect(entries.filter(v=>v.vi !== undefined)).toHaveLength(181);
+    expect(entries.filter(v=>v.en !== undefined)).toHaveLength(133);
+    expect(mission02VoiceUrl("m03.s03.alex.01","vi")).not.toBeNull();
+    expect(mission02VoiceUrl("m03.s03.alex.01","en",true)).toBeNull();
+    expect(mission02VoiceUrl("m03.s05.renter.02","vi",true)).toBeNull();
+    expect(mission02VoiceUrl("m03.s07.renter.02","en")).not.toBeNull();
   });
 
   it("distinguishes the longer Vietnamese interview answer and rejects unknown IDs", () => {
