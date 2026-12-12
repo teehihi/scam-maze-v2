@@ -11,7 +11,7 @@ import type { OpenWorldEngine } from "../../testbus/openworld/world/OpenWorldEng
 import { createChapterReturnRide, returnCheckpoint } from "./chapterReturnRide";
 
 const scenario = LAST_SUBMISSION_SCENARIO;
-function run(extra: boolean, balance = 300_000) {
+function run(extra: boolean, balance = 300_000, neighbor?: T.Vector3) {
   let state = chapterReducer(createInitialState(scenario), { type: "START_CHAPTER" }, scenario).state;
   state.story = { ...startInterview(), phase: "leavingMarket", line: null };
   state.device.location = "district5";
@@ -40,7 +40,7 @@ function run(extra: boolean, balance = 300_000) {
     requestHudSnapshotOnNextFrame() {},
     traffic: { graph, signals: { getAxisState: () => ({ lamp }) }, vehicles: [] },
   } as unknown as OpenWorldEngine;
-  const create = () => createChapterReturnRide(world, root, host, () => {});
+  const create = () => createChapterReturnRide(world, root, host, () => {}, () => neighbor);
   let trip = create();
   const heard = new Set<string>(), voiced = new Set<string>();
   function tick(n = 1, dt = .05) {
@@ -166,6 +166,33 @@ describe("Chapter 1 V6 · Super Cub at Bình Tây", () => {
     t.replay();
     expect(t.state.resources.cash).toBe(300_000 - fare);
     expect(t.state.story?.phase).toBe("backHome");
+  });
+
+  it("does not drag Alex away from the neighbor to follow a vanished driver during his final thought", () => {
+    const t = run(false, 300_000, new T.Vector3(.87, .16, -12.95));
+    t.next(); t.choose("ask"); t.next(); t.choose("board"); t.next(); t.choose("neighbor");
+    for (let i = 0; i < 100 && !t.state.story?.returnRide?.farePaid; i++) {
+      t.tick();
+      if (t.trip.dialogue) expect(t.trip.advance(t.trip.dialogue.lineKey)).toBe(true);
+    }
+    expect(t.state.story?.returnRide?.farePaid).toBe(40_000);
+    t.tick(70);
+    expect(t.trip.dialogue?.currentVoiceId).toBe("m03.s09.alex.23");
+    expect(t.trip.advance(t.trip.dialogue!.lineKey)).toBe(true);
+    t.tick(100);
+    expect(t.root.visible).toBe(false);
+    expect(t.trip.dialogue?.currentVoiceId).toBe("m03.s09.neighbor.04");
+    // He is still addressing Alex; only the *next* line yields camera control.
+    const listening = t.trip.step(.05, -.1, -.09, true, false)!;
+    expect(listening.yaw).toBeGreaterThan(-.1);
+    expect(listening.pitch).toBeLessThan(-.09);
+    expect(t.trip.advance(t.trip.dialogue!.lineKey)).toBe(true);
+    const view = t.trip.step(.05, .39, -.09, true, false);
+    expect(t.trip.dialogue?.currentVoiceId).toBe("m03.s09.alex.15");
+    expect(view).toMatchObject({ yaw: .39, pitch: -.09, riding: false });
+    expect(t.trip.advance(t.trip.dialogue!.lineKey)).toBe(true);
+    expect(t.state.story?.phase).toBe("backHome");
+    expect(t.state.resources.cash).toBe(260_000);
   });
 
   it("resumes the last physical leg facing forward, retains free look and finishes outstanding speech", () => {

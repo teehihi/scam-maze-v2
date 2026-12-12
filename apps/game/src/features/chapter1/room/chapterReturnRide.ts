@@ -246,6 +246,11 @@ export function createChapterReturnRide(
     }
     if (mounted) return ride(r, dt, userYaw, pitch);
     const neighborSpeaking = r.scene === "neighbor" && (r.index < 5 || r.index === 6 || r.index >= 8);
+    // The neighbor can still be talking after the bike has left. Give Alex
+    // free look for his closing thought; do not track an invisible driver.
+    if (departing && !root.visible && !(visitor && neighborSpeaking)) {
+      return { yaw: userYaw, pitch, ending: false, riding: false };
+    }
     const look = visitor && neighborSpeaking ? visitor : root.position;
     const aim = Math.atan2(world.feet.x - look.x, world.feet.z - look.z);
     return {

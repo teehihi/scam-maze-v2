@@ -168,6 +168,32 @@ describe("useCheckpointSaver", () => {
     expect(writeCount(memory)).toBe(before + 1);
   });
 
+  it.each([
+    ["confide", "m03.s08.alex.06"],
+    ["private", "m03.s08.alex.09"],
+  ] as const)("restores the unanswered rice-stall question and persists the %s choice", (reply, firstLine) => {
+    const { state } = makeLabSession({
+      scene: "08", light: "authored", meal: "empty", dish: "pork", paidDeposit: false,
+    }).restored!;
+    const { store, memory } = setup(null, state, LAST_SUBMISSION_SCENARIO);
+    const savedChoice = () => {
+      const progress = lastWrite(memory).progress;
+      const restored = restoreProgress(JSON.parse(JSON.stringify(progress)), LAST_SUBMISSION_SCENARIO);
+      if (!restored.ok) throw Error(restored.reason);
+      return restored.state.story?.riceTalk;
+    };
+    dispatchAll(store, [{ type: "STORY_RICE", step: "approach" }]);
+    for (let i = 0; i < 3; i++) {
+      const line = store.getState().story?.riceTalk?.line;
+      if (!line) throw new Error("Missing original dialogue cue");
+      dispatchAll(store, [{ type: "STORY_RICE", step: "heard", line }]);
+    }
+    expect(savedChoice()).toMatchObject({ line: null });
+    expect(savedChoice()?.reply).toBeUndefined();
+    dispatchAll(store, [{ type: "STORY_RICE", step: "answer", reply }]);
+    expect(savedChoice()).toMatchObject({ line: firstLine, reply });
+  });
+
   it('writes checkpoint "debrief" once after FINISH_CHAPTER', () => {
     const { store, memory } = setup();
     dispatchAll(store, RUN.slice(0, -1));
