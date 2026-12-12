@@ -92,6 +92,12 @@
 
 .messages-contact h3 { font-size: 15px; line-height: 1.2; font-weight: 680; }
 
+/* The carried phone can be just 190px across on a short desktop viewport.
+   Keep Anh Tuấn unbroken without reducing either of the touch targets. */
+.messages-thread--referral .messages-header { padding-inline: 6px; column-gap: 2px; }
+.messages-thread--referral .messages-contact { padding-inline: 6px; }
+.messages-thread--referral .messages-contact h3 { font-size: 14px; }
+
 .messages-history,
 .messages-inbox {
   min-block-size: 0;

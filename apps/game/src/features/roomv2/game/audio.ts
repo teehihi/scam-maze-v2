@@ -394,7 +394,7 @@ export class AudioEngine {
   // --- Laptop keypresses (recorded clips, see `KEYBOARD_SFX`) ---------------------------------
   private keyBuffers: Partial<Record<KeyPressKind, AudioBuffer[]>> = {};
   private keyLoad: Promise<void> | null = null;
-  private keyVoices = 0;
+  private readonly keyVoices = new Set<AudioBufferSourceNode>();
   private lastKeyAt = 0;
   /** Decodes the keypress clips once. A clip that fails to load is skipped; the others still play. */
   loadKeyboard(): Promise<void> {
@@ -430,7 +430,7 @@ export class AudioEngine {
     if (!buffers || buffers.length === 0) return;
     const t = this.ctx.currentTime;
     // Two keys inside 15 ms are one sound (a key event pair, or a rolled chord).
-    if (t - this.lastKeyAt < 0.015 || this.keyVoices >= KEY_MAX_VOICES) return;
+    if (t - this.lastKeyAt < 0.015 || this.keyVoices.size >= KEY_MAX_VOICES) return;
     this.lastKeyAt = t;
     const src = this.ctx.createBufferSource();
     src.buffer = buffers[Math.floor(Math.random() * buffers.length)];
@@ -438,9 +438,14 @@ export class AudioEngine {
     const level = KEY_GAIN * Math.min(1, volume) * (0.85 + Math.random() * 0.15) * (this.voiceDuck < 1 ? KEY_UNDER_VOICE : 1);
     const g = this.gain(level);
     src.connect(g); g.connect(e.input);
-    this.keyVoices += 1;
-    src.onended = () => { this.keyVoices -= 1; g.disconnect(); };
+    this.keyVoices.add(src);
+    src.onended = () => { this.keyVoices.delete(src); g.disconnect(); };
     src.start(t);
+  }
+  /** Cut only remaining keyboard transients if the desk insert is interrupted. */
+  stopKeyboard() {
+    for (const source of this.keyVoices) source.stop();
+    this.keyVoices.clear();
   }
   /** Silences (or restores) everything the room plays. */
   muted = false;

@@ -1,3 +1,4 @@
+import { DeadlineDesk, type DeadlineDraft } from './deadlineDesk';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -1500,6 +1501,33 @@ export class Engine implements RoomStoryCommands {
     this.backdropFrame = 0;
   }
   /* =================== WRITING MODE (story host) =================== */
+  private deadlineDesk?: { shot: DeadlineDesk; end: () => void };
+  /** V6 Scene 11: a camera insert, not a laptop interaction or thesis work session. */
+  playDeadlineDesk(page: DeadlineDraft, onDone: () => void) {
+    if (this.deadlineDesk || this.disposed || !this.opts.story || !this.live || !this.ui.started ||
+        this.ui.ended || this.entrance || this.inspect || this.outdoors || this.exiting || this.writing ||
+        !this.phoneCarried || this.extRinging || this.seat === 'sitting' || this.seat === 'standing') return;
+    const shot = new DeadlineDesk(this.apt, page);
+    const end = () => {
+      if (this.deadlineDesk?.shot !== shot) return;
+      this.deadlineDesk = undefined;
+      this.audio.stopKeyboard();
+      shot.dispose();
+      this.leaveWriting();
+      this.lastAwakeKey = -1;
+      onDone();
+    };
+    this.deadlineDesk = { shot, end };
+    this.lastAwakeKey = -1;
+    this.beginWriting();
+    return end;
+  }
+  private beginWriting() {
+    this.writing = true;
+    void this.audio.loadKeyboard();
+    this.arms.setKeyboardAnchor({ ...WRITING_HANDS, wrists: WRITING_HANDS.wrists.clone(), object: this.apt.laptop });
+    this.arms.setTyping(true, true);
+  }
   /** True while the thesis Writing Mode holds the laptop: writing camera, hands on the keys. */
   writing = false;
   /** See `RoomCommands.setWriting`. Only while the laptop is held in its (settled or settling) inspect pose. */
@@ -1508,10 +1536,7 @@ export class Engine implements RoomStoryCommands {
     if (on && (!ins || ins.id !== 'laptop' || ins.dir !== 1)) return;
     if (on === this.writing) return;
     if (on) {
-      this.writing = true;
-      void this.audio.loadKeyboard();
-      this.arms.setKeyboardAnchor({ ...WRITING_HANDS, wrists: WRITING_HANDS.wrists.clone(), object: this.apt.laptop });
-      this.arms.setTyping(true, true);
+      this.beginWriting();
     } else {
       this.leaveWriting();
     }
@@ -1619,7 +1644,7 @@ export class Engine implements RoomStoryCommands {
     const w = this.taskWatch;
     if (!w || !this.opts.story) return;
     const report = (marker: TaskMarker | null) => { w.last = marker; w.reported = true; w.listener(marker); };
-    if (!this.ui.started || this.inspect || this.entrance) { if (w.last !== null || !w.reported) report(null); return; }
+    if (!this.ui.started || this.inspect || this.entrance || this.deadlineDesk) { if (w.last !== null || !w.reported) report(null); return; }
     if (w.prop === 'phone') this.apt.phone.getWorldPosition(_taskPoint);
     else _taskPoint.copy(this.apt.points[w.prop]);
     _taskPoint.y += TASK_MARKER_LIFT_M;
@@ -1927,7 +1952,7 @@ export class Engine implements RoomStoryCommands {
   }
 
   updateHover() {
-    if (this.inspect || !this.ui.started || this.seat === 'sitting' || this.seat === 'standing') { if (this.ui.prompt || this.ui.anchor) { this.ui.prompt = null; this.ui.anchor = null; this.ui.focus = false; this.emit(); } this.hovered = null; return; }
+    if (this.deadlineDesk || this.inspect || !this.ui.started || this.seat === 'sitting' || this.seat === 'standing') { if (this.ui.prompt || this.ui.anchor) { this.ui.prompt = null; this.ui.anchor = null; this.ui.focus = false; this.emit(); } this.hovered = null; return; }
     // The prompt under the crosshair is refreshed at 30 Hz; nobody can tell, and it halves the raycasts.
     if ((this.hoverFrame++ & 1) === 1) return;
     this.raycaster.setFromCamera(_center, this.camera);
@@ -2025,19 +2050,24 @@ export class Engine implements RoomStoryCommands {
     const time = this.storyClockSeconds === null ? clock({ h: 23, m: 8 }, el) : formatClock(this.storyClockSeconds);
     // laptop
     if (this.laptopWoken) this.laptopAwake = Math.min(1, this.laptopAwake + dt * 1.8);
-    a.laptopScreenMat.color.setScalar(1.0 * this.laptopAwake);
-    a.lights.laptop.intensity = 0.07 * this.laptopAwake;
+    const insert = this.deadlineDesk?.shot;
+    a.laptopScreenMat.color.setScalar(insert ? 1 : this.laptopAwake);
+    a.lights.laptop.intensity = 0.07 * (insert ? 1 : this.laptopAwake);
     a.emissives.powerLed.color.setScalar(this.laptopAwake > 0 ? 1.4 : 0.6 + Math.sin(this.t * 2) * 0.6);
     const awakeKey = this.laptopAwake > 0 ? 1 : 0;
     if ((this.laptopAwake > 0 && this.laptopAwake < 1) || time !== this.lastClock || this.typed !== this.lastTyped || awakeKey !== this.lastAwakeKey) {
-      a.laptopScreen.draw(this.laptopAwake, time, typedText().slice(0, this.typed), this.opts.story ? this.laptopFrame : undefined); this.lastTyped = this.typed; this.lastAwakeKey = awakeKey;
+      if (insert) insert.draw(a.laptopScreen, time);
+      else a.laptopScreen.draw(this.laptopAwake, time, typedText().slice(0, this.typed), this.opts.story ? this.laptopFrame : undefined);
+      this.lastTyped = this.typed; this.lastAwakeKey = awakeKey;
     }
     // phone
     if (this.phoneMode === 'lock' && this.story === 'calm' && this.t > this.phoneLockUntil) this.phoneMode = 'aod';
     const ringing = this.phoneMode === 'ringing';
     const bright = this.phoneMode === 'aod' ? 0.55 : this.phoneMode === 'dark' ? 0 : 1.1;
     const pc = a.phoneScreenMat.color.r + (bright - a.phoneScreenMat.color.r) * Math.min(1, dt * 6);
-    a.phoneScreenMat.color.setScalar(pc);
+    // Alex has just locked the phone. Do not show the unrelated prologue lock
+    // screen (including its fixed date) while the thesis is in view.
+    a.phoneScreenMat.color.setScalar(insert ? 0 : pc);
     a.lights.phone.intensity = this.phoneCarried ? 0 : (this.phoneMode === 'aod' ? 0.0 : ringing ? 0.22 + Math.sin(this.t * 6) * 0.06 : 0.14) * (pc / 1.1);
     // Only the ringing and call screens animate; the others change with the minute or the mode, so a
     // 390x844 canvas is no longer redrawn and re-uploaded twice a second for nothing.
@@ -2048,12 +2078,12 @@ export class Engine implements RoomStoryCommands {
       this.lastPhoneMode = this.phoneMode;
     }
     this.lastClock = time;
-    // physical vibration: the phone walks across the wood
-    if (this.vibeOn) {
+    // The desk insert positions the same phone, still absent from the nightstand's hit list.
+    if (!insert && this.vibeOn) {
       a.phone.position.set(this.phoneBase.x + (Math.random() - 0.5) * 0.0024, this.phoneBase.y + Math.random() * 0.0008, this.phoneBase.z + (Math.random() - 0.5) * 0.0024);
       a.phone.rotation.y = this.phoneBaseRot + (Math.random() - 0.5) * 0.01;
       this.phoneBase.x += dt * 0.0016;
-    } else {
+    } else if (!insert) {
       a.phone.position.copy(this.phoneBase);
       a.phone.rotation.y = this.phoneBaseRot;
     }
@@ -2214,6 +2244,15 @@ export class Engine implements RoomStoryCommands {
       this.checkpointSampleAt = tNow + .25;
       this.getCheckpointPose();
     }
+    if (this.deadlineDesk) {
+      const { shot, end } = this.deadlineDesk;
+      if (this.outdoors || this.inspect || this.extRinging || this.walkSpeed > .01) end();
+      else {
+        const key = shot.advance(rawDt, this.camera);
+        if (key === 'end') end();
+        else if (key) this.typeOnKeyboard(key, this.sfxVolume > 0 ? 1 : 0);
+      }
+    }
     this.updateScreenWatch();
     this.updateTaskMarker();
     this.updateArms(dt, attachedArms);
@@ -2363,6 +2402,7 @@ export class Engine implements RoomStoryCommands {
   dispose() {
     if (this.disposed) return;
     if (this.opts.story) this.getCheckpointPose();
+    this.deadlineDesk?.end();
     this.disposed = true;
     this.checkpointFrameWaiters.forEach((finish) => finish());
     cancelAnimationFrame(this.raf);

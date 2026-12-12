@@ -105,7 +105,7 @@ export function ChatThread({ textOnly, attachment, item, onBack, onUseItem, clos
   };
 
   return (
-    <article className="messages-thread" data-testid={`device-item-${item.id}`} aria-label={t("phone.chat.threadLabel", { name: item.title })}>
+    <article className={item.id === "msg.m03-tuan-referral" ? "messages-thread messages-thread--referral" : "messages-thread"} data-testid={`device-item-${item.id}`} aria-label={t("phone.chat.threadLabel", { name: item.title })}>
       <MessageHeader name={item.title} backLabel={t("device.back")} onBack={onBack} closeControl={closeControl} />
       <div ref={history} className="messages-history" data-testid="conversation-history" role="log" aria-live="polite"
         onScroll={({ currentTarget }) => { follow.current = currentTarget.scrollHeight - currentTarget.scrollTop - currentTarget.clientHeight < 40; }}>

@@ -1,3 +1,4 @@
+import { cueDeadlineDesk, referralDraft } from "./deadlineReply";
 import { MARKET_SHOULDER } from "../../../game/narrative/chapter1/returnRide";
 import { CART_PRICE } from "../../../game/narrative/streetCartLedger";
 import { cartRepeatOrder, repeatAwareCartPaymentState } from "../../../game/narrative/streetCartRepeatLedger";
@@ -1581,6 +1582,14 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   // laptop show the same items. The parked story's bank, compare and security tabs only appear for
   // a scenario that defines laptop device actions.
   const openDeviceItem = useCallback((itemId: string) => void store.dispatch({ type: "OPEN_DEVICE_ITEM", itemId }), [store]);
+  const cancelDesk = useRef<(() => void) | undefined>(undefined);
+  const deskAvailable = engineReady && !introOpen && !outdoors && !clockPaused && !callOpen &&
+    !incomingRinging && !laptopOpen && !writingActive && status === "playing";
+  useEffect(() => () => {
+    cancelDesk.current?.();
+    cancelDesk.current = undefined;
+  }, [bridge, store, deskAvailable, locale, writingReducedMotion]);
+  const interviewFindings = laptopDevice.apps.files.find(file => file.id === "file.m03-findings");
   const useDeviceItem = useCallback(
     (itemId: string, actionId: string) => {
       if (itemId === "travel.bus06" && actionId === "arrive" && (bridge.transitInProgress() || cubStart.current !== null)) return;
@@ -1590,9 +1599,16 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
         store.dispatch({ type: "SEND_COBA_RESCHEDULE", roll: Math.floor(Math.random() * 100) });
         return;
       }
-      void store.dispatch({ type: "USE_DEVICE_ITEM", itemId, actionId });
+      const before = store.getState();
+      const result = store.dispatch({ type: "USE_DEVICE_ITEM", itemId, actionId });
+      if (!result.accepted || itemId !== "msg.m03-tuan-referral" || actionId !== "thank" ||
+          !deskAvailable || !bridge.commands?.playDeadlineDesk) return;
+      const page = referralDraft(before, result.state, locale, interviewFindings, writingReducedMotion);
+      if (!page) return;
+      const stillReading = () => overlaysRef.current.length === 1 && top(overlaysRef.current)?.kind === "phone";
+      if (stillReading()) cancelDesk.current = cueDeadlineDesk(bridge.commands, page, stillReading, closePhone);
     },
-    [bridge, store],
+    [bridge, store, deskAvailable, locale, interviewFindings, writingReducedMotion, closePhone],
   );
   const unpaidMeal = narrativeState.riceMeal?.order;
   const rental = narrativeState.story?.rentReplies ? {

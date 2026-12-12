@@ -97,6 +97,9 @@ export interface RoomStoryCommands {
    * camera cuts instead of moving. Presentation only. Optional.
    */
   setWriting?(on: boolean, reducedMotion?: boolean): void;
+  /** Short, interruptible insert. No world position, game state or completion events are written. */
+  playDeadlineDesk?(page: import("./deadlineDesk").DeadlineDraft, onDone: () => void): (() => void) | undefined;
+
   /**
    * One keystroke of the Writing Mode: the hands type and the laptop plays a keypress at `volume`
    * (0..1). Ignored outside the Writing Mode. Presentation only. Optional.
