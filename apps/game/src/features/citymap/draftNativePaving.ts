@@ -20,15 +20,22 @@ export function maskDraftNativePaving(roots:T.Object3D[],plan:DraftCityPlan){
  const w=Math.ceil(Math.max(...all.map(p=>p[0])))-x0+1,h=Math.ceil(Math.max(...all.map(p=>p[1])))-z0+1;
  const canvas=document.createElement('canvas');canvas.width=Math.min(4096,Math.ceil(w*5));canvas.height=Math.min(4096,Math.ceil(h*5));
  const ctx=canvas.getContext('2d');if(!ctx)return {count:0,dispose:()=>{}};
- ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
- ctx.fillStyle='#fff';
- for(const poly of patches){
-  ctx.beginPath();poly.forEach(([x,z],i)=>{
-   const px=(x-x0)*canvas.width/w,py=(z-z0)*canvas.height/h;
-   if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
-  });ctx.closePath();ctx.fill();
- }
- const texture=pavingCoverageTexture(canvas);
+ // Capture coordinates, not live editor arrays: a restored context must
+ // reproduce the uploaded mask even if the draft has since been edited.
+ const paths=patches.map(poly=>poly.map(([x,z])=>[
+  (x-x0)*canvas.width/w,(z-z0)*canvas.height/h,
+ ] as const));
+ const paint=()=>{
+  ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#fff';
+  for(const path of paths){
+   ctx.beginPath();path.forEach(([px,py],i)=>{
+    if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+   });ctx.closePath();ctx.fill();
+  }
+ };
+ paint();
+ const texture=pavingCoverageTexture(canvas,paint);
  const originalPaving=loadAlexDraftPaving();
  const worldRect=new T.Vector4(x0,z0,w,h),materials=new Map<T.Material,[T.Material?,T.Material?]>();
  function withMask(source:T.Material, nearAlex:boolean){
