@@ -28,7 +28,7 @@ export function installSaigonRoadWeather(
   uniforms: RoadWeatherUniforms,
   { dryFinish = "city", animateRain = true }: RoadWeatherOptions = {},
 ) {
-  mat.customProgramCacheKey = () => `saigon-road-weather-v1-${dryFinish}-${animateRain ? "ripples" : "static"}`;
+  mat.customProgramCacheKey = () => `saigon-road-weather-v2-${dryFinish}-${animateRain ? "ripples" : "static"}`;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uRoadWet = uniforms.uWetness;
     shader.uniforms.uRoadNight = uniforms.uNight;
@@ -74,13 +74,14 @@ export function installSaigonRoadWeather(
           roadPuddle = smoothstep(0.42, 0.76, roadMacro * 0.78 + roadDetail * 0.22)
                      * smoothstep(0.08, 0.85, uRoadWet);
         ${dryFinish === "survey" ? "}" : `
-          // Retain the established dry texture breakup on boulevards and generated roads.
-          float fineGrain = roadNoise(vRoadWorld.xz * 14.0) * 0.6 + roadNoise(vRoadWorld.xz * 31.0) * 0.4;
-          float trackX = pow(abs(sin(vRoadWorld.z * 0.88)), 2.2);
-          float trackZ = pow(abs(sin(vRoadWorld.x * 0.88)), 2.2);
-          float tarCrack = 1.0 - smoothstep(0.955, 0.992, 1.0 - abs(roadNoise(vRoadWorld.xz * 1.4) - 0.5) * 2.0) * 0.32;
-          diffuseColor.rgb *= (1.06 + (roadMacro - 0.5) * 0.24 + (fineGrain - 0.5) * 0.14)
-                             * mix(0.84, 1.04, 0.5 * (trackX + trackZ)) * tarCrack;
+          // The scan already supplies tire wear. Axis-aligned sinusoidal
+          // tracks crossed diagonals and noise isolines drew loops on bridges.
+          // Break up the scan with the same drainage field seen in the rain.
+          float grainWeight = 1.0 - smoothstep(5.0, 18.0, vViewPosition.z);
+          float fineGrain = 0.5;
+          if (grainWeight > 0.0) fineGrain = roadNoise(vRoadWorld.xz * 14.0);
+          diffuseColor.rgb *= 0.94 + (roadMacro - 0.5) * 0.30 + (roadDetail - 0.5) * 0.12
+                            + (fineGrain - 0.5) * grainWeight * 0.16;
         `}
         diffuseColor.rgb *= mix(1.0, 0.56, uRoadWet * 0.50 + roadPuddle * 0.42);
       `)

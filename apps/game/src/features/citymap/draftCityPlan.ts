@@ -1,3 +1,6 @@
+import { withNativePropHandles } from '../map-editor/nativeProps';
+import { CITY_AVENUE_WIDTH, urbanRoadProfile } from './roadSpec';
+import { approvedBinhTayLayout } from "../testbus/openworld/world/binhTayExpansionPlan";
 import type { Feature, Point, Snapshot } from '../map-editor/types';
 import { DraftEditor, bufferSidewalk } from '../map-editor/model';
 import type { City, CityBuilding, CityRect, CityStreet } from './cityGen';
@@ -9,15 +12,25 @@ export type DraftCityPlan = {
 };
 
 export function compileDraftCity(snapshot:Snapshot,text:string):DraftCityPlan{
-  const editor=new DraftEditor(snapshot);
+  const editor=new DraftEditor(withNativePropHandles(snapshot));
+  const before=new Map(editor.features.map(f=>[f.id,f]));
   editor.importDraft(text);
   if(editor.protectedImportCount)throw new Error('Draft changes a protected boarding house');
   const stable=JSON.parse(editor.exportDraft()) as {ops:Array<{id?:string;feature?:Feature}>};
-  const before=new Map(snapshot.features.map(f=>[f.id,f]));
   const after=new Map(editor.features.map(f=>[f.id,f]));
   const edits=stable.ops.map(op=>{
     const id=op.id??op.feature!.id;
-    return {id,before:before.get(id),after:after.get(id)};
+    const source=before.get(id), target=after.get(id);
+    // Preserve the native traffic profile in the compiled plan; widening paint
+    // alone is not an instruction to change the underlying traffic graph.
+    if (id.startsWith('road:') && source?.kind==='road' && source.width) {
+      const widthM=source.width;
+      const profile=urbanRoadProfile({id:id.slice(5),widthM,
+        klass:id.startsWith('road:hem-')?'alley':widthM>=CITY_AVENUE_WIDTH?'avenue':'street'});
+      const info={laneProfileWidthM:widthM,lanesPerDirection:profile.lanesPerDirection,signalPolicy:profile.signals};
+      return {id,before:{...source,...info},after:target&&{...target,...info}};
+    }
+    return {id,before:source,after:target};
   });
   const effective=editor.effectiveFeatures();
   const withPolygons=new Set(effective.filter(f=>f.owner&&f.geometry==='polygon').map(f=>f.owner));
@@ -59,5 +72,5 @@ export function withDraftCity(city:City,plan:DraftCityPlan){
   streets.push({id:f.id,name:f.label,klass:f.width<5?'alley':f.width>=17?'avenue':'street',points:f.points,widthM:f.width});
   found.add(e.id);
  }
- return {city:{...city,buildings,streets},found};
+ return {city:{...city,buildings,streets, marketLayout: approvedBinhTayLayout(plan)},found};
 }

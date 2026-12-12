@@ -2,7 +2,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { disposeScene } from "../simulation/scene-kit";
-import { BINH_TAY_FRESH_BAYS, BINH_TAY_FRESH_BENCH_X } from "./binhTayVendorLayout";
+import { BINH_TAY_FRESH_BAYS, BINH_TAY_FRESH_BENCH_X, fishShiftOpen } from "./binhTayVendorLayout";
 import { FISH_SORT_BENCH } from "./binhTayFishBench";
 import { upgradeHumanMaterials } from "../simulation/humanRealism";
 import { attachHumanGroundShadow } from "../simulation/humanGroundShadow";
@@ -37,7 +37,7 @@ export const BINH_TAY_WET_STALL_WEIGHER = {
 } as const satisfies Station;
 
 export function fishWorkerActive(time:number,x:number,z:number,station:Station=BINH_TAY_FISH_STATIONS[0]) {
-  return time>=7 && time<16.5 && Math.hypot(x-station.x,z-station.z)<station.radius;
+  return fishShiftOpen(time) && Math.hypot(x-station.x,z-station.z)<station.radius;
 }
 
 type WorkingArm = { upper:T.Bone; fore:T.Bone; hand:T.Bone };

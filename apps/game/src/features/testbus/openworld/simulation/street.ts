@@ -1,8 +1,9 @@
+import { nativeSidewalkRemainder } from "../../../citymap/nativeSidewalkRemainder";
+import type { Point as DraftPoint } from "../../../map-editor/types";
 import { draftPropEdits } from "../../../citymap/draftGameProps";
 import { activeSaigonMap, findDraftNativePlot, flagDraftNativePlot, replacesNativeCrosswalkPaint } from '../../../citymap/draftCityView';
 import { enableCityBroadleafPilot, HOA_HUNG_TREE_LIMIT, isMarketBroadleaf, type HoaHungTree } from "../../../citymap/cityHoaHungTrees";
 import { q10ApronUV } from "../../../citymap/citySurface";
-import { footprintBounds } from "../../../citymap/draftCityPlan";
 import { planNativeMarketHouse, type CityBuildingAssetSlot } from "../../../citymap/cityBuildingAssetPlan";
 import { atThdMouth, THD_LINK_HALF, THD_LINK_WALK, THD_LINK_Z } from "../world/tranHungDaoLink";
 import { atMarketWestMouth, marketWestWalkSpans } from '../world/lttMarketMouths';
@@ -21,7 +22,10 @@ import { installSaigonRoadWeather, setSaigonRoadWetness } from "../world/saigonR
 import {streetVehicles, VAN_LENGTH, type ParkedBikeSlot, type LoadedVehicleRigInfo} from './vehicles';
 import { attachDynamicLamps } from './vehicleLights';
 import { type SaigonTrafficManager } from '../traffic';
-import { sampleEdge } from '../traffic/roadGraph';
+import { applyDraftCrossings, nativeLttCrossings } from "../../../citymap/draftCrossings";
+import { lttMedianSpans } from "../../../citymap/lttMedian";
+import { crossingGeometry } from "../../../map-editor/crosswalk";
+import { SaigonRoadGraph, sampleEdge } from '../traffic/roadGraph';
 import { testOBBvsOBB, vehicleToOBB } from '../traffic/collisionSystem';
 import * as T from 'three';
 import { CURB_HEIGHT, rect, ROUTE_BOARD, STOP_SIGN, type Point, type Solid } from './boarding';
@@ -202,36 +206,23 @@ export function buildStreet(
   const junctionRamps = opts.junctionCrossingRamps !== false;
   const nativeCityPreview = typeof location !== "undefined" && new URLSearchParams(location.search).get("city") === "0";
   const draftPlan = opts.useApprovedSaigonMap && !nativeCityPreview ? activeSaigonMap() : undefined;
-  const marketPaving = (west ? draftPlan : undefined)?.pavement.find(p => p.id === "base:sidewalk:725" && p.kind === "sidewalk");
-  // Native square tiles and draft fan pavers used to occupy exactly the same plane
-  // on the market frontage. Only hand over to the draft when its saved rectangle
-  // still covers this precise span; never guess for a partial or edited polygon.
-  const marketPavingBounds = marketPaving && marketPaving.points.length === 4 &&
-    marketPaving.points.every(([x], i) => {
-      const [a,b] = marketPaving.points[(i+1)%4];
-      return x === a || marketPaving.points[i][1] === b;
-    }) ? footprintBounds(marketPaving.points) : undefined;
-  const marketPavingOwnsFrontage = marketPavingBounds &&
-    Math.abs(marketPavingBounds.x0 + WIDTH + 6.8) < 1e-6 && Math.abs(marketPavingBounds.x1 + WIDTH) < 1e-6 &&
-    marketPavingBounds.z0 <= BINH_TAY_KEEP_CLEAR.z0 && marketPavingBounds.z1 >= BINH_TAY_KEEP_CLEAR.z1;
-  // At the west frontage opposite the trọ, the approved walk reaches the curb
-  // until it tapers into the next block. Keep that red fan paving as the only
-  // wearing surface on the full-width span, without removing curbs or slab.
-  const oppositeWalk = (west ? draftPlan : undefined)?.pavement.find(p =>
-    p.id === "__road-mouth:0:base:sidewalk:740" && p.kind === "sidewalk");
-  const oppositeFlatSpan = (() => {
-    if (!oppositeWalk || oppositeWalk.points.length !== 6) return undefined;
-    const p = oppositeWalk.points;
-    const q = footprintBounds(p);
-    const tol = 1e-6;
-    const close = (a:number,b:number) => Math.abs(a-b)<tol;
-    if (!close(q.x0,-WIDTH-6.8)||!close(q.x1,-WIDTH)) return undefined;
-    const curb = p.filter(([x])=>close(x,-WIDTH)).map(([,z])=>z).sort((a,b)=>a-b);
-    const rear = p.filter(([x])=>close(x,q.x0)).map(([,z])=>z).sort((a,b)=>a-b);
-    if (curb.length!==2 || rear.length!==2 || !close(curb[0],rear[0]) ||
-        curb[0]>=-13 || curb[1]<=20 || rear[1]<curb[1]) return undefined;
-    return {start:curb[0],end:curb[1]};
-  })();
+  const clipApprovedWalk = draftPlan ? nativeSidewalkRemainder(draftPlan, [
+    [-WIDTH-6.8,STREET_MIN], [20,STREET_MIN], [20,STREET_MAX], [-WIDTH-6.8,STREET_MAX],
+  ]) : undefined;
+  const surveyGraph = draftPlan ? trafficMgr?.graph ?? new SaigonRoadGraph() : undefined;
+  if(draftPlan && surveyGraph) {
+    applyDraftCrossings(surveyGraph,draftPlan);
+    trafficMgr?.pedestrians.refreshCrosswalks();
+    trafficMgr?.signals.update(0);
+  }
+  const surveyWalks = surveyGraph ? nativeLttCrossings(surveyGraph) : [];
+  const landingClearances = crossingGeometry(surveyWalks);
+  const atLanding = (x:number,z:number,pad:number)=>landingClearances.some(({a,b,halfWidth})=>{
+    const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
+    const along=((x-a.x)*dx+(z-a.z)*dz)/length;
+    const across=((x-a.x)*dz-(z-a.z)*dx)/length;
+    return along>=-2-pad && along<=length+2+pad && Math.abs(across)<=halfWidth+pad+.2;
+  });
   const thdWalkZ = THD_LINK_HALF + THD_LINK_WALK;
   // Keep the seeded appearance of every surviving block. Submit removed geometry
   // to neither the scene nor collision, but consume exactly the same detail RNG.
@@ -311,7 +302,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
       shopfronts[i].emissiveMap = slice;
     });
   });
-  const finishes=districtFinishes(loader);
+  const finishes=districtFinishes(loader, roadWet);
   const periodFacade=finishes.loggia;
   const cloth=label(256,256,ctx=>{ctx.fillStyle='#cbb998';ctx.fillRect(0,0,256,256);for(let i=0;i<12;i++){ctx.fillStyle='#546a64';ctx.fillRect(i*22,0,10,256);ctx.fillStyle='#84725a';ctx.fillRect(i*22+12,0,2,256);}});
   const shopNames = [
@@ -338,11 +329,38 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
   const rampZ1=LTT_MIDBLOCK.z+LTT_MIDBLOCK_RAMP_HALF;
   const baseSidewalks=new T.Group(); baseSidewalks.name="ltt-native-pavement"; environment.add(baseSidewalks);
   type WalkUV = {left:number; z0:number; z1:number};
-  const flatWalk=(x:number,z0:number,z1:number,walkWidth:number,mat:T.Material,source?:WalkUV,drawTiles=true)=>{
+  const renderApprovedWalk = (points: readonly DraftPoint[]) => {
+    if (!clipApprovedWalk) return;
+    const position:number[]=[], uv:number[]=[];
+    for (const [outer,...holes] of clipApprovedWalk(points)) {
+      const loop=(r:typeof outer)=>r.map(([x,z])=>new T.Vector2(x,z));
+      const outside=loop(outer), inside=holes.map(loop);
+      const faces=T.ShapeUtils.triangulateShape(outside,inside);
+      const vertices=[...outside,...inside.flat()];
+      for (const [a,b,c] of faces) for (const i of [a,c,b]) {
+        const {x,y:z}=vertices[i];
+        position.push(x,CURB_HEIGHT,z);
+        uv.push(...q10ApronUV(x,z));
+      }
+    }
+    if (!position.length) return;
+    const g=new T.BufferGeometry();
+    g.setAttribute("position",new T.Float32BufferAttribute(position,3));
+    g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+    g.computeVertexNormals();
+    const walk=mesh(baseSidewalks,g,finishes.apron,[0,0,0],false);
+    walk.receiveShadow=true;
+    walk.userData.keepDraftNative=true; // already clipped against both old and final draft ownership
+  };
+  const flatWalk=(x:number,z0:number,z1:number,walkWidth:number,mat:T.Material,source?:WalkUV)=>{
     if(z1<=z0||walkWidth<=0)return;
     const len=z1-z0,mid=(z0+z1)*.5;
+    if (clipApprovedWalk) {
+      const a=x-walkWidth*.5,b=x+walkWidth*.5;
+      renderApprovedWalk([[a,z0],[b,z0],[b,z1],[a,z1]]);
+      return;
+    }
     box(baseSidewalks,[x,.068,mid],[walkWidth,.145,len],concrete,false);
-    if (!drawTiles) return;
     const walk=plane(baseSidewalks,[x,CURB_HEIGHT,mid],[walkWidth,len],mat,0,X_ANGLE);
     if(source){
       // plane() uses a shared quad, including canopy cutouts and street signs.
@@ -397,32 +415,19 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     const x=side===1?3.4:-WIDTH-3.4;
     const source={left:x-3.4,z0,z1:sourceEnd};
     const cuts:Array<{start:number;end:number;render:()=>void}>=[];
-    if (side === -1 && (west || nativeCityPreview) && z0 <= BINH_TAY_KEEP_CLEAR.z0 && z1 >= BINH_TAY_KEEP_CLEAR.z1) {
+    if (!draftPlan && side === -1 && (west || nativeCityPreview) && z0 <= BINH_TAY_KEEP_CLEAR.z0 && z1 >= BINH_TAY_KEEP_CLEAR.z1) {
       const {z0:start,z1:end} = BINH_TAY_KEEP_CLEAR;
-      if (marketPavingOwnsFrontage) {
-        // The approved map renders its own fan tiles. Keep just the native curb and base.
-        cuts.push({start,end,render:()=>{flatWalk(x,start,end,6.8,mat,source,false);}});
-      } else if (!draftPlan) {
-        // Base and city-disabled views use the same red fan tiles as the approved street,
-        // without changing the slab, crossings, or the market hall and interior materials.
-        cuts.push({start,end,render:()=>{
-          const walk = flatWalk(x,start,end,6.8,finishes.apron);
-          if (!walk) return;
-          walk.geometry = walk.geometry.clone();
-          const uv = walk.geometry.getAttribute("uv");
-          for(let i=0;i<uv.count;i++)uv.setXY(i,...q10ApronUV(
-            x-3.4+uv.getX(i)*6.8, end-uv.getY(i)*(end-start),
-          ));
-        }});
-      }
+      cuts.push({start,end,render:()=>{
+        const walk = flatWalk(x,start,end,6.8,finishes.apron);
+        if (!walk) return;
+        walk.geometry = walk.geometry.clone();
+        const uv = walk.geometry.getAttribute("uv");
+        for(let i=0;i<uv.count;i++)uv.setXY(i,...q10ApronUV(
+          x-3.4+uv.getX(i)*6.8, end-uv.getY(i)*(end-start),
+        ));
+      }});
     }
-    if (side === -1 && oppositeFlatSpan) {
-      const start = Math.max(z0, oppositeFlatSpan.start), end = Math.min(z1, oppositeFlatSpan.end);
-      if (end > start && (!midblockRamps || end <= rampZ0 || start >= rampZ1)) {
-        cuts.push({start,end,render:()=>{flatWalk(x,start,end,6.8,mat,source,false);}});
-      }
-    }
-    if(midblockRamps && z0<rampZ1 && z1>rampZ0){
+    if(!draftPlan && midblockRamps && z0<rampZ1 && z1>rampZ0){
       cuts.push({start:rampZ0,end:rampZ1,render:()=>{
         const edge=side===1?0:-WIDTH;
         const d=LTT_MIDBLOCK.rampDepth;
@@ -433,7 +438,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
         },mat,source);
       }});
     }
-    if(side===1 && junctionRamps)for(const junction of LTT_EAST_ZEBRAS)for(const direction of [-1,1] as const){
+    if(!draftPlan && side===1 && junctionRamps)for(const junction of LTT_EAST_ZEBRAS)for(const direction of [-1,1] as const){
       const face=junction.z+direction*LTT_EAST_LANDING.roadHalfWidth;
       const back=face+direction*LTT_EAST_LANDING.rampDepth;
       const start=Math.min(face,back), end=Math.max(face,back);
@@ -466,7 +471,6 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     const flatEnd = setbacks && z1 === STREET_MAX ? taperStartZ : z1;
     sidewalk(1,z0,flatEnd,paving,z1);
   }
-  batch(baseSidewalks);
   if (setbacks) {
     const points = Array.from({length: (fullWidthZ - taperStartZ) * 2 + 1}, (_, i) => taperStartZ + i * .5);
     points.push(endZ);
@@ -499,30 +503,89 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     const before=points[mergeIndex-1], after=points[mergeIndex];
     const mergeZ=before+(after-before)*(.01-lttSouthCurbX(before))/(lttSouthCurbX(after)-lttSouthCurbX(before));
     strip([mergeZ,...points.slice(mergeIndex)],z=>[[.01,-.001,z],[z===mergeZ?.01:lttSouthCurbX(z),-.001,z]],asphalt,roadUV);
-    strip(points,z=>[[lttSouthCurbX(z),CURB_HEIGHT,z],[lttSouthWalkBackX(z),CURB_HEIGHT,z]],paving,walkUV);
+    if (clipApprovedWalk) {
+      const front=points.map(z=>[lttSouthCurbX(z),z] as DraftPoint);
+      const rear=points.toReversed().map(z=>[lttSouthWalkBackX(z),z] as DraftPoint);
+      renderApprovedWalk([...front,...rear]);
+    } else {
+      strip(points,z=>[[lttSouthCurbX(z),CURB_HEIGHT,z],[lttSouthWalkBackX(z),CURB_HEIGHT,z]],paving,walkUV);
+    }
     strip(points,z=>[[lttSouthCurbX(z),0,z],[lttSouthCurbX(z),CURB_HEIGHT,z]],concrete);
     strip(points,z=>[[lttSouthWalkBackX(z),CURB_HEIGHT,z],[lttSouthWalkBackX(z),0,z]],concrete);
   }
+  // Approved geometry is pre-clipped; batching would discard its opt-out from the legacy mask.
+  if (!draftPlan) batch(baseSidewalks);
   const curb = new T.Group(); curb.name="ltt-native-paint"; environment.add(curb);
+  const approvedLip = new T.Group(); approvedLip.name="ltt-approved-kerb-profile";
+  const kerbFinish = material(0x514e48, .93);
+  // These are vertical faces, not a second paving slab. Only preserve faces
+  // from the legacy mask where the final export has an actual road/walk seam.
+  const edgePolys = draftPlan?.pavement
+    .map(p => ({...p, x0:Math.min(...p.points.map(v=>v[0])), x1:Math.max(...p.points.map(v=>v[0])),
+      z0:Math.min(...p.points.map(v=>v[1])), z1:Math.max(...p.points.map(v=>v[1]))}))
+    .filter(p => p.x0 < 9 && p.x1 > -WIDTH-1 && p.z0 < STREET_MAX && p.z1 > STREET_MIN);
+  const authoredAt=(kind:"asphalt"|"sidewalk",x:number,z:number)=>edgePolys?.some(p=>{
+    if(p.kind!==kind||x<=p.x0||x>=p.x1||z<=p.z0||z>=p.z1)return false;
+    let inside=false;
+    for(let i=0,j=p.points.length-1;i<p.points.length;j=i++){
+      const [ax,az]=p.points[i],[bx,bz]=p.points[j];
+      if((az>z)!==(bz>z)&&x<(bx-ax)*(z-az)/(bz-az)+ax)inside=!inside;
+    }
+    return inside;
+  });
+
   for (let z = STREET_MIN; z < STREET_MAX; z += 0.70) {
     const inEastBlvd = Math.abs(z + 76) < 6.3 || Math.abs(z + 147) < 6.3;
     for (const x of [0.075, -WIDTH - 0.075]) {
       if (x > 0 && inEastBlvd) continue;
       const curbFinish=rng() < 0.20 ? concrete : pale;
       if(x<0&&westGap(-1,z,.345))continue;
-      if(midblockRamps && Math.abs(z-LTT_MIDBLOCK.z)<LTT_MIDBLOCK_RAMP_HALF+.344)continue;
+      if(atLanding(x,z,.345)) continue;
+      if(!draftPlan && midblockRamps && Math.abs(z-LTT_MIDBLOCK.z)<LTT_MIDBLOCK_RAMP_HALF+.344)continue;
       if (x > 0 && thd && atThdMouth(z,THD_LINK_WALK+.345)) continue;
       const moved = x > 0 && setbacks && z >= taperStartZ;
       const z0 = z - .3435, z1 = Math.min(z + .3435, endZ);
       const dx = moved ? lttSouthCurbX(z1) - lttSouthCurbX(z0) : 0;
+      const east=x>0, towardWalk=east?1:-1;
+      const edge=east?(moved?lttSouthCurbX(z):0):-WIDTH;
+      const locateEdge=(zz:number) => {
+        if (!draftPlan || moved) return undefined;
+        const frontsWalk=(xx:number)=>authoredAt("sidewalk",xx,zz)&&!authoredAt("asphalt",xx,zz);
+        if (!east) return authoredAt("asphalt",edge+.09,zz)&&frontsWalk(edge-.09)?edge:undefined;
+        // The export extends asphalt past the surveyed x=0 curb by a few
+        // decimetres on portions of this block. Follow its actual seam.
+        for (let o=-.12;o<=1.04;o+=.04) {
+          const xx=edge+o;
+          if(!frontsWalk(xx+.025)||!authoredAt("asphalt",xx-.026,zz))continue;
+          let a=xx-.026,b=xx+.025;
+          for(let i=0;i<8;i++){const m=(a+b)*.5;if(authoredAt("asphalt",m,zz))a=m;else b=m;}
+          return (a+b)*.5;
+        }
+        return undefined;
+      };
+      const begin=locateEdge(z-.35), finish=locateEdge(z+.35);
+      if(begin!==undefined&&finish!==undefined&&Math.abs(finish-begin)<.23){
+        const stone=box(approvedLip,[(begin+finish)*.5+towardWalk*.047, (CURB_HEIGHT-.012)*.5, z],
+          [.094,CURB_HEIGHT-.012,Math.hypot(.70,finish-begin)],kerbFinish,false);
+        stone.rotation.y = Math.atan2(finish-begin,.70);
+        stone.receiveShadow=true;
+        continue;
+      }
       const stone = box(curb, [moved ? lttSouthCurbX(z) + x : x, 0.106, z], [0.15, 0.107, Math.hypot(0.687,dx)], curbFinish, false);
       stone.rotation.y = Math.atan2(dx,.687);
       stone.receiveShadow = true;
+      // Fill the narrow vertical reveal below the stones without reinstating
+      // the native slab/top. Leave the same opening at ramps and road mouths.
+      if (draftPlan && !moved) {
+        const edge=x>0?0:-WIDTH;
+        const face=plane(curb,[edge,.026,z],[.70,.052],concrete,x>0?-Math.PI/2:Math.PI/2,0);
+        face.receiveShadow=true;
+      }
     }
   }
   for (let z = STREET_MIN + 1; z < STREET_MAX; z += 5.6) {
     const midblockClearance=midblockRamps?LTT_MIDBLOCK.stopM+1.42:5;
-    if ([-76,-147].some(crossing=>Math.abs(crossing-z)<5) ||
+    if (atLanding(-WIDTH/2,z,1.36)||[-76,-147].some(crossing=>Math.abs(crossing-z)<5) ||
         Math.abs(z-LTT_MIDBLOCK.z)<midblockClearance || thd&&atThdMouth(z,1.37))continue;
     for(const x of [-WIDTH*.25,-WIDTH*.75])plane(curb,[x,.004,z],[.135,2.72],white,0,X_ANGLE);
   }
@@ -530,6 +593,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     if (!opts.useApprovedSaigonMap || !replacesNativeCrosswalkPaint(id)) {
       plane(curb,[-WIDTH/2,.006,z],[WIDTH-.6,LTT_MIDBLOCK.paintHalfWidth*2],zebra,0,X_ANGLE);
     }
+    if(surveyGraph)continue;
     if(midblockRamps && z===LTT_MIDBLOCK.z){
       // Both bars are incoming-only, at the same limit used by the native lane graph.
       for(const [x,stopZ] of [[-WIDTH/4,z+LTT_MIDBLOCK.stopM],[-WIDTH*3/4,z-LTT_MIDBLOCK.stopM]]) {
@@ -539,6 +603,17 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     }else{
       for (const side of [-1,1]) plane(curb,[-WIDTH*.5,.0055,z+side*2.49],[WIDTH-.48,.12],white,0,X_ANGLE);
     }
+  }
+  const stopBars=new T.Group();stopBars.name="ltt-approved-bars";
+  if(surveyGraph) for (const edge of surveyGraph.edges.values()) {
+    if (!edge.toNode.startsWith("J_LTT_") || !surveyGraph.intersections.get(edge.toNode)?.signalized) continue;
+    const inset=edge.zebraInset??0, x=edge.end.x-edge.tx*inset, z=edge.end.z-edge.tz*inset;
+    const size:[number,number]=edge.axis==="ns"?[edge.width-.18,.17]:[.17,edge.width-.18];
+    const bar=plane(stopBars,[x,.016,z],size,white,0,X_ANGLE);
+    bar.name="ltt-stop:"+edge.id;
+  }
+  if(stopBars.children.length){
+    batch(stopBars);stopBars.traverse(o=>{o.userData.keepDraftNative=true;});environment.add(stopBars);
   }
   for (const stop of [ROUTE.originZ, ROUTE.destinationZ]) {
     plane(curb,[-1.62,.007,stop],[3.03,14.2],busBay,0,X_ANGLE);
@@ -554,13 +629,42 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
   }
   // Low median pickets and yellow-capped uprights seen in both 462 Lý Thái Tổ views.
   const pickets:T.Matrix4[]=[]; const stamp=(x:number,y:number,z:number,w:number,h:number,l:number)=>new T.Matrix4().makeScale(w,h,l).setPosition(x,y,z);
-  for(let z=STREET_MIN+1;z<STREET_MAX-2;z+=2.5){if([-76,-96,-147].some(c=>Math.abs(c-z)<4.8))continue;const x=-WIDTH*.5;
-   for(const dx of [-.24,.24])plane(curb,[x+dx,.005,z],[.13,2.50],white,0,X_ANGLE);
-   box(curb,[x,.06,z],[.16,.12,2.48],concrete);box(curb,[x,.77,z],[.07,.065,2.48],darkMetal);box(curb,[x,.21,z],[.055,.04,2.48],darkMetal);box(curb,[x,.42,z-1.2],[.078,.85,.078],darkMetal);box(curb,[x,.865,z-1.2],[.089,.09,.089],tactile);
-   solids.push(rect(x,z,.07,2.5));for(let j=0;j<15;j++)pickets.push(stamp(x,.48,z-1.10+j*.155,.023,.54,.023));
+  // Never draw a rigid rail, edge paint or collider through a saved zebra.
+  // Divide each open run into whole panels so even oblique cuts have capped ends.
+  const rails=new T.Group(); rails.name="ltt-median"; environment.add(rails);
+  const panel=(lo:number,hi:number,cap:boolean)=>{
+    const x=-WIDTH*.5,z=(lo+hi)/2,length=hi-lo;
+    for(const dx of [-.24,.24])plane(rails,[x+dx,.005,z],[.13,length],white,0,X_ANGLE);
+    box(rails,[x,.06,z],[.16,.12,length-.02],concrete);
+    box(rails,[x,.77,z],[.07,.065,length-.02],darkMetal);
+    box(rails,[x,.21,z],[.055,.04,length-.02],darkMetal);
+    for(const at of cap ? [lo+.05,hi-.05] : [lo+.05]) {
+      box(rails,[x,.42,at],[.078,.85,.078],darkMetal);
+      box(rails,[x,.865,at],[.089,.09,.089],tactile);
+    }
+    solids.push(rect(x,z,.16,length));
+    const bars=Math.max(2,Math.round(length/.16));
+    for(let j=0;j<bars;j++)pickets.push(stamp(x,.48,lo+.15+j*(length-.3)/(bars-1),.023,.54,.023));
+  };
+  if(surveyGraph){
+    for(const [lo,hi] of lttMedianSpans(surveyWalks)){
+      const count=Math.ceil((hi-lo)/2.5), length=(hi-lo)/count;
+      for(let j=0;j<count;j++)panel(lo+j*length,lo+(j+1)*length,j===count-1);
+    }
+  }else{
+    for(let z=STREET_MIN+1;z<STREET_MAX-2;z+=2.5){
+      if(![-76,-96,-147].some(c=>Math.abs(c-z)<4.8))panel(z-1.25,z+1.25,false);
+    }
   }
-  const fence=new T.InstancedMesh(new T.BoxGeometry(),darkMetal,pickets.length);pickets.forEach((m,i)=>fence.setMatrixAt(i,m));environment.add(fence);
+  batch(rails);
+  rails.traverse(o=>{o.userData.keepDraftNative=true;});
+  const fence=new T.InstancedMesh(new T.BoxGeometry(),darkMetal,pickets.length);pickets.forEach((m,i)=>fence.setMatrixAt(i,m));rails.add(fence);
   batch(curb);
+  if(approvedLip.children.length){
+    batch(approvedLip);
+    approvedLip.traverse(o=>{o.userData.keepDraftNative=true;});
+    curb.add(approvedLip);
+  }
 
   function tree(g: T.Group, x: number, z: number, s: number) {
     if(midblockRamps)x=lttMidblockTreeX(x,z,WIDTH);
@@ -594,7 +698,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
   }
 
   function frontageTree(g:T.Group,x:number,z:number,s:number){
-    if((thd && x>0 && atThdMouth(z,THD_LINK_WALK+1.45)) || (x<0 && westGap(-1,z,1.45)))withoutDressing(p=>tree(p,x,z,s));
+    if(atLanding(x,z,.65) || (thd && x>0 && atThdMouth(z,THD_LINK_WALK+1.45)) || (x<0 && westGap(-1,z,1.45)))withoutDressing(p=>tree(p,x,z,s));
     else tree(g,x,z,s);
   }
 
@@ -746,7 +850,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
       if(authored){const tx=side>0?(j===9?4.8:1.23):-WIDTH-1.15;
        // Irregular crowns open sightlines to the trading bays, not paired avenue trees.
        const offset=side>0?0:2.7;frontageTree(block,tx,start+4.1+offset,j%3===1?1.46:1.17);
-       if(side<0 || j!==7)frontageTree(block,tx+side*.42,start+15.3-offset,j%2===0?.92:1.21);if(j%2===0&&!westGap(side,start+8,.4)){const lx=side>0?.85:-WIDTH-.85;kit.lampPost(block,lx,start+8,side);solids.push(rect(lx,start+8,.22,.22));}}
+       if(side<0 || j!==7)frontageTree(block,tx+side*.42,start+15.3-offset,j%2===0?.92:1.21);if(j%2===0&&!westGap(side,start+8,.4)&&!atLanding(side>0?.85:-WIDTH-.85,start+8,.4)){const lx=side>0?.85:-WIDTH-.85;kit.lampPost(block,lx,start+8,side);solids.push(rect(lx,start+8,.22,.22));}}
       else if (!(side === 1 && (Math.abs(z + 76) < 11.2 || Math.abs(z + 147) < 11.2))) frontageTree(block, side>0 ? eastWalkX(x,z) : x, z, 0.78 + rng() * 0.53);
       if (!authored && (j % 2 === 0 || side === -1) && !(side === 1 && (Math.abs(z + 9 + 76) < 11.2 || Math.abs(z + 9 + 147) < 11.2))) frontageTree(block, side === -1 ? -13.62 : eastWalkX(4.55,z+9), z + 9, 0.62 + rng() * 0.56);
       if (z > -15 && z < 6 || z > -138 && z < -122 || (side === 1 && (Math.abs(z + 76) < 11.5 || Math.abs(z + 147) < 11.5))) continue;
@@ -756,7 +860,7 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
         if (side === 1 && (Math.abs(bz + 76) < 10.8 || Math.abs(bz + 147) < 10.8)) continue;
         // Replaced crude procedural box scooters with REAL 3D GLB motorbikes (PCX / Super Cub / PBR motorbike)!
         const ry=side * (1.11 + rng() * 0.42);
-        if((thd && side===1 && atThdMouth(bz,THD_LINK_WALK+.85))||westGap(side,bz,.85))continue;
+        if(atLanding(bx,bz,1.1)||(thd && side===1 && atThdMouth(bz,THD_LINK_WALK+.85))||westGap(side,bz,.85))continue;
         parkedBikeSlots.push({ parent: block, x: bx, y: 0.167, z: bz, ry });
         solids.push(rect(bx, bz, 1.53, 0.50));
         contact(block, bx, 0.176, bz, 1.87, 0.89, shade);

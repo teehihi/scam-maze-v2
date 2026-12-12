@@ -1,7 +1,8 @@
 import { registerSaigonStreetPeople } from "./saigonStreetPeople";
 import { planAuthoredMainRouteHouse, type CityBuildingAssetSlot } from "../../../citymap/cityBuildingAssetPlan";
+import { approvedBinhTayLayout } from "./binhTayExpansionPlan";
 import { activeSaigonMap, findDraftNativePlot, flagDraftNativePlot, replacesNativeCrosswalkPaint, showBinhTayAnnexTest } from '../../../citymap/draftCityView';
-import { cutD32SouthDraftCurb } from '../../../citymap/draftD32SidewalkMouth';
+import { boulevardPaving } from '../../../citymap/boulevardPaving';
 import { setSaigonRoadWetness } from "./saigonRoadWeather";
 import { ROAD_MIRROR_BOULEVARD_GROUP } from "./saigonRoadMirrors";
 import { BEN_SONG_LANDING, BEN_SONG_WALK_FLANKS, inBenSongLanding } from "../../../citymap/cityBenSongConnector";
@@ -825,6 +826,10 @@ export function buildSaigonDistricts(
   chunkEastBlvd.name = chunkEastBlvdLod.name = ROAD_MIRROR_BOULEVARD_GROUP;
   root.add(chunkEastBlvd, chunkEastBlvdLod);
 
+  const nativePreview=typeof location!=="undefined" && new URLSearchParams(location.search).get("city")==="0";
+  const approved=options.cityExpansion && options.useApprovedSaigonMap && !nativePreview ? activeSaigonMap() : undefined;
+  const boulevard=approved && boulevardPaving(approved,chunkEastBlvd,concrete);
+
   // --- Boulevard 1: Đường 3/2 (Z ∈ [-82, -70], X ∈ [0, 128]) ---
   const lttEast1=LTT_EAST_ZEBRAS[0];
   for(const chunk of [chunkEastBlvd,chunkEastBlvdLod]){
@@ -835,8 +840,7 @@ export function buildSaigonDistricts(
     for (const [x0, x1] of d32SidewalkSpans(sz < -76,options.cityExpansion===true)) {
       const wSeg = x1 - x0;
       const cxSeg = (x0 + x1) * 0.5;
-      if (sz === -67.8 && options.cityExpansion && options.useApprovedSaigonMap &&
-          cutD32SouthDraftCurb(chunkEastBlvd,activeSaigonMap(),x0,x1,sz-2.2,sz+2.2,CURB_HEIGHT,concrete,plazaMat)) continue;
+      if(boulevard){ boulevard.add(x0,x1,sz-2.2,sz+2.2,sz < -76 ? "south":"north");continue; }
       box(chunkEastBlvd, [cxSeg, CURB_HEIGHT * 0.5, sz], [wSeg, CURB_HEIGHT, 4.4], concrete, false);
       plane(chunkEastBlvd, [cxSeg, CURB_HEIGHT + 0.004, sz], [wSeg, 4.4], plazaMat, 0, -Math.PI / 2);
     }
@@ -883,6 +887,7 @@ export function buildSaigonDistricts(
       [6.8, 50.0],
       [62.0, 132.0],
     ] as const) {
+      if(boulevard){ boulevard.add(x0,x1,sz-2.2,sz+2.2,sz < -147 ? "south":"north");continue; }
       const wSeg = x1 - x0;
       const cxSeg = (x0 + x1) * 0.5;
       box(chunkEastBlvd, [cxSeg, CURB_HEIGHT * 0.5, sz], [wSeg, CURB_HEIGHT, 4.4], concrete, false);
@@ -898,7 +903,16 @@ export function buildSaigonDistricts(
     plane(chunkEastBlvd, [cx, 0.007, -146.85], [len, 0.12], yellowPaint, 0, -Math.PI / 2);
     plane(chunkEastBlvd, [cx, 0.007, -147.15], [len, 0.12], yellowPaint, 0, -Math.PI / 2);
   }
-  addCrosswalk(chunkEastBlvd,LTT_EAST_LANDING.x,lttEast2.z,true,options.junctionCrossingRamps===false?4:5);
+  if (!options.useApprovedSaigonMap || !replacesNativeCrosswalkPaint("CW_LTT_DBP_EW")) {
+    // This crossing is not itself edited. The road underneath it *is* replaced,
+    // so its old batched paint was discarded by the native road mask and LOD.
+    const landing = new T.Group();
+    landing.name = "crosswalk:CW_LTT_DBP_EW";
+    root.add(landing);
+    addCrosswalk(landing,LTT_EAST_LANDING.x,lttEast2.z,true,options.junctionCrossingRamps===false?4:5);
+    mergeStaticMeshesByMaterial(landing);
+    landing.traverse(o=>{o.userData.keepDraftNative=true;});
+  }
   addCrosswalk(chunkEastBlvd, 48.0, -147, true);
   addCrosswalk(chunkEastBlvd, 64.0, -147, true);
 
@@ -912,12 +926,14 @@ export function buildSaigonDistricts(
       ? [[-236.0, THD_LINK_Z-halfOpening], [THD_LINK_Z+halfOpening, -157.4]]
       : [[-236.0, -157.4]];
     for (const [z0,z1] of [...northSpans,[-136.6,-86.4]]) {
+      if(boulevard){ boulevard.add(sx-2,sx+2,z0,z1,sx < 56 ? "east":"west");continue; }
       const len = z1 - z0;
       const cz = (z0 + z1) * 0.5;
       box(chunkEastBlvd, [sx, CURB_HEIGHT * 0.5, cz], [4.0, CURB_HEIGHT, len], concrete, false);
       plane(chunkEastBlvd, [sx, CURB_HEIGHT + 0.004, cz], [4.0, len], plazaMat, 0, -Math.PI / 2);
     }
   }
+  boulevard?.finish();
   for (let z = -232; z <= -72; z += 6) {
     if (Math.abs(z + 147) < 8 || Math.abs(z + 76) < 8) continue;
     plane(chunkEastBlvd, [56, 0.008, z], [0.16, 2.8], whitePaint, 0, -Math.PI / 2);
@@ -2473,7 +2489,7 @@ export function buildSaigonDistricts(
   const choLon = buildChoLon(root, streamer, solids, [], 5173, {
     batch: botanicalBatch,
     potWind,
-  }, Boolean(options.useApprovedSaigonMap && showBinhTayAnnexTest()), options.cityExpansion, newStreetPeople);
+  }, newStreetPeople ? approvedBinhTayLayout(activeSaigonMap()) ?? showBinhTayAnnexTest() : false, options.cityExpansion, newStreetPeople);
   for (const spec of choLon.lightSpecs) districtLights.push({ spec, max: spec.intensity });
 
   // Phase 3: 1-Draw-Call Wet-Road Tire Spray Mist System for ALL moving Saigon traffic!
@@ -2488,7 +2504,7 @@ export function buildSaigonDistricts(
     const editableParcels: T.Object3D[] = [];
     ch.traverse(node => { if (typeof node.userData.draftNativePlot === "string") editableParcels.push(node); });
     for (const parcel of editableParcels) mergeStaticMeshesByMaterial(parcel);
-    mergeStaticMeshesByMaterial(ch,node=>node===lttWestMouthCover||node===benSongMouthCover||node.userData.binhTayMutable === true||typeof node.userData.draftNativePlot === "string");
+    mergeStaticMeshesByMaterial(ch,node=>node.userData.keepDraftNative===true||node===lttWestMouthCover||node===benSongMouthCover||node.userData.binhTayMutable === true||typeof node.userData.draftNativePlot === "string");
     freezeStaticMatrices(ch);
   }
 
@@ -2653,6 +2669,7 @@ export function buildSaigonDistricts(
       setVehicleLightLevel(lit, wetness);
 
       setSaigonRoadWetness(roadMat, wetness);
+      if(boulevard)boulevard.wetness.value=wetness;
       plazaMat.roughness = T.MathUtils.lerp(0.64, 0.16, wetness);
       plazaMat.metalness = T.MathUtils.lerp(0.08, 0.34, wetness);
 
@@ -2665,7 +2682,7 @@ export function buildSaigonDistricts(
     update(dt: number, time: number, playerX: number, playerZ: number, groundLight?: HumanGroundLight) {
       windUniforms.uTime.value = time;
       choLon.updateAmbientMarket(time,playerX,playerZ);
-      streetPeople?.(playerX,playerZ,streetPeopleHour,groundLight);
+      streetPeople?.update(playerX,playerZ,streetPeopleHour,dt,groundLight);
       specialtyRetail.coffee?.update(playerX, playerZ);
       waterMat.uniforms.uTime.value = time;
       for (const hm of haloMats) hm.uniforms.uTime.value = time;
@@ -2852,6 +2869,7 @@ export function buildSaigonDistricts(
       tireSpray.update(boulevardVehicles, envWetness, envRain, time);
     },
     dispose() {
+      streetPeople?.dispose();
       optionalLife?.dispose();
       for (const cleanup of presenceCleanups) cleanup();
       presenceCleanups.length = 0;

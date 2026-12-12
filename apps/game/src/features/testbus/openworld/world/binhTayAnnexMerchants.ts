@@ -258,7 +258,7 @@ function merchAt(kit: Kit, bay: InfillMerchBay, tightDisplay = false) {
 
 /** Creates independently culled opaque zone batches from the same stock palette as the old hall.
  * No colliders, per-frame updates, new downloads, or scenario state are introduced here. */
-export function mountBinhTayAnnexMerchants(root: T.Group): void {
+export function mountBinhTayAnnexMerchants(root: T.Group, southShift=0): void {
   if (root.getObjectByName(KIT_NAME)) return;
   const market = new T.Group();
   market.name = KIT_NAME;
@@ -269,6 +269,7 @@ export function mountBinhTayAnnexMerchants(root: T.Group): void {
   for (const [section, kit] of builders) {
     const mesh = kit.mesh(surface);
     mesh.name = `BinhTay-annex-stock-${section}`;
+    if (section.startsWith("south") && southShift) mesh.geometry.translate(0,0,southShift);
     mesh.castShadow = false;
     mesh.matrixAutoUpdate = false;
     mesh.geometry.computeBoundingBox();
@@ -309,7 +310,7 @@ export function binhTayRearStockSpan(slotZ:number, slots:readonly number[], seed
 // substitute for the vertically dense, varied displays of occupied market
 // stalls. This wall stock sits behind the existing counters, entirely inside
 // the room created by the solid uprights. One material for both culled wings.
-export function mountBinhTayAnnexWallStock(root: T.Group): void {
+export function mountBinhTayAnnexWallStock(root: T.Group, southShift=0): void {
   const surface = typeof document === "undefined" ? makeSurface() : buildSurface();
   const byWing = [makeMarketMeshBuilder(),makeMarketMeshBuilder()];
   for(const bay of BINH_TAY_ANNEX_MERCHANT_BAYS) {
@@ -383,6 +384,7 @@ export function mountBinhTayAnnexWallStock(root: T.Group): void {
   wallStock.name="BinhTay-annex-wall-merch";
   for (const kit of byWing) {
     const mesh=kit.mesh(surface);
+    if (kit===byWing[0] && southShift) mesh.geometry.translate(0,0,southShift);
     mesh.castShadow=false;
     mesh.geometry.computeBoundingSphere();
     wallStock.add(mesh);

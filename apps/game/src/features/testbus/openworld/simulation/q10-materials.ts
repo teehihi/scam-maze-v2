@@ -1,8 +1,9 @@
 import * as T from "three";
+import { installQ10PaverWeather } from "./q10PaverWeather";
 import { asset, canvasTexture, random, label } from "./scene-kit";
 
 /** Original fan-paver material used along the older street edge. */
-export function originalQ10Apron(rng = random(462)) {
+export function originalQ10Apron(rng = random(462), wetness = { value: 0 }) {
   const apron = label(384, 384, (c) => {
     for (let i = 0; i < 4; i++)
       for (let j = 0; j < 4; j++) {
@@ -42,12 +43,14 @@ export function originalQ10Apron(rng = random(462)) {
   apron.map!.anisotropy = 4;
   apron.bumpMap = apron.map;
   apron.bumpScale = 0.014;
+  apron.map!.name = "q10-fan-apron";
+  installQ10PaverWeather(apron, wetness);
   return apron;
 }
 
 /** Build once per street, share across lots & LODs. Physical-scale chips + fan grooves
  * for the private shop apron; the public footpath retains the older concrete slabs. */
-export function districtFinishes(loader: T.TextureLoader) {
+export function districtFinishes(loader: T.TextureLoader, wetness = { value: 0 }) {
   const photo = (file: string, color: number) => {
     const map = loader.load(asset(`survey/${file}.jpg`));
     map.colorSpace = T.SRGBColorSpace;
@@ -58,7 +61,7 @@ export function districtFinishes(loader: T.TextureLoader) {
     phones = photo("phone-bay-q10", 0xe8e2d8),
     interior = photo("shop-bay-q10", 0xcfcac1);
   const rng = random(462);
-  const apron = originalQ10Apron(rng);
+  const apron = originalQ10Apron(rng, wetness);
   const cloth = label(512, 128, (c) => {
     c.fillStyle = "#d8cfab";
     c.fillRect(0, 0, 512, 128);

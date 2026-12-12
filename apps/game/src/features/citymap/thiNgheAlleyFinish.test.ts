@@ -30,6 +30,6 @@ describe("Thị Nghè north-bank road finish", () => {
     expect(shader.fragmentShader).toContain("roadWetRoughness");
     expect(shader.fragmentShader).toContain("rippleSlope");
     expect(shader.uniforms).toMatchObject({ uRoadWet: wetness, uThiNgheFinish: strength });
-    expect(mat.customProgramCacheKey()).toContain("saigon-road-weather-v1-city-ripples:thi-nghe-alley-v2:asphalt");
+    expect(mat.customProgramCacheKey()).toContain("saigon-road-weather-v2-city-ripples:thi-nghe-alley-v2:asphalt");
   });
 });

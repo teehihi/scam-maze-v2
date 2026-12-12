@@ -1,3 +1,5 @@
+import { applyDraftCrossings, nativeLttCrossings } from "./draftCrossings";
+import { crossingGeometry } from "../map-editor/crosswalk";
 import { mountDraftProps } from "./mountDraftProps";
 import { draftPropEdits } from "./draftGameProps";
 import { boardingAlleyLayout } from "../testbus/openworld/world/boardingAlleyLayout";
@@ -300,10 +302,15 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
                 protectedJunctions.add(edge.fromNode);protectedJunctions.add(edge.toNode);
               }
             }
-            return plannedExtension.crosswalkIds.flatMap(id=>{
+            if(review)applyDraftCrossings(graph,review);
+            const generated=plannedExtension.crosswalkIds.flatMap(id=>{
               const crossing=graph.crosswalks.get(id);
               return crossing&&!editedCrosswalks.has(id)&&!protectedJunctions.has(crossing.intersectionId)?[crossing]:[];
             });
+            if(!review)return generated;
+            const authored=new Map(nativeLttCrossings(graph).map(f=>[f.id,f]));
+            for(const {after} of review.edits)if(after?.kind==="crosswalk")authored.set(after.id,after);
+            return [...generated,...crossingGeometry([...authored.values()])];
           },
           reserveVinfastShowroom: true,
           useCityGardenTower: Boolean(review),
@@ -425,7 +432,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       const crossings=layer.streetCrossingClearance,surface=layer.surface;
       engine.cityPedestrianGround=(x,z)=>{
         const ramp=crossings?.rampAt(x,z);
-        if(review&&!crossings?.onCrossing(x,z)){
+        if(review&&ramp===undefined&&!crossings?.onCrossing(x,z)){
           if(surface.onSurface(x,z,"sidewalk"))return CURB_HEIGHT+(bridgeGrade?thiNgheGradeAt(x,z):0);
           if(surface.onSurface(x,z))return bridgeGrade?thiNgheGradeAt(x,z):0;
         }
@@ -538,6 +545,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           if (!cancelled) engine.renderer.shadowMap.needsUpdate = true;
         },
         humans: options.coreHumans === true,
+        modelsOnly: true,
         baothu: options.coreBaothu === true,
         nolife: options.coreNoLife === true,
       })

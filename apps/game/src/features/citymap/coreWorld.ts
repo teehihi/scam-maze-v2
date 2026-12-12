@@ -61,6 +61,8 @@ export interface CoreWorldOptions {
    * model quét. Bật bằng `?humans=1` khi cần đúng model.
    */
   humans?: boolean;
+  /** Live Saigon keeps model-backed life only; legacy previews may still use placeholders. */
+  modelsOnly?: boolean;
   /** Xe "báo thủ" chạy ẩu. Mặc định tắt cho nhẹ; `?baothu=1` để bật. */
   baothu?: boolean;
   /**
@@ -151,7 +153,7 @@ export async function buildCoreWorld(x: number, z: number, opts: CoreWorldOption
   const vehicles: { pos: THREE.Vector3; speed: number }[] = [];
   const life = opts.nolife
     ? null
-    : buildLife(ctx, houses, vehicles, silentAudio, await bikeRider, await humans, await baothu);
+    : buildLife(ctx, houses, vehicles, silentAudio, await bikeRider, await humans, await baothu, opts.modelsOnly);
   if (life) ctx.walkers.push(life);
   opts.onStep?.('life', 1);
 

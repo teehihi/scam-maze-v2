@@ -14,11 +14,11 @@ const EPS = 1e-7;
 const MAX_DRAFT_BYTES = 2 * 1024 * 1024;
 const MAX_OPERATIONS = 2_000;
 const MAX_POINTS = 512;
-const FEATURE_KEYS = ['id', 'kind', 'geometry', 'points', 'label', 'width', 'height', 'locked', 'tint', 'owner', 'curbCut', 'houseType', 'houseAngle', 'sidewalkErase'] as const;
+const FEATURE_KEYS = ['id', 'kind', 'geometry', 'points', 'label', 'width', 'height', 'locked', 'tint', 'owner', 'curbCut', 'houseType', 'houseAngle', 'sidewalkErase', 'propKind', 'propAngle', 'propFacing'] as const;
 function fileTooLarge(text: string) {
   return text.length > MAX_DRAFT_BYTES || new TextEncoder().encode(text).byteLength > MAX_DRAFT_BYTES;
 }
-const KINDS = new Set(['road', 'sidewalk', 'building', 'crosswalk', 'signal', 'water', 'protected']);
+const KINDS = new Set(['road', 'sidewalk', 'building', 'crosswalk', 'signal', 'water', 'protected', 'prop']);
 
 function fail(message: string): never { throw new Error(message); }
 function isNumber(value: unknown): value is number { return typeof value === 'number' && Number.isFinite(value); }
@@ -82,10 +82,15 @@ function isSimple(points: Point[]) {
 function validatedFeature(input: unknown, bounds: Bounds, previous?: Feature): Feature {
   const value = record(input, FEATURE_KEYS);
   const id = readId(value.id);
-  const { kind, geometry, label, width, height, locked, tint, owner, curbCut, houseType, houseAngle, sidewalkErase } = value;
+  const { kind, geometry, label, width, height, locked, tint, owner, curbCut, houseType, houseAngle, sidewalkErase, propKind, propAngle, propFacing } = value;
   if (owner !== previous?.owner) fail('Drafts cannot change generated pavement ownership.');
   if (typeof kind !== 'string' || !KINDS.has(kind) || (previous && kind !== previous.kind)) fail('Invalid feature kind.');
   if (geometry !== 'polygon' && geometry !== 'line' && geometry !== 'point') fail('Invalid feature geometry.');
+  if (kind === 'prop') {
+    if (geometry !== 'point' || typeof propKind !== 'string' || !/^[a-z][a-z0-9-]{0,48}$/.test(propKind)) fail('Invalid prop.');
+    if (propAngle !== undefined && (!isNumber(propAngle) || Math.abs(propAngle) > 360)) fail('Invalid prop angle.');
+    if (propFacing !== undefined && propFacing !== 'auto' && propFacing !== 'manual') fail('Invalid prop facing.');
+  } else if (propKind !== undefined || propAngle !== undefined || propFacing !== undefined) fail('Only props may have prop settings.');
   if (kind === 'building' && geometry !== 'polygon') fail('A building needs a footprint.');
   if ((kind === 'road' || kind === 'sidewalk') && geometry === 'point') fail('A street or sidewalk needs an area or path.');
   if (typeof label !== 'string' || label.length > 240 || /[\x00-\x08\x0b-\x1f\x7f]/.test(label)) fail('Invalid feature label.');
@@ -124,6 +129,9 @@ function validatedFeature(input: unknown, bounds: Bounds, previous?: Feature): F
     ...(tint !== undefined && { tint }),
     ...(curbCut !== undefined && { curbCut }),
     ...(sidewalkErase === true && { sidewalkErase }),
+    ...(typeof propKind === 'string' && {propKind}),
+    ...(isNumber(propAngle) && {propAngle}),
+    ...((propFacing === 'auto' || propFacing === 'manual') && {propFacing}),
     ...(isHouseType(houseType) && { houseType }),
     ...(isNumber(houseAngle) && { houseAngle }),
     ...(owner !== undefined && { owner: readId(owner) }),
@@ -234,7 +242,7 @@ export class DraftEditor {
         assertEditable(original);
         const patch = record(op.patch, FEATURE_KEYS.filter((key) => key !== 'id'));
         const candidate = { ...original, ...patch };
-        for (const key of ['width', 'height', 'locked', 'tint', 'curbCut', 'houseType', 'houseAngle', 'sidewalkErase'] as const) {
+        for (const key of ['width', 'height', 'locked', 'tint', 'curbCut', 'houseType', 'houseAngle', 'sidewalkErase', 'propKind', 'propAngle', 'propFacing'] as const) {
           if (patch[key] === null) delete candidate[key];
         }
         const edited = validatedFeature(candidate, this.bounds, original);

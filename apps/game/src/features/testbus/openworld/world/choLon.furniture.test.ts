@@ -16,7 +16,7 @@ import { marketFixtureSolid, planBinhTayInterior } from "./binhTayInteriorFixtur
 import { isWithinOpenWorld } from "./openWorldBounds";
 import type { StreamChunk } from "./WorldStreamer";
 import { BINH_TAY_APPROACH_PROPS, routePropFootprint } from "./saigonNeighborhoodProps";
-import { ROUTE_MARKET_CARGO_BIKE } from "./saigonRouteProps";
+import { ROUTE_MARKET_CARGO_BIKE, ROUTE_MARKET_CYCLO } from "./saigonRouteProps";
 
 /**
  * The market's furniture is real GLB geometry, not primitives.
@@ -527,6 +527,51 @@ describe("Bình Tây playable hall", () => {
 });
 
 describe("ordinary Bình Tây seafood workers", () => {
+  it("stocks the existing bay in stages, clears both counters and dries the floor without changing collisions", () => {
+    const root = new T.Group();
+    const { handles, chunks } = run(root, false, true);
+    const bay = chunks.find(c => c.id === "binh-tay-working-fish-bay")!;
+    const kit = chunks.find(c => c.id === "binh-tay-working-fish-stock")!;
+    const fish = root.getObjectByName("BinhTay-iced-catch") as T.InstancedMesh;
+    const ice = root.getObjectByName("BinhTay-crushed-ice") as T.InstancedMesh;
+    const wash = root.getObjectByName("BinhTay-fish-wash") as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>;
+    const shrimp = root.getObjectByName("BinhTay-sorting-catch")!;
+    const tank = root.getObjectByName("BinhTay-live-tub-water")!;
+    const swim = root.getObjectByName("BinhTay-live-tub-fish")!;
+    const solids = handles.solids.map(s => ({...s}));
+    const visit = (hour:number, x = -49.1) => {
+      handles.setTradingHour(hour);
+      handles.updateAmbientMarket(5, x, -143);
+    };
+    kit.near.visible = bay.near.visible = true;
+    expect(kit.nearDist).toBe(bay.nearDist);
+    expect(fish.isInstancedMesh && ice.isInstancedMesh).toBe(true);
+    const transforms = Array.from(fish.instanceMatrix.array);
+    for (const [minute, trays] of [[419,0], [420,1], [423,2], [427,3], [974,3], [975,2], [984,1], [990,0]]) {
+      visit(minute / 60);
+      expect(fish.count).toBe(trays * 3);
+      expect(ice.count).toBe(trays * 64);
+      for (const o of [fish, ice, shrimp, tank, swim, kit.near.children[0]]) expect(o.visible).toBe(trays > 0);
+    }
+    expect(wash.visible).toBe(true);
+    const afterClose = wash.material.opacity;
+    visit(17);
+    expect(wash.material.opacity).toBeLessThan(afterClose);
+    visit(17.5);
+    expect(wash.visible).toBe(false);
+    bay.near.visible = false;
+    visit(9);
+    expect(fish.count).toBe(0);
+    bay.near.visible = true;
+    visit(9,-25);
+    expect(fish.count).toBe(9);
+    expect(ice.visible).toBe(true);
+    expect(tank.visible).toBe(true);
+    expect(swim.visible).toBe(false);
+    expect(Array.from(fish.instanceMatrix.array)).toEqual(transforms);
+    expect(handles.solids).toEqual(solids);
+  });
+
   it("adds only the two working corners and leaves the hall, transit and Cô Ba routes alone", () => {
     const standard = run(new T.Group(), false, false);
     const live = run(new T.Group(), false, true);
@@ -557,7 +602,7 @@ describe("ordinary Bình Tây seafood workers", () => {
 describe("main-route morning asset market pockets", () => {
   it("mounts every approved exterior prop without crossing the road or cutting a gate throat", () => {
     const { handles, chunks } = run(new T.Group(), false, true);
-    const expected = [ROUTE_MARKET_CARGO_BIKE,...BINH_TAY_APPROACH_PROPS];
+    const expected = [ROUTE_MARKET_CARGO_BIKE, ROUTE_MARKET_CYCLO,...BINH_TAY_APPROACH_PROPS];
     expect(chunks.filter(c=>c.id.startsWith("route-prop:")).map(c=>c.id))
       .toEqual(expected.map(s=>`route-prop:${s.id}`));
     for (const slot of BINH_TAY_APPROACH_PROPS) {

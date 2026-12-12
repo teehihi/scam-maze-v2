@@ -5,6 +5,7 @@ import { CURB_HEIGHT, type Solid } from "../simulation/boarding";
 import { disposeScene } from "../simulation/scene-kit";
 import { upgradeHumanMaterials } from "../simulation/humanRealism";
 import { attachHumanGroundShadow, type HumanGroundLight } from "../simulation/humanGroundShadow";
+import { fitsApprovedSidewalk } from "./saigonNeighborhoodProps";
 import type { WorldStreamer } from "./WorldStreamer";
 
 const ROOT = `${import.meta.env.BASE_URL}assets/saigon/local-people/`;
@@ -20,18 +21,11 @@ interface StreetPerson {
   hours?: readonly [number, number];
 }
 
+const COURIER_PAD = [-17.5, -139.20] as const;
+
 export const SAIGON_STREET_PEOPLE = [
-  // Standing waiting/on break poses are never used as moving pedestrians.
-  { key: "driver-on-break", model: "01-xe-om", pads: [[-16.30,-123.3],[-16.1,-122.9]], yaw: 1.05, height: 1.68, reserve: [.62,.57] },
-  { key: "market-delivery-check", model: "hy3d-courier", pads: [[-17.5,-139.20],[-17.25,-139.82]], yaw: 2.3, height: 1.70, reserve: [.54,.51] },
-  { key: "sidewalk-delivery-stop", model: "02-giao-hang", pads: [[33.25,-66.58],[32.85,-66.76]], yaw: -1.1, height: 1.73, reserve: [.57,.50] },
-  { key: "market-lottery-seller", model: "03-ve-so", pads: [[-16.34,-146.59],[-15.94,-146.63]], yaw: 1.02, height: 1.61, reserve: [.53,.56], hours: [7,18] },
-  { key: "market-fruit-carrier-stop", model: "04-ganh-trai-cay", pads: [[-42.15,-149.60],[-43.13,-149.39]], yaw: .14, height: 1.64, reserve: [.99,.55], sheltered: true, hours: [7,16.5] },
-  { key: "plaza-security", model: "06-bao-ve", pads: [[72.65,-158.7],[72.82,-160.4]], yaw: -.7, height: 1.76, reserve: [.58,.56] },
-  { key: "plaza-sweeper-on-break", model: "07-ve-sinh", pads: [[75.22,-173.24],[76.31,-174.56]], yaw: -1.12, height: 1.69, reserve: [.62,.58], hours: [6,18] },
-  { key: "sidewalk-student-waiting", model: "08-sinh-vien", pads: [[19.28,-83.25],[18.05,-83.4]], yaw: .42, height: 1.61, reserve: [.52,.54] },
-  { key: "sidewalk-kitchen-helper", model: "09-quan-an", pads: [[40.57,-67.38],[38.12,-67.60]], yaw: .65, height: 1.67, reserve: [.52,.56], hours: [7,17] },
-  { key: "plaza-shopper-on-break", model: "10-di-bo", pads: [[74.12,-198.95],[74.18,-200.12]], yaw: 1.86, height: 1.71, reserve: [.56,.54] },
+  // Only textured local scans here. The nine stylized blockouts stay out of the playable city.
+  { key: "market-delivery-check", model: "hy3d-courier", pads: [COURIER_PAD,[-17.25,-139.82]], yaw: 2.3, height: 1.70, reserve: [.54,.51] },
   { key: "market-noodle-cook", model: "hy3d-hu-tieu", pads: [[-36.8,-110.44],[-38.9,-110.47]], yaw: -2.02, height: 1.56, reserve: [.70,.60], sheltered: true, hours: [7,16.5] },
 ] as const satisfies readonly StreetPerson[];
 
@@ -68,6 +62,59 @@ export function fitSaigonStreetPerson(model: T.Group, person: StreetPerson, pad:
   return actor;
 }
 
+/** The approved path is a short out-and-back parallel to the shutter. Its
+ * envelope includes the parcel throughout each pivot and both shoe tips. */
+export function courierApronClear(pad: Pad, solids: readonly Solid[]) {
+  const [x,z] = COURIER_PAD;
+  if (x !== pad[0] || z !== pad[1]) return false;
+  return !blocked([x,z-.65],[.62,1.30],solids)
+    && fitsApprovedSidewalk({x,z:z-.65,maxWidth:1.24,maxDepth:2.60});
+}
+
+export function bindCourierCall(model: T.Group, actor: T.Group, clips: T.AnimationClip[], clear: boolean) {
+  const route = model.getObjectByName("CourierRoute");
+  const body = model.getObjectByName("CourierMesh");
+  const call = T.AnimationClip.findByName(clips,"CheckAndCall");
+  // A stale static asset must stay put. Never slide its root as a fallback.
+  if (!(body instanceof T.SkinnedMesh) || !route || !call) return;
+  const pace = clear && T.AnimationClip.findByName(clips,"PaceOnApron");
+
+  // Route carries the heading so the ground shadow turns and travels with the feet.
+  route.rotation.order = "YXZ";
+  route.rotation.y = actor.rotation.y;
+  actor.rotation.y = 0;
+  if (pace) {
+    // A skinned mesh's cached bind-pose sphere does not contain the other end.
+    body.boundingSphere = new T.Sphere(new T.Vector3(0,.86,-.70),1.72);
+  }
+  return playStreetMotion(model,body,route,call,pace || undefined);
+}
+
+export function bindCookService(model: T.Group, clips: T.AnimationClip[]) {
+  const base = model.getObjectByName("CookFeetAndStockpot");
+  const body = model.getObjectByName("NoodleCookMesh");
+  const serve = T.AnimationClip.findByName(clips,"CheckAndPresentBowl");
+  if (!(body instanceof T.SkinnedMesh) || !base || !serve) return;
+  // Planted idle only. The pot belongs to this mesh, not to a mobile actor.
+  return playStreetMotion(model,body,base,serve);
+}
+
+function playStreetMotion(model: T.Group, body: T.SkinnedMesh, route: T.Object3D,
+  primary: T.AnimationClip, secondary?: T.AnimationClip) {
+  const mixer = new T.AnimationMixer(model);
+  mixer.clipAction(primary).play();
+  if (secondary) mixer.clipAction(secondary).play();
+  mixer.update(0);
+  return {
+    route, mixer,
+    dispose() {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(model);
+      body.skeleton.dispose();
+    },
+  };
+}
+
 export function registerSaigonStreetPeople(root: T.Group, streamer: WorldStreamer, solids: readonly Solid[]) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const registered = planSaigonStreetPeople(solids).map(({person,pad}) => {
@@ -76,28 +123,51 @@ export function registerSaigonStreetPeople(root: T.Group, streamer: WorldStreame
     holder.visible = false;
     root.add(holder);
     let actor: T.Group | undefined;
+    let motion: ReturnType<typeof playStreetMotion> | undefined;
     let shadow: ReturnType<typeof attachHumanGroundShadow> | undefined;
     streamer.register({
       id: holder.name, name: "", district: "", cx: pad[0], cz: pad[1], near: holder, nearDist: 27, lodDist: 0,
       hydrate: async signal => {
         if (signal.aborted || actor) return;
-        const { scene } = await loader.loadAsync(`${ROOT}${person.model}.glb`);
+        const { scene, animations } = await loader.loadAsync(`${ROOT}${person.model}.glb`);
         if (signal.aborted) { disposeScene(scene); return; }
         actor = fitSaigonStreetPerson(scene,person,pad);
         if (!actor) { disposeScene(scene); throw new Error(`Could not fit ${person.key}`); }
         actor.visible = false;
         holder.add(actor);
-        shadow = attachHumanGroundShadow(actor, { width: .62, length: .53, sheltered: person.sheltered });
+        if (person.model === "hy3d-courier") {
+          motion = bindCourierCall(scene,actor,animations,courierApronClear(pad,solids));
+        } else if (person.model === "hy3d-hu-tieu") {
+          motion = bindCookService(scene,animations);
+        }
+        shadow = attachHumanGroundShadow(motion?.route ?? actor, { width: .62, length: .53, sheltered: person.sheltered });
+        if (motion) {
+          if (person.model === "hy3d-hu-tieu") shadow.patch.position.set(.13,.012,-.17);
+          else shadow.patch.position.set(-.077,.012,-.143);
+        }
       },
     });
-    return { update(x:number,z:number,hour:number,light?:HumanGroundLight) {
-      if (!actor || !holder.visible) return;
-      const distance = Math.hypot(x-pad[0],z-pad[1]);
-      actor.visible = distance < (actor.visible ? 23 : 19) && (!person.hours || hour >= person.hours[0] && hour < person.hours[1]);
-      if (actor.visible) shadow?.update(distance,light);
-    } };
+    return {
+      update(x:number,z:number,hour:number,dt:number,light?:HumanGroundLight) {
+        if (!actor || !holder.visible) return;
+        const distance = Math.hypot(x-pad[0],z-pad[1]);
+        actor.visible = distance < (actor.visible ? 23 : 19) && (!person.hours || hour >= person.hours[0] && hour < person.hours[1]);
+        if (!actor.visible) return;
+        motion?.mixer.update(T.MathUtils.clamp(dt,0,.10));
+        shadow?.update(distance,light);
+      },
+      dispose() {
+        motion?.dispose();
+        shadow?.dispose();
+      },
+    };
   });
-  return (x:number,z:number,hour:number,light?:HumanGroundLight) => {
-    for (const actor of registered) actor.update(x,z,hour,light);
+  return {
+    update(x:number,z:number,hour:number,dt:number,light?:HumanGroundLight) {
+      for (const actor of registered) actor.update(x,z,hour,dt,light);
+    },
+    dispose() {
+      for (const actor of registered) actor.dispose();
+    },
   };
 }

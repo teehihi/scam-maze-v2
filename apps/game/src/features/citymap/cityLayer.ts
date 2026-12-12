@@ -1,10 +1,10 @@
 import { mountCityGardenTowers } from "./cityGardenTower";
 import type { CityGardenSlot } from "./cityGardenPlan";
 import { BINH_TAY_WASH_GLSL } from "../testbus/openworld/world/binhTayWashPlan";
-import { BINH_TAY_DRY_FLOOR_GLSL, BINH_TAY_FLOOR_AGE_GLSL } from "../testbus/openworld/world/binhTayAnnexFloor";
+import { binhTayDryFloorGLSL, BINH_TAY_FLOOR_AGE_GLSL } from "../testbus/openworld/world/binhTayAnnexFloor";
 import { showBinhTayAnnexTest } from "./draftCityView";
 import { BINH_TAY } from "../testbus/openworld/world/binhTaySite";
-import { binhTayAnnexProfileY, binhTaySurfacePlan } from "../testbus/openworld/world/binhTayExpansionPlan";
+import { approvedBinhTayLayout, binhTayAnnexProfileY, binhTaySurfacePlan } from "../testbus/openworld/world/binhTayExpansionPlan";
 import { resolveDraftProp } from "./draftGameProps";
 import type { DraftCityPlan } from "./draftCityPlan";
 import { setSaigonRoadWetness } from "../testbus/openworld/world/saigonRoadWeather";
@@ -38,7 +38,7 @@ import { makeCityTowerSkin, makeChamferedShaft, withTowerFinishes } from "./city
 import { FACADE_BAND_UV, type FacadeBandKind } from "./cityFacadeBands";
 import { placeStreetProps } from "../testbus/openworld/simulation/streetPropsGlb";
 import { buildCityStreetscape } from "./cityStreetscape";
-import { districtFinishes } from "../testbus/openworld/simulation/q10-materials";
+import { originalQ10Apron } from "../testbus/openworld/simulation/q10-materials";
 import { CURB_HEIGHT } from "../testbus/openworld/simulation/boarding";
 import * as THREE from "three";
 import { buildCityMesh, type CityMesh, type Part } from "./cityMesh";
@@ -227,7 +227,7 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   const sxShopMaterial=new THREE.MeshStandardMaterial({color:"#ffffff",emissive:"#ffc37c",emissiveIntensity:0,roughness:.70});
   let cityRoadMaterial: THREE.MeshStandardMaterial | null = null;
   let sidewalkLandingMaterial: THREE.MeshStandardMaterial | null = null;
-  let sidewalkApronMaterial: THREE.MeshStandardMaterial | null = null;
+  const apronWetness = { value: 0 };
   let litFrontageMaterial: THREE.MeshStandardMaterial | null = null;
   let lampPoolMaterial: THREE.MeshBasicMaterial | null = null;
   const distanceCull: Array<{ mesh: THREE.InstancedMesh; bounds: CityRect; enter: number; leave: number }> = [];
@@ -323,14 +323,26 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   const groundDepth = city.frame.z1 - city.frame.z0 + 320;
   const groundTexture = makeCityVacantGroundTexture(groundWidth, groundDepth, SOFT_GL);
   const groundX=(city.frame.x0+city.frame.x1)/2, groundZ=(city.frame.z0+city.frame.z1)/2;
-  const previewMarketCourt=showBinhTayAnnexTest();
+  const marketLayout=approvedBinhTayLayout(opts.draftProps);
+  const hasMarketCourt=!!marketLayout || showBinhTayAnnexTest();
   const groundGeometry=()=>{
-    if(!city.apartmentClearance && !riverBounds && !previewMarketCourt)return new THREE.PlaneGeometry(groundWidth,groundDepth);
+    if(!city.apartmentClearance && !riverBounds && !hasMarketCourt)return new THREE.PlaneGeometry(groundWidth,groundDepth);
     const bounds={x0:groundX-groundWidth/2,x1:groundX+groundWidth/2,z0:groundZ-groundDepth/2,z1:groundZ+groundDepth/2};
     const position:number[]=[],uv:number[]=[],finishes:number[]=[];
     let patches = riverBounds ? residenceRectOutsideHole(bounds,riverBounds) : [bounds];
     if (city.apartmentClearance) patches = patches.flatMap(rect => residenceRectOutsideHole(rect,RESIDENCE_GARAGE.ramp));
-    const market = previewMarketCourt ? binhTaySurfacePlan(BINH_TAY) : [];
+    // Retain native street-front shops and public curb/road mouths where the
+    // broad editor reservation touches them. No new asphalt or wall is added.
+    const occupied = marketLayout ? [
+      ...(opts.protectedSolidRects ?? []),
+      ...(opts.draftPavement ?? []).flatMap(p=>{
+        if (p.points.length!==4) return [];
+        const xs=p.points.map(v=>v[0]),zs=p.points.map(v=>v[1]);
+        if(new Set(xs).size!==2 || new Set(zs).size!==2) return [];
+        return [{x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)}];
+      }),
+    ] : [];
+    const market = hasMarketCourt ? binhTaySurfacePlan(BINH_TAY,marketLayout,occupied) : [];
     // Owned by the same visible ground pass that renders the rest of the city.
     for(const r of market) patches=patches.flatMap(rect=>residenceRectOutsideHole(rect,r));
     for(const r of [...patches.map(rect=>({...rect,finish:0})),...market])
@@ -342,7 +354,7 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
     const g=new THREE.BufferGeometry();
     g.setAttribute("position",new THREE.Float32BufferAttribute(position,3));
     g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
-    if(previewMarketCourt) g.setAttribute("marketFinish",new THREE.Float32BufferAttribute(finishes,1));
+    if(hasMarketCourt) g.setAttribute("marketFinish",new THREE.Float32BufferAttribute(finishes,1));
     g.computeVertexNormals();
     return g;
   };
@@ -360,7 +372,7 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   const washDaylight={value:1};
   const marketFinish={value:typeof location==="undefined" ||
     new URLSearchParams(location.search).get("marketFinish")!=="0" ? 1 : 0};
-  if(previewMarketCourt) ground.material.onBeforeCompile=shader => {
+  if(hasMarketCourt) ground.material.onBeforeCompile=shader => {
     shader.uniforms.uBinhTayWashDay=washDaylight;
     shader.uniforms.uBinhTayFinish=marketFinish;
     shader.uniforms.uBinhTayGroundCenter={value:new THREE.Vector2(groundX,-groundZ)};
@@ -381,7 +393,7 @@ float marketCloud(vec2 p) {
              mix(marketHash(i+vec2(0,1)),marketHash(i+vec2(1,1)),f.x),f.y);
 }
 ${BINH_TAY_WASH_GLSL}
-${BINH_TAY_DRY_FLOOR_GLSL}
+${binhTayDryFloorGLSL(marketLayout?.south)}
 ${BINH_TAY_FLOOR_AGE_GLSL}
 `+shader.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
       float marketStandingWater=0.;
@@ -459,7 +471,7 @@ ${BINH_TAY_FLOOR_AGE_GLSL}
   ground.position.y = -0.12;
   ground.receiveShadow = false;
   root.add(ground);
-  if(previewMarketCourt){
+  if(hasMarketCourt){
     const standalone=scene.getObjectByName("BinhTay-annex-court-pavers");
     if(standalone)standalone.visible=false;
     const annex=scene.getObjectByName("BinhTay-market-expansion-paving");
@@ -948,7 +960,7 @@ const addChunked = (
           : "all";
         const chunk = data.get(renderCell) ?? { pos: [], uv: [] };
         data.set(renderCell, chunk);
-        const polygons = paving ? tile[kind].flatMap((p)=>partitionSidewalkPaving(p)[paving]) : tile[kind];
+        const polygons = paving && !opts.draftPavement ? tile[kind].flatMap((p)=>partitionSidewalkPaving(p)[paving]) : tile[kind];
         const appendFan=(polygon:readonly SurfacePoint[],groundY:(x:number,z:number)=>number,raised=false)=>{
           for (let i = 1; i + 1 < polygon.length; i += 1) {
             // A counterclockwise polygon in XZ faces down. Reverse the fan for an upward normal.
@@ -1192,21 +1204,20 @@ const addChunked = (
     addClippedGround(otherParkPaths,slabMat,"saigon-park-footpath",1.2);
     // Use the original TestBus Q10 fan-pattern shop apron material at its original physical
     // scale, not a terracotta tint over the square brick scan.
-    const { apron, ...unusedFinishes } = districtFinishes(new THREE.TextureLoader());
-    for (const mat of Object.values(unusedFinishes)) {
-      mat.map?.dispose();
-      mat.dispose();
-    }
+    const apron = originalQ10Apron(undefined, apronWetness);
     if(opts.thiNgheAlleyFinish)addThiNgheAlleyFinish(apron,"sidewalk",alleyFinishStrength);
-    sidewalkApronMaterial = apron;
-    if (SOFT_GL) sidewalkApronMaterial.bumpMap = null;
-    addSurface("sidewalk", sidewalkApronMaterial, 1, CURB_HEIGHT, "street");
-    sidewalkLandingMaterial = createGranitePlazaPBR(1, 1);
-    if (SOFT_GL) {
-      sidewalkLandingMaterial.normalMap = null;
-      sidewalkLandingMaterial.roughnessMap = null;
+    if (SOFT_GL) apron.bumpMap = null;
+    addSurface("sidewalk", apron, 1, CURB_HEIGHT, "street");
+    // The legacy TestBus granite transition is part of the base preview
+    // only. On the approved map this span belongs to the red apron above.
+    if (!opts.draftPavement) {
+      sidewalkLandingMaterial = createGranitePlazaPBR(1, 1);
+      if (SOFT_GL) {
+        sidewalkLandingMaterial.normalMap = null;
+        sidewalkLandingMaterial.roughnessMap = null;
+      }
+      addSurface("sidewalk", sidewalkLandingMaterial, 2, CURB_HEIGHT + 0.004, "landing");
     }
-    addSurface("sidewalk", sidewalkLandingMaterial, 2, CURB_HEIGHT + 0.004, "landing");
     // Painted markings, water, park ground, stalls, and parked scooters keep their instance colours;
     // applying a slab image to them used to turn all street props into textured grey boxes.
     addCityChunks(cube, otherFlat, {
@@ -1584,7 +1595,7 @@ const addChunked = (
       if (shophouseMaterial) shophouseMaterial.emissiveIntensity = lampLit * 0.32;
       if (retailSignLight) retailSignLight.emissiveIntensity = 0.09 + lampLit * .41;
       if (cityRoadMaterial) setSaigonRoadWetness(cityRoadMaterial, wetness);
-      if (sidewalkApronMaterial) sidewalkApronMaterial.roughness = THREE.MathUtils.lerp(1, 0.48, wetness);
+      apronWetness.value = wetness;
       if (sidewalkLandingMaterial) {
         sidewalkLandingMaterial.roughness = THREE.MathUtils.lerp(0.64, 0.16, wetness);
         sidewalkLandingMaterial.metalness = THREE.MathUtils.lerp(0.08, 0.34, wetness);

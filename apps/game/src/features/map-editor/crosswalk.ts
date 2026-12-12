@@ -15,3 +15,15 @@ export function crosswalkStripes(points: readonly Point[]): [Point, Point][] {
   }
   return stripes;
 }
+
+/** Geometry is derived from the final paint, never stored as extra edit operations. */
+export function crossingGeometry(features: readonly import('./types').Feature[]): import('../citymap/cityRoadFurnitureClearance').StreetCrossingGeometry[] {
+  return features.flatMap(f => {
+    if (f.kind !== 'crosswalk' || f.geometry !== 'line') return [];
+    return f.points.slice(1).flatMap(([x,z],i) => {
+      const [ax,az] = f.points[i];
+      if (Math.hypot(x-ax,z-az) < .05) return [];
+      return [{a:{x:ax,z:az}, b:{x,z}, halfWidth:(f.width ?? 2.8)/2, authored:true}];
+    });
+  });
+}

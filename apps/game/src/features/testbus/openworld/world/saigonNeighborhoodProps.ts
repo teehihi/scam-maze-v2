@@ -46,7 +46,8 @@ export const THREE_FEBRUARY_SHOP_PROPS: readonly DressingSlot[] = [
 export const BINH_TAY_APPROACH_PROPS: readonly DressingSlot[] = [
   { id: "binh-tay-sugarcane-cart", kind: "sugarcane-cart",
     x: -17.72, y: marketY, z: -148.82, yaw: Math.PI / 2,
-    maxWidth: 1.58, maxDepth: 2.05, maxHeight: 2.28, maxScale: 1,
+    // Normalized HY3D scene: the umbrella spans 0.936 source units, not metres.
+    maxWidth: 1.58, maxDepth: 2.05, maxHeight: 2.28,
     placeholder: [.92, 0x9b9b87] },
   { id: "binh-tay-fruit-baskets", kind: "fruit-shoulder-baskets",
     x: -18.10, y: marketY, z: -142.32, yaw: Math.PI / 2,
@@ -56,17 +57,11 @@ export const BINH_TAY_APPROACH_PROPS: readonly DressingSlot[] = [
     x: -18.14, y: marketY, z: -123.82, yaw: 0,
     maxWidth: .63, maxDepth: .84, maxHeight: 1.28, maxScale: 1, castShadow: false,
     placeholder: [.36, 0x535752] },
-  { id: "binh-tay-parked-cyclo", kind: "cyclo",
-    x: -17.87, y: marketY, z: -118.75, yaw: Math.PI / 2,
-    maxWidth: 1.18, maxDepth: 2.46, maxHeight: 1.57, maxScale: 1, castShadow: false,
-    placeholder: [.68, 0x555a53] },
-  { id: "binh-tay-second-delivery-bike", kind: "wave-cargo",
-    x: -17.83, y: marketY, z: -116.10, yaw: -Math.PI / 2,
-    maxWidth: .73, maxDepth: 2.11, maxHeight: 1.44, maxScale: 1, castShadow: false,
-    placeholder: [.63, 0x72534f] },
 ];
 
-export function routePropFootprint(slot: RoutePropSlot): Solid {
+type Pocket = Pick<RoutePropSlot, "x" | "z" | "maxWidth" | "maxDepth">;
+
+export function routePropFootprint(slot: Pocket): Solid {
   return rect(slot.x, slot.z, slot.maxWidth, slot.maxDepth);
 }
 
@@ -74,7 +69,7 @@ const overlaps = (a: Solid, b: Solid, margin: number) =>
   a.x0 - margin < b.x1 && b.x0 < a.x1 + margin && a.z0 - margin < b.z1 && b.z0 < a.z1 + margin;
 
 /** Test the whole footprint against the authoritative sidewalk, including curved road-mouth cuts. */
-export function fitsApprovedSidewalk(slot: RoutePropSlot, plan = activeSaigonMap()): boolean {
+export function fitsApprovedSidewalk(slot: Pocket, plan = activeSaigonMap()): boolean {
   if (!plan) return true; // Diagnostic base map uses its native sidewalk envelopes.
   const { x0, x1, z0, z1 } = routePropFootprint(slot);
   const footprint: Point[] = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];

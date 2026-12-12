@@ -480,7 +480,7 @@ export class TrafficCollisionSystem {
           : 0.32;
       if (
         headingDot > 0.6 &&
-        along > 0 &&
+        along > 1e-6 && // atan2 heading at pi leaves a tiny projection for exact side-by-side ties
         along < lookDist &&
         lat < v.halfWidth + other.halfWidth + latPad
       ) {
@@ -499,6 +499,21 @@ export class TrafficCollisionSystem {
         if (probe.dist - v.halfLength >= bestGap) break;
         const hit = testOBBvsOBB(probe, oObb);
         if (hit.hit) {
+          // A narrow pair of parallel lanes can be closer than the forecast padding
+          // (1.90 m between centres on LTT, two 1.84 m sedans). The car abreast
+          // or just behind is not a leader. Release only the front car (stable ID
+          // tie-break), and only while the unpadded swept body has side clearance.
+          // Keep forecasting the remaining probes, including any merge/turn ahead.
+          if (!v.onTurn && !other.onTurn && v.edgeId === other.edgeId &&
+              headingDot > .999 && (v.s > other.s || (v.s === other.s && v.id < other.id)) &&
+              Math.abs(v.latVel) < .05 && Math.abs(other.latVel) < .05 &&
+              Math.abs(v.targetLatOffset - v.latOffset) < .05 &&
+              Math.abs(other.targetLatOffset - other.latOffset) < .05) {
+            const lateral = Math.abs((oObb.x - probe.x) * probe.rx + (oObb.z - probe.z) * probe.rz);
+            const extent = oObb.halfWidth * Math.abs(oObb.rx * probe.rx + oObb.rz * probe.rz)
+              + oObb.halfLength * Math.abs(oObb.fx * probe.rx + oObb.fz * probe.rz);
+            if (lateral > v.halfWidth + extent + .02) continue;
+          }
           // Determine priority if crossing: vehicle already closer to conflict point has priority
           const otherDistToProbe = Math.hypot(other.x - probe.x, other.z - probe.z);
           const otherHeadingToProbe =

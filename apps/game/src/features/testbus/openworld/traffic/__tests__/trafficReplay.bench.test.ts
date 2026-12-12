@@ -17,6 +17,7 @@ describe.skipIf(!enabled)("Saigon deterministic CPU replay", () => {
   it("preserves the sampled vehicle trace in a 292-vehicle fixture", () => {
     const layout=generateCity(undefined,{realWorld:true,urbanStandardization:true,lttSouthSetback:true});
     const p={x:194,z:15};
+    let firstDigest: string | undefined;
     for(let run=0;run<4;run++){
       const traffic=new SaigonTrafficManager();
       const extension=extendTrafficGraph(traffic.graph,layout);
@@ -32,6 +33,9 @@ describe.skipIf(!enabled)("Saigon deterministic CPU replay", () => {
       const input={dt:.05,playerX:p.x,playerY:.16,playerZ:p.z,playerYaw:0,wetness:.1};
       const hash=createHash("sha256");
       const stepTimes:number[]=[];
+      // Count planner bursts independently of CPU availability on shared hosts.
+      const forecastsPerStep:number[]=[];
+      let forecasts=0;
       let measure=false;
       const detail:Record<string,number[]>={};
       const target=traffic as unknown as {collisions:Record<string,(...args:unknown[])=>unknown>};
@@ -40,6 +44,7 @@ describe.skipIf(!enabled)("Saigon deterministic CPU replay", () => {
         let elapsed=0;
         target.collisions[name]=(...args)=>{
           if(!measure)return f(...args);
+          if(name==="forecastHazards")forecasts++;
           const start=performance.now();const result=f(...args);elapsed+=performance.now()-start;return result;
         };
         detail[name]=[];
@@ -52,6 +57,8 @@ describe.skipIf(!enabled)("Saigon deterministic CPU replay", () => {
         traffic.step(input);
         if(measure){
           stepTimes.push(performance.now()-before);
+          forecastsPerStep.push(forecasts);
+          forecasts=0;
           for(const durations of Object.values(detail))(durations as unknown as {collect:()=>void}).collect();
         }
         if(frame%14===0 || frame===419)
@@ -59,8 +66,11 @@ describe.skipIf(!enabled)("Saigon deterministic CPU replay", () => {
       }
       const digest=hash.digest("hex");
       expect(traffic.vehicles).toHaveLength(292);
+      firstDigest ??= digest;
+      expect(digest).toBe(firstDigest);
       console.log("TRAFFIC_REPLAY "+JSON.stringify({
         run, digest, edges:nearest.length, frames:stepTimes.length,
+        forecastsPerStep:report(forecastsPerStep),
         step:report(stepTimes), phases:Object.fromEntries(Object.entries(detail).map(([k,v])=>[k,report(v)])),
       }));
     }

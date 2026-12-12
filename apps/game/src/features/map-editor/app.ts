@@ -1,3 +1,5 @@
+import { withNativePropHandles } from './nativeProps';
+import { crossingPreview, RAMP_COLOR, type CrossingPreview } from './crossingPreview';
 import { bindTrackpadZoom } from './trackpadZoom';
 import { crosswalkStripes, MIN_CROSSWALK_LENGTH } from './crosswalk';
 import { rectRoadPath } from './roadFootprint';
@@ -24,9 +26,9 @@ const toolList: {key:Tool;icon:string;label:string;short:string}[]=[
   {key:'curb',icon:'⌁',label:'Hạ vỉa',short:'G'},{key:'crosswalk',icon:'▤',label:'Vạch qua đường',short:'X'},
   {key:'signal',icon:'⚑',label:'Đèn',short:'L'},{key:'erase',icon:'⌫',label:'Tẩy vỉa hè',short:'U'},
 ];
-const labels: Record<FeatureKind,string>={road:'Đường',sidewalk:'Vỉa hè',building:'Nhà',crosswalk:'Vạch qua đường',signal:'Đèn',water:'Mặt nước',protected:'Vùng giữ nguyên'};
-const colors: Record<FeatureKind,string>={road:'#46535d',sidewalk:'#849093',building:'#b5855f',crosswalk:'#e7dfbf',signal:'#eac669',water:'#254c5c',protected:'#577867'};
-const layers:FeatureKind[]=['water','road','sidewalk','building','protected','crosswalk','signal'];
+const labels: Record<FeatureKind,string>={prop:'Đồ phố',road:'Đường',sidewalk:'Vỉa hè',building:'Nhà',crosswalk:'Vạch qua đường',signal:'Đèn',water:'Mặt nước',protected:'Vùng giữ nguyên'};
+const colors: Record<FeatureKind,string>={prop:'#78bf87',road:'#46535d',sidewalk:'#ac6e61',building:'#b5855f',crosswalk:'#e7dfbf',signal:'#eac669',water:'#254c5c',protected:'#577867'};
+const layers:FeatureKind[]=['water','road','sidewalk','building','protected','crosswalk','signal','prop'];
 const defaults:Record<Tool,number>={select:0,road:8,sidewalk:2.5,building:5,curb:3,crosswalk:3,signal:.7,erase:4};
 const root=document.querySelector<HTMLElement>('#editor')!;
 root.innerHTML=`
@@ -52,7 +54,7 @@ const canvas=el<HTMLCanvasElement>('map'), context=canvas.getContext('2d',{alpha
 const shell=el('shell');
 let editor:DraftEditor|undefined, snapshot:Snapshot|undefined;
 let raw:Feature[]=[], active:Feature[]=[], filtered:Feature[]=[], byId=new Map<string,Feature>();
-let prepared:{feature:Feature;bb:Bounds}[]=[];
+let prepared:{feature:CrossingPreview;bb:Bounds}[]=[];
 let selectionRevision=0;
 let inspecting=false;
 let view3d:ReturnType<typeof createMapView3D>|undefined, mode:'2d'|'3d'='2d', tool:Tool='select';
@@ -266,8 +268,9 @@ function updatePrepared(){
  active=decorateGameHouses(editor.effectiveFeatures(),gameHouseLooks);
  placementCandidates=active.filter(f=>['building','road','sidewalk','protected','water'].includes(f.kind)&&f.geometry!=='point').map(feature=>({feature,bb:bbox(feature)}));
  lastPlacement=undefined;
- const owners=new Set(active.map(f=>f.owner).filter(Boolean));
- filtered=active.filter(f=>visible.has(f.kind));
+ const preview=crossingPreview(active);
+ const owners=new Set(preview.filter(f=>f.owner&&f.geometry==='polygon').map(f=>f.owner));
+ filtered=preview.filter(f=>visible.has(f.kind));
  prepared=filtered.filter(f=>f.owner||!owners.has(f.id)).map(feature=>({feature,bb:bbox(feature)}))
    .sort((a,b)=>mapPaintOrder(a.feature.kind)-mapPaintOrder(b.feature.kind));
  selected=new Set([...selected].filter(id=>byId.has(id)));
@@ -321,7 +324,7 @@ function paint(){
  for(const {feature:f,bb} of prepared){if(gripDrag&&(f.id===gripDrag.id||f.owner===gripDrag.id))continue;if(bb[2]<min[0]||bb[0]>max[0]||bb[3]<min[1]||bb[1]>max[1])continue;
   const isSelected=selected.has(f.id)||!!f.owner&&selected.has(f.owner);const [dx,dz]=drag?.kind==='move'&&isSelected?[drag.dx,drag.dz]:[0,0];path(f,dx,dz);
   const curb=(f as Feature & {curbCut?:boolean}).curbCut;
-  const col=endDrag?.trimmed&&(f.id===endDrag.id||f.owner===endDrag.id)?'#8b5b59':f.kind==='building'?(problemIds.has(f.id)?'#ff8d7b':(f.tint??colorsForHouse(f).color)):isSelected?'#8de3b8':curb?'#6db9ae':f.kind==='sidewalk'?colors.sidewalk:(f.tint??colors[f.kind]);
+  const col=endDrag?.trimmed&&(f.id===endDrag.id||f.owner===endDrag.id)?'#8b5b59':f.kind==='building'?(problemIds.has(f.id)?'#ff8d7b':(f.tint??colorsForHouse(f).color)):isSelected?'#8de3b8':curb||f.ramp?RAMP_COLOR:f.kind==='sidewalk'?colors.sidewalk:(f.tint??colors[f.kind]);
   if(f.kind==='crosswalk'&&f.geometry==='line'){paintCrosswalk(c,f,col,dx,dz);}else if(f.geometry==='line'){c.strokeStyle=col;c.lineWidth=Math.max(2,(f.width??.65)*scale);c.lineJoin='round';c.lineCap='butt';c.stroke();c.lineWidth=1;}else{c.fillStyle=col;c.fill();if(f.id.startsWith('__road-sidewalk:')||f.id.startsWith('__road-mouth:')){c.strokeStyle=col;c.lineWidth=.45;c.stroke();}else if(isSelected||f.kind==='building'&&scale>3){c.lineWidth=isSelected?1.6:.65;c.strokeStyle=isSelected?'#d5ffeb':'#233231';c.stroke()}}
  }
  if(gripDrag){
@@ -418,7 +421,7 @@ function setTool(next:Tool){endDrag=undefined;tool=next;points=[];pointer=undefi
  const o=el('toolOptions');
  if(next==='building'){o.innerHTML='<h2>Thêm nhà</h2><p>Chọn mẫu ở khay dưới bản đồ. Viền xanh đặt được, đỏ là vướng. Chọn “Vẽ tự do” nếu muốn tự vẽ chân nhà.</p>'}
  else if(next==='select'){o.innerHTML='<p>Chọn nét đường hoặc chân nhà. Giữ Shift để chọn nhiều, rồi kéo trong 2D.</p>'}
- else{o.innerHTML=`<h2>${esc(toolList.find(t=>t.key===next)!.label)}</h2><label class="field"><span>Bề rộng (m)</span><input id="toolWidth" type="number" min="0.2" max="80" step="0.1" value="${strokeWidth}"></label>${next==='sidewalk'?'<label class="field"><span>Cách vẽ</span><select id="sideMode"><option value="free">Vẽ tự do</option><option value="left">Bám mép trái theo hướng vẽ</option><option value="right">Bám mép phải theo hướng vẽ</option><option value="both">Bám cả hai mép</option></select></label>':''}${next==='road'?'<label class="layer"><input type="checkbox" id="snap" checked> Nối vào tuyến gần nhất</label>':''}${next==='curb'?'<p>Đánh dấu đoạn hạ vỉa; dải thấp chỉ là bản thử 3D. Chưa đổi va chạm game.</p>':''}${next==='erase'?'<p>Chọn đầu và cuối đoạn cần tẩy. Nét đỏ chỉ cắt phần vỉa hè bên trong, không xóa đường hoặc nhà.</p>':''}`;
+ else{o.innerHTML=`<h2>${esc(toolList.find(t=>t.key===next)!.label)}</h2><label class="field"><span>Bề rộng (m)</span><input id="toolWidth" type="number" min="0.2" max="80" step="0.1" value="${strokeWidth}"></label>${next==='sidewalk'?'<label class="field"><span>Cách vẽ</span><select id="sideMode"><option value="free">Vẽ tự do</option><option value="left">Bám mép trái theo hướng vẽ</option><option value="right">Bám mép phải theo hướng vẽ</option><option value="both">Bám cả hai mép</option></select></label>':''}${next==='road'?'<label class="layer"><input type="checkbox" id="snap" checked> Nối vào tuyến gần nhất</label>':''}${next==='crosswalk'?'<p>Vẽ từ mép đường này sang mép đối diện. Vỉa có sẵn sẽ tự hạ (màu xanh ngọc), dải phân cách tự chừa lối theo bề rộng vạch.</p>':''}${next==='curb'?'<p>Đánh dấu đoạn hạ vỉa; dải thấp chỉ là bản thử 3D. Chưa đổi va chạm game.</p>':''}${next==='erase'?'<p>Chọn đầu và cuối đoạn cần tẩy. Nét đỏ chỉ cắt phần vỉa hè bên trong, không xóa đường hoặc nhà.</p>':''}`;
  const width=el<HTMLInputElement>('toolWidth');width.addEventListener('input',()=>{if(Number.isFinite(width.valueAsNumber)&&width.valueAsNumber>=.2&&width.valueAsNumber<=80){strokeWidth=width.valueAsNumber;redraw();view3d?.clearPlacement();}});
  document.querySelector<HTMLSelectElement>('#sideMode')?.addEventListener('change',e=>opposite=(e.target as HTMLSelectElement).value);
  document.querySelector<HTMLInputElement>('#snap')?.addEventListener('change',e=>snap=(e.target as HTMLInputElement).checked);
@@ -440,7 +443,7 @@ function syncPanel(){
  ${ro?(list.some(a=>isAlexBoarding(a.id))?'<p>Nhà trọ Alex được khóa riêng. Nhà kế bên vẫn có thể chỉnh.</p>':'<p>Thuộc lớp gốc giữ nguyên. Có thể xem vị trí nhưng không di chuyển hoặc xóa.</p>'):''}
  ${!ro&&list.length===1?`<label class="field"><span>Tên</span><input id="nameEdit" maxlength="98" value="${esc(f.label)}"></label>
  <div class="numberPair"><label class="field"><span>Tâm X (m)</span><input id="moveX" type="number" step="0.1" value="${((b[0]+b[2])/2).toFixed(2)}"></label><label class="field"><span>Tâm Z (m)</span><input id="moveZ" type="number" step="0.1" value="${((b[1]+b[3])/2).toFixed(2)}"></label></div>
- ${path&&mode==='2d'&&!ro?(f.kind==='road'?'<p>Nút vàng: kéo ra để nối dài, kéo vào để thu ngắn. Kéo xéo ra ngoài để bo góc. Nút xanh chỉnh bề rộng.</p>':f.kind==='sidewalk'?'<p>Kéo nút vàng ra hoặc vào để đổi chiều dài vỉa hè. Nút xanh chỉnh bề rộng.</p>':f.kind==='crosswalk'?'<p>Kéo cả vạch để dời. Nút vàng chỉnh từng đầu; nút xanh chỉnh bề rộng.</p>':''):''}
+ ${path&&mode==='2d'&&!ro?(f.kind==='road'?'<p>Nút vàng: kéo ra để nối dài, kéo vào để thu ngắn. Kéo xéo ra ngoài để bo góc. Nút xanh chỉnh bề rộng.</p>':f.kind==='sidewalk'?'<p>Kéo nút vàng ra hoặc vào để đổi chiều dài vỉa hè. Nút xanh chỉnh bề rộng.</p>':f.kind==='crosswalk'?'<p>Kéo để dời. Nút vàng chỉnh hai đầu, nút xanh chỉnh bề rộng. Dốc hạ vỉa và khoảng mở dải phân cách tự cập nhật khi thả.</p>':''):''}
  ${path?'<label class="field"><span>Rộng (m)</span><input id="widthEdit" type="number" min="0.2" step="0.1" max="100" value="'+(path.width??3)+'"></label>':''}
  ${f.kind==='building'?'<label class="field"><span>Cao (m)</span><input id="heightEdit" type="number" min="1" step="0.5" max="200" value="'+(f.height??6)+'"></label>':''}
  ${f.kind==='sidewalk'?'<label class="layer"><input type="checkbox" id="curbEdit" '+((f as Feature&{curbCut?:boolean}).curbCut?'checked':'')+'> Hạ vỉa cho xe vào</label>':''}
@@ -656,7 +659,7 @@ setTool('select');
 void(async()=>{
  try {
   const response=await fetch(new URL('./map-editor/saigon-v2.json',document.baseURI));if(!response.ok)throw Error('Không tải được dữ liệu hình học v2.');
-  snapshot=await response.json() as Snapshot;editor=new DraftEditor(snapshot);places=mapPlaces(snapshot.features);gameHouseLooks=supportedGameLooks(snapshot.features);
+  snapshot=await response.json() as Snapshot;editor=new DraftEditor(withNativePropHandles(snapshot));places=mapPlaces(snapshot.features);gameHouseLooks=supportedGameLooks(snapshot.features);
   try{editor.load();if(editor.protectedImportCount)showToast('Đã giữ các chỉnh sửa khác và trả nhà trọ Alex về gốc.')}catch{showToast('Bản nháp cũ không khớp nền này; giữ nguyên file cũ.',true)}
   el('boot').hidden=true;el('base').textContent='v2 · '+snapshot.base.slice(0,7)+' · '+snapshot.features.length+' đối tượng';updatePrepared();
  }catch(error){const boot=el('boot');boot.textContent=error instanceof Error?error.message:'Không mở được bộ dữ liệu.';boot.dataset.error='true'}

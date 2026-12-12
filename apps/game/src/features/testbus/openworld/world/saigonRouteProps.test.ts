@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import * as T from "three";
 import { describe, expect, it, vi } from "vitest";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { fitRouteProp, registerRoutePropSwap, ROUTE_MARKET_CARGO_BIKE, type RoutePropSlot } from "./saigonRouteProps";
+import { fitRouteProp, registerRoutePropSwap, ROUTE_MARKET_CARGO_BIKE, ROUTE_MARKET_CYCLO, type RoutePropSlot } from "./saigonRouteProps";
 import { buildSaigonStreetProps, ROUTE_SIDEWALK_PROP_SLOTS } from "./saigonProps";
 import type { Solid } from "../simulation/boarding";
 import type { StreamChunk, WorldStreamer } from "./WorldStreamer";
@@ -15,23 +15,22 @@ import { activeSaigonMap } from "../../../citymap/draftCityView";
 
 const legacySlots = [ROUTE_MARKET_CARGO_BIKE,
   ...ROUTE_SIDEWALK_PROP_SLOTS.filter(slot => slot !== ROUTE_PLASTIC_TABLE && slot !== ROUTE_UTILITY_POLE)];
-const newSlots = [ROUTE_PLASTIC_TABLE, ROUTE_UTILITY_POLE, ...THREE_FEBRUARY_SHOP_PROPS,
+const newSlots = [ROUTE_MARKET_CYCLO, ROUTE_PLASTIC_TABLE, ROUTE_UTILITY_POLE, ...THREE_FEBRUARY_SHOP_PROPS,
   ...BINH_TAY_APPROACH_PROPS, BINH_TAY_LOADED_TROLLEY];
 const slots = [...legacySlots, ...newSlots];
 const assets: Record<RoutePropSlot["kind"], { width: number; height: number; depth: number }> = {
+  "cyclo-hy3d": { width: 1.13334, height: .68255, depth: .42508 },
   "cargo-bike": { width: 1.07172, height: .6862, depth: .3967 },
   "lunch-table": { width: 1.871, height: 1.09038, depth: 1.551 },
   "tea-urn": { width: .776, height: 1.18128, depth: .548 },
   "wheelie-bin": { width: .68, height: 1.05191, depth: .57 },
   "plastic-table": { width: 1.42564, height: .76618, depth: 1.32504 },
-  "com-tam-board": { width: .63599, height: .96793, depth: .59487 },
+  "com-tam-board": { width: .58874, height: .94635, depth: .49984 },
   "utility-pole": { width: 4.46882, height: 5.36, depth: .60066 },
   "fruit-shoulder-baskets": { width: 2.029, height: 1.31758, depth: .72405 },
   "soda-crates": { width: 1.0848, height: .81038, depth: .47994 },
   "hydrant-barrier": { width: 1.9, height: .74204, depth: .70005 },
-  "sugarcane-cart": { width: 2.03033, height: 2.23496, depth: 1.56263 },
-  "cyclo": { width: 2.41826, height: 1.50482, depth: 1.16998 },
-  "wave-cargo": { width: 2.09464, height: 1.4341, depth: .69173 },
+  "sugarcane-cart": { width: .93628, height: .93525, depth: .61419 },
   "market-trolley-loaded": { width: .54003, height: 1.24635, depth: .74011 },
   "market-trolley-empty": { width: .54003, height: 1.24635, depth: .74011 },
 };
@@ -60,6 +59,26 @@ describe("main Saigon route prop placements", () => {
     expect(mesh.castShadow).toBe(slot.castShadow ?? true);
     expect(mesh.receiveShadow).toBe(true);
     expect(mesh.material.roughness).toBeGreaterThanOrEqual(.36);
+  });
+
+  it("faces the HY3D press east at full height and leaves the saved crossing clear", () => {
+    const slot = BINH_TAY_APPROACH_PROPS.find(s => s.kind === "sugarcane-cart")!;
+    const { scene } = mockedModel(slot);
+    const cart = fitRouteProp(scene, slot)!;
+    const box = new T.Box3().setFromObject(cart, true);
+    expect(box.max.y - box.min.y).toBeCloseTo(2.048, 2);
+    expect(scene.getWorldDirection(new T.Vector3()).x).toBeCloseTo(1);
+    const crossing = activeSaigonMap("")!.edits.find(e => e.id === "crosswalk:CW_LTT_DBP_NS")!.after!;
+    const nearEdge = Math.max(...crossing.points.map(p => p[1])) + crossing.width! / 2;
+    expect(routePropFootprint(slot).z0 - nearEdge).toBeGreaterThan(4);
+    const bytes = readFileSync("public/assets/saigon/local-props/sugarcane-cart.glb");
+    const doc = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
+    const material = doc.materials[doc.meshes[0].primitives[0].material];
+    const pbr = material.pbrMetallicRoughness;
+    expect(new Set([material.normalTexture.index, pbr.baseColorTexture.index,
+      pbr.metallicRoughnessTexture.index]).size).toBe(3);
+    expect(doc.images).toHaveLength(3);
+    expect(doc.meshes[0].primitives).toHaveLength(1);
   });
 
   it("keeps the old fallback on abort, malformed mesh or transport failure", async () => {
@@ -141,6 +160,22 @@ describe("main Saigon route prop placements", () => {
     expect(aabb.min.z).toBeGreaterThanOrEqual(BINH_TAY_SERVICE_CART.z0);
     expect(aabb.max.z).toBeLessThanOrEqual(BINH_TAY_SERVICE_CART.z1);
     expect(frame.visible || stock.visible).toBe(false);
+  });
+
+  it("keeps the two-sided HY3D chalkboard textured inside the existing 3/2 sign budget", () => {
+    const bytes = readFileSync("public/assets/saigon/local-props/com-tam-board.glb");
+    const doc = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
+    const mesh = doc.meshes[0];
+    expect(mesh.name).toBe("Ba-Thang-Hai-HY3D-Com-Tam");
+    expect(mesh.primitives).toHaveLength(1);
+    const primitive = mesh.primitives[0];
+    expect(primitive.attributes.TEXCOORD_0).toBeDefined();
+    expect(doc.accessors[primitive.indices].count / 3).toBeLessThan(12_000);
+    const material = doc.materials[primitive.material];
+    const pbr = material.pbrMetallicRoughness;
+    expect(new Set([material.normalTexture.index, pbr.baseColorTexture.index,
+      pbr.metallicRoughnessTexture.index]).size).toBe(3);
+    expect(doc.images).toHaveLength(3);
   });
 
   it.each(slots)("ships optimized embedded GLB for $kind", (slot) => {

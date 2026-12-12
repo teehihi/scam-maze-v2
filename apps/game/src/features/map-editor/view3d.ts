@@ -1,3 +1,4 @@
+import { previewHeight, type CrossingPreview } from './crossingPreview';
 import { crosswalkStripes } from './crosswalk';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -19,8 +20,9 @@ export type MapView3DCallbacks = {
 
 type Style = { color: string; y: number; width: number };
 const STYLE: Record<Feature['kind'], Style> = {
+  prop: { color: '#78bf87', y: 0.2, width: 0.65 },
   road: { color: '#3d4650', y: 0.015, width: 7 },
-  sidewalk: { color: '#9d8c7a', y: 0.13, width: 2 },
+  sidewalk: { color: '#ac6e61', y: 0.13, width: 2 },
   building: { color: '#ae977f', y: 0.025, width: 1 },
   water: { color: '#365f77', y: 0.008, width: 8 },
   protected: { color: '#375b4c', y: 0.011, width: 1 },
@@ -82,7 +84,7 @@ type MeshData = { positions: number[]; colors: number[]; indices: number[] };
 type FaceRange = { id: string; end: number };
 type Batch = { mesh: T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>; ranges: FaceRange[] };
 
-function appendFeature(out: MeshData, feature: Feature, selected: boolean) {
+function appendFeature(out: MeshData, feature: CrossingPreview, selected: boolean) {
   // A crosswalk remains one selectable entity but reads as a zebra crossing in 3D.
   if (feature.kind === 'crosswalk' && feature.geometry === 'line') {
     const width = feature.width ?? STYLE.crosswalk.width;
@@ -95,7 +97,7 @@ function appendFeature(out: MeshData, feature: Feature, selected: boolean) {
   if (footprint.length < 3 || !footprint.every(([x, z]) => Number.isFinite(x) && Number.isFinite(z))) return;
   const style = STYLE[feature.kind];
   const y = style.y;
-  const height = feature.kind === 'building' ? (feature.height ?? 5) :
+  const height = feature.median ? .84 : feature.kind === 'building' ? (feature.height ?? 5) :
     feature.kind === 'signal' && feature.geometry === 'point' ? (feature.height ?? 3.2) :
     feature.kind === 'sidewalk' ? (feature.curbCut ? 0.025 : y) : 0;
   const baseY = feature.kind === 'sidewalk' ? 0 : y;
@@ -114,7 +116,8 @@ function appendFeature(out: MeshData, feature: Feature, selected: boolean) {
     out.colors.push(value.r, value.g, value.b);
     return next;
   };
-  const roof: number[] = shape.map(({ x, y: z }) => addVertex(x, top, z, cap));
+  const level=(x:number,z:number)=>previewHeight(feature,x,z,top,STYLE.road.y+.002);
+  const roof: number[] = shape.map(({ x, y: z }) => addVertex(x, level(x,z), z, cap));
   for (const [i, j, k] of triangles) {
     // Facing upwards in Three (inverting the XY top-view convention to X/Z).
     const a = shape[i];
@@ -132,8 +135,8 @@ function appendFeature(out: MeshData, feature: Feature, selected: boolean) {
     const face = color.clone().multiplyScalar(i % 2 === 0 ? 0.89 : 0.96);
     const p = addVertex(a.x, baseY, a.y, face);
     addVertex(b.x, baseY, b.y, face);
-    addVertex(b.x, top, b.y, face);
-    addVertex(a.x, top, a.y, face);
+    addVertex(b.x, level(b.x,b.y), b.y, face);
+    addVertex(a.x, level(a.x,a.y), a.y, face);
     if (ccw) out.indices.push(p, p + 3, p + 1, p + 1, p + 3, p + 2);
     else out.indices.push(p, p + 1, p + 3, p + 1, p + 2, p + 3);
   }
@@ -170,7 +173,11 @@ function faceId(ranges: FaceRange[], face: number): string | undefined {
 }
 
 type Tile = { features: Feature[]; ids: string[]; batch?: Batch };
-function sameVisual(a: Feature, b: Feature) {
+function sameVisual(a: CrossingPreview, b: CrossingPreview) {
+  if(a.ramp || b.ramp) {
+    if(!a.ramp || !b.ramp || a.ramp.depth!==b.ramp.depth || a.ramp.ux!==b.ramp.ux || a.ramp.uz!==b.ramp.uz ||
+       a.ramp.edge.x!==b.ramp.edge.x || a.ramp.edge.z!==b.ramp.edge.z)return false;
+  }
   return a === b || (a.id === b.id && a.kind === b.kind && a.geometry === b.geometry &&
     a.width === b.width && a.height === b.height && a.tint === b.tint && a.curbCut === b.curbCut && a.houseType===b.houseType && a.houseAngle===b.houseAngle &&
     a.points.length === b.points.length &&

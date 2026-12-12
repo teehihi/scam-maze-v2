@@ -28,6 +28,15 @@ describe("Saigon wet road look", () => {
     expect(survey.metalness).toBeCloseTo(city.metalness, 8);
   });
 
+  it("keeps both city quality paths free of axis tracks and contour cracks", () => {
+    for (const animateRain of [true, false]) {
+      const { shader } = build("city", animateRain);
+      expect(shader.fragmentShader).not.toMatch(/trackX|trackZ|tarCrack/);
+      expect(shader.fragmentShader).toContain("if (grainWeight > 0.0)");
+      expect(shader.fragmentShader).toContain("roadPuddle = smoothstep");
+    }
+  });
+
   it("adds one main-pass ripple normal in daylight or night, without a texture read", () => {
     for (const finish of ["city", "survey"] as const) {
       const { shader, uniforms } = build(finish);

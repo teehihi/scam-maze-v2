@@ -10,7 +10,7 @@ import { binhTayDryFloorTint, BINH_TAY_FLOOR_AGE_GLSL } from "./binhTayAnnexFloo
 import { BINH_TAY_FLOOR_REPEAT_METRES } from "./binhTayAisleLight";
 import { mountBinhTayAnnexMerchants, mountBinhTayAnnexWallStock, mountBinhTayInfillMerchants, type InfillMerchBay } from "./binhTayAnnexMerchants";
 import {
-  BINH_TAY_ANNEX_DATUM, BINH_TAY_ANNEX_INDOORS, BINH_TAY_ENTRY_BLEND_Z, binhTayAnnexProfileY, subtractMarketFloor, BINH_TAY_INFILL, BINH_TAY_NEW_COURT, BINH_TAY_ANNEX_EAST_PASSAGE, BINH_TAY_EXPANSION_PARCELS, BINH_TAY_EXPANSION_WINGS, BINH_TAY_TON_THAT_TUNG_ENTRY, BINH_TAY_SOUTH_HALL_ENTRY, BINH_TAY_SOUTH_TRADE_ROWS,
+  type BinhTayLayout, BINH_TAY_ANNEX_DATUM, BINH_TAY_ANNEX_INDOORS, BINH_TAY_ENTRY_BLEND_Z, binhTayAnnexProfileY, subtractMarketFloor, BINH_TAY_INFILL, BINH_TAY_NEW_COURT, BINH_TAY_ANNEX_EAST_PASSAGE, BINH_TAY_EXPANSION_PARCELS, BINH_TAY_EXPANSION_WINGS, BINH_TAY_TON_THAT_TUNG_ENTRY, BINH_TAY_SOUTH_HALL_ENTRY, BINH_TAY_SOUTH_TRADE_ROWS,
 } from "./binhTayExpansionPlan";
 
 const GROUND = .021;
@@ -88,13 +88,15 @@ function stoneGeometry({x0,x1,z0,z1}:{x0:number;x1:number;z0:number;z1:number}, 
 
 const WING_HEIGHT = 4.42;
 
-export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.Material, indoorFloor: T.Material) {
+export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.Material, indoorFloor: T.Material, layout?: BinhTayLayout) {
+  const indoors = layout?.indoors ?? BINH_TAY_ANNEX_INDOORS;
+  const southShift = layout?.southShift ?? 0;
   // The old clock-gate hall still owns the story; these are the publicly walkable annexes.
   const paving = new T.Group();
   paving.name = "BinhTay-market-expansion-paving";
   root.add(paving);
   const {walk,stone,setPavingHour}=courtyardFinish();
-  const cuts=[{x0:BINH_TAY.x0,x1:BINH_TAY.x1,z0:BINH_TAY.z0,z1:BINH_TAY.z1},...BINH_TAY_ANNEX_INDOORS,BINH_TAY_NEW_COURT];
+  const cuts=[{x0:BINH_TAY.x0,x1:BINH_TAY.x1,z0:BINH_TAY.z0,z1:BINH_TAY.z1},...indoors,BINH_TAY_NEW_COURT];
   const outdoor=cuts.reduce((areas,cut)=>areas.flatMap(r=>subtractMarketFloor(r,cut)),[...BINH_TAY_EXPANSION_PARCELS] as Array<{x0:number;x1:number;z0:number;z1:number}>);
   for (const parcel of outdoor) {
     const slab = new T.Mesh(stoneGeometry(parcel),walk);
@@ -108,8 +110,8 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
 
   // Reuse the old hall's terrazzo texture at physical scale, but the annex
   // gets its own darker stall-side wear and never mutates the story hall floor.
-  const indoorTiles=BINH_TAY_ANNEX_INDOORS.flatMap((r,i)=>
-    BINH_TAY_ANNEX_INDOORS.slice(0,i).reduce((areas,cut)=>areas.flatMap(tile=>subtractMarketFloor(tile,cut)),[r] as Array<{x0:number;x1:number;z0:number;z1:number}>));
+  const indoorTiles=indoors.flatMap((r,i)=>
+    indoors.slice(0,i).reduce((areas,cut)=>areas.flatMap(tile=>subtractMarketFloor(tile,cut)),[r] as Array<{x0:number;x1:number;z0:number;z1:number}>));
   const marketWorn = typeof location === "undefined" || new URLSearchParams(location.search).get("marketFinish") !== "0";
   const annexTerrazzo = marketWorn ? indoorFloor.clone() : indoorFloor;
   if (marketWorn) {
@@ -129,7 +131,7 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
     const color=new Float32Array(pos.count*3);
     for(let i=0;i<pos.count;i++){
       const x=pos.getX(i),z=pos.getZ(i);
-      color.set(binhTayDryFloorTint(x,z),i*3);
+      color.set(binhTayDryFloorTint(x,z,layout?.south),i*3);
       uv.setXY(i,x/BINH_TAY_FLOOR_REPEAT_METRES,-z/BINH_TAY_FLOOR_REPEAT_METRES);
     }
     floor.setAttribute("color",new T.BufferAttribute(color,3));
@@ -380,7 +382,8 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
     }
   }
 
-  const { south, west, canopy } = BINH_TAY_EXPANSION_WINGS;
+  const { west, canopy } = BINH_TAY_EXPANSION_WINGS;
+  const south = layout?.south ?? BINH_TAY_EXPANSION_WINGS.south;
   const entry = BINH_TAY_TON_THAT_TUNG_ENTRY;
   xWall(south.x0,south.z0,south.z1);
   const eastPassage = BINH_TAY_ANNEX_EAST_PASSAGE;
@@ -420,7 +423,7 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
   raisedVent(entry.x,south.z0+5.8,south.z1-5.5,6.1,7.29);
   // Broad two-way walk stays centered, with moderately narrow shutter spans
   // on the parallel trade fronts instead of tables set against blank walls.
-  const southSlots=[-71.7,-66.2,-58.7,-50.9,-44.2];
+  const southSlots=[-71.7,-66.2,-58.7,-50.9,-44.2].map(z=>z+southShift);
   const runs=BINH_TAY_SOUTH_TRADE_ROWS;
   indoorShopRow(runs.housewares-.7,1,southSlots,"south");
   indoorShopRow(runs.dry+.72,-1,southSlots,"south");
@@ -461,8 +464,8 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
   const newFronts=marketWorn&&typeof location!=="undefined" && new URLSearchParams(location.search).get("stallFrontMix")==="1";
   const shutterBlue=createWorldFacadePBR("concrete_wall_007","#546260",1.15,.22,.92);
   const shutterGrey=createWorldFacadePBR("concrete_wall_007","#7f7e70",1.05,.23,.92);
-  for (const [i,z] of [-44.2,-50.9,-58.7,-66.2,-71.7].entries()) {
-    const pilot = (z===-50.9 || z===-44.2) &&
+  for (const [i,z] of [...southSlots].reverse().entries()) {
+    const pilot = i < 2 &&
       (typeof location==="undefined" || new URLSearchParams(location.search).get("marketFront")!=="0");
     stock(runs.housewares,z,i,true,true,pilot?1:0);
     stock(runs.dry,z,i+4,true,true,pilot?-1:0);
@@ -1040,7 +1043,7 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
   freshDisplay.userData.fixtureCount=wings.children.length-freshStockStart;
   // Built infill: the new court stays open to the sky, while the stock,
   // shop bays and circulation sit under the same tiled eaves as the old hall.
-  const { north, northLink, westLink, west: tradeWest, hallLink, east, south: tradeSouth } = BINH_TAY_INFILL;
+  const { north, northLink, westLink, west: tradeWest, hallLink, east, south: tradeSouth } = layout?.infill ?? BINH_TAY_INFILL;
   const tradePiers = (r: { x0:number; x1:number; z0:number; z1:number }, step:number) => {
     const alongZ = r.z1-r.z0 > r.x1-r.x0;
     if(alongZ) {
@@ -1097,7 +1100,7 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
   }
   wall(north.x0+.31,north.x1-.28,north.z0+.28);
   for(let i=0;i<8;i++){
-    const x=north.x0+3.1+i*5.36;
+    const x=north.x0+3.1+i*(north.x1-north.x0-6.2)/7;
     aisleStock(x,north.z0+2.15,"x",["TRÀ · MỨT","GIA VỊ","ĐỒ KHÔ","HẠT KHÔ"][i%4],`F${i+1}`,i+20);
   }
   xWall(tradeWest.x0+.27,tradeWest.z0+1.82,tradeWest.z1-2.1);
@@ -1184,8 +1187,8 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
     }
   }
   batch(wings);
-  mountBinhTayAnnexMerchants(wings);
-  mountBinhTayAnnexWallStock(wings);
+  mountBinhTayAnnexMerchants(wings,southShift);
+  mountBinhTayAnnexWallStock(wings,southShift);
   mountBinhTayInfillMerchants(wings,infillStock);
   return { paving, wings, setPavingHour };
 }

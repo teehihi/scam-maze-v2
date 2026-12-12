@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { installQ10PaverWeather } from '../testbus/openworld/simulation/q10PaverWeather';
+import { SAIGON_SHADER_UNIFORMS } from '../testbus/openworld/world/pbrTextures';
 import { originalQ10Apron } from '../testbus/openworld/simulation/q10-materials';
 
 // The review's east-side pedestrian strip and alley landing only. The
@@ -13,6 +15,8 @@ export function loadAlexDraftPaving(){
  return map;
 }
 export function paintAlexDraftWalk(m:T.Material,map:T.Texture){
+ // A native fan apron already has the texture, UVs and weather treatment.
+ if (m instanceof T.MeshStandardMaterial && m.map?.name === 'q10-fan-apron') return;
  const prev=m.onBeforeCompile, key=m.customProgramCacheKey.bind(m);
  m.onBeforeCompile=(s,r)=>{
   prev.call(m,s,r);
@@ -30,10 +34,9 @@ export function paintAlexDraftWalk(m:T.Material,map:T.Texture){
   // Match q10ApronUV and preserve the original color rather than tinting it.
   s.fragmentShader='varying vec3 vAlexWalkPos; uniform sampler2D uAlexPaving;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
   bool alexWalk = ${sidewalk};
-  if(alexWalk) diffuseColor.rgb=texture2D(uAlexPaving,vec2(vAlexWalkPos.x,-vAlexWalkPos.z)*0.66).rgb;`)
-  .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-  if(alexWalk) roughnessFactor=0.80;`);
+  if(alexWalk) diffuseColor.rgb=texture2D(uAlexPaving,vec2(vAlexWalkPos.x,-vAlexWalkPos.z)*0.66).rgb;`);
  };
  m.customProgramCacheKey=()=>key()+'|alex-original-fan-pavers-v2';
+ installQ10PaverWeather(m, SAIGON_SHADER_UNIFORMS.uWetness, true);
  m.needsUpdate=true;
 }

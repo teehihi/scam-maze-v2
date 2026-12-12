@@ -6,9 +6,9 @@ import type { WorldStreamer } from "./WorldStreamer";
 
 export const ROUTE_PROP_URL = `${import.meta.env.BASE_URL}assets/saigon/local-props/`;
 
-type RoutePropKind = "cargo-bike" | "lunch-table" | "tea-urn" | "wheelie-bin"
+type RoutePropKind = "cargo-bike" | "cyclo-hy3d" | "lunch-table" | "tea-urn" | "wheelie-bin"
   | "plastic-table" | "com-tam-board" | "utility-pole" | "fruit-shoulder-baskets" | "soda-crates"
-  | "hydrant-barrier" | "sugarcane-cart" | "cyclo" | "wave-cargo" | "market-trolley-loaded"
+  | "hydrant-barrier" | "sugarcane-cart" | "market-trolley-loaded"
   | "market-trolley-empty";
 
 export interface RoutePropSlot {
@@ -29,6 +29,14 @@ export interface RoutePropSlot {
   /** Source axis correction before placement yaw. */
   modelYaw?: number;
 }
+
+// Exact recovered Studio prop. Native +X faces the pedestrian approach (-Z);
+// the original bay remains empty until all three PBR maps and geometry load.
+export const ROUTE_MARKET_CYCLO: RoutePropSlot = {
+  id: "binh-tay-parked-cyclo", kind: "cyclo-hy3d",
+  x: -17.87, y: .182, z: -118.75, yaw: Math.PI / 2,
+  maxWidth: .93, maxDepth: 2.46, maxHeight: 1.57,
+};
 
 export const ROUTE_MARKET_CARGO_BIKE: RoutePropSlot = {
   id: "binh-tay-market-delivery-bike", kind: "cargo-bike",

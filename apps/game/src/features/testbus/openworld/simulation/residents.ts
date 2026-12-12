@@ -1,3 +1,4 @@
+import { landing } from "../traffic/pedestrianBrain";
 import { upgradeHumanMaterials, createHumanRealismRig, type HumanActivity } from "./humanRealism";
 import { attachHumanGroundShadow, type HumanGroundLight } from "./humanGroundShadow";
 import type { HumanPresenceSystem } from "./humanPresence";
@@ -59,6 +60,7 @@ export function castStreet(
   solids: Solid[],
   trafficMgr?: SaigonTrafficManager,
   humanPresence?: HumanPresenceSystem,
+  pedestrianGround?: (x: number, z: number) => number | undefined,
 ) {
   let disposed = false;
   const details: Awaited<ReturnType<typeof actorDetail>>[] = [];
@@ -246,16 +248,24 @@ export function castStreet(
       // Register walkers with the unified Social Force + Crosswalk PedestrianBrain!
       let smartPed: SmartPedestrianAgent | null = null;
       if (walker && trafficMgr) {
-        const patrolZMin = i === 12 ? -104 : i === 14 ? -152 : z - 7;
-        const patrolZMax = i === 12 ? -88 : i === 14 ? -138 : z + 7;
+        const walk = crosswalkWalker ? trafficMgr.graph.crosswalks.get(i===12?"CW_LTT_PED":"CW_LTT_DBP_NS") : undefined;
+        const start = walk && landing(walk, Math.abs(walk.a.x-x)<Math.abs(walk.b.x-x));
+        const junction = walk && trafficMgr.graph.intersections.get(walk.intersectionId);
+        // Patrol away from the side road, turning around on the landing side.
+        // Old fixed ranges could send walkers straight across an unmarked T mouth.
+        const sign = start && junction && start.z<junction.center.z ? -1 : 1;
+        const near = start?.z??z, far = near+sign*7;
+        const patrolZMin = start ? Math.min(near,far) : z-7;
+        const patrolZMax = start ? Math.max(near,far) : z+7;
         smartPed = trafficMgr.pedestrians.registerSidewalkWalker({
           id: `LTT_PED_${i}`,
-          x,
-          z: i === 12 ? -95.2 : i === 14 ? -145.5 : z,
+          x:start?.x??x,
+          z:start?near+sign*1.1:z,
+          crossingAxis:walk?.pedAxis,
           patrolZMin,
           patrolZMax,
           baseSpeed: crosswalkWalker ? 1.05 : 0.78,
-          canCross: crosswalkWalker,
+          canCross: Boolean(walk),
           seed: i + 1,
         });
       }
@@ -360,7 +370,7 @@ export function castStreet(
             root.position.z = smartPed.z;
             // Smooth curb step-down when crossing asphalt roadway (x ∈ [-12.6, -0.2]) vs sidewalk (0.16)
             onRoad = smartPed.x > -12.6 && smartPed.x < -0.2;
-            const targetY = onRoad ? 0.0 : 0.16;
+            const targetY = pedestrianGround?.(smartPed.x, smartPed.z) ?? (onRoad ? 0.0 : 0.16);
             root.position.y += (targetY - root.position.y) * Math.min(1, dt * 10);
             root.rotation.y = smartPed.yaw;
             curSpeed = smartPed.speed;

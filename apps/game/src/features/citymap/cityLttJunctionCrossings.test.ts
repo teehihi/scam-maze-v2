@@ -1,3 +1,4 @@
+import { overlapsBinhTayExpansion } from "../testbus/openworld/world/binhTayExpansionPlan";
 import { BINH_TAY_WORKING_HALL_SOLIDS } from "../testbus/openworld/world/binhTayWorkingHall";
 import { writeFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -13,7 +14,9 @@ import { BUS06_ROUTE_EDGES } from "../testbus/openworld/traffic/busCircuit";
 import { buildSaigonLayout } from "./cityLayoutData";
 import { buildCitySurface, q10ApronUV } from "./citySurface";
 import { BINH_TAY_KEEP_CLEAR } from "../testbus/openworld/world/binhTaySite";
-import { activeSaigonMap, editDraftNativeHouses } from "./draftCityView";
+import { maskDraftNativePaving } from "./draftNativePaving";
+import { crosswalkStripes } from "../map-editor/crosswalk";
+import { activeSaigonMap, editDraftNativeHouses, mountDraftDetails } from "./draftCityView";
 
 const noop = () => {};
 const makeCanvasContext = () => ({
@@ -223,7 +226,7 @@ it("renders the saved zebra only, preserving the next junction's native paint an
   const file = vi.spyOn(THREE.FileLoader.prototype,"load").mockImplementation(function(this:THREE.FileLoader){return this;});
   const canvas = vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockImplementation(((kind:string)=>kind==="2d"?makeCanvasContext():null) as typeof HTMLCanvasElement.prototype.getContext);
   const traffic=new SaigonTrafficManager();
-  const street=buildStreet(scene,true,undefined,noop,traffic,{useApprovedSaigonMap:true,missionHouses:true});
+  const street=buildStreet(scene,true,undefined,noop,traffic,{useApprovedSaigonMap:true,missionHouses:true,marketWestMouths:true,lttSouthSetback:true,thdLink:true,pasteurThroughRoad:true});
   const district=buildSaigonDistricts(scene,new WorldStreamer(),true,noop,traffic,undefined,
     {cityExpansion:true,horizon:false,deferOptionalLife:true,useApprovedSaigonMap:true});
   try {
@@ -233,6 +236,32 @@ it("renders the saved zebra only, preserving the next junction's native paint an
     expect(paintAt(5.6,-147,.009)).toBe(true); // Unedited east crosswalk.
     for (const z of [-76,-96,-147]) expect(paintAt(-6.4,z,.006)).toBe(false);
     for(const z of [-76,-147]) expect(paintAt(5.6,z,.002)).toBe(true);
+    const plan=activeSaigonMap("")!;
+    const mask=maskDraftNativePaving([street.environment,district.root],plan);
+    const edits=plan.edits.filter(e=>e.after?.kind==="crosswalk");
+    const details=mountDraftDetails(scene,{...plan,edits},()=>0);
+    scene.updateMatrixWorld(true);
+    const paint=scene.getObjectByName("saigon-draft-review-details")!;
+    const rail=scene.getObjectByName("ltt-median")!;
+    const east=scene.getObjectByName("crosswalk:CW_LTT_DBP_EW")!;
+    expect(cast(east,5.6,-147,.02)[0].object.userData.keepDraftNative).toBe(true);
+    expect(cast(rail,-6.4,-110,1.5).length).toBeGreaterThan(0);
+    for(const {after:f} of edits){
+      for(const [a,b] of crosswalkStripes(f!.points)){
+        const hit=cast(paint,(a[0]+b[0])/2,(a[1]+b[1])/2,.05)[0];
+        expect(hit?.point.y).toBeCloseTo(.025,4);
+      }
+    }
+    for(const z of [-64.58,-84.02,-155.85,-138.54]){
+      for(const dz of [-1.49,0,1.49])for(const dx of [-.24,0,.24]){
+        expect(cast(rail,-6.4+dx,z+dz,1.5)).toHaveLength(0);
+      }
+      const intruders=[...street.solids,...district.solids].filter(s=>
+        s.x0<1.2 && s.x1> -13.55 && s.z0<z+1.5 && s.z1>z-1.5);
+      expect(intruders,z.toString()).toHaveLength(0);
+    }
+    details.stop();
+    mask.dispose();
   } finally {
     district.dispose();
     street.dispose();
@@ -241,7 +270,7 @@ it("renders the saved zebra only, preserving the next junction's native paint an
   }
 },30_000);
 
-it("opens the saved alley mouth through the native 3/2 curb without cutting the adjacent tiles", () => {
+it("opens the saved alley mouth and gives each boulevard sidewalk exactly one owner", () => {
   const before = new THREE.Scene();
   const after = new THREE.Scene();
   const file = vi.spyOn(THREE.FileLoader.prototype,"load").mockImplementation(function(this:THREE.FileLoader){return this;});
@@ -253,29 +282,48 @@ it("opens the saved alley mouth through the native 3/2 curb without cutting the 
   const original = buildDistrict(before,false), live = buildDistrict(after,true);
   try {
     before.updateMatrixWorld(true);after.updateMatrixWorld(true);
+    const surface=buildCitySurface(buildSaigonLayout([]),{draftPavement:activeSaigonMap("")!.pavement});
+    const red=live.root.getObjectByName("boulevard-red-remainders")!;
+    expect(red).toBeDefined();
     for (const z of [-69.9,-69,-67.8,-66.8,-65.7]) {
       for (const x of [54,56.8,60.8]) {
         expect(cast(original.root,x,z)[0]?.point.y).toBeCloseTo(CURB_HEIGHT+.004,4);
         expect(cast(live.root,x,z).some(hit=>hit.point.y>CURB_HEIGHT/2)).toBe(false);
       }
       for (const x of [51.5,62.7,108]) {
-        const beforeTile = cast(original.root,x,z)[0], afterTile = cast(live.root,x,z)[0];
-        expect(afterTile?.point.y).toBeCloseTo(CURB_HEIGHT+.004,4);
-        expect(afterTile.uv!.distanceTo(beforeTile.uv!)).toBeLessThan(.00005);
+        expect(cast(original.root,x,z)[0]?.point.y).toBeCloseTo(CURB_HEIGHT+.004,4);
+        expect(surface.onSurface(x,z,"sidewalk"),x+","+z).toBe(true);
+        // Native concrete box and the former granite cap must both be absent.
+        expect(cast(live.root,x,z).filter(h=>h.point.y>CURB_HEIGHT/2)).toHaveLength(0);
       }
+    }
+    for(const [x,z] of [[22,-155.2],[35,-138.8],[70,-155.2],[71,-138.8],[46.7,-128],[65.2,-102],[65.1,-220]]){
+      const hit=cast(red,x,z);
+      expect(hit.length + Number(surface.onSurface(x,z,"sidewalk")),x+","+z).toBe(1);
+      expect(hit.length).toBe(1);
+      expect(hit[0].point.y).toBeCloseTo(CURB_HEIGHT,4);
+      expect(hit[0].uv!.distanceTo(new THREE.Vector2(...q10ApronUV(x,z)))).toBeLessThan(.00005);
+      expect(cast(live.root,x,z).filter(h=>h.point.y>CURB_HEIGHT/2)).toHaveLength(1);
+    }
+    for(const [x,z] of [[49,-109],[63,-109],[47,-211],[48,-211],[62,-210],[120,-155.2],[119,-138.8],[120,-67.8]]){
+      expect(surface.onSurface(x,z,"sidewalk")||surface.onSurface(x,z),x+","+z).toBe(true);
+      expect(cast(red,x,z),x+","+z).toHaveLength(0);
     }
     const curbFace = (root:THREE.Object3D,x:number) => new THREE.Raycaster(
       new THREE.Vector3(x,.08,-70.7),new THREE.Vector3(0,0,1),0,1,
     ).intersectObject(root,true).some(hit=>Math.abs(hit.point.z+70)<.01);
     expect(curbFace(original.root,56.8)).toBe(true);
     expect(curbFace(live.root,56.8)).toBe(false);
+    expect(curbFace(live.root,61.3)).toBe(false); // Low end of the diagonal zebra ramp.
     expect(curbFace(live.root,51.5)).toBe(true);
     expect(curbFace(live.root,62.7)).toBe(true);
     // The approved layout adds only the separate fish-workstation fixtures;
     // the alley cut is visual and must not remove/move any native solid.
     const fishFixtures = new Set(BINH_TAY_WORKING_HALL_SOLIDS);
     expect(live.solids.filter(s => fishFixtures.has(s))).toEqual(BINH_TAY_WORKING_HALL_SOLIDS);
-    expect(live.solids.filter(s => !fishFixtures.has(s))).toEqual(original.solids);
+    // The separately activated market annex can only add/move solids on its reserved lots.
+    expect(live.solids.filter(s => !fishFixtures.has(s) && !overlapsBinhTayExpansion(s)))
+      .toEqual(original.solids.filter(s=>!overlapsBinhTayExpansion(s)));
   } finally {
     original.dispose();live.dispose();canvas.mockRestore();file.mockRestore();
   }
@@ -307,7 +355,7 @@ it("uses the approved outer pavers once in front of Bình Tây and leaves native
       const previewTop=cast(previewPaving,x,z)[0]!;
       expect(previewTop.point.y).toBeCloseTo(CURB_HEIGHT,4);
       expect(previewTop.uv!.distanceTo(expectedUv)).toBeLessThan(.00005);
-      expect(cast(livePaving,x,z)[0]?.point.y).toBeLessThan(CURB_HEIGHT-.01);
+      expect(cast(livePaving,x,z)).toHaveLength(0);
       expect(surface.onSurface(x,z,"sidewalk")).toBe(true);
     }
     // The old square top was still coplanar with red fan bricks directly
@@ -315,22 +363,35 @@ it("uses the approved outer pavers once in front of Bình Tây and leaves native
     for (const z of [-23.7,-14,-10,0,10,21,39.5]) {
       for (const x of [-19.4,-17,-15,-14,-13.05,-12.81]) {
         expect(cast(oldPaving,x,z)[0]?.point.y).toBeCloseTo(CURB_HEIGHT,4);
-        expect(cast(livePaving,x,z)[0]?.point.y).toBeLessThan(CURB_HEIGHT-.01);
-        expect(surface.onSurface(x,z,"sidewalk")).toBe(true);
+        expect(cast(livePaving,x,z)).toHaveLength(0);
+        // The latest draft widened road 337 into the old corner at this single probe.
+        const inAuthorRoad = z === 39.5 && x === -12.81;
+        expect(surface.onSurface(x,z,inAuthorRoad?"asphalt":"sidewalk")).toBe(true);
       }
-      const sight = new THREE.Raycaster(new THREE.Vector3(-12.25,.06,z),new THREE.Vector3(-1,0,0),0,1);
-      expect(sight.intersectObject(livePaving,true)[0]?.point.x).toBeCloseTo(-12.8,4);
+      if (z !== -23.7) {
+        const sight = new THREE.Raycaster(new THREE.Vector3(-12.25,.029,z),new THREE.Vector3(-1,0,0),0,1);
+        expect(sight.intersectObject(after.getObjectByName("ltt-native-paint")!,true)[0]?.point.x,`west curb at ${z}`).toBeCloseTo(-12.8,4);
+      }
     }
     for(const [x,z] of [[-15,-156],[-15,-102],[-15,-96],[3,-130],[-15,40],[-15,47]]) {
-      expect(cast(livePaving,x,z)[0]?.point.y).toBeCloseTo(cast(oldPaving,x,z)[0]!.point.y,4);
+      if (surface.onSurface(x,z,"sidewalk") || surface.onSurface(x,z,"asphalt")) expect(cast(livePaving,x,z)).toHaveLength(0);
+      else expect(cast(livePaving,x,z)[0]?.point.y).toBeCloseTo(cast(oldPaving,x,z)[0]!.point.y,4);
     }
-    for(const z of [BINH_TAY_KEEP_CLEAR.z0+.1,-130,BINH_TAY_KEEP_CLEAR.z1-.1]){
-      const rc=new THREE.Raycaster(new THREE.Vector3(-12.25,.06,z),new THREE.Vector3(-1,0,0),0,1);
-      expect(rc.intersectObject(livePaving,true)[0]?.point.x).toBeCloseTo(-12.8,4);
+    for(const z of [-144,-130,-120]){
+      const rc=new THREE.Raycaster(new THREE.Vector3(-12.25,.029,z),new THREE.Vector3(-1,0,0),0,1);
+      expect(rc.intersectObject(after.getObjectByName("ltt-native-paint")!,true)[0]?.point.x).toBeCloseTo(-12.8,4);
     }
+    // Visible trim survives the old pavement shader mask, but the actual
+    // authored crossing is still flush. These are vertical-to-road profiles.
+    const lips=after.getObjectByName("ltt-approved-kerb-profile")!;
+    expect(lips.children.length).toBeGreaterThan(0);
+    const eastSide=(z:number)=>new THREE.Raycaster(new THREE.Vector3(-.4,.115,z),new THREE.Vector3(1,0,0),0,1.5);
+    expect(eastSide(-84).intersectObject(lips,true)).toHaveLength(0);
+    expect([-88,-89,-90,-91].some(z=>eastSide(z).intersectObject(lips,true).length>0)).toBe(true);
     // Unrelated editor changes may move east-side props; the market/roadside
     // collision strips are still identical across native and approved paving.
-    const marketSolids=(xs:typeof live.solids)=>xs.filter(p=>p.x1<0 && p.z0<BINH_TAY_KEEP_CLEAR.z1 && p.z1>BINH_TAY_KEEP_CLEAR.z0);
+    const marketSolids=(xs:typeof live.solids)=>xs.filter(p=>p.x1<-14 && p.z0<BINH_TAY_KEEP_CLEAR.z1 && p.z1>BINH_TAY_KEEP_CLEAR.z0);
+    expect(marketSolids(old.solids)).toHaveLength(3);
     expect(marketSolids(live.solids)).toEqual(marketSolids(old.solids));
   } finally {
     old.dispose();live.dispose();preview.dispose();history.replaceState(null,"",originalUrl);canvas.mockRestore();file.mockRestore();

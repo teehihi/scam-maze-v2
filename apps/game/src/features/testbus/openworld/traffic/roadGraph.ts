@@ -11,7 +11,8 @@ import type {
 } from "./types";
 
 /** The generated stop bar is centred 25 cm upstream of its turn-arc join. */
-export function trafficStopLineInset(edge: Pick<RoadEdge,"id"|"toNode">):number {
+export function trafficStopLineInset(edge: Pick<RoadEdge,"id"|"toNode"|"zebraInset">):number {
+  if(edge.zebraInset) return edge.zebraInset;
   return edge.id.startsWith("CTY_") && edge.toNode.startsWith("CTY_J_") ? .25 : 0;
 }
 
@@ -230,6 +231,20 @@ export class SaigonRoadGraph {
   addCityIntersection(spec: Omit<IntersectionSpec, "turnIds" | "crosswalkIds">): void {
     if (this.intersections.has(spec.id)) return;
     this.addIntersection(spec);
+  }
+
+  removeCrosswalk(id: string) {
+    const cw = this.crosswalks.get(id);
+    if (!cw) return;
+    const intersection = this.intersections.get(cw.intersectionId);
+    if (intersection) {
+      intersection.crosswalkIds = intersection.crosswalkIds.filter(key => key !== id);
+      for (const turnId of intersection.turnIds) {
+        const turn = this.turns.get(turnId);
+        if (turn) turn.crosswalks = turn.crosswalks.filter(key => key !== id);
+      }
+    }
+    this.crosswalks.delete(id);
   }
 
   /** Add a procedural-city zebra crossing to the same signal and vehicle-yield graph. */

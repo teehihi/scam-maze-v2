@@ -1,5 +1,8 @@
 import { BINH_TAY_ANNEX_DATUM, BINH_TAY_SOUTH_TRADE_ROWS } from "./binhTayExpansionPlan";
 
+// Shared in-game seafood shift. Dry goods and the quest counter keep their own hours.
+export const fishShiftOpen = (hour: number) => hour >= 7 && hour < 16.5;
+
 export const VENDOR_MODELS = ["market-crate", "insulated-box", "dial-scale", "taped-carton"] as const;
 type VendorModel = (typeof VENDOR_MODELS)[number];
 export type VendorSlot = { kind: VendorModel; x: number; y: number; z: number; yaw: number; size: number };

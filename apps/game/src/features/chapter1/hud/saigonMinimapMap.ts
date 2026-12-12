@@ -4,7 +4,7 @@ import { lttPerimeterPavementBounds } from "../../citymap/cityLttPerimeterLink";
 import { D32_EAST_CENTER_Z, D32_EAST_SIDEWALK_M, D32_EAST_WIDTH_M } from "../../citymap/roadSpec";
 import { BINH_TAY } from "../../testbus/openworld/world/binhTaySite";
 import { D32_PECHONIMEX_MOUTH, d32SidewalkSpans } from "../../testbus/openworld/world/d32PechonimexMouth";
-import { BINH_TAY_EXPANSION_LABEL, BINH_TAY_EXPANSION_PARCELS, BINH_TAY_EXPANSION_WINGS, BINH_TAY_INFILL } from "../../testbus/openworld/world/binhTayExpansionPlan";
+import { type BinhTayLayout, BINH_TAY_EXPANSION_LABEL, BINH_TAY_EXPANSION_PARCELS, BINH_TAY_EXPANSION_WINGS, BINH_TAY_INFILL } from "../../testbus/openworld/world/binhTayExpansionPlan";
 import { showBinhTayAnnexTest } from "../../citymap/draftCityView";
 import { BINH_TAY_REAR_ALLEY_ID } from "../../citymap/cityBinhTayRearAisle";
 import type { City, CityRect } from "../../citymap/cityGen";
@@ -59,14 +59,15 @@ export interface SaigonMinimapMap {
  * asphalt polygons, not centerline strokes over buildings, water, or blocked alley ends.
  */
 export function createSaigonMinimapMap(
-  city: Pick<City, "buildings" | "water" | "core" | "apartmentClearance"> & Partial<Pick<City, "frame" | "streets">> | undefined,
+  city: Pick<City, "buildings" | "water" | "core" | "apartmentClearance"> & Partial<Pick<City, "frame" | "streets">> & { marketLayout?: BinhTayLayout } | undefined,
   surface: (Pick<CitySurface, "tiles"> & Partial<Pick<CitySurface, "onSurface">>) | null,
   authoredBuildings: readonly CityRect[],
   hasVinfastShowroom = false,
   graph?: NavGraph,
   nativeCityExpansion = false,
 ): SaigonMinimapMap {
-  const marketExpanded = city?.streets?.some(street => street.id === BINH_TAY_REAR_ALLEY_ID && street.pedestrianOnly);
+  const layout = city?.marketLayout;
+  const marketExpanded = !!layout || city?.streets?.some(street => street.id === BINH_TAY_REAR_ALLEY_ID && street.pedestrianOnly);
   const areaLabels:MapAreaLabel[]=city ? [
     marketExpanded ? { key:"market", ...BINH_TAY_EXPANSION_LABEL } : areaLabel("market",BINH_TAY),
     {key:"boarding",x:22,z:-16.8}, // Phòng 6.07 in the boarding-house frontage
@@ -105,10 +106,10 @@ export function createSaigonMinimapMap(
   for (const rect of authoredBuildings) add(rect, "building");
   if (city) {
     if (marketExpanded) {
-      for (const parcel of BINH_TAY_EXPANSION_PARCELS) add(parcel, "sidewalk");
+      if (!layout) for (const parcel of BINH_TAY_EXPANSION_PARCELS) add(parcel, "sidewalk");
       // Large roofs are drawn as area footprints, not navigation obstacles.
-      const infill = showBinhTayAnnexTest() ? Object.values(BINH_TAY_INFILL) : [];
-      for (const wing of [BINH_TAY,BINH_TAY_EXPANSION_WINGS.west,BINH_TAY_EXPANSION_WINGS.south,...infill])
+      const infill = layout ? [...Object.values(layout.infill),BINH_TAY_EXPANSION_WINGS.canopy] : showBinhTayAnnexTest() ? Object.values(BINH_TAY_INFILL) : [];
+      for (const wing of [BINH_TAY,BINH_TAY_EXPANSION_WINGS.west,layout?.south ?? BINH_TAY_EXPANSION_WINGS.south,...infill])
         add(wing,"building");
     }
     for (const water of city.water) add(water, "water");

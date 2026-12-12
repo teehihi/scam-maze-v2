@@ -1,3 +1,4 @@
+import type { DraftCityPlan } from "../../../citymap/draftCityPlan";
 import { CURB_HEIGHT } from "../simulation/boarding";
 
 /** Surveyed from the reviewed market block: meters, with x east and z south. The
@@ -60,6 +61,39 @@ export const BINH_TAY_ANNEX_INDOORS = [
   ...Object.values(BINH_TAY_INFILL), ...BINH_TAY_MARKET_LINKS,
 ];
 
+/** Resolve the actual footprint rather than enabling the old review overlay.
+ * The editor base must keep its original rectangle so imported feature ids stay stable.
+ * Only whole, cleared lots with the reviewed rectangular hall translation qualify. */
+export function approvedBinhTayLayout(plan?: DraftCityPlan) {
+  if (!plan) return;
+  const matches = (points: readonly (readonly number[])[], r: Rect) =>
+    points.length === 4 && [[r.x0,r.z0],[r.x1,r.z0],[r.x1,r.z1],[r.x0,r.z1]]
+      .every(([x,z], i) => Math.abs(points[i][0]-x)<1e-6 && Math.abs(points[i][1]-z)<1e-6);
+  const clears = plan.edits.filter(e => !e.after && e.before?.kind === "sidewalk");
+  if (!BINH_TAY_EXPANSION_PARCELS.every(r => clears.some(e => matches(e.before!.points,r)))) return;
+  const old = BINH_TAY_EXPANSION_WINGS.south;
+  const edit = plan.edits.find(e => e.before?.kind === "building" && matches(e.before.points,old));
+  if (edit?.after?.kind !== "building" || edit.after.points.length !== 4) return;
+  const south = { ...old, z0: edit.after.points[0][1], z1: edit.after.points[2][1] };
+  const southShift = south.z0-old.z0;
+  // Reject a resize/rotation or an excursion into the open court, east door or street.
+  if (!matches(edit.after.points,south) || Math.abs(south.z1-old.z1-southShift)>1e-6 ||
+      south.z0 < BINH_TAY_NEW_COURT.z1+1 || south.z1 > old.z1) return;
+
+  const {west} = BINH_TAY_EXPANSION_WINGS;
+  // Terminate the wholesale galleries before the moved hall and west roof.
+  // The small offsets preserve the eaves between the different buildings.
+  const infill = {
+    ...BINH_TAY_INFILL,
+    west:{...BINH_TAY_INFILL.west, z1:south.z0-.7},
+    north:{...BINH_TAY_INFILL.north, x0:west.x1+.75},
+    northLink:{...BINH_TAY_INFILL.northLink,z1:-151.1},
+  };
+  const indoors = [south,west,...Object.values(infill),...BINH_TAY_MARKET_LINKS];
+  return { south, southShift, infill, indoors };
+}
+export type BinhTayLayout = NonNullable<ReturnType<typeof approvedBinhTayLayout>>;
+
 export function binhTayAnnexWalkY(x:number,z:number) {
   if (!BINH_TAY_EXPANSION_PARCELS.some(p => x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1)) return;
   return binhTayAnnexProfileY(z);
@@ -83,16 +117,17 @@ export function subtractMarketFloor(r:Rect, cut:Rect):Rect[] {
 }
 
 /** Visible ground finishes for the annex only. The original hall owns its floor. */
-export function binhTaySurfacePlan(oldHall:Rect) {
+export function binhTaySurfacePlan(oldHall:Rect, layout?: BinhTayLayout, occupied: readonly Rect[] = []) {
   const plans = [
     {...BINH_TAY_NEW_COURT, finish:1},
-    ...BINH_TAY_ANNEX_INDOORS.map(r=>({...r,finish:2})),
+    ...(layout?.indoors ?? BINH_TAY_ANNEX_INDOORS).map(r=>({...r,finish:2})),
     {...BINH_TAY_EXPANSION_WINGS.canopy,finish:3},
     ...BINH_TAY_EXPANSION_PARCELS.map(r=>({...r,finish:4})),
   ];
   const placed: (Rect & {finish:number})[]=[];
+  const exclusions = [oldHall,...occupied.filter(overlapsBinhTayExpansion)];
   for(const {finish,...bounds} of plans) {
-    const clipped=[oldHall,...placed].reduce<Rect[]>((areas,cut)=>areas.flatMap(r=>subtractMarketFloor(r,cut)),[bounds]);
+    const clipped=[...exclusions,...placed].reduce<Rect[]>((areas,cut)=>areas.flatMap(r=>subtractMarketFloor(r,cut)),[bounds]);
     placed.push(...clipped.flatMap(r=>r.z0<BINH_TAY_ENTRY_BLEND_Z && r.z1>BINH_TAY_ENTRY_BLEND_Z ?
       [{...r,z1:BINH_TAY_ENTRY_BLEND_Z,finish},{...r,z0:BINH_TAY_ENTRY_BLEND_Z,finish}] : [{...r,finish}]));
   }

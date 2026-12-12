@@ -1,10 +1,11 @@
 import * as T from "three";
 import { CURB_HEIGHT, rect, type Solid } from "../simulation/boarding";
-import { box, label, material, plane } from "../simulation/scene-kit";
+import { batch, box, canvasTexture, label, material, plane, random, rod } from "../simulation/scene-kit";
 import { BINH_TAY_ANNEX_DATUM } from "./binhTayExpansionPlan";
 import { buildFishSortingBench, FISH_SORT_BENCH } from "./binhTayFishBench";
 import { buildBinhTayLiveFishTank, LIVE_FISH_TUB } from "./binhTayLiveFish";
-import { BINH_TAY_FRESH_BAYS, BINH_TAY_FRESH_BENCH_X, type VendorSlot } from "./binhTayVendorLayout";
+import { buildWeighingBasket, dressFishCounter, FISH_COUNTER as COUNTER } from "./binhTayFishDisplay";
+import { BINH_TAY_FRESH_BAYS, fishShiftOpen, type VendorSlot } from "./binhTayVendorLayout";
 import type { WorldStreamer } from "./WorldStreamer";
 
 // The main hall already has an open bay beside its northwest wall. Use that
@@ -13,13 +14,12 @@ export const BINH_TAY_WORKING_HALL_OFFSET = {
   x: -15.6, y: CURB_HEIGHT - BINH_TAY_ANNEX_DATUM, z: -64.8,
 } as const;
 const WET_BAY = BINH_TAY_FRESH_BAYS[1];
-const COUNTER = { x: BINH_TAY_FRESH_BENCH_X, z: WET_BAY.z + .53, w: .92, d: 2.38 };
 const DIAL_Z = COUNTER.z - WET_BAY.d * .45;
 // The dial sits in its own end-table so the weigher can work beside it.
 const TUB_NEST_X = .36;
 const SCALE_STAND = { x: COUNTER.x - .23, z: DIAL_Z, w: .62, d: .48 };
 const slots: VendorSlot[] = [
-  { kind: "dial-scale", x: COUNTER.x - .27, z: DIAL_Z, y: WET_BAY.top, yaw: -Math.PI / 2, size: .93 },
+  { kind: "dial-scale", x: COUNTER.x - .14, z: DIAL_Z, y: WET_BAY.top, yaw: -Math.PI / 2, size: .93 },
   { kind: "insulated-box", x: COUNTER.x + .62, z: COUNTER.z + .50, y: BINH_TAY_ANNEX_DATUM, yaw: .1, size: 1.12 },
   { kind: "market-crate", x: COUNTER.x + .60, z: COUNTER.z + .91, y: BINH_TAY_ANNEX_DATUM, yaw: -.05, size: .99 },
 ];
@@ -40,44 +40,56 @@ export function mountBinhTayWorkingHall(parent: T.Group, solids: Solid[], stream
   solids.push(...BINH_TAY_WORKING_HALL_SOLIDS);
   const live = buildBinhTayLiveFishTank();
   live.root.position.x += TUB_NEST_X;
-  workspace.add(buildFishSortingBench(), live.root);
+  const sortingCatch = new T.Group();
+  sortingCatch.visible = false;
+  workspace.add(buildFishSortingBench(sortingCatch), live.root);
+  const updateDisplay = dressFishCounter(workspace);
+  const fixtures = new T.Group();
+  workspace.add(fixtures);
 
   const frame = material(0x706e64, .83, .16);
-  const stainless = material(0x88928d, .60, .30);
-  const cold = material(0x899d9e, .69, .17);
+  const stainless = material(0x9da7a6, .48, .42);
+  stainless.map = canvasTexture(128, 256, ctx => {
+    const rand = random(16);
+    const sheen = ctx.createLinearGradient(0,0,128,192);
+    for (const [k, tint] of ["#aab4b5","#f6f5ea","#c9cecc","#fffdf2","#cdd0c9"].entries()) {
+      sheen.addColorStop(k / 4, tint);
+    }
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0,0,128,256);
+    for (let i = 0; i < 360; ++i) {
+      ctx.fillStyle = i % 2 ? "rgba(55,63,62,.13)" : "rgba(255,255,252,.27)";
+      ctx.fillRect(rand() * 128,rand() * 256,.7,rand() * 37);
+    }
+  });
+
   const ground = BINH_TAY_ANNEX_DATUM;
   for (const table of [COUNTER, SCALE_STAND]) {
-    box(workspace, [table.x, WET_BAY.top - .027, table.z], [table.w, .054, table.d], stainless);
+    box(fixtures, [table.x, WET_BAY.top - .027, table.z], [table.w, .054, table.d], stainless);
     for (const sign of [-1, 1]) for (const side of [-1, 1]) {
-      box(workspace, [table.x + sign * (table.w / 2 - .07), (WET_BAY.top + ground) / 2, table.z + side * (table.d / 2 - .07)],
-        [.055, WET_BAY.top - ground, .055], frame);
+      box(fixtures, [table.x + sign * (table.w / 2 - .07), (WET_BAY.top + ground - .054) / 2, table.z + side * (table.d / 2 - .07)],
+        [.047, WET_BAY.top - ground - .054, .047], frame);
     }
   }
-  // Light rim and mixed ice provide a fish display, not an abstract plain desk.
-  for (const za of [-.63, .30, .73]) {
-    const tz = COUNTER.z + za;
-    box(workspace, [COUNTER.x, WET_BAY.top + .016, tz], [.66, .032, .42], stainless);
-    for (const side of [-1, 1]) {
-      box(workspace, [COUNTER.x + side * .323, WET_BAY.top + .052, tz], [.012, .053, .42], cold);
-      box(workspace, [COUNTER.x, WET_BAY.top + .052, tz + side * .201], [.65, .053, .012], cold);
-    }
-    const fish = new T.Mesh(new T.SphereGeometry(1, 7, 5), material(0xa0a392, .73, .12));
-    fish.scale.set(.192, .034, .077);
-    for (const j of [-1, 0, 1]) {
-      const body = fish.clone();
-      body.position.set(COUNTER.x + j * .075, WET_BAY.top + .045 + Math.abs(j) * .009, tz + j * .106);
-      body.rotation.y = .27 - j * .35 + za * .44;
-      body.receiveShadow = true;
-      workspace.add(body);
-    }
+  // Fix the enamel plate to the stall, inside the table footprint. No
+  // suspension from empty space; the low brace keeps the counter legs rigid.
+  for (const side of [-1, 1]) {
+    const x = COUNTER.x + side * .39;
+    rod(fixtures, [x, ground + .14, COUNTER.z - 1.11], [x, ground + .14, COUNTER.z + 1.11], .016, frame);
+    const z = COUNTER.z + side * .69;
+    rod(fixtures, [COUNTER.x - .404, WET_BAY.top, z], [COUNTER.x - .404, 2.146, z], .017, frame);
   }
-
-  const sign = label(360, 100, ctx => {
-    ctx.fillStyle = "#284b49"; ctx.fillRect(0,0,360,100);
+  box(fixtures, [COUNTER.x - .419, 1.94, COUNTER.z], [.025, .383, 1.46], frame);
+  const sign = label(512, 128, ctx => {
+    ctx.fillStyle = "#284b49"; ctx.fillRect(0,0,512,128);
+    ctx.strokeStyle = "#c7bea3"; ctx.lineWidth = 2; ctx.strokeRect(7,7,498,114);
     ctx.fillStyle = "#f2e9d1"; ctx.textAlign = "center";
-    ctx.font = "bold 42px sans-serif"; ctx.fillText("CÁ TƯƠI",180,65);
+    ctx.font = "bold 57px sans-serif"; ctx.fillText("CÁ TƯƠI",256,84);
   });
-  plane(workspace, [COUNTER.x - .48, 1.94, COUNTER.z], [1.30, .36], sign).rotation.y = -Math.PI / 2;
+  for (const side of [-1, 1]) {
+    plane(fixtures, [COUNTER.x - .419 + side * .014, 1.94, COUNTER.z], [1.44,.36], sign, side * Math.PI / 2);
+  }
+  batch(fixtures);
 
   let tickWorkers: ((hour: number, time: number, x: number, z: number) => void) | undefined;
   // Independent downloads: a missing small decor kit cannot veto both sellers.
@@ -95,21 +107,32 @@ export function mountBinhTayWorkingHall(parent: T.Group, solids: Solid[], stream
   // independently reserve a load slot for it.
   detail.name = "BinhTay-working-fish-stock";
   detail.visible = false;
+  const kit = new T.Group();
+  detail.add(kit);
   detail.position.copy(workspace.position);
   detail.userData.binhTayMutable = true;
   parent.add(detail);
   streamer.register({
     id: "binh-tay-working-fish-stock", name: "", district: "",
-    cx: COUNTER.x + offset.x, cz: COUNTER.z + offset.z, near: detail, nearDist: 35, lodDist: 0,
+    cx: COUNTER.x + offset.x, cz: COUNTER.z + offset.z, near: detail, nearDist: 32, lodDist: 0,
     hydrate: async signal => {
       const { mountBinhTayVendorKit } = await import("./binhTayVendorKit");
-      await mountBinhTayVendorKit(detail, signal, slots);
+      await mountBinhTayVendorKit(kit, signal, slots);
+      if (signal.aborted) return;
+      const dial = slots[0], basket = buildWeighingBasket();
+      // Top of the shipped dial-scale pan in annex-vendor-kit.glb, in metres.
+      basket.position.set(dial.x, dial.y + .238 * dial.size, dial.z);
+      kit.add(basket);
     },
   });
+  updateDisplay(0);
   live.update(0, 0, 0, 0);
   return (hour: number, time: number, x: number, z: number) => {
+    kit.visible = fishShiftOpen(hour);
     if (!workspace.visible) return;
-    live.update(hour, time, x - offset.x, z - offset.z);
+    updateDisplay(hour);
+    sortingCatch.visible = fishShiftOpen(hour);
+    live.update(hour, time, x - offset.x - TUB_NEST_X, z - offset.z);
     tickWorkers?.(hour, time, x - offset.x, z - offset.z);
   };
 }

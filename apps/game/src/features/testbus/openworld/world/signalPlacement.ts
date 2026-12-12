@@ -84,7 +84,10 @@ export function deriveSignalApproaches(graph: SaigonRoadGraph): SignalApproach[]
     for (const edge of graph.edges.values()) {
       if (edge.toNode !== inter.id) continue;
       const kerbDistance = edge.width / 2 + KERB_MARGIN;
-      const poleLateral = kerbDistance + SIDEWALK_INSET;
+      if (edge.authoredPole === null) continue;
+      const stopLine={x:edge.end.x-edge.tx*(edge.zebraInset??0),z:edge.end.z-edge.tz*(edge.zebraInset??0)};
+      const pole=edge.authoredPole;
+      const poleLateral = pole ? (pole.x-stopLine.x)*edge.rx+(pole.z-stopLine.z)*edge.rz : kerbDistance + SIDEWALK_INSET;
       const offsets = edge.carLaneOffsets.length > 0 ? edge.carLaneOffsets : [0];
       out.push({
         id: `${inter.id}:${edge.id}`,
@@ -92,10 +95,10 @@ export function deriveSignalApproaches(graph: SaigonRoadGraph): SignalApproach[]
         edgeId: edge.id,
         axis: edge.axis,
         heading: edgeEndTangent(edge),
-        stopLine: { x: edge.end.x, z: edge.end.z },
+        stopLine,
         kerbDistance,
         poleLateral,
-        poleBehindStop: POLE_BEHIND_STOP,
+        poleBehindStop: pole ? (stopLine.x-pole.x)*edge.tx+(stopLine.z-pole.z)*edge.tz : POLE_BEHIND_STOP,
         armLength: poleLateral - Math.min(...offsets) + ARM_OVERHANG,
         laneCentres: offsets.map((o) => poleLateral - o),
       });

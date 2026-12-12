@@ -1,6 +1,7 @@
 // Small live-fish holding tub, not the ice display tray. Keep all movement
 // inside the water and away from the public cross-through.
 import * as T from "three";
+import { fishShiftOpen } from "./binhTayVendorLayout";
 import { BINH_TAY_ANNEX_DATUM } from "./binhTayExpansionPlan";
 import { material,batch } from "../simulation/scene-kit";
 
@@ -20,7 +21,7 @@ export function binhTayFishBeat(t:number,i:number){
 }
 
 export function binhTayLiveTankActive(hour:number,x:number,z:number){
-  return hour>=7 && hour<16.5 && Math.hypot(x-LIVE_FISH_TUB.x,z-LIVE_FISH_TUB.z)<18;
+  return fishShiftOpen(hour) && Math.hypot(x-LIVE_FISH_TUB.x,z-LIVE_FISH_TUB.z)<18;
 }
 
 export function buildBinhTayLiveFishTank(){
@@ -74,6 +75,7 @@ export function buildBinhTayLiveFishTank(){
   });
   const update=(hour:number,t:number,x:number,z:number)=>{
     const enabled=binhTayLiveTankActive(hour,x,z);
+    surface.visible=fishShiftOpen(hour);
     fish.visible=enabled;
     if(!enabled){for(const r of ripples)r.visible=false;return;}
     for(const [i,{holder,tail}] of actors.entries()){

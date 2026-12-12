@@ -124,3 +124,83 @@ describe("junction box never locks up", () => {
     expect(worst.sec, worst.id).toBeLessThan(100);
   });
 });
+
+describe("parallel queues on Lý Thái Tổ", () => {
+  // The 1.90 m lane spacing just fits two 1.84 m cars, but not their forecast padding.
+  // Sample the 3/2, Điện Biên Phủ and mid-block signals in both driving directions.
+  it.each([
+    ["LTT_S_NB", 0, 0],
+    ["LTT_M2_NB", 0.65, 1],
+    ["LTT_M2_SB", 0, 1],
+    ["LTT_N_SB", -0.65, 0],
+  ] as const)("staggered departure on %s (offset %d m, wetness %d)", (id, stagger, wetness) => {
+    const mgr = new SaigonTrafficManager();
+    const edge = mgr.graph.edges.get(id)!;
+    const straight = edge.outgoingTurns.find((key) => mgr.graph.turns.get(key)?.kind === "straight")!;
+    const win = greenWindows(mgr, edge.toNode, edge.axis, 160).find((w) => w.start > 40)!;
+    const start = win.start - 6;
+    (mgr as unknown as { simTime: number }).simTime = start;
+    mgr.pedestrians.update = () => []; // isolate vehicle-vehicle forecasting
+    const cars = ([0, 1] as const).map((laneIndex) => {
+      const car = mgr.spawnVehicle({
+        id: "sedan-" + laneIndex, category: "car", edgeId: id, laneIndex,
+        s: edge.length - 4.6 - Math.max(0, laneIndex ? stagger : -stagger),
+        halfLength: 2.2, halfWidth: 0.92, speed: 0,
+      });
+      car.nextTurnId = straight;
+      return car;
+    });
+    const scene = { ...input, playerX: edge.end.x, playerZ: edge.end.z, playerY: 5, wetness };
+    const entered = new Map<string, number>();
+    let redGap = Infinity;
+    let roadClearance = Infinity;
+    for (let tick = 1; tick <= Math.round((win.end - start) / DT); tick++) {
+      mgr.step(scene);
+      const lamp = mgr.signals.getAxisState(edge.toNode, edge.axis).lamp;
+      for (const car of cars) {
+        if (passed(car, edge)) {
+          if (!entered.has(car.id)) {
+            expect(lamp).toBe("green");
+            entered.set(car.id, tick * DT - 6);
+          }
+        } else if (lamp === "red") {
+          redGap = Math.min(redGap, edge.length - car.s - car.halfLength);
+        }
+      }
+      // Both axes are cardinal and stay constant through these straight arcs.
+      const [a, b] = cars;
+      roadClearance = Math.min(roadClearance, Math.max(
+        Math.abs(a.x - b.x) - a.halfWidth - b.halfWidth,
+        Math.abs(a.z - b.z) - a.halfLength - b.halfLength,
+      ));
+      if (entered.size === 2) break;
+    }
+    if (process.env.SCAMMAZE_REPLAY_BENCH === "1") {
+      process.stdout.write(JSON.stringify({ id, stagger, wetness, redGap, roadClearance,
+        greenSeconds: win.end - win.start, entrySeconds: Array.from(entered) }) + "\n");
+    }
+    expect(redGap).toBeGreaterThan(0);
+    expect(roadClearance).toBeGreaterThan(0);
+    expect(entered.size).toBe(2);
+    const [front, following] = [...entered.values()];
+    expect(following).toBeGreaterThan(front);
+    expect(following).toBeLessThan(8);
+  });
+
+  it("still brakes for a real overlap or an active merge, even when the neighbour is behind", () => {
+    const mgr = new SaigonTrafficManager();
+    const spec = { category: "car" as const, edgeId: "LTT_S_NB", halfWidth: 0.92, halfLength: 2.2, speed: 0 };
+    const first = mgr.spawnVehicle({ ...spec, id: "a", s: 42, laneIndex: 0 });
+    const beside = mgr.spawnVehicle({ ...spec, id: "b", s: 41.7, laneIndex: 1 });
+    const hazard = () => {
+      mgr.collisions.rebuild(mgr.vehicles);
+      return mgr.collisions.forecastHazards(first, mgr.graph, 5000, 0, 5000, []).kind;
+    };
+    expect(hazard()).toBe("none");
+    beside.targetLatOffset = first.latOffset;
+    expect(hazard()).toBe("vehicle");
+    beside.targetLatOffset = beside.latOffset;
+    beside.x -= 0.1;
+    expect(hazard()).toBe("vehicle");
+  });
+});

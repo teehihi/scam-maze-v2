@@ -1,4 +1,5 @@
-import { showBinhTayAnnexTest } from "../../../citymap/draftCityView";
+import { approvedBinhTayLayout } from "./binhTayExpansionPlan";
+import { activeSaigonMap, showBinhTayAnnexTest } from "../../../citymap/draftCityView";
 import { binhTayAnnexWalkY } from "./binhTayExpansionPlan";
 import { lttEastJunctionHeightFraction, lttMidblockHeightFraction } from "../simulation/lttMidblockCrossing";
 import { createStaticSolidResolver, resolveSolids, type StaticSolidResolver } from "./staticSolidCollision";
@@ -213,7 +214,7 @@ export class OpenWorldEngine {
   /** Embedded and the player is in the room: the room drives the camera, this world only runs and draws. */
   private viewMode: boolean;
   private readonly cityExpansion: boolean;
-  private readonly reviewBinhTayAnnex: boolean;
+  private readonly hasBinhTayAnnex: boolean;
   /** Embedded: colour + depth of this world, drawn with the room camera, composited under the room. */
   private backdropRT: T.WebGLRenderTarget | null = null;
   private wantBackdrop = false;
@@ -450,7 +451,7 @@ export class OpenWorldEngine {
     this.external = external ?? null;
     this.viewMode = !!external;
     this.cityExpansion = cityExpansion;
-    this.reviewBinhTayAnnex = cityExpansion && showBinhTayAnnexTest();
+    this.hasBinhTayAnnex = cityExpansion && (!!approvedBinhTayLayout(activeSaigonMap()) || showBinhTayAnnexTest());
     const initW = container.clientWidth || window.innerWidth;
     const initH = Math.max(1, container.clientHeight || window.innerHeight);
     this.renderer =
@@ -815,6 +816,7 @@ export class OpenWorldEngine {
       this.street.solids,
       this.traffic,
       this.humanPresence,
+      (x,z) => this.cityPedestrianGround?.(x,z),
     );
 
     if (phaseStart !== undefined) {
@@ -1361,7 +1363,7 @@ export class OpenWorldEngine {
     const structureFloor = this.cityStructure?.floorAt(x,z,curY);
     if (structureFloor !== undefined) return structureFloor;
     if (this.boardingHouse?.entrance?.includes(x,z)) return COURTYARD_Y;
-    const annexFloor=this.reviewBinhTayAnnex ? binhTayAnnexWalkY(x,z) : undefined;
+    const annexFloor=this.hasBinhTayAnnex ? binhTayAnnexWalkY(x,z) : undefined;
     if(annexFloor!==undefined)return annexFloor;
     const pedestrianGround=this.cityPedestrianGround?.(x,z);
     if(pedestrianGround!==undefined)return pedestrianGround;

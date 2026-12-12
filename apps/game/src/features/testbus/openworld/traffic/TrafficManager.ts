@@ -118,6 +118,9 @@ export class SaigonTrafficManager {
   private lastDt = 0.05;
   private visualRoadFloor:VisualRoadFloor|undefined;
   private tickCount = 0;
+  // Stagger the wider city by junction, not by car. Approaches sharing a conflict
+  // box must see the same tick, as must the tightly coupled authored Bus 06 loop.
+  private readonly citySkipPhase = new Map<string, number>();
   private rngState = 133791;
   /** Separate seeded stream for overtake and dwell decisions, so behaviour tuning never shifts route picks. */
   private behaviourRng = { s: 0x5eed1234 };
@@ -310,6 +313,7 @@ export class SaigonTrafficManager {
       if (!intersection) continue;
       if (intersection.signalized && this.signals.registerIntersection(intersection)) registered += 1;
       this.intersections.registerIntersection(id);
+      if (!this.citySkipPhase.has(id)) this.citySkipPhase.set(id, this.citySkipPhase.size & 1);
     }
     return registered;
   }
@@ -370,6 +374,7 @@ export class SaigonTrafficManager {
       collisionPause: 0,
       committedJunctionId: null,
       lodTier: 0,
+      deferredDt: 0,
       rig: spec.rig ?? null,
       reckless: spec.category === "moto" && !!spec.reckless,
       stunt: null,
@@ -449,6 +454,7 @@ export class SaigonTrafficManager {
       collisionPause: 0,
       committedJunctionId: null,
       lodTier: 0,
+      deferredDt: 0,
       rig: null,
     };
     this.vehicles.push(agent);
@@ -592,7 +598,9 @@ export class SaigonTrafficManager {
 
     // 1. Junctions ahead of the front bumper: signals, crosswalks, conflicting arcs and a full exit
     for (const sl of circuit.stopLines) {
-      const dist = circuit.delta(frontD, sl.d);
+      const approach = this.graph.turns.get(sl.turnId)?.fromEdgeId;
+      const inset = approach ? this.graph.edges.get(approach)?.zebraInset ?? 0 : 0;
+      const dist = circuit.delta(frontD, sl.d-inset);
       if (dist <= -0.6 || dist >= 32) continue;
       const turn = this.graph.turns.get(sl.turnId);
       if (!turn) continue;
@@ -973,10 +981,22 @@ export class SaigonTrafficManager {
 
     // STAGE 3 & 4: Evaluate & integrate every autonomous vehicle
     for (const v of this.vehicles) {
-      if (v.externalControl) continue;
-      // Tier 2 (>135m from player): update at half-rate (double dt) to keep 60fps rock-solid
-      if (v.lodTier === 2 && (this.tickCount & 1) === 1) continue;
-      const stepDt = v.lodTier === 2 ? dt * 2 : dt;
+      if (v.externalControl) {
+        v.deferredDt = 0;
+        continue;
+      }
+      // Spread distant planning over both frames. Carry the actual skipped time:
+      // doubling this frame's dt makes traffic speed depend on frame pacing.
+      if (v.lodTier === 2 && v.deferredDt === 0) {
+        const toNode = this.graph.edges.get(v.edgeId)?.toNode;
+        const skipPhase = toNode ? this.citySkipPhase.get(toNode) ?? 1 : 1;
+        if ((this.tickCount & 1) === skipPhase) {
+          v.deferredDt = dt;
+          continue;
+        }
+      }
+      const stepDt = dt + v.deferredDt;
+      v.deferredDt = 0;
 
       this.stepSingleVehicle(v, stepDt, muRoad, byEdge, allPeds, input);
     }
@@ -1041,7 +1061,7 @@ export class SaigonTrafficManager {
         v.nextTurnId = this.pickNextTurn(v, edge);
       }
       upcomingTurn = v.nextTurnId ? (this.graph.turns.get(v.nextTurnId) ?? null) : null;
-      const paintedInset = v.category === "bus" ? 0 : trafficStopLineInset(edge);
+      const paintedInset = v.category === "bus" ? edge.zebraInset ?? 0 : trafficStopLineInset(edge);
       usePaintedStopLine = paintedInset > 0;
       frontStopGap = edge.length - paintedInset - v.s - v.halfLength;
       distToStop = Math.max(0, frontStopGap);

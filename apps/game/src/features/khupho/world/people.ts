@@ -3,8 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { Ctx } from './types';
 import type { House } from './house';
 import type { AudioSys } from './audio';
-import { makeGroup, type Col } from './builder';
-import { motorbike } from './furniture';
+import type { Col } from './builder';
 import { mulberry32, clamp } from './util';
 import { mat } from './materials';
 import { BikeRiderInstance, type BikeRiderTemplate } from './bikeRider';
@@ -568,8 +567,7 @@ class Bike {
   g: THREE.Group; speed = 0; base: number; dir: 1 | -1; lane: number; x: number; info: { pos: THREE.Vector3; speed: number };
   /** Box the player collides with (Physics.dynamic), moved with the bike. */
   col: Col;
-  /** The scanned scooter and rider when its file loaded; otherwise the procedural bike and person below. */
-  private model: BikeRiderInstance | null = null;
+  private readonly model: BikeRiderInstance;
   /** The reckless rider: fast, passes slower bikes, does stunts and revs instead of honking. */
   readonly reckless: boolean;
   /** Sideways offsets (m) added to `lane`: a lane change to pass, and the swing of a weave. */
@@ -584,20 +582,13 @@ class Bike {
   private stuntIn = 0;
   /** Seconds the current rev still sounds (shakes the bike). */
   private revLeft = 0;
-  constructor(ctx: Ctx, r: () => number, dir: 1 | -1, x: number, vehicles: { pos: THREE.Vector3; speed: number }[], template: BikeRiderTemplate | null, reckless = false) {
-    const col = pick(r, ['#c92f2a', '#2a5aa0', '#222', '#e8e6e0', '#3a7a4a', '#d8a92a', '#7a2a2a']);
-    const shirt = pick(r, SHIRT);
-    this.reckless = reckless && template !== null;
-    if (template) {
-      this.g = new THREE.Group();
-      this.model = new BikeRiderInstance(template);
-      this.g.add(this.model.root);
-    } else {
-      this.g = makeGroup((b) => motorbike(b, 0, 0, 0, 0, col, false));
-      const rider = makePerson(r, { shirt, helmet: true }); rider.g.position.set(0, 0.0, -0.1); this.g.add(rider.g);
-      pose(rider, 'ride', 0, 0, 0);
-      this.g.traverse((o) => { o.castShadow = true; });
-    }
+  constructor(ctx: Ctx, r: () => number, dir: 1 | -1, x: number, vehicles: { pos: THREE.Vector3; speed: number }[], template: BikeRiderTemplate, reckless = false) {
+    // Preserve the seeded stream formerly used for bike and shirt colors.
+    r(); r();
+    this.reckless = reckless;
+    this.g = new THREE.Group();
+    this.model = new BikeRiderInstance(template);
+    this.g.add(this.model.root);
     this.dir = dir; this.lane = dir > 0 ? 1.8 + r() * 0.5 : -1.8 - r() * 0.5; this.x = x; this.base = 4.5 + r() * 5;
     if (this.reckless) { this.base = RECKLESS_SPEED[0] + Math.random() * (RECKLESS_SPEED[1] - RECKLESS_SPEED[0]); this.stuntIn = 2 + Math.random() * 4; }
     this.g.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2; ctx.root.add(this.g);
@@ -696,16 +687,14 @@ class Bike {
     const lat = this.lat;
     this.g.position.set(this.x, 0, lat); this.info.speed = this.speed;
     this.placeCollider();
-    if (this.model) {
-      // While stopped, the rider looks at the player (yaw in the bike's own frame, 0 = ahead).
-      let look: number | null = null;
-      if (this.speed < 1.5) {
-        const yaw = this.g.rotation.y, dx = player.x - this.x, dz = player.z - lat;
-        look = Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), dx * Math.sin(yaw) + dz * Math.cos(yaw));
-      }
-      this.model.update(dt, this.speed, look);
-      if (this.reckless) this.poseReckless(dt, lat);
+    // While stopped, the rider looks at the player (yaw in the bike's own frame, 0 = ahead).
+    let look: number | null = null;
+    if (this.speed < 1.5) {
+      const yaw = this.g.rotation.y, dx = player.x - this.x, dz = player.z - lat;
+      look = Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), dx * Math.sin(yaw) + dz * Math.cos(yaw));
     }
+    this.model.update(dt, this.speed, look);
+    if (this.reckless) this.poseReckless(dt, lat);
     this.prevLat = lat;
     // Only the first bike held up by the player honks (the ones queued behind wait quietly):
     // a first honk soon after stopping, then one every few seconds with a pause between.
@@ -739,10 +728,10 @@ class Bike {
     this.lean += (clamp(-left * LEAN_PER_SPEED, -LEAN_MAX, LEAN_MAX) - this.lean) * Math.min(1, dt * 6);
     const yaw = Math.atan2(left, Math.max(this.speed, 1)) * 0.6;
     const shake = this.revLeft > 0 ? revShake(this.clock) : { lift: 0, rock: 0 };
-    this.model!.setPose(this.pitch + shake.rock, this.lean, yaw, shake.lift);
+    this.model.setPose(this.pitch + shake.rock, this.lean, yaw, shake.lift);
   }
 }
-export function buildLife(ctx: Ctx, houses: House[], vehicles: { pos: THREE.Vector3; speed: number }[], audio: AudioSys, bikeRider: BikeRiderTemplate | null = null, humans: HumanLibrary | null = null, baothu: BikeRiderTemplate | null = null): Life {
+export function buildLife(ctx: Ctx, houses: House[], vehicles: { pos: THREE.Vector3; speed: number }[], audio: AudioSys, bikeRider: BikeRiderTemplate | null = null, humans: HumanLibrary | null = null, baothu: BikeRiderTemplate | null = null, modelsOnly = false): Life {
   PERSON_GROUPS.length = 0;
   const r = mulberry32(99);
   const residents: Resident[] = [], walkers: Walker[] = [], statics: Static[] = [], bikes: Bike[] = [];
@@ -781,7 +770,7 @@ export function buildLife(ctx: Ctx, houses: House[], vehicles: { pos: THREE.Vect
       const n = o.elder ? elderN++ : o.female ? womanN++ : manN++;
       const actor = humans?.spawn(pool[n % pool.length], { top: pick(residentRng, OUTFIT_TOP), bottom: pick(residentRng, OUTFIT_BOTTOM), shoes: pick(residentRng, OUTFIT_SHOES) }) ?? null;
       const usable = actor && actor.can('walk') && actor.can('sitHigh') ? actor : null;
-      residents.push(new Resident(h, s, ctx, r, o, usable));
+      if (usable || !modelsOnly) residents.push(new Resident(h, s, ctx, r, o, usable));
     });
   });
   residents.forEach((res) => { const act = pickSlot(res.sched, ctx.env.hour); res.cur = ''; res.begin(act, false); });
@@ -795,7 +784,7 @@ export function buildLife(ctx: Ctx, houses: House[], vehicles: { pos: THREE.Vect
   const walk = (pts: THREE.Vector3[], sp: number, o: ConstructorParameters<typeof Walker>[4], model?: HumanModelId, fallback = true) => {
     const actor = model ? humans?.spawn(model, outfit(model)) : null;
     if (actor && actor.can('walk')) modelWalkers.push(new ModelWalker(actor, pts, sp, ctx));
-    else if (fallback) walkers.push(new Walker(pts, sp, ctx, r, o));
+    else if (fallback && !modelsOnly) walkers.push(new Walker(pts, sp, ctx, r, o));
   };
   const sid = (zz: number, a: number, b: number, sp: number, o: ConstructorParameters<typeof Walker>[4] = {}, model?: HumanModelId, fallback = true) => walk([V(a, zz), V(b, zz)], sp, o, model, fallback);
   sid(4.7, -50, 50, 1.2, { hat: true }, 'npcYoshida'); sid(-4.6, 45, -50, 1.1, {}, 'juno3'); sid(4.3, 40, -30, 1.3, { kid: true }); sid(-4.3, -45, 40, 0.8, { pole: true, hat: true });
@@ -813,7 +802,7 @@ export function buildLife(ctx: Ctx, houses: House[], vehicles: { pos: THREE.Vect
   const seat = (x: number, y: number, z: number, yaw: number, poseName: string, o: { elder?: boolean }, hours: [number, number], model: HumanModelId) => {
     const actor = humans?.spawn(model, outfit(model));
     if (actor && actor.can('sit') && hasProp('stool-low')) { sitters.push(new Sitter(actor, ctx, x, y, z, yaw, hours)); return; }
-    statics.push(new Static(ctx, r, x, y, z, yaw, poseName, o, hours));
+    if (!modelsOnly) statics.push(new Static(ctx, r, x, y, z, yaw, poseName, o, hours));
   };
   const cafe = houses.filter((h) => !h.spec.lite)[3];
   if (cafe) {
@@ -827,16 +816,17 @@ export function buildLife(ctx: Ctx, houses: House[], vehicles: { pos: THREE.Vect
   // Auntie Mai, the first quest: the vendor model, or the procedural standing person without it.
   let maiObject: THREE.Object3D;
   if (vendorActor) { vendors.push(new Vendor(vendorActor, ctx, -1.75, 0.15, -4.9, 0, [6, 20])); maiObject = vendorActor.object; }
-  else { const st = new Static(ctx, r, -1.75, 0.15, -4.9, 0, 'stand', { hat: true }, [6, 20]); statics.push(st); maiObject = st.p.g; }
+  else if (!modelsOnly) { const st = new Static(ctx, r, -1.75, 0.15, -4.9, 0, 'stand', { hat: true }, [6, 20]); statics.push(st); maiObject = st.p.g; }
+  else { maiObject = new THREE.Object3D(); maiObject.position.set(-1.75, .15, -4.9); }
   if (hasProp('stool-high')) {
     const cx = -1.0, cz = -5.25, sz = propSize('stool-high')!;
     queueWorldProp('stool-high', cx, 0.15, cz, -0.5);
     ctx.phys.addCol({ x0: cx - sz.x * 0.45, x1: cx + sz.x * 0.45, y0: 0.15, y1: 0.15 + sz.y, z0: cz - sz.z * 0.45, z1: cz + sz.z * 0.45, enabled: true });
   }
-  statics.push(new Static(ctx, r, 6.6, 0.02, 46.2, 0.5, 'exercise', { elder: true }, [4.8, 7.5]));
+  if (!modelsOnly) statics.push(new Static(ctx, r, 6.6, 0.02, 46.2, 0.5, 'exercise', { elder: true }, [4.8, 7.5]));
   seat(20.6, 0.02, 45.8, Math.PI, 'sit', { elder: true }, [6, 22], 'npcFreya');
-  statics.push(new Static(ctx, r, 10.3, 0.02, 14.0, -Math.PI / 2, 'sweep', {}, [5.5, 7.2]));
-  statics.push(new Static(ctx, r, 15.3, 0.02, 45.0, 0, 'phone', { kid: true }, [15.5, 22]));
+  if (!modelsOnly) statics.push(new Static(ctx, r, 10.3, 0.02, 14.0, -Math.PI / 2, 'sweep', {}, [5.5, 7.2]));
+  if (!modelsOnly) statics.push(new Static(ctx, r, 15.3, 0.02, 45.0, 0, 'phone', { kid: true }, [15.5, 22]));
   // Four of the twelve riders are the reckless one (two per direction), picked at random each visit; without his model there are none.
   const recklessAt = new Set<number>();
   if (baothu) {
@@ -847,7 +837,10 @@ export function buildLife(ctx: Ctx, houses: House[], vehicles: { pos: THREE.Vect
   }
   for (let i = 0; i < 12; i++) {
     const wild = recklessAt.has(i);
-    bikes.push(new Bike(ctx, r, i % 2 ? 1 : -1, -70 + i * 12 + r() * 6, vehicles, wild ? baothu : bikeRider, wild));
+    const template = wild ? baothu : bikeRider;
+    // Only register the moving collider and engine audio for a renderable rider.
+    if (!template?.levels.length) continue;
+    bikes.push(new Bike(ctx, r, i % 2 ? 1 : -1, -70 + i * 12 + r() * 6, vehicles, template, wild));
   }
   // Everyone walking a path, for side-stepping (each walker skips its own entry).
   const people: THREE.Vector3[] = [...walkers.map((w) => w.p.g.position), ...modelWalkers.map((w) => w.a.object.position)];

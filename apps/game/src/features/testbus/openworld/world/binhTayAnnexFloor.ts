@@ -3,11 +3,12 @@ import { BINH_TAY_EXPANSION_WINGS, BINH_TAY_TON_THAT_TUNG_ENTRY } from "./binhTa
 const { south, west } = BINH_TAY_EXPANSION_WINGS;
 const WEST_WALK_SPINE = -69.1;
 const gl = (v:number) => Number.isInteger(v) ? `${v}.0` : String(v);
-const corners = (b: typeof south | typeof west) => `vec4(${[b.x0,b.x1,b.z0,b.z1].map(gl).join(",")})`;
+type Wing = { x0:number; x1:number; z0:number; z1:number };
+const corners = (b: Wing) => `vec4(${[b.x0,b.x1,b.z0,b.z1].map(gl).join(",")})`;
 
 // The full city pass covers the review annex while the standalone market
 // also runs without that pass. Keep the same world-space shade in both.
-export const BINH_TAY_DRY_FLOOR_GLSL = `
+export const binhTayDryFloorGLSL = (hall: Wing = south) => `
 bool marketInsideDryRect(vec2 p, vec4 b) {
   return p.x>=b.x && p.x<=b.y && p.y>=b.z && p.y<=b.w;
 }
@@ -15,7 +16,7 @@ vec3 marketDryFloorTint(vec2 p) {
   float travel=.56;
   float spine=0.;
   bool mainLane=true;
-  if(marketInsideDryRect(p,${corners(south)})) spine=${gl(BINH_TAY_TON_THAT_TUNG_ENTRY.x)};
+  if(marketInsideDryRect(p,${corners(hall)})) spine=${gl(BINH_TAY_TON_THAT_TUNG_ENTRY.x)};
   else if(marketInsideDryRect(p,${corners(west)})) spine=${gl(WEST_WALK_SPINE)};
   else mainLane=false;
   if(mainLane) travel=1.-smoothstep(.81,3.34,abs(p.x-spine-.31*sin(p.y*.25)));
@@ -72,8 +73,8 @@ const smooth = (from:number,to:number,v:number) => {
 /** World-metre shade for the annex only. Track wear along the public routes
  * and tuck the deeper shadow into the stall edge, not in equal-width stripes.
  * The main/interview hall keeps its own material and the datum stays fixed. */
-export function binhTayDryFloorTint(x:number,z:number) {
-  const spine=inside(x,z,south) ? BINH_TAY_TON_THAT_TUNG_ENTRY.x
+export function binhTayDryFloorTint(x:number,z:number,hall:Wing=south) {
+  const spine=inside(x,z,hall) ? BINH_TAY_TON_THAT_TUNG_ENTRY.x
     : inside(x,z,west) ? WEST_WALK_SPINE : undefined;
   const travel=spine===undefined ? .56 : 1-smooth(.81,3.34,Math.abs(x-spine-.31*Math.sin(z*.25)));
   const stain=.035*Math.sin(x*.61+z*.35)+.022*Math.cos(x*.8-z*.29)+.019*Math.sin(z*.11-x*.48);

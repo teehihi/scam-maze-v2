@@ -5,7 +5,7 @@ import { BINH_TAY_ANNEX_DATUM } from "./binhTayExpansionPlan";
 export const FISH_SORT_BENCH = { x:-32.08, z:-77.55, w:.57, d:.80, top:.735 } as const;
 const GROUND=BINH_TAY_ANNEX_DATUM;
 
-export function buildFishSortingBench() {
+export function buildFishSortingBench(catchGroup = new T.Group()) {
   const f=FISH_SORT_BENCH;
   const group=new T.Group();
   group.name="BinhTay-sort-workbench";
@@ -13,12 +13,13 @@ export function buildFishSortingBench() {
   const frame=material(0x515550,.87,.15), top=material(0x747b70,.83,.18);
   const red=material(0x754139,.92), hardware=material(0x97988a,.78,.14);
   const dark=material(0x525c51,.90), seafood=[material(0x857a68,.87),material(0x999383,.84),material(0xb39a84,.87)];
-  const mesh=(geom:T.BufferGeometry,finish:T.Material,x:number,y:number,z:number,r=0)=>{
+  catchGroup.name="BinhTay-sorting-catch";
+  const mesh=(geom:T.BufferGeometry,finish:T.Material,x:number,y:number,z:number,r=0,parent=group)=>{
     const obj=new T.Mesh(geom,finish);
     obj.position.set(x,y,z);
     obj.rotation.y=r;
     obj.receiveShadow=true;
-    group.add(obj);
+    parent.add(obj);
   };
   const b=(x:number,y:number,z:number,w:number,h:number,d:number,m:T.Material)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z);
   b(0,-.017,0,f.w,.032,f.d,top);
@@ -37,11 +38,13 @@ export function buildFishSortingBench() {
     const a=k*2.39996,r=.133*Math.sqrt((k+.25)/49),cx=r*Math.cos(a),cz=-.194+r*.87*Math.sin(a);
     const arc=new T.TorusGeometry(.021+rng()*.007,.005+rng()*.002,4,5,2.3);
     arc.rotateX(-Math.PI/2);
-    mesh(arc,seafood[k%3],cx,.032+rng()*.019,cz,a*2.51);
+    mesh(arc,seafood[k%3],cx,.032+rng()*.019,cz,a*2.51,catchGroup);
   }
   // Worn side rail and blotchy rubber foot covers stay below the tray.
   for(const z of [-.342,.342])for(const x of [-.236,.236])
     b(x,GROUND-f.top+.026,z,.045,.052,.043,dark);
   batch(group);
+  batch(catchGroup);
+  group.add(catchGroup);
   return group;
 }

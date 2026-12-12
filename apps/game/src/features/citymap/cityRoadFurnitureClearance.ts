@@ -74,7 +74,7 @@ export function makeRoadMouthIndex(segments:readonly Segment[]){
   };
 }
 
-export type StreetCrossingGeometry={a:XY;b:XY;halfWidth:number};
+export type StreetCrossingGeometry={a:XY;b:XY;halfWidth:number;authored?:boolean};
 export interface CrossingLanding extends CityRect {
   readonly endpoint:XY;
   readonly edge:XY;
@@ -111,6 +111,76 @@ const polyContains=(polygon:readonly SurfacePoint[],x:number,z:number)=>
   polygon.every((p,i)=>cross(p,polygon[(i+1)%polygon.length],[x,z])>=-EPS);
 const polyHitsRect=(polygon:SurfacePoint[],r:CityRect)=>polygonArea(clipInside(rectCorners(r),polygon))>EPS;
 
+
+type Corridor=CityRect & {polygon:SurfacePoint[]};
+function corridor(a:XY,b:XY,halfWidth:number):Corridor {
+  const polygon=strip(a,b,halfWidth+.27);
+  return {...fitBounds(polygon),polygon};
+}
+
+/** Same projected opening for the native picket fence and the generated avenue islands.
+ * The native street is built before city pavement exists, so no surface query is required. */
+export function crossingCorridorCuts(crossings:readonly StreetCrossingGeometry[],a:XY,ux:number,uz:number,length:number){
+  const corridors=crossings.filter(c=>Math.hypot(c.b.x-c.a.x,c.b.z-c.a.z)>.01 && c.halfWidth>0)
+    .map(c=>corridor(c.a,c.b,c.halfWidth));
+  return clipCorridors(makeClearanceIndex(corridors),a,ux,uz,length);
+}
+
+function clipCorridors(roadIndex:ReturnType<typeof makeClearanceIndex<Corridor>>,a:XY,ux:number,uz:number,length:number){
+  // Intersections of the segment line and an oriented strip. Unlike a projected AABB,
+  // the Liang-Barsky interval below keeps diagonally neighboring medians intact.
+  const b={x:a.x+ux*length,z:a.z+uz*length};
+  const cuts:Array<[number,number]>=[];
+  for(const c of roadIndex.query({
+    x0:Math.min(a.x,b.x)-.7,x1:Math.max(a.x,b.x)+.7,
+    z0:Math.min(a.z,b.z)-.7,z1:Math.max(a.z,b.z)+.7,
+  })){
+    let lo=0,hi=length;
+    for(let i=0;i<c.polygon.length;i++){
+      const p=c.polygon[i],q=c.polygon[(i+1)%c.polygon.length];
+      // Extra 0.6 m supports the island's full width even at an oblique crossing.
+      const start=cross(p,q,[a.x,a.z])+.6*Math.hypot(q[0]-p[0],q[1]-p[1]);
+      const step=cross(p,q,[a.x+ux,a.z+uz])-cross(p,q,[a.x,a.z]);
+      if(Math.abs(step)<1e-8){if(start<0)lo=Infinity;continue;}
+      const at=-start/step;
+      if(step>0)lo=Math.max(lo,at);else hi=Math.min(hi,at);
+    }
+    if(hi-lo>EPS)cuts.push([lo,hi]);
+  }
+  return cuts;
+}
+
+/** A user draws to the kerb, not necessarily to a graph node on the footway.
+ * Find the contiguous street edge close to the painted end. Never extend a
+ * sidewalk across missing pavement or restore an intentionally erased area. */
+function authoredLanding(from:XY,ux:number,uz:number,span:number,halfWidth:number,surface:Pick<CitySurface,"onSurface">){
+  const at=(d:number)=>({x:from.x+d*ux,z:from.z+d*uz});
+  const paved=(d:number,kind:"asphalt"|"sidewalk")=>{
+    const p=at(d);
+    return surface.onSurface(p.x,p.z,kind);
+  };
+  const walk=(d:number)=>paved(d,"sidewalk")&&!paved(d,"asphalt");
+  // Search from inside the painted line, up to 2.5 m past the end if it stops short.
+  let lo=-Math.min(4,span/2);
+  while(lo<0&&!paved(lo,"asphalt"))lo+=.05;
+  if(!paved(lo,"asphalt"))return;
+  let hi=lo;
+  while(hi<2.5&&paved(hi,"asphalt"))hi+=.05;
+  if(hi>=2.5||!walk(hi+.03))return;
+  lo=hi-.05;
+  for(let j=0;j<10;j++){
+    const d=(lo+hi)*.5;
+    if(paved(d,"asphalt"))lo=d;else hi=d;
+  }
+  const edge=at(hi);
+  let depth=0;
+  for(let step=1;step<=36&&walk(hi+step*.05);step++)depth=step*.05;
+  if(depth<.2)return;
+  const endpoint=at(hi+depth);
+  const polygon=strip(edge,endpoint,halfWidth);
+  return {...fitBounds(polygon),endpoint,edge,ux,uz,depth,halfWidth,polygon};
+}
+
 // Join the actual painted asphalt edge to the pedestrian endpoint, not a nominal road width.
 export function planCrossingLandings(crossings:readonly StreetCrossingGeometry[],surface:Pick<CitySurface,"onSurface">){
   const landings:CrossingLanding[]=[];
@@ -118,7 +188,17 @@ export function planCrossingLandings(crossings:readonly StreetCrossingGeometry[]
   for(const c of crossings){
     const span=Math.hypot(c.a.x-c.b.x,c.a.z-c.b.z);
     const mid={x:(c.a.x+c.b.x)*.5,z:(c.a.z+c.b.z)*.5};
-    if(span<1||c.halfWidth<.2||!surface.onSurface(mid.x,mid.z,"asphalt"))continue;
+    if(span<(c.authored ? .05 : 1)||c.halfWidth<(c.authored ? .01 : .2)||!surface.onSurface(mid.x,mid.z,"asphalt"))continue;
+    if(c.authored){
+      const ux=(c.a.x-c.b.x)/span,uz=(c.a.z-c.b.z)/span;
+      const a=authoredLanding(c.a,ux,uz,span,c.halfWidth+.16,surface);
+      const b=authoredLanding(c.b,-ux,-uz,span,c.halfWidth+.16,surface);
+      if(a)landings.push(a);
+      if(b)landings.push(b);
+      // A painted crossing still needs an opening if one kerb was already removed.
+      corridors.push(corridor(a?.endpoint??c.a,b?.endpoint??c.b,c.halfWidth));
+      continue;
+    }
     const sides:CrossingLanding[]=[];
     for(const [from,to] of [[c.a,c.b],[c.b,c.a]] as const){
       const ux=(from.x-to.x)/span,uz=(from.z-to.z)/span; // Out of the road.
@@ -139,8 +219,7 @@ export function planCrossingLandings(crossings:readonly StreetCrossingGeometry[]
     // Do not create a ramp to nowhere, or cut an island for an unusable crossing.
     if(sides.length!==2)continue;
     landings.push(...sides);
-    const polygon=strip(sides[0].endpoint,sides[1].endpoint,c.halfWidth+.27);
-    corridors.push({...fitBounds(polygon),polygon});
+    corridors.push(corridor(sides[0].endpoint,sides[1].endpoint,c.halfWidth));
   }
   const index=makeClearanceIndex(landings);
   const roadIndex=makeClearanceIndex(corridors);
@@ -156,29 +235,8 @@ export function planCrossingLandings(crossings:readonly StreetCrossingGeometry[]
     },
     hitsLanding:(bounds:CityRect)=>index.hits(bounds,l=>polyHitsRect(l.polygon,bounds)),
     hitsCrossing:(bounds:CityRect)=>roadIndex.hits(bounds,l=>polyHitsRect(l.polygon,bounds)),
-    crossingCuts(a:XY,ux:number,uz:number,length:number){
-      // Intersections of the segment line and an oriented strip. Unlike a projected AABB,
-      // the Liang-Barsky interval below keeps diagonally neighboring medians intact.
-      const b={x:a.x+ux*length,z:a.z+uz*length};
-      const cuts:Array<[number,number]>=[];
-      for(const c of roadIndex.query({
-        x0:Math.min(a.x,b.x)-.7,x1:Math.max(a.x,b.x)+.7,
-        z0:Math.min(a.z,b.z)-.7,z1:Math.max(a.z,b.z)+.7,
-      })){
-        let lo=0,hi=length;
-        for(let i=0;i<c.polygon.length;i++){
-          const p=c.polygon[i],q=c.polygon[(i+1)%c.polygon.length];
-          // Extra 0.6 m supports the island's full width even at an oblique crossing.
-          const start=cross(p,q,[a.x,a.z])+.6*Math.hypot(q[0]-p[0],q[1]-p[1]);
-          const step=cross(p,q,[a.x+ux,a.z+uz])-cross(p,q,[a.x,a.z]);
-          if(Math.abs(step)<1e-8){if(start<0)lo=Infinity;continue;}
-          const at=-start/step;
-          if(step>0)lo=Math.max(lo,at);else hi=Math.min(hi,at);
-        }
-        if(hi-lo>EPS)cuts.push([lo,hi]);
-      }
-      return cuts;
-    },
+    crossingCuts:(a:XY,ux:number,uz:number,length:number)=>
+      clipCorridors(roadIndex,a,ux,uz,length),
     splitSidewalk(poly:readonly SurfacePoint[]){
       let flat:SurfacePoint[][]=[[...poly]];
       const ramps:Array<{poly:SurfacePoint[];landing:CrossingLanding}>=[];

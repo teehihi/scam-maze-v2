@@ -196,23 +196,6 @@ export function plasticChair(b: Builder, x: number, y: number, z: number, yaw: n
     b.col(-0.21, 0, -0.21, 0.42, 0.5, 0.42);
   });
 }
-export function motorbikeLegacy(b: Builder, x: number, y: number, z: number, yaw: number, color = '#c92f2a', stand = true) {
-  cl(b, x, y, z, yaw, () => { // front = +z
-    const wheel = (zz: number) => { b.push(0, 0.3, zz, 0, 0, PI / 2); b.cyl(0, -0.04, 0, 0.3, 0.08, 'r:#161616', 18); b.cyl(0, -0.045, 0, 0.17, 0.09, 'm:#9a9da0', 14); b.cyl(0, -0.05, 0, 0.05, 0.1, 'm:#555', 8); b.pop(); };
-    wheel(0.55); wheel(-0.55);
-    b.box(-0.05, 0.28, -0.05, 0.1, 0.1, 0.1, 'm:#777');
-    // body
-    b.box(-0.17, 0.32, -0.3, 0.34, 0.2, 0.62, 'g:' + color); b.box(-0.15, 0.5, -0.38, 0.3, 0.12, 0.66, 'r:#222'); b.box(-0.14, 0.62, -0.38, 0.28, 0.05, 0.6, 'r:#1b1b1b');
-    b.box(-0.16, 0.2, 0.28, 0.32, 0.5, 0.26, 'g:' + color); b.box(-0.2, 0.34, -0.55, 0.4, 0.28, 0.2, 'g:' + color);
-    b.box(-0.06, 0.62, 0.38, 0.12, 0.5, 0.12, 'm:#666'); b.box(-0.4, 1.02, 0.36, 0.8, 0.04, 0.06, 'm:#222');
-    b.box(-0.1, 0.86, 0.34, 0.2, 0.18, 0.12, 'g:' + color); b.box(-0.08, 0.92, 0.46, 0.16, 0.12, 0.05, 'emit:#fff4d0');
-    for (const s of [-1, 1]) { b.box(s * 0.42 - 0.01, 1.04, 0.36, 0.02, 0.2, 0.02, 'm:#333'); b.box(s * 0.42 - 0.06, 1.24, 0.34, 0.12, 0.07, 0.03, 'm:#888'); b.box(s * 0.36 - 0.02, 1.02, 0.36, 0.08, 0.04, 0.08, 'r:#111'); }
-    b.box(-0.03, 0.72, -0.62, 0.06, 0.08, 0.03, 'g:#e9e3d6'); b.box(-0.12, 0.3, -0.66, 0.24, 0.08, 0.06, 'emit:#ff2a1a');
-    b.box(-0.04, 0.12, -0.2, 0.08, 0.14, 0.5, 'm:#ccc'); b.box(-0.18, 0.1, -0.1, 0.36, 0.04, 0.2, 'm:#555');
-    if (stand) b.col(-0.22, 0, -0.85, 0.44, 1.0, 1.7);
-    b.contact(0, 0, 0.6, 1.9, y);
-  });
-}
 export function shelfUnit(b: Builder, x: number, y: number, z: number, yaw: number, len: number, hgt = 1.9, seed = 1) {
   cl(b, x, y, z, yaw, () => { // front +z, goods face +z
     const d = 0.38;
@@ -304,7 +287,6 @@ export function mirrorWall(b: Builder, x: number, y: number, z: number, yaw: num
   cl(b, x, y, z, yaw, () => { b.box(-w / 2 - 0.03, 0, 0, w + 0.06, h + 0.06, 0.03, 'woodF:#3a2a1e'); b.box(-w / 2, 0.03, 0.03, w, h, 0.006, 'm:#cfdde4'); });
 }
 
-/** motorbike (xe máy): eased tank/seat/cowls, spoked-looking wheels with tyre + rim + hub, chrome exhaust & mirrors */
 /** Parked bike variants, weighted toward the scooters and step-throughs common on Vietnamese streets. */
 const BIKE_MIX: PropKind[] = ['bike-pcx', 'bike-supercub', 'bike-pcx', 'bike-cg125', 'bike-supercub', 'bike-pcx', 'bike-cg125', 'bike-supercub', 'bike-bobber', 'bike-fatboy'];
 /**
@@ -322,51 +304,16 @@ function nextBike(models: PropKind[]): PropKind {
   }
   return bikeBag.pop()!;
 }
-export function motorbike(b: Builder, x: number, y: number, z: number, yaw: number, color = '#c92f2a', stand = true) {
-  // Parked bikes use one of the bike models; riding bikes (stand = false) stay procedural.
-  const models = stand ? BIKE_MIX.filter(hasProp) : [];
-  if (models.length) {
-    const kind: PropKind = nextBike(models);
-    const sz = propSize(kind)!;
-    cl(b, x, y, z, yaw, () => { b.prop(kind, 0, 0, 0); b.col(-sz.x / 2, 0, -sz.z / 2, sz.x, Math.min(1.1, sz.y), sz.z); });
-    return;
-  }
-  cl(b, x, y, z, yaw, () => { // front = +z
-    const tyre = 'r:#151515', rim = 'm:#a9adb1', chrome = 'm:#c4c8cc', plastic = 'g:' + color;
-    const wheel = (zz: number) => {
-      b.geo(tyre, new THREE.TorusGeometry(0.255, 0.074, 10, 28), 0, 0.335, zz, 0, Math.PI / 2, 0);
-      b.geo(rim, new THREE.CylinderGeometry(0.18, 0.18, 0.1, 22), 0, 0.335, zz, 0, 0, Math.PI / 2);
-      b.geo('m:#666', new THREE.CylinderGeometry(0.05, 0.05, 0.12, 10), 0, 0.335, zz, 0, 0, Math.PI / 2);
-    };
-    wheel(0.56); wheel(-0.52);
-    for (const sx of [-0.07, 0.07]) { // telescopic fork + rear shocks
-      b.geo('m:#b9bdc2', new THREE.CylinderGeometry(0.013, 0.013, 0.5, 8), sx, 0.62, 0.52, -0.28, 0, 0);
-      b.geo('m:#2a2b2d', new THREE.CylinderGeometry(0.02, 0.02, 0.24, 8), sx, 0.78, 0.46, -0.28, 0, 0);
-      b.geo('m:#9aa0a6', new THREE.CylinderGeometry(0.016, 0.016, 0.32, 8), sx * 2.3, 0.5, -0.45, 0.35, 0, 0);
-    }
-    b.rb(plastic, -0.12, 0.8, 0.36, 0.24, 0.2, 0.2, 0.06);                         // headset cowl
-    b.rb('r:#17181a', -0.16, 0.24, -0.02, 0.32, 0.03, 0.42, 0.012);                // floorboard
-    b.rb('m:#2b2d30', -0.11, 0.2, -0.28, 0.22, 0.2, 0.46, 0.05);                   // frame/engine block
-    b.geo('m:#3a3c40', new THREE.CylinderGeometry(0.07, 0.07, 0.2, 14), 0, 0.27, -0.2, 0, 0, Math.PI / 2);
-    b.rb(plastic, -0.14, 0.26, 0.2, 0.28, 0.46, 0.12, 0.05);                       // leg shield
-    b.rb(plastic, -0.13, 0.44, -0.04, 0.26, 0.16, 0.34, 0.07);                     // tank
-    b.rb('r:#1a1a1c', -0.12, 0.56, -0.36, 0.24, 0.07, 0.42, 0.03);                 // seat
-    b.rb(plastic, -0.12, 0.44, -0.66, 0.24, 0.1, 0.24, 0.04);                      // rear cowl
-    b.rb(plastic, -0.11, 0.62, 0.42, 0.22, 0.04, 0.26, 0.015);                     // front fender
-    b.rb(plastic, -0.1, 0.62, -0.84, 0.2, 0.04, 0.36, 0.015);                      // rear fender
-    b.rb('emit:#fff4d0', -0.07, 0.5, 0.5, 0.14, 0.08, 0.05, 0.025);               // headlamp
-    b.rb('emit:#ff2a1a', -0.09, 0.47, -0.9, 0.18, 0.04, 0.02, 0.01);              // tail lamp
-    b.rb('g:#f3f1ea', -0.08, 0.34, -0.9, 0.16, 0.12, 0.012, 0.004);               // number plate
-    b.geo('m:#262626', new THREE.CylinderGeometry(0.011, 0.011, 0.56, 6), 0, 0.92, 0.24, 0, 0, Math.PI / 2); // handlebar
-    for (const s of [-1, 1]) {
-      b.geo(chrome, new THREE.CylinderGeometry(0.006, 0.006, 0.2, 5), s * 0.3, 0.98, 0.26, 0, 0, Math.PI / 2);
-      b.geo('r:#1d1d1d', new THREE.SphereGeometry(0.035, 8, 6), s * 0.36, 1.02, 0.22);
-      b.geo('g:#c9d3d8', new THREE.SphereGeometry(0.028, 8, 6), s * 0.36, 1.02, 0.25);
-    }
-    b.geo(chrome, new THREE.CylinderGeometry(0.035, 0.04, 0.6, 10), 0.13, 0.2, -0.3, Math.PI / 2, 0, 0); // exhaust
-    b.geo(chrome, new THREE.CylinderGeometry(0.042, 0.042, 0.02, 12), 0.13, 0.2, -0.61, Math.PI / 2, 0, 0);
-    b.contact(0, 0, 0.6, 1.9, y);
-    if (stand) b.col(-0.22, 0, -0.85, 0.44, 1.0, 1.7);
+export function motorbike(b: Builder, x: number, y: number, z: number, yaw: number, _color?: string) {
+  // No cylinders, proxy body or phantom parking obstacle if none of the GLBs loaded.
+  const models = BIKE_MIX.filter(hasProp);
+  if (!models.length) return;
+  const kind = nextBike(models);
+  const sz = propSize(kind);
+  if (!sz) return;
+  cl(b, x, y, z, yaw, () => {
+    b.prop(kind, 0, 0, 0);
+    b.col(-sz.x / 2, 0, -sz.z / 2, sz.x, Math.min(1.1, sz.y), sz.z);
   });
 }
 

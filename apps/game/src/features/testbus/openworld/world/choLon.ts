@@ -3,7 +3,7 @@ import * as T from "three";
 import { CURB_HEIGHT, rect, type Solid } from "../simulation/boarding";
 import { box, contact, contactMaterial, material, plane, random, rod } from "../simulation/scene-kit";
 import { buildRealisticPottedPlants, type SaigonBotanicalBatch } from "./foliageAndProps";
-import { hasProp, placeStreetFurniture, propSize, queueWorldProp } from "../../../khupho/world/streetFurniture";
+import { hasProp, queueWorldProp } from "../../../khupho/world/streetFurniture";
 import type { PooledLightSpec } from "./boardingHouse";
 import type { WorldStreamer } from "./WorldStreamer";
 import { BINH_TAY_PLANTERS } from "./binhTaySite";
@@ -12,8 +12,9 @@ import { BINH_TAY_UMBRELLAS, BINH_TAY_UMBRELLA_FOOTPRINT } from "./binhTayUmbrel
 import { mountBinhTayForegroundMerch } from "./binhTayMerchandise";
 import { marketFixtureSolid, planBinhTayInterior } from "./binhTayInteriorFixtures";
 import { BINH_TAY_WEST_LIGHT_SPECS } from "./binhTayWestInfrastructure";
+import type { BinhTayLayout } from "./binhTayExpansionPlan";
 import { buildBinhTayExpansion } from "./binhTayExpansion";
-import { registerRoutePropSwap, ROUTE_MARKET_CARGO_BIKE } from "./saigonRouteProps";
+import { parkMarketBikes } from "./binhTayParkedBikes";
 import { mountBinhTayWorkingHall } from "./binhTayWorkingHall";
 import { buildFishSortingBench,FISH_SORT_BENCH } from "./binhTayFishBench";
 import { buildBinhTayLiveFishTank,LIVE_FISH_TUB } from "./binhTayLiveFish";
@@ -27,7 +28,6 @@ export const FAR_FRONT_X = 3.4;
 const FRONT_X = CHO_LON_X;
 const FAR_MIN = ROAD_MAX;
 const BAY = 3.05;
-const frameMat = () => material(0x8d9298, 0.44, 0.62);
 const plasticRed = () => material(0xa4322a, 0.62, 0.04);
 
 export interface ChoLonHandles {
@@ -49,7 +49,7 @@ export function buildChoLon(
   lightSpecs: PooledLightSpec[],
   seed = 5173,
   botanicals?: { batch: SaigonBotanicalBatch; potWind: { time: { value: number }; amp: { value: number } } },
-  showExpansion = false,
+  showExpansion: boolean | BinhTayLayout = false,
   routeProps = false,
   routePeople = false,
 ): ChoLonHandles {
@@ -58,8 +58,8 @@ export function buildChoLon(
   root.add(chunk);
   const lightSpecsLocal: PooledLightSpec[] = [...BINH_TAY_WEST_LIGHT_SPECS];
   const rand = random(seed);
-  const hall = buildBinhTayHall(chunk, solids, showExpansion);
-  // The review annex still overlaps existing district scenery; never mount it in normal play.
+  const layout = typeof showExpansion === "object" ? showExpansion : undefined;
+  const hall = buildBinhTayHall(chunk, solids, !!showExpansion);
   let setAnnexPavingHour: ((hour:number)=>void) | undefined;
   let hourNow=10;
   let updateLiveFish: ((hour:number,time:number,x:number,z:number)=>void)|undefined;
@@ -70,8 +70,23 @@ export function buildChoLon(
     expansion.name = "BinhTay-market-expansion";
     expansion.visible = false; // Wait for the normal district-streaming visit.
     root.add(expansion);
-    const annex = buildBinhTayExpansion(expansion, solids, hall.roofMaterial, hall.interiorFloorMaterial);
+    const annex = buildBinhTayExpansion(expansion, solids, hall.roofMaterial, hall.interiorFloorMaterial, layout);
     setAnnexPavingHour=annex.setPavingHour;
+    // Shelves and wares are already batched by room. Cull each set cheaply
+    // from the opposite side of the block without removing its counter.
+    if (layout) {
+      let section = 0;
+      annex.wings.traverse(mesh => {
+        if (!(mesh instanceof T.Mesh) || mesh.material.name !== "BinhTay-annex-shared-stock-PBR") return;
+        const sphere = mesh.geometry.boundingSphere as T.Sphere;
+        mesh.visible = false;
+        streamer.register({
+          id: "binh-tay-stock-" + section++, name: "Hàng sỉ Bình Tây", district: "Quận 6",
+          near: mesh, cx: sphere.center.x, cz: sphere.center.z,
+          nearDist: sphere.radius + 40, lodDist: 0,
+        });
+      });
+    }
     streamer.register({
       id: "binh-tay-expansion", name: "Nhà lồng Chợ Bình Tây", district: "Quận 6",
       cx: -49, cz: -102, near: expansion, nearDist: 160, lodDist: 0,
@@ -88,20 +103,22 @@ export function buildChoLon(
         await mountBinhTayVendorKit(vendors,signal);
       },
     });
-    // Hydrate this optional working character only near the fish strip. The
-    // new table sits beside the existing stall, not in the through aisle.
-    const bench=FISH_SORT_BENCH;
-    expansion.add(buildFishSortingBench());
-    solids.push(rect(bench.x,bench.z,bench.w,bench.d));
-    const live=buildBinhTayLiveFishTank();
-    expansion.add(live.root);
-    solids.push(rect(LIVE_FISH_TUB.x,LIVE_FISH_TUB.z,LIVE_FISH_TUB.w,LIVE_FISH_TUB.d));
-    updateLiveFish=live.update;
-    // The dressed rigs are the default. Keep the generic pair only for a
-    // developer-selected comparison within the separate annex review route.
-    const fishReview=typeof location!=="undefined"?new URLSearchParams(location.search):null;
-    const vendorPrototype=fishReview?.get("fishVendorPrototype")==="1";
-    {
+    // Keep one pair of workers in the live hall. The comparison rigs and
+    // duplicate tank still belong to the standalone review fixture only.
+    if (!layout) {
+      // Hydrate this optional working character only near the fish strip. The
+      // new table sits beside the existing stall, not in the through aisle.
+      const bench=FISH_SORT_BENCH;
+      expansion.add(buildFishSortingBench());
+      solids.push(rect(bench.x,bench.z,bench.w,bench.d));
+      const live=buildBinhTayLiveFishTank();
+      expansion.add(live.root);
+      solids.push(rect(LIVE_FISH_TUB.x,LIVE_FISH_TUB.z,LIVE_FISH_TUB.w,LIVE_FISH_TUB.d));
+      updateLiveFish=live.update;
+      // The dressed rigs are the default. Keep the generic pair only for a
+      // developer-selected comparison within the separate annex review route.
+      const fishReview=typeof location!=="undefined"?new URLSearchParams(location.search):null;
+      const vendorPrototype=fishReview?.get("fishVendorPrototype")==="1";
       const fishLife=new T.Group();
       fishLife.name="BinhTay-fish-life";
       fishLife.visible=false;
@@ -127,7 +144,7 @@ export function buildChoLon(
       };
     }
   }
-  const tickWorkingHall = !showExpansion && routePeople
+  const tickWorkingHall = showExpansion !== true && routePeople
     ? mountBinhTayWorkingHall(chunk, solids, streamer) : undefined;
   // Uses the engine's fixed-size outdoor light pool; no new persistent Three point lights.
   for (const z of [-147.2, -138.6, -124.4, -115.0]) {
@@ -336,42 +353,8 @@ export function buildChoLon(
   solids.push(rect(atmX, atmZ, 0.9, 1.3));
 
 
-  // Park beside the portal rather than occupying its centreline.
-  const { x: parkedX, z: parkedZ, yaw: parkedYaw } = ROUTE_MARKET_CARGO_BIKE;
-  const parkedVisual = new T.Group();
-  // A durable fallback is restored when the model cannot be decoded. Keep its child
-  // graph separate from the static merge so it can be hidden once the model is ready.
-  parkedVisual.userData.binhTayMutable = routeProps;
-  chunk.add(parkedVisual);
-  if (hasProp("bike-pcx")) {
-    if (routeProps) placeStreetFurniture(parkedVisual, [{ kind: "bike-pcx", x: parkedX, y: 0, z: parkedZ, yaw: parkedYaw }]);
-    else queueWorldProp("bike-pcx", parkedX, 0, parkedZ, parkedYaw, 1);
-    const bz = propSize("bike-pcx")!;
-    solids.push(rect(parkedX, parkedZ, Math.max(0.5, bz.x), Math.max(1.2, bz.z)));
-  } else {
-    const scooter = new T.Group();
-    // On the market's own approach strip, not inside the street's west shop row: FRONT_X + 4.7 put
-    // the parked scooter at x = -15.9, which is 2.1 m inside a stranger's front room.
-    scooter.position.set(parkedX, 0, parkedZ);
-    scooter.rotation.y = parkedYaw;
-    parkedVisual.add(scooter);
-    box(scooter, [0, 0.58, 0], [0.36, 0.3, 1.24], material(0x1f2a33, 0.4, 0.45));
-    box(scooter, [0, 0.86, 0.34], [0.3, 0.18, 0.5], material(0x1a222a, 0.5, 0.4), false);
-    rod(scooter, [0, 0.78, 0.62], [0, 1.06, 0.5], 0.03, frameMat(), 0.03, 6);
-    for (const wz of [-0.56, 0.6]) {
-      const w = new T.Mesh(new T.CylinderGeometry(0.26, 0.26, 0.1, 12), material(0x181a1b, 0.92, 0.02));
-      w.rotation.z = Math.PI / 2;
-      w.position.set(0, 0.26, wz);
-      scooter.add(w);
-    }
-    solids.push(rect(parkedX, parkedZ, 1.0, 1.5));
-  }
-
-
+  parkMarketBikes(chunk, streamer, solids, routeProps);
   if (routeProps) {
-    registerRoutePropSwap(chunk, streamer, ROUTE_MARKET_CARGO_BIKE, () => {
-      parkedVisual.visible = false;
-    });
     registerNeighborhoodProps(chunk, streamer, solids, BINH_TAY_APPROACH_PROPS, [
       // Preserve the full portal throats, not only their centerlines.
       ...[-145, -136, -113].map(z => rect(-16, z, 9, 1.8)),

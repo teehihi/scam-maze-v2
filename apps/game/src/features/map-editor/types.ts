@@ -2,7 +2,7 @@ import type { HouseType } from './houses';
 
 export type Point = [number, number];
 export type Bounds = [number, number, number, number];
-export type FeatureKind = 'road' | 'sidewalk' | 'building' | 'crosswalk' | 'signal' | 'water' | 'protected';
+export type FeatureKind = 'road' | 'sidewalk' | 'building' | 'crosswalk' | 'signal' | 'water' | 'protected' | 'prop';
 export type GeometryKind = 'polygon' | 'line' | 'point';
 
 export interface Feature {
@@ -22,6 +22,9 @@ export interface Feature {
   /** Preview a lowered strip for a vehicle entrance without modifying the base map. */
   curbCut?: boolean;
   sidewalkErase?: boolean;
+  propKind?: string;
+  propAngle?: number;
+  propFacing?: 'auto' | 'manual';
 }
 
 export interface Snapshot {

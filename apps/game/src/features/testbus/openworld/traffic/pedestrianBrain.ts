@@ -76,7 +76,7 @@ export class PedestrianBrain {
   private readonly signals: TrafficSignalController;
   readonly agents: SmartPedestrianAgent[] = [];
   private readonly crosswalkList: CrosswalkSpec[] = [];
-  private readonly crosswalkIds = new Set<string>();
+
   private readonly staticObstacleCells = new Map<string, PedestrianStaticObstacle[]>();
   private readonly staticObstacleCellSize = 16;
 
@@ -88,12 +88,12 @@ export class PedestrianBrain {
 
   /** Refresh the same brain after procedural city junctions and crosswalks are added to the graph. */
   refreshCrosswalks(): number {
+    const previous = new Set(this.crosswalkList.map(c => c.id));
+    this.crosswalkList.length = 0;
     let added = 0;
     for (const crosswalk of this.graph.crosswalks.values()) {
-      if (this.crosswalkIds.has(crosswalk.id)) continue;
-      this.crosswalkIds.add(crosswalk.id);
       this.crosswalkList.push(crosswalk);
-      added += 1;
+      if (!previous.has(crosswalk.id)) added += 1;
     }
     return added;
   }
@@ -192,6 +192,7 @@ export class PedestrianBrain {
       let goalZ = a.z + a.patrolDir * 3.0;
       let desiredSpeed = a.baseSpeed;
       let inCrosswalkId: string | null = null;
+      let corridor: CrosswalkSpec | undefined;
 
       const intent = a.phase === "sidewalk" ? a.sidewalkIntent : undefined;
       if (intent?.speed === 0) {
@@ -254,8 +255,8 @@ export class PedestrianBrain {
         if (!cw) {
           a.phase = "sidewalk";
         } else {
-          const startPt = a.crossFromA ? cw.a : cw.b;
-          const endPt = a.crossFromA ? cw.b : cw.a;
+          const startPt = landing(cw, a.crossFromA);
+          const endPt = landing(cw, !a.crossFromA);
           goalX = startPt.x;
           goalZ = startPt.z;
           a.waitTimer += dt;
@@ -268,16 +269,24 @@ export class PedestrianBrain {
 
           const sig = this.signals.getAxisState(cw.intersectionId, cw.parallelVehicleAxis);
           // Start crossing ONLY on steady Walk (not at the last 1.5s of flashing) AND if no fast car is about to sweep the zebra
-          const safeToStep = sig.pedLamp === "walk" && !this.hasFastVehicleInCrosswalk(cw, vehicles);
+          // Reach the actual curb cut before stepping out. Otherwise a green
+          // signal could send someone diagonally from 2.2 m off the zebra.
+          const gap = Math.hypot(goalX-a.x, goalZ-a.z);
+          const aligned = gap <= Math.min(.38, Math.max(.12, cw.halfWidth-a.radius));
+          const safeToStep = aligned && sig.pedLamp === "walk" && !this.hasFastVehicleInCrosswalk(cw, vehicles);
           if (safeToStep) {
             a.phase = "crossing";
-          } else if (a.waitTimer > 22) {
+            corridor = cw;
+            inCrosswalkId = cw.id;
+            goalX = endPt.x;
+            goalZ = endPt.z;
+          } else if (a.waitTimer > 45) {
             // Lost patience waiting -> resume sidewalk stroll
             a.phase = "sidewalk";
             a.crosswalkId = null;
             a.nextCrossCooldown = 14;
           } else {
-            desiredSpeed = Math.hypot(goalX - a.x, goalZ - a.z) > 0.45 ? a.baseSpeed * 0.6 : 0;
+            desiredSpeed = aligned ? 0 : Math.min(a.baseSpeed, gap * 3);
           }
         }
       } else if (a.phase === "crossing") {
@@ -285,17 +294,18 @@ export class PedestrianBrain {
         if (!cw) {
           a.phase = "sidewalk";
         } else {
-          const endPt = a.crossFromA ? cw.b : cw.a;
+          const endPt = landing(cw, !a.crossFromA);
           goalX = endPt.x;
           goalZ = endPt.z;
           inCrosswalkId = cw.id;
+          corridor = cw;
 
           const sig = this.signals.getAxisState(cw.intersectionId, cw.parallelVehicleAxis);
           // Hurry up during flashing countdown or if light changed while mid-crossing!
           desiredSpeed = sig.pedLamp === "walk" ? a.baseSpeed * 1.15 : a.baseSpeed * 1.55;
 
           const distToEnd = Math.hypot(endPt.x - a.x, endPt.z - a.z);
-          if (distToEnd < 0.75) {
+          if (distToEnd < .24) {
             a.phase = "sidewalk";
             if (!a.route) a.homeX = endPt.x + (endPt.x > 0 ? 0.6 : -0.6);
             a.crosswalkId = null;
@@ -410,6 +420,20 @@ export class PedestrianBrain {
         if (!intent?.canStep || intent.canStep(nextX, nextZ)) {
           a.x = nextX;
           a.z = nextZ;
+          if (corridor) {
+            // Retain longitudinal avoidance; cap only sideways drift so two
+            // people or the player cannot push a walker past the painted edge.
+            const nx=-(corridor.b.z-corridor.a.z)/corridor.length;
+            const nz=(corridor.b.x-corridor.a.x)/corridor.length;
+            const offset=(nextX-corridor.a.x)*nx+(nextZ-corridor.a.z)*nz;
+            const limit=Math.max(.05,corridor.halfWidth-a.radius-.05);
+            const excess=offset-Math.max(-limit,Math.min(limit,offset));
+            if (excess!==0 && dt>0) {
+              a.x-=nx*excess; a.z-=nz*excess;
+              a.vx=(a.x-beforeX)/dt; a.vz=(a.z-beforeZ)/dt;
+              a.speed=Math.hypot(a.vx,a.vz);
+            }
+          }
         } else {
           a.vx = a.vz = a.speed = 0;
         }
@@ -471,6 +495,15 @@ export class PedestrianBrain {
     }
     return false;
   }
+}
+
+/** Keep the start and end on the two walkable sides, not the old junction
+ * centre. An editor endpoint can lie just inside the carriageway. */
+export function landing(cw: CrosswalkSpec, fromA: boolean) {
+  const p=fromA?cw.a:cw.b;
+  if (!cw.intersectionId.startsWith("J_LTT_") || cw.pedAxis!=="ew" || Math.abs(cw.b.x-cw.a.x)<.05) return p;
+  const x=p.x < -6.4 ? Math.min(-13.35,p.x) : Math.max(1.05,p.x);
+  return {x,z:p.z+(x-p.x)*(cw.b.z-cw.a.z)/(cw.b.x-cw.a.x)};
 }
 
 function lerpAngle(a: number, b: number, t: number): number {

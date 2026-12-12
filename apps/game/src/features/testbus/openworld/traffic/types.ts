@@ -36,6 +36,10 @@ export interface SplineSample {
 }
 
 export interface RoadEdge {
+  /** Map-selected signal base; null is an explicit deletion. */
+  authoredPole?: Vec2 | null;
+  /** Upstream stop bar offset needed to keep the zebra clear. */
+  zebraInset?: number;
   id: string;
   /** Logical street name (for telemetry/HUD) */
   streetName: string;
@@ -269,8 +273,10 @@ export interface VehicleAgent {
   hornCooldown: number;
   /** Cooldown between lane-change / sublane re-evaluations */
   laneChangeCooldown: number;
-  /** Visual & LOD tier (0 = full <45m, 1 = medium 45..135m, 2 = coarse >135m) */
+  /** Visual & LOD tier (0 = full <48m, 1 = medium 48..135m, 2 = coarse >135m) */
   lodTier: 0 | 1 | 2;
+  /** Elapsed simulation time from a skipped far frame, applied on the next autonomous step. */
+  deferredDt: number;
   /** The reckless rider ("Báo Thủ"): revs at whatever holds him up, pulls wheelies and weaves across the lane. */
   reckless?: boolean;
   /** Stunt in progress (reckless riders only), seconds into it, and seconds until the next one. */

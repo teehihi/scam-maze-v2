@@ -3,10 +3,10 @@ import { expect, it, vi } from "vitest";
 import * as T from "three";
 import { buildSaigonDistricts } from "./saigonDistricts";
 import { WorldStreamer, type StreamChunk } from "./WorldStreamer";
-import { SAIGON_STREET_PEOPLE } from "./saigonStreetPeople";
+import { courierApronClear, SAIGON_STREET_PEOPLE } from "./saigonStreetPeople";
 import { CURB_HEIGHT } from "../simulation/boarding";
 
-it("registers all 11 near-streamed people beside actual playable routes, and never unsets the story cast", () => {
+it("registers approved near-streamed people beside actual playable routes, and never unsets the story cast", () => {
   const noop = () => undefined;
   const canvas = new Proxy({}, { get: (_target, key) => {
     if (key === "measureText") return () => ({ width: 0 });
@@ -26,6 +26,7 @@ it("registers all 11 near-streamed people beside actual playable routes, and nev
     { cityExpansion: true, useApprovedSaigonMap:true, horizon: false, deferOptionalLife: true });
   try {
     const people = chunks.filter(chunk=>chunk.id.startsWith("saigon-street-person-chunk:"));
+    expect(courierApronClear(SAIGON_STREET_PEOPLE[0].pads[0],district.solids)).toBe(true);
     expect(people.map(chunk => chunk.id.split(":")[1])).toEqual(SAIGON_STREET_PEOPLE.map(p=>p.key));
     for(const chunk of people) {
       expect(chunk.near.children).toHaveLength(0);
@@ -41,6 +42,13 @@ it("registers all 11 near-streamed people beside actual playable routes, and nev
       const intendedHeight = CURB_HEIGHT + ("sheltered" in person ? .011 : .004);
       expect(floor,chunk.id).toBeDefined();
       expect(Math.abs(floor.point.y-intendedHeight),chunk.id).toBeLessThan(.005);
+      if (person.model === "hy3d-courier") {
+        for (const offset of [.35,.70,1.05,1.40]) {
+          down.ray.origin.z=chunk.cz-offset;
+          const [apron] = down.intersectObject(scene,true);
+          expect(Math.abs(apron.point.y-intendedHeight)).toBeLessThan(.005);
+        }
+      }
     }
     expect(district.choLon.cobaStall.x).toBeCloseTo(-19.45);
     expect(district.choLon.cobaStall).toMatchObject({ z:-130, yaw:-Math.PI/2 });
