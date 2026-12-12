@@ -1,0 +1,52 @@
+import * as T from "three";
+import { expect, it } from "vitest";
+import { activeSaigonMap } from "../../../citymap/draftCityView";
+import { approvedBinhTayLayout, BINH_TAY_EXPANSION_WINGS, BINH_TAY_NEW_COURT } from "./binhTayExpansionPlan";
+import { BINH_TAY } from "./binhTaySite";
+import { binhTayRainRoofs, MARKET_RAIN_ROOF_LIMIT, underMarketRoof } from "./binhTayRainShelter";
+import { RealisticRainSystem } from "./RealisticRainSystem";
+
+function layout() {
+  const approved = approvedBinhTayLayout(activeSaigonMap(""));
+  if (!approved) throw new Error("Expected the built-in approved market");
+  return approved;
+}
+const midpoint = (r: {x0:number; x1:number; z0:number; z1:number}) => [(r.x0+r.x1)/2, (r.z0+r.z1)/2] as const;
+
+it("shelters pedestrians and floors without covering the open courts or street", () => {
+  const approved = layout(), roofs = binhTayRainRoofs(approved);
+  const dry = (x: number, z: number, y = 1.7) => underMarketRoof(roofs, x, y, z);
+  expect(roofs.length).toBeLessThanOrEqual(MARKET_RAIN_ROOF_LIMIT);
+  for (const r of [approved.south, ...Object.values(approved.infill), BINH_TAY_EXPANSION_WINGS.west, BINH_TAY_EXPANSION_WINGS.canopy]) {
+    const [x,z] = midpoint(r);
+    expect(dry(x,z)).toBe(true);
+    expect(dry(x,z,0.03)).toBe(true);
+    expect(dry(x,z,8)).toBe(false);
+  }
+  expect(dry(-25, BINH_TAY.entry - 5)).toBe(true);
+  const [sx,sz]=midpoint(approved.south);
+  expect(dry(sx,sz,6.15)).toBe(true);
+  expect(dry(approved.south.x0-.40,sz,6.15)).toBe(false);
+  expect(dry(...midpoint(BINH_TAY.court))).toBe(false);
+  expect(dry(...midpoint(BINH_TAY_NEW_COURT))).toBe(false);
+  expect(dry(midpoint(approved.south)[0],approved.south.z1+2)).toBe(false);
+});
+
+it("shares shelter state across streaks, ground splashes and low mist", () => {
+  const scene = new T.Scene();
+  const rain = new RealisticRainSystem(scene, true, true);
+  const roofs = binhTayRainRoofs(layout());
+  rain.setMarketRainRoofs(roofs);
+  const masked: T.ShaderMaterial[] = [];
+  scene.traverse(obj => {
+    const mat = (obj as T.Mesh).material;
+    if (mat instanceof T.ShaderMaterial && mat.uniforms.uMarketRoofCount) masked.push(mat);
+  });
+  expect(masked).toHaveLength(3);
+  for (const mat of masked) {
+    expect(mat.vertexShader).toContain("vMarketRainWorld = ");
+    expect(mat.fragmentShader).toContain("if (underMarketCover(vMarketRainWorld) || underCityCover(vMarketRainWorld)) discard;");
+    expect(mat.uniforms.uMarketRoofCount.value).toBe(roofs.length);
+    expect(mat.uniforms.uMarketRoofEaves.value[0]).toBeCloseTo(roofs[0].eave);
+  }
+});

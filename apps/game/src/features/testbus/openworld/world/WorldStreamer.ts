@@ -14,6 +14,8 @@ export interface StreamChunk {
   lod?: T.Object3D;
   nearDist: number;
   lodDist: number;
+  /** Extra preload distance; default remains 80 m for scenery. */
+  prefetchMargin?: number;
   alwaysVisible?: boolean;
   state?: "near" | "lod" | "culled";
   hydrate?: (signal: AbortSignal) => Promise<void>;
@@ -233,7 +235,7 @@ export class WorldStreamer {
       const dx=px-c.cx,dz=pz-c.cz,dist2=dx*dx+dz*dz;
       const nearThreshold = c.nearDist * scale;
       const lodThreshold = c.lodDist * (software ? 0.85 : 1.0);
-      const prefetch = Math.max(nearThreshold, lodThreshold) + 80;
+      const prefetch = Math.max(nearThreshold, lodThreshold) + (c.prefetchMargin ?? 80);
       let hydrateEligible=false;
       if(c.hydrate&&!c.hydrated&&!c.hydrating&&(this.failures.get(c)?.until??0)<=now){
         const dist=Math.sqrt(dist2);

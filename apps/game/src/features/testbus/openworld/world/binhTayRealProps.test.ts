@@ -26,7 +26,7 @@ describe("Bình Tây production props", () => {
     expect(old.visible).toBe(false);
     expect(west.visible).toBe(false);
     const batch = hall.getObjectByName("BinhTay-real-shutters") as T.InstancedMesh;
-    expect(batch.count).toBe(18);
+    expect(batch.count).toBe(11);
     expect(binhTayRealShutterSlots().filter(slot => slot.yaw === Math.PI / 2)).toHaveLength(12);
     expect(batch.castShadow).toBe(false);
     const bounds = new T.Box3().setFromObject(batch);

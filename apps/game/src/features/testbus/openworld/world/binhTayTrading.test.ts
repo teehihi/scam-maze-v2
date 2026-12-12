@@ -19,6 +19,19 @@ describe("Bình Tây trading hours", () => {
     expect(binhTayTradingOpen(0, 540 + 1440)).toBe(1);
   });
 
+  it("advances the curtain between clock minutes without changing trading hours", () => {
+    const hall = new T.Group();
+    const hook = vi.fn();
+    const opens = BINH_TAY_TRADING_BAYS[0].opens;
+    updateBinhTayTrading(hall, opens/60);
+    bindBinhTayTrading(hall, 0, hook);
+    expect(hook.mock.calls).toEqual([[0]]);
+    updateBinhTayTrading(hall, (opens + 1/24)/60);
+    expect(hook.mock.lastCall?.[0]).toBeCloseTo(1/(7*24));
+    updateBinhTayTrading(hall, (opens + 7)/60);
+    expect(hook.mock.lastCall?.[0]).toBe(1);
+  });
+
   it("updates hooks only as necessary and applies the current time to a late-arriving model", () => {
     const hall = new T.Group();
     const hook = vi.fn();
@@ -55,21 +68,24 @@ describe("Bình Tây trading hours", () => {
       const blind = hall.getObjectByName("BinhTay-trading-blind-0")!;
       expect(stock.children.length).toBeGreaterThan(0);
       expect(stock.visible).toBe(true);
-      expect(blind.matrix.elements[5]).toBeCloseTo(.07);
+      expect(blind.matrix.elements[5]).toBe(1);
+      expect(blind.userData.drop).toBeCloseTo(2.72*.07);
       updateBinhTayTrading(hall, 19);
       expect(stock.visible).toBe(false);
       expect(blind.matrix.elements[5]).toBe(1);
       const model = new T.Group();
       model.add(new T.Mesh(new T.BoxGeometry(1, 2, .5), new T.MeshStandardMaterial()));
       expect(installBinhTayShutters(hall, model)).toBe(true);
-      expect(blind.visible).toBe(false);
+      expect(blind.visible).toBe(true);
+      expect(blind.userData.drop).toBeCloseTo(2.72);
       const mesh = hall.getObjectByName("BinhTay-real-shutters") as T.InstancedMesh;
       const m = new T.Matrix4();
       mesh.getMatrixAt(6, m);
       expect(m.elements[5]).toBeCloseTo(2.72/2);
       updateBinhTayTrading(hall, 9);
       mesh.getMatrixAt(6, m);
-      expect(m.elements[5]).toBeCloseTo(2.72*.07/2);
+      expect(m.elements[5]).toBeCloseTo(2.72/2);
+      expect(blind.userData.drop).toBeCloseTo(2.72*.07);
       expect(stock.visible).toBe(true);
     } finally { stub.mockRestore(); }
   });
