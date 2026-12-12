@@ -98,6 +98,7 @@ export const PERSISTENT_FLAG_IDS = [
   "parcelAtCounter",
   /** Alex paid the unofficial driver outside a tracked ride service. */
   "ridePaidOffPlatform",
+  "homewardJourney",
   "superCubPhysicalDrop",
   /** The unofficial ride consumed enough time to affect the appointment. */
   "rideLostTime",
@@ -120,6 +121,10 @@ export const PERSISTENT_FLAG_IDS = [
   "rentalCallDone",
   "rentalDepositRequested",
   "rentalUnreachable",
+  "tuanReferralOffered",
+  "tuanReferralDelivered",
+  "tuanReferralAcknowledged",
+  "riceVendorDone",
   /** The District 5 interview window passed without an interview. */
   "interviewMissed",
   /** Cô Ba agreed to reschedule after Alex arrived too late. */
@@ -209,6 +214,7 @@ export const CHAPTER_1_INITIAL_STATE: ChapterInitialState = {
     parcelFeePaid: false,
     parcelAtCounter: false,
     ridePaidOffPlatform: false,
+    homewardJourney: false,
     superCubPhysicalDrop: false,
     rideLostTime: false,
     interviewArrived: false,
@@ -223,6 +229,10 @@ export const CHAPTER_1_INITIAL_STATE: ChapterInitialState = {
     rentalCallDone: false,
     rentalDepositRequested: false,
     rentalUnreachable: false,
+    tuanReferralOffered: false,
+    tuanReferralDelivered: false,
+    tuanReferralAcknowledged: false,
+    riceVendorDone: false,
     interviewMissed: false,
     interviewRescheduled: false,
     interviewRescheduleWillDecline: false,

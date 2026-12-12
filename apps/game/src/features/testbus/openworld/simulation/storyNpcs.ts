@@ -312,7 +312,7 @@ export function createStoryNpcDirector(
     const phase = context.story?.phase;
     if (id === "landlord_q10") {
       const npc=spawned.find(n=>n.profile.id===id);
-      if(!npc?.living) return phase==="home"||phase==="tuan";
+      if(!npc?.living) return phase==="home"||phase==="tuan"||phase==="backHome"||phase==="returnTuan";
       if(phase==="home" || phase==="tuan")return npc.living.atDesk;
       return npc.living.mode!=="rise" && npc.living.mode!=="sit";
     }
@@ -522,7 +522,7 @@ export function createStoryNpcDirector(
       }
 
       const phase = context.story?.phase;
-      const inScene = atMarket(phase) || phase === "tuan" ||
+      const inScene = atMarket(phase) || phase === "tuan" || phase === "returning" || phase === "returnTuan" ||
         (phase === "home" && spawned.some(n => n.courtyard && n.root.position.distanceTo(playerPos) < 9));
       if (inScene && activeBark?.voiceId !== "m02.s01.coba.04") activeBark = null;
       const line = activeDialogue?.currentVoiceId ?? null;
@@ -540,7 +540,9 @@ export function createStoryNpcDirector(
         const dz = playerPos.z - npc.root.position.z;
         const dist = Math.hypot(dx, dz);
         if (dist >= 8.2) npc.greetedNearby = false;
-        const visible = dist < 78;
+        // V6 delegates the same man's model to the chapter bike, not another copy at the old stop.
+        const visible = dist < 78 && !(npc.profile.id === "unverified_driver" &&
+          (phase === "leavingMarket" || context.story?.returnRide));
         npc.root.visible = visible;
         if(npc.courtyard)npc.courtyard.fixtureVisible(npc.courtyard.furnitureDistanceSq(playerPos)<78*78);
         if (!visible){
@@ -632,7 +634,7 @@ export function createStoryNpcDirector(
         const slot = resolveNpcSchedule(npc.profile.id, context.elapsedMinutes);
         const isBarkingNow = activeBark?.npcId === npc.profile.id;
         const speechElapsed = time - lineStartedAt;
-        const ownLine = !line || !/^m0[23]\.s0[0-3]\./.test(line) ||
+        const ownLine = !line || !/^m0[23]\.(?:s0[0-3]|s10)\./.test(line) ||
           (isBa ? line.includes(".coba.") : line.includes(".landlord."));
         const isActivelySpeaking =
           (isTalkingToPlayer && ownLine && speechElapsed < lineDurationSec) || isBarkingNow;
@@ -740,13 +742,13 @@ export function createStoryNpcDirector(
       return best;
     },
     beginDialogue(npcId) {
-      if (npcId === "landlord_q10" && context.story?.phase === "home") {
+      if (npcId === "landlord_q10" && (context.story?.phase === "home" || context.story?.phase === "backHome")) {
         commitStory({ type: "STORY_ARRIVE", place: "courtyard" });
       }
       activeBark = null;
       const npc = spawned.find((candidate) => candidate.profile.id === npcId);
       if (npc) npc.greetedNearby = true;
-      const routineGreeting = npcId==="landlord_q10" && context.story?.phase!=="home" && context.story?.phase!=="tuan";
+      const routineGreeting = npcId==="landlord_q10" && context.story?.phase!=="home" && context.story?.phase!=="tuan" && context.story?.phase!=="returnTuan";
       const greeting=mission03Lines["m03.s03.landlord.01"];
       const turn:StoryNpcDialogueTurn = routineGreeting && npc ? {
         npcId,speaker:npc.profile.name,role:npc.profile.role,missionBadge:"",
@@ -815,7 +817,10 @@ export function createStoryNpcDirector(
     refreshDialogue() {
       if (!activeDialogue) return null;
       if(activeDialogue.npcId==="landlord_q10" && !activeDialogue.scripted && !activeDialogue.turn.missionBadge &&
-          context.story?.phase!=="home" && context.story?.phase!=="tuan")return activeDialogue;
+          context.story?.phase!=="home" && context.story?.phase!=="tuan" && context.story?.phase!=="backHome")return activeDialogue;
+      if (activeDialogue.npcId === "landlord_q10" && !activeDialogue.scripted && context.story?.phase === "backHome") {
+        return this.beginDialogue(activeDialogue.npcId);
+      }
       if (context.story?.line && activeDialogue.npcId === "interviewee_q5" && !activeDialogue.scripted) {
         return this.beginDialogue(activeDialogue.npcId);
       }

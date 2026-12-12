@@ -18,6 +18,7 @@ export interface LineAudio {
   preload: string;
   currentTime: number;
   duration?: number;
+  volume?: number;
   play: () => Promise<void> | void;
   pause: () => void;
   addEventListener: (type: string, listener: () => void, options?: { once?: boolean }) => void;
@@ -138,6 +139,8 @@ function loadClip(url: string): Promise<LineAudio | null> {
 export interface PlayLineOptions {
   /** Read the line with the computer voice when there is no clip. False for lines that start by themselves. */
   synthetic: boolean;
+  /** Caller-provided voice volume, clamped for HTMLAudioElement. */
+  gain?: number;
   /** Prevents a still-loading line from starting after its turn has closed. */
   signal?: AbortSignal;
   /** Natural clip completion only. Stopping, changing languages and a failed load never advance a scene. */
@@ -171,6 +174,7 @@ export async function playLineVoice(
   };
   if (clip !== null) {
     clip.currentTime = 0;
+    if (options.gain !== undefined) clip.volume = Math.min(1, Math.max(0, options.gain));
     clip.addEventListener("ended", () => {
       if (active?.token !== mine || options.signal?.aborted) return;
       onEnd();

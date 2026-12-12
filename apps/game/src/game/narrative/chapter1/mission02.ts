@@ -168,6 +168,21 @@ export const MISSION_02_DEVICE_ITEMS: DeviceItemDef[] = [
     startsAtMinute: RENT_MEETING_MINUTE,
     arrives: { when: [persistent("rentalMeetingSet")] },
   },
+  {
+    id: "msg.m03-tuan-referral",
+    app: "messages",
+    title: "Tuan",
+    from: "Tuan",
+    body: "I asked him. My friend's got a room available. Finish your thesis first, then I'll take you to see it.",
+    arrives: { when: [persistent("tuanReferralDelivered")] },
+    actions: [{
+      id: "thank",
+      label: "Thank Tuan",
+      once: true,
+      transcript: [{ speaker: "alex", text: "Thank you!" }],
+      effects: [{ kind: "setPersistent", flag: "tuanReferralAcknowledged", value: true }],
+    }],
+  },
   // --- The appointment and the two ways to reach it ----------------------------------------------
   {
     id: "cal.m02-interview",
@@ -786,8 +801,32 @@ export const MISSION_03_HOME: MissionDef = {
   title: "A PLACE TO CALL HOME",
   optional: false,
   opensWhen: { when: [{ kind: "missionStatus", missionId: "m02.the-ride", status: "completed" }] },
-  completeWhen: [persistent("safeHousing")],
+  completeWhen: [persistent("tuanReferralAcknowledged")],
   paths: [
+    {
+      id: "deadline",
+      when: [persistent("tuanReferralDelivered")],
+      objective: "Tuan has news about a room. The thesis is still due Friday at 5 PM.",
+      steps: [{ id: "referral", label: "Read and answer Tuan’s message.", target: "phone", app: "messages" }],
+    },
+    {
+      id: "return-upstairs",
+      when: [persistent("tuanReferralOffered")],
+      objective: "Go back upstairs and finish the thesis.",
+      steps: [{ id: "return-room", label: "Return to Room 6.07.", doneWhen: [persistent("tuanReferralDelivered")] }],
+    },
+    {
+      id: "homeward",
+      when: [persistent("homewardJourney")],
+      objective: "Return to the boarding house.",
+      steps: [{ id: "back-home", label: "Meet Tuan in the courtyard at 462/14." }],
+    },
+    {
+      id: "leaving-market",
+      when: [persistent("riceVendorDone")],
+      objective: "Time to head home.",
+      steps: [{ id: "leave-market", label: "Walk out to the road by Binh Tay Market." }],
+    },
     {
       id: "missed-viewing",
       when: [persistent("rentalUnreachable")],

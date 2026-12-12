@@ -14,6 +14,7 @@ import { localizeScenario, narrativeTextEntries } from "../narrative/localize";
 import { DEPOSIT_WAIT, depositSequences, LAST_CALL_MINUTE, RENT_DEPOSIT, type DepositAction } from "../narrative/chapter1/rentalDeposit";
 import { meetingCall, RENT_MEETING_MINUTE } from "../narrative/chapter1/rentalMeeting";
 import { storyTurn } from "../narrative/chapter1/mission03";
+import { returnChoices, returnLine } from "../narrative/chapter1/returnRide";
 import { encodeProgress, restoreProgress } from "../saves/chapterProgress";
 import { chapterReducer, createInitialState } from "../narrative/reducer";
 import { selectDeviceView, validateDeviceContent } from "../narrative/device";
@@ -554,5 +555,88 @@ describe("V4 interview-to-room checkpoints", () => {
     expect(state.story?.deposit?.phase).toBe("unreachable");
     expect(state.persistent.rentalUnreachable).toBe(true);
     blocked(deposit("pay")); blocked(deposit("answer"));
+
+    // Scene 08: the meal determines the greeting; the transfer, not the
+    // earlier landlord reply or the cash on hand, determines Alex's account.
+    const approach = { type: "STORY_RICE", step: "approach" } as const;
+    const answer = { type: "STORY_RICE", step: "answer", reply: choice === "tonight" ? "private" : "confide" } as const;
+    const hear = (...lines: string[]) => {
+      for (const suffix of lines) {
+        const line = "m03.s08." + suffix;
+        expect(state.story?.riceTalk?.line).toBe(line);
+        const action = { type: "STORY_RICE", step: "heard", line } as const;
+        apply(action);
+        blocked(action);
+      }
+    };
+    if (choice === "extend") {
+      apply({ type: "RICE_MEAL", step: "order", dish: "pork", id: 1 });
+      apply({ type: "RICE_MEAL", step: "sit", seat: 1, id: 1 });
+      apply({ type: "RICE_MEAL", step: "serve", id: 1 });
+      apply({ type: "RICE_MEAL", step: "bite", id: 1, bite: 1 });
+      blocked(approach);
+      apply({ type: "RICE_MEAL", step: "pay", id: 1 });
+      restore();
+    }
+    const beforeTalk = state;
+    const objective = () => selectOpenMissions(state, scenario).find(m => m.id === MISSION_03_HOME.id)?.current?.id;
+    expect(objective()).toBe("by-diner");
+    blocked(answer);
+    apply(approach); blocked(approach); blocked(answer);
+    blocked({ type: "RICE_MEAL", step: "order", dish: "pork", id: choice === "extend" ? 2 : 1 });
+    hear(choice === "extend" ? "rice_vendor.01" : "rice_vendor.02", "alex.01", "rice_vendor.03");
+    restore();
+    expect(state.story?.riceTalk?.line).toBeNull();
+    expect(objective()).toBe("by-diner");
+    apply(answer); blocked(answer);
+    restore();
+    if (choice === "tonight") hear("alex.09", "rice_vendor.11");
+    else if (choice === "later") hear("alex.06", "rice_vendor.09", "alex.07", "rice_vendor.10", "alex.08");
+    else {
+      hear("alex.02", "rice_vendor.04", "alex.03", "rice_vendor.05", "alex.04", "rice_vendor.06");
+      restore();
+      hear("rice_vendor.07", "alex.05", "rice_vendor.08");
+    }
+    expect(state.story).toMatchObject({ phase: "leavingMarket", riceTalk: { line: null, reply: answer.reply } });
+    expect(state.persistent.riceVendorDone).toBe(true);
+    expect(state.device.ledger).toEqual(beforeTalk.device.ledger);
+    expect(state.resources).toEqual(beforeTalk.resources);
+    expect(objective()).toBe("leave-market");
+    blocked(approach); blocked(answer);
+    restore();
+
+    // Read the real accepted checkpoint actions from opening through the text reply.
+    const beforeRide = state.resources.cash;
+    const resolution = choice === "later" ? "walk" : choice === "extend" ? "neighbor" : "pay";
+    apply({type:"STORY_RETURN",step:"meet"});
+    for (let i=0; i<54 && state.story?.phase === "returning"; i++) {
+      const ride = state.story.returnRide!;
+      const line = returnLine(ride);
+      if (line) {
+        const candidates = returnChoices(ride,state.resources.cash);
+        const reply = candidates.includes(resolution) ? resolution : candidates.find(id => ["continue","ask","board"].includes(id));
+        apply({type:"STORY_RETURN",step:"heard",line,...(reply ? {reply} : {})});
+      } else if (ride.leg < 5) apply({type:"STORY_RETURN",step:"pass",leg:ride.leg+1});
+      else apply({type:"STORY_RETURN",step:"arrive"});
+      if (i % 6===0) restore();
+    }
+    expect(state.story?.phase).toBe("backHome");
+    expect(state.resources.cash).toBe(beforeRide-(resolution==="neighbor"?40_000:resolution==="pay"?100_000:0));
+    expect(objective()).toBe("back-home");
+    apply({type:"STORY_ARRIVE",place:"courtyard"});
+    for (let i=0; i<18 && state.story?.line; i++) {
+      apply({type:"STORY_TURN",line:state.story.line});
+      if (i % 6===0) restore();
+    }
+    expect(state.story?.phase).toBe("returnUpstairs");
+    expect(objective()).toBe("return-room");
+    apply({type:"STORY_ARRIVE",place:"room"});
+    restore();
+    expect(objective()).toBe("referral");
+    apply(open("msg.m03-tuan-referral")); apply(use("msg.m03-tuan-referral","thank"));
+    blocked(use("msg.m03-tuan-referral","thank"));
+    restore();
+    expect(state.world.missions[MISSION_03_HOME.id]?.status).toBe("completed");
+    expect(state.persistent.safeHousing).toBe(false);
   });
 });

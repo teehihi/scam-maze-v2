@@ -271,10 +271,16 @@ export function useOutsideWorld(
     if (shown?.scripted && readyChoice.current !== shown.lineKey) return;
     if (!shown || (shown.npcId !== "unverified_driver" &&
         (!live || !maySelectChapterStreetReply(live, shown, index)))) return;
-    handle?.selectStoryReply?.(index);
+    if (shown.scripted && isSuperCubStopDialogue(shown)) handle?.selectStoryReply?.(index, shown.lineKey);
+    else handle?.selectStoryReply?.(index);
   };
   const closeStoryDialogue = () => handleRef.current?.closeStoryDialogue?.();
   const advanceStoryDialogue = () => {
+    const shown = latestDialogue.current;
+    if (shown?.scripted && isSuperCubStopDialogue(shown)) {
+      if (!shown.turn.replies.length) handleRef.current?.advanceReturn?.(shown.lineKey);
+      return;
+    }
     const world = handleRef.current?.world;
     const live = world?.storyNpcs.getActiveDialogue();
     if (live?.scripted && live.lineKey === latestDialogue.current?.lineKey && !live.turn.replies.length) {
@@ -297,6 +303,7 @@ export function useOutsideWorld(
         handleRef.current?.payBusTicket?.();
         return;
       }
+      if (event.code === "Escape" && latestDialogue.current?.scripted && isSuperCubStopDialogue(latestDialogue.current)) return;
       chapterStreetChoiceKeydown(event, {
       live: () => {
         if (!engine.outdoors) return null;
@@ -395,7 +402,15 @@ export function useStreetVoice(
     function finish(fallback: boolean) {
       if (!scripted || settled || scope.signal.aborted) return;
       settled = true;
-      setStatus({ id, fallback, ready: choice });
+      const readThenChoose = choice && fallback && dialogue?.npcId === "unverified_driver";
+      setStatus({ id, fallback, ready: choice && !readThenChoose });
+      if (readThenChoose) {
+        beat.current = streetBeat(subtitleReadMs(subtitle), holding.current, () => {
+          beat.current = null;
+          if (!scope.signal.aborted) setStatus({ id, fallback, ready: true });
+        });
+        return;
+      }
       if (choice) return;
       beat.current = streetBeat(STREET_BEAT_MS + (fallback ? subtitleReadMs(subtitle) : 0),
         holding.current, () => {
@@ -486,7 +501,7 @@ export function OutsideHud({ state, suppressPrompt = false, paused = false, voic
       )}
       {/* Normal street conversations yield while the vendor is speaking. */}
       {!state.cart?.turn && ((isSuperCubStopDialogue(state.storyDialogue) || state.storyDialogue?.npcId === "unverified_driver") ? (
-        <SuperCubStopHud language={locale} dialogue={state.storyDialogue} onSelectReply={state.selectStoryReply} onClose={state.closeStoryDialogue} />
+        <SuperCubStopHud language={locale} dialogue={state.storyDialogue} locked={playback.locked} fallback={playback.fallback} onSelectReply={state.selectStoryReply} onClose={state.closeStoryDialogue} />
       ) : state.storyDialogue && isChapterStreetPeer(state.storyDialogue.npcId) ? (
         <MinhChapterDialogue language={locale} dialogue={state.storyDialogue} onSelectReply={state.selectStoryReply} onClose={state.closeStoryDialogue} />
       ) : <CinemaNpcHud

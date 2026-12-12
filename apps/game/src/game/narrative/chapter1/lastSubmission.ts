@@ -100,6 +100,8 @@ export const LAST_SUBMISSION_SCENARIO: ScenarioDefinition = {
     [SAIGON_DOG_BITTEN_LABEL]: "Stray dog bite cost",
     "street-cart-transfer": "Coffee cart: transfer to another recipient",
     "street-cart-cash": "Coffee cart: cash payment",
+    "return-ride": "Super Cub · agreed fare home",
+    "return-extra": "Super Cub · surcharge at the alley",
     "rental-deposit": "Room deposit · Cho Lon",
     "rice-meal": "Rice stall: cash payment",
   },

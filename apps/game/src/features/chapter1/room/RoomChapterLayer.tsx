@@ -1,3 +1,4 @@
+import { MARKET_SHOULDER } from "../../../game/narrative/chapter1/returnRide";
 import { CART_PRICE } from "../../../game/narrative/streetCartLedger";
 import { cartRepeatOrder, repeatAwareCartPaymentState } from "../../../game/narrative/streetCartRepeatLedger";
 import { chapterStreetPeers, isChapterStreetPeer, isChapterStreetPeerReply, STREET_PEER_ITEM } from "../../../game/narrative/chapter1/chapterStreetPeers";
@@ -870,7 +871,13 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
       doorLocked: () => cacheRef.current.doorLocked,
       overlayOpen: () => cacheRef.current.overlayOpen,
       ...chapterTransit(store, scenario, timeline),
-      superCubAvailable: () => cubStart.current === null && !bridge.transitInProgress() && chapterReducer(store.getState(), { type: "ARRIVE_ON_SUPER_CUB", minutesRidden: 58 }, scenario).accepted,
+      superCubReturn: () => store.getState(),
+      superCubSend: (action) => {
+        const result = store.dispatch(action);
+        if (result.accepted) saveNow();
+        return result.accepted;
+      },
+      superCubAvailable: () => !store.getState().persistent.interviewCompleted && cubStart.current === null && !bridge.transitInProgress() && chapterReducer(store.getState(), { type: "ARRIVE_ON_SUPER_CUB", minutesRidden: 58 }, scenario).accepted,
       superCubDepart: () => {
         cubStart.current = store.getState().resources.timeMinutes;
         updateOverlays((stack) => Object.freeze(stack.filter((entry) => entry.kind !== "phone")));
@@ -1122,15 +1129,28 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   const trackedMission = baseTrackedMission && pickedStep ? { ...baseTrackedMission, current: pickedStep } : baseTrackedMission;
   // The laptop app of the current step (its icon carries the task marker on the desktop).
   const currentStep = trackedMission?.current ?? null;
+  const lookingForBus = useChapterState(store, s => s.story?.phase === "backHome" && s.story.returnRide?.route === "bus");
   const visibleRadar = useMemo(() => {
     if (!outdoors || !outsideRadar) return null;
     if (roomCare !== null || outsideRadar.dogThreat) return outsideRadar;
     if (currentStep?.id === "renter-call") {
       return { ...outsideRadar, questPin: { ...RENT_GATE, label: locale === "vi" ? "Chợ Bình Tây" : "Binh Tay Market" } };
     }
+    if (currentStep?.id === "by-diner") {
+      return { ...outsideRadar, questPin: { x: -18.61, z: -132.5, label: locale === "vi" ? "Quán cơm" : "Rice stall" } };
+    }
+    if (currentStep?.id === "leave-market") {
+      return { ...outsideRadar, questPin: { ...MARKET_SHOULDER, label: locale === "vi" ? "Rời chợ" : "Leave the market" } };
+    }
+    // The player asked to find a bus, not to buy a ride or teleport home.
+    // Mark the actual Chợ Lớn shelter until Alex reaches its side of the street.
+    if (currentStep?.id === "back-home" && lookingForBus && outsideRadar.position.x < -.24 &&
+        Math.abs(outsideRadar.position.z + 126.5) < 25) {
+      return { ...outsideRadar, questPin: { x: 1.48, z: -126.5, label: locale === "vi" ? "Trạm Chợ Lớn" : "Cho Lon stop" } };
+    }
     const visitingMarket = trackedMission?.id === "m02.the-ride" &&
       (currentStep?.id === "arrive" || currentStep?.id === "ask" || currentStep?.id === "follow" || currentStep?.id === "delivery");
-    const returningHome = trackedMission?.id === MISSION_03_HOME.id && currentStep?.id === "return-home";
+    const returningHome = trackedMission?.id === MISSION_03_HOME.id && (currentStep?.id === "return-home" || currentStep?.id === "back-home");
     if (!visitingMarket && !returningHome) return outsideRadar;
     const npc = returningHome ? STORY_NPC_MAP.landlord_q10 : STORY_NPC_MAP.interviewee_q5;
     // Follow the guide's live position. Her stall stops being the destination when she leaves it.
@@ -1138,7 +1158,7 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
     const anchor = live ?? (currentStep?.id === "follow" || currentStep?.id === "delivery" ? undefined : npc.worldAnchor);
     if (!anchor) return outsideRadar;
     return { ...outsideRadar, questPin: { x: anchor.x, z: anchor.z, label: npc.name[locale] } };
-  }, [currentStep?.id, locale, outdoors, outsideRadar, roomCare, trackedMission?.id]);
+  }, [currentStep?.id, locale, outdoors, outsideRadar, roomCare, trackedMission?.id, lookingForBus]);
   const nav=useSaigonNavigation(visibleRadar,Boolean(visibleRadar)&&canUseStreetOverlay&&radio.selection===null,mapToggle);
   const radarWithRoute=useMemo(()=>visibleRadar?{...visibleRadar,navigation:nav.route}:null,[visibleRadar,nav.route]);
   const laptopTaskAppId = taskMode && currentStep?.target === "laptop" && currentStep.app ? (currentStep.app === "browser" ? BROWSER_APP_ID : currentStep.app === "thesis" ? "thesis" : `device-${currentStep.app}`) : null;
@@ -1207,7 +1227,7 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   const incoming = useIncomingCall({
     store, scenario,
     enabled: taskMode && engineReady && !introOpen && !callOpen && !clockPaused,
-    allowStart: firstMailArrived && !rentalDue && narrativeState.story?.deposit?.phase !== "call" && (
+    allowStart: firstMailArrived && narrativeState.story?.phase !== "returning" && !rentalDue && narrativeState.story?.deposit?.phase !== "call" && (
       (overlays.length === 0 && inspecting === null) ||
       (overlays[0]?.kind === "laptop" && (overlays.length === 1 ||
         (overlays.length === 2 && overlays[1].kind === "phone")))
@@ -1254,7 +1274,8 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   useEffect(() => {
     const crossed = wasOutdoors.current && !outdoors;
     wasOutdoors.current = outdoors;
-    if (crossed && store.getState().story?.phase === "upstairs") dispatchStory({ type: "STORY_ARRIVE", place: "room" });
+    const phase = store.getState().story?.phase;
+    if (crossed && (phase === "upstairs" || phase === "returnUpstairs")) dispatchStory({ type: "STORY_ARRIVE", place: "room" });
   }, [outdoors, store, dispatchStory]);
   useEffect(() => {
     if (!onStoryContext) return;

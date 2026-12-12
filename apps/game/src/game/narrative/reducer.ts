@@ -19,6 +19,7 @@ import {
 } from "./saigonDogLedger";
 import { canPayStreetCart, CART_LEDGER_ID, CART_PRICE } from "./streetCartLedger";
 import { canPayRepeatStreetCart, CART_REPEAT_LEDGER_ID } from "./streetCartRepeatLedger";
+import { progressRiceTalk } from "./chapter1/riceVendor";
 import { validRiceAction, progressRiceMeal, riceMenu } from "./chapter1/riceMeal";
 import { CHAPTER_1_SCENARIO } from "./chapter1/scenario";
 import {
@@ -54,6 +55,7 @@ import {
 } from "./resources";
 import { depositSteps, progressDeposit, rentalWaitMinutes, RENT_DEPOSIT } from "./chapter1/rentalDeposit";
 import { progressRental } from "./chapter1/rentalMeeting";
+import { QUOTED_FARE, DEMANDED_FARE, progressReturn } from "./chapter1/returnRide";
 import { legacyInterview, progressMainStory, startInterview, type MainStory } from "./chapter1/mission03";
 import { MISSION_02_CONFIG } from "./chapter1/mission02";
 import { applyEffect, applyEffects, evaluateConditions, recordTransaction } from "./conditions";
@@ -244,6 +246,10 @@ export function isCoreAction(value: unknown): value is CoreAction {
         (value.usedLiveClock === undefined || (value.usedLiveClock === true && value.taskId === "draft.final" && value.approachId === undefined));
     case "OPEN_DEVICE_ITEM":
       return isShortId(value.itemId);
+    case "STORY_RICE":
+      return (value.step === "approach" && value.line === undefined && value.reply === undefined) ||
+        (value.step === "heard" && isShortId(value.line) && value.reply === undefined) ||
+        (value.step === "answer" && isOneOf(["confide", "private"], value.reply) && value.line === undefined);
     case "RICE_MEAL":
       return validRiceAction(value);
     case "STORY_DEPOSIT":
@@ -251,6 +257,11 @@ export function isCoreAction(value: unknown): value is CoreAction {
     case "STORY_RENT":
       return isOneOf(["notes", "reply", "dial", "heard"], value.step) &&
         typeof value.cursor === "number" && Number.isInteger(value.cursor) && value.cursor >= 0 && value.cursor < 5;
+    case "STORY_RETURN":
+      if (value.step === "heard") return isShortId(value.line) && (value.reply === undefined || isShortId(value.reply));
+      if (value.line !== undefined || value.reply !== undefined) return false;
+      if (value.step === "pass") return isWholeMinutes(value.leg, 5);
+      return value.step === "meet" || value.step === "arrive";
     case "STORY_TURN":
       return isShortId(value.line) && (value.reply === undefined || isShortId(value.reply));
     case "STORY_ARRIVE":
@@ -497,6 +508,7 @@ function applyThesisSessionWork(
 }
 
 const STORY_MILESTONES: Partial<Record<MainStory["phase"], PersistentFlagId>> = {
+  backHome: "homewardJourney",
   guide: "marketGuideStarted",
   fish: "fishStallReached",
   home: "interviewCompleted",
@@ -505,6 +517,9 @@ const STORY_MILESTONES: Partial<Record<MainStory["phase"], PersistentFlagId>> = 
   listing: "rentalNotesCompiled",
   appointment: "rentalMeetingSet",
   waiting: "rentalCallDone",
+  returnUpstairs: "tuanReferralOffered",
+  deadline: "tuanReferralDelivered",
+  leavingMarket: "riceVendorDone",
 };
 
 function applyMainStory(state: ChapterState, story: MainStory, scenario: ScenarioDefinition): ChapterState {
@@ -516,7 +531,7 @@ function applyMainStory(state: ChapterState, story: MainStory, scenario: Scenari
     }
     const milestone = STORY_MILESTONES[story.phase];
     if (milestone) next = applyEffect(next, { kind: "setPersistent", flag: milestone, value: true }, scenario);
-    if (story.phase === "tuan") next = applyEffect(next, { kind: "setLocation", placeId: "district10" }, scenario);
+    if (story.phase === "tuan" || story.phase === "returnTuan") next = applyEffect(next, { kind: "setLocation", placeId: "district10" }, scenario);
   }
   return next;
 }
@@ -930,7 +945,16 @@ function applyAction(state: ChapterState, action: Exclude<CoreAction, { type: "R
       next = applyEffects(next, item.onOpen, scenario);
       return accept(next, [`${WORLD_TAG_PREFIX}item:${action.itemId}:opened`]);
     }
+    case "STORY_RICE": {
+      if (!state.story || state.status !== "playing" || state.call.current || state.phone.open ||
+          state.conversation || state.resources.timeMinutes <= 0) return reject(REASONS.itemActionUnavailable);
+      const story = progressRiceTalk(state.story, state.riceMeal, action);
+      if (!story) return reject(REASONS.itemActionUnavailable);
+      const next = applyMainStory(state, story, scenario);
+      return accept(next.riceMeal ? next : { ...next, riceMeal: { metVendor: true } });
+    }
     case "RICE_MEAL": {
+      if (state.story?.phase === "waiting" && state.story.riceTalk) return reject(REASONS.itemActionUnavailable);
       if (state.status !== "playing" || (state.call.current && action.step !== "serve")) return reject(REASONS.itemActionUnavailable);
       const riceMeal = progressRiceMeal(state.riceMeal, action, state.resources.cash);
       if (!riceMeal) return reject(REASONS.itemActionUnavailable);
@@ -944,6 +968,24 @@ function applyAction(state: ChapterState, action: Exclude<CoreAction, { type: "R
           { kind: "adjustResource", resource: "fatigue", delta: -1 },
           { kind: "adjustResource", resource: "timeMinutes", delta: -5 },
         ], scenario));
+      }
+      return accept(next);
+    }
+    case "STORY_RETURN": {
+      const order = state.riceMeal?.order;
+      if (!state.story || state.status !== "playing" || state.call.current || state.conversation ||
+          state.resources.timeMinutes <= 0 || (order && !order.paid)) return reject(REASONS.itemActionUnavailable);
+      const story = progressReturn(state.story, action, state.resources.cash, state.persistent.ridePaidOffPlatform,
+        state.device.items["ride.wrong-stop"]?.done.includes("pay-extra") ?? false);
+      if (!story) return reject(REASONS.itemActionUnavailable);
+      let next = applyMainStory(state, story, scenario);
+      if (action.step === "arrive") next = applyEffect(next, { kind: "setLocation", placeId: "district10" }, scenario);
+      const ride = story.returnRide;
+      if (ride?.farePaid && !state.story.returnRide?.farePaid) {
+        next = recordTransaction(next, scenario, "return-ride", -QUOTED_FARE, null, "super-cub-return", ride.resolution ?? null);
+        if (ride.farePaid === DEMANDED_FARE) {
+          next = recordTransaction(next, scenario, "return-extra", QUOTED_FARE - DEMANDED_FARE, null, "super-cub-return", "pay", "loss");
+        }
       }
       return accept(next);
     }
@@ -1225,6 +1267,15 @@ export function chapterReducer(
   // 2. Outcome lock (Requirement 5.9).
   if (state.outcome !== null && action.type !== "FINISH_CHAPTER") {
     return { state, accepted: false, reason: REASONS.chapterEnded };
+  }
+
+  // Once Alex boards, the agreed fare is owed. Do not let another purchase or a stray
+  // street encounter spend that cash before the scripted handoff at the alley.
+  const trip = state.story?.returnRide;
+  if (state.story?.phase === "returning" && trip?.route === "cub" && !trip.farePaid &&
+      (action.type === "PAY_STREET_CART" || action.type === "RICE_MEAL" || action.type === "RESOLVE_SAIGON_STRAY_DOG" ||
+       action.type === "USE_DEVICE_ITEM" || action.type === "RING_CALL")) {
+    return { state, accepted: false, reason: REASONS.itemActionUnavailable };
   }
 
   // An ambient challenge must never run narrative triggers, objectives, endings or

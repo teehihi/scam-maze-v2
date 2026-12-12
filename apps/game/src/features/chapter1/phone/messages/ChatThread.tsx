@@ -48,6 +48,8 @@ export function ChatThread({ textOnly, attachment, item, onBack, onUseItem, clos
   const t = translate as unknown as Tx;
   const locale = useGameLocale();
   const nav = useDesktopNav();
+  // This authored SMS has no voice take in either locale. Do not offer synthetic playback.
+  const allowListen = !textOnly && item.id !== "msg.m03-tuan-referral";
   const reducedMotion = useReducedMotion();
   const [draft, setDraft] = useState<{ text: string; before: number } | null>(null);
   const draftInFlight = useRef(false);
@@ -136,7 +138,7 @@ export function ChatThread({ textOnly, attachment, item, onBack, onUseItem, clos
                   </> : bubble.text}</p>
                   {bubble.lineKey && attachment?.(bubble.lineKey)}
                 </div>
-                {!textOnly && bubble.lineKey !== null && <div className="messages-listen">
+                {allowListen && bubble.lineKey !== null && <div className="messages-listen">
                   <LineListen lineKey={bubble.lineKey} text={bubble.text} voiceId={bubble.voiceId} />
                 </div>}
               </div>

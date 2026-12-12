@@ -896,7 +896,7 @@ function resolveBaseStoryNpcDialogue(
       };
 
     case "landlord_q10":
-      return storyTurn(ctx.story?.phase === "tuan" ? ctx.story : { ...startInterview(), phase: "home", line: null });
+      return storyTurn((ctx.story?.phase === "tuan" || ctx.story?.phase === "returnTuan" || ctx.story?.phase === "backHome") ? ctx.story : { ...startInterview(), phase: "home", line: null });
 
     case "recruiter_q1":
       return {
@@ -955,7 +955,7 @@ function resolveBaseStoryNpcDialogue(
 
     case "interviewee_q5":
       // The director disables interaction after the farewell, including the old proximity greeting.
-      if (ctx.story?.line && ctx.story.phase !== "tuan") return storyTurn(ctx.story);
+      if (ctx.story?.line && ctx.story.phase !== "tuan" && ctx.story.phase !== "returnTuan") return storyTurn(ctx.story);
       if (f.interviewCompleted) {
         return {
           npcId, speaker: npc.name, role: npc.role, missionBadge: "M02 · THE RIDE",

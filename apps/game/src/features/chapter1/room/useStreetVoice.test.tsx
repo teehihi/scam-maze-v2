@@ -110,7 +110,7 @@ describe("street voice", () => {
     const turn = storyTurn({ ...startInterview(), line: "m02.s00.coba.01" });
     const view = renderHook(({ paused, locale }: { paused: boolean; locale: "vi" | "en" }) =>
       useStreetVoice({ ...dialogue(null), scripted: true, turn }, null, locale, undefined, null, paused, null, advance),
-      { initialProps: { paused: false, locale: "vi" as const } });
+      { initialProps: { paused: false, locale: "vi" as "vi" | "en" } });
     await ready(0);
     act(() => created[0].fire("ended"));
     vi.advanceTimersByTime(600);

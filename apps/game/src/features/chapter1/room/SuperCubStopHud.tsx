@@ -8,12 +8,14 @@ interface Props {
   dialogue: ActiveStoryNpcDialogue;
   onSelectReply?: (index: number) => void;
   onClose?: () => void;
+  locked?: boolean;
+  fallback?: boolean;
 }
 
 /** Direct roadside speech is one complete, unquoted subtitle, not a typed message. */
-export function SuperCubStopHud({ language, dialogue, onSelectReply, onClose }: Props) {
+export function SuperCubStopHud({ language, dialogue, onSelectReply, onClose, locked, fallback }: Props) {
   const [index, setIndex] = useState(0);
-  const replies = dialogue.closing ? [] : dialogue.turn.replies;
+  const replies = dialogue.closing || locked ? [] : dialogue.turn.replies;
   const count = replies.length;
   const vi = language === "vi";
   const waitingToBoard = dialogue.closing && dialogue.askedReplyIds.at(-1) === DRIVER_TAKE_RIDE;
@@ -54,7 +56,7 @@ export function SuperCubStopHud({ language, dialogue, onSelectReply, onClose }: 
         {dialogue.lastPlayerReply && <p className="mb-1 text-xs text-white/75">
           <span className="mr-2 font-semibold text-sky-200">Alex</span>{dialogue.lastPlayerReply[language]}
         </p>}
-        <p className="mb-1 text-[11px] font-bold uppercase tracking-widest text-lavender">{dialogue.turn.speaker[language]}</p>
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-widest text-lavender">{dialogue.turn.speaker[language]}{fallback && (vi ? " · Chỉ phụ đề" : " · Subtitles only")}</p>
         <p role="status" data-testid="super-cub-direct-subtitle" className="text-pretty whitespace-normal text-base leading-snug text-white">
           {dialogue.currentText[language]}
         </p>

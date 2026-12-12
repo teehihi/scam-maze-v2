@@ -3,14 +3,14 @@
 // The engine calls the port methods; the layer attaches handlers while it is mounted. Before
 // `attach` and after `detach` every method returns a neutral default.
 // See .kiro/specs/chapter-01-double-deception/design.md, "RoomStoryBridge".
-import type { RoomPropId, RoomStoryCommands, RoomStoryPort } from "../../roomv2/game/outside";
+import type { RoomPropId, RoomStoryCommands, RoomStoryPort, RoomStreetSnapshot, RoomReturnAction } from "../../roomv2/game/outside";
 
 /**
  * The slice of Story NPC runtime context the bridge may send back after a conversation opens.
  * Structural copy: this pure module must not import the narrative or street modules at runtime.
  */
 export interface StoryContextPatch {
-  story?: import("../../../game/narrative/chapter1/mission03").MainStory;
+  story?: RoomStreetSnapshot["story"];
   chapterStreetPeers?: {
     minhPhone: boolean;
     linhPhone: "none" | "details" | "declined";
@@ -66,6 +66,8 @@ export interface RoomStoryHandlers extends Partial<RoomStoryPort> {
   transitCancelled?(): void;
   transitAdvanceRide?(seconds: number): boolean;
   transitInProgress?(): boolean;
+  superCubReturn?(): RoomStreetSnapshot;
+  superCubSend?(action: RoomReturnAction): boolean;
   superCubAvailable?(): boolean;
   superCubDepart?(): void;
   superCubArrive?(): boolean;
@@ -109,6 +111,9 @@ export class RoomStoryBridge implements RoomStoryPort {
   };
 
   readonly superCubHost = {
+    returnState: () => this.handlers?.superCubReturn?.(),
+    sendReturn: (a: RoomReturnAction) => this.handlers?.superCubSend?.(a) ?? false,
+    returnBlocked: () => this.overlayOpen(),
     canStart: () => this.handlers?.superCubAvailable?.() ?? false,
     depart: () => this.handlers?.superCubDepart?.(),
     arrive: () => this.handlers?.superCubArrive?.() ?? false,

@@ -3,6 +3,8 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { ChapterStore } from '../../../game/narrative/store';
+import { atRiceConversation } from '../../../game/narrative/chapter1/riceVendor';
+import { RiceVendorTalk } from './RiceVendorTalk';
 import { mouthfuls, riceMenu, type RiceDish } from '../../../game/narrative/chapter1/riceMeal';
 import { mission03V6Lines, type Mission03V6LineId } from '../../../game/narrative/chapter1/mission03V6Lines';
 import { mission02VoiceUrl, mission03VoiceSeconds } from '../voice/mission02Voice';
@@ -63,25 +65,34 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
   const isPaused = useRef(paused);
   isPaused.current = paused;
   const order = useChapterState(store,s=>s.riceMeal?.order);
+  const awaitingTalk = useChapterState(store, s=>atRiceConversation(s.story));
+  const atTalk = awaitingTalk && (!order || order.paid);
   const blockingDevice = useChapterState(store,s=>!!s.call.current || s.phone.open ||
     s.story?.deposit?.phase === 'call');
   useEffect(() => {
     let previous = store.getState().riceMeal;
+    let previousTalk = store.getState().story?.riceTalk;
     return store.subscribe(() => {
       const latest = store.getState().riceMeal;
-      if (latest === previous) return;
+      const talk = store.getState().story?.riceTalk;
+      if (latest === previous && talk === previousTalk) return;
+      previousTalk = talk;
       previous = latest;
       if (latest) bridge.saveCheckpoint?.();
     });
   }, [store, bridge]);
   const driver = useRef<ReturnType<typeof createRiceRestaurant> | null>(null);
   const blocked = () => isPaused.current || world.onBus || !!world.storyNpcs.getActiveDialogue() ||
-    bridge.overlayOpen() || !!store.getState().call.current || store.getState().phone.open ||
+    bridge.overlayOpen() || !!store.getState().conversation || !!store.getState().call.current || store.getState().phone.open ||
     store.getState().story?.deposit?.phase === 'call';
   const inReach = () => Math.hypot(world.feet.x-site.x,world.feet.z-site.z) < 1.64 && world.feet.y < .7;
 
   useEffect(() => {
-    if (!near || blockingDevice || paused) {
+    if (atTalk) {
+      invited.current = true;
+      setMenu(false);
+    }
+    if (atTalk || !near || blockingDevice || paused) {
       setLines(previous => previous.length ? [] : previous);
       return;
     }
@@ -89,11 +100,11 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
       invited.current = true;
       setLines(['m03.s06.rice_vendor.02']);
     }
-  }, [near, blockingDevice, paused, order]);
+  }, [near, blockingDevice, paused, order, atTalk]);
 
   // One local clip at a time. A phone interruption always wins; no synthetic fallback or
   // repeated ambient invitations when the buyer returns from the phone.
-  const line = lines[0];
+  const line = atTalk ? undefined : lines[0];
   const settlingOrder = useRef(false);
   settlingOrder.current = !!order && !order.served && !!line;
   useEffect(() => {
@@ -221,7 +232,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     else if (code === 'KeyB' && current.served && driver.current?.pay()) setLines([]);
   };
   useEffect(() => {
-    if (!near || blockingDevice) return;
+    if (atTalk || !near || blockingDevice) return;
     const onKey = (event: KeyboardEvent) => {
       if (blocked() || !inReach() || event.altKey || event.metaKey || event.ctrlKey ||
           !(event.code === 'KeyE' || (event.code === 'KeyB' && order?.served && !order.paid) ||
@@ -235,6 +246,14 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
   });
   const cash = useChapterState(store, s=>s.resources.cash);
   if (!near || paused || blockingDevice) return null;
+  if (atTalk) return <RiceVendorTalk store={store} locale={lang} gain={voiceGain}
+    available={() => {
+      if (inReach() && !blocked()) return true;
+      // An interruption inside the proximity poll interval must also tear down
+      // playback. The next approach replays the unfinished line, not its successor.
+      setNear(false);
+      return false;
+    }} />;
   const money = (price:number) => price.toLocaleString(vi?'vi-VN':'en-US')+'₫';
   const button = (code:string,label:string,disabled=false) =>
     <button key={code} type="button" className="block p-1 text-left disabled:opacity-50" disabled={disabled}

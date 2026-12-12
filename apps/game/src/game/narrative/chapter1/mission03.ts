@@ -1,3 +1,4 @@
+import { mission03V6Lines, type Mission03V6LineId } from "./mission03V6Lines";
 import { mission03Lines, type Mission03LineId } from "./mission03Lines";
 import type { LocalizedPair, StoryNpcDialogueTurn, StoryNpcReplyOption } from "./storyCast";
 
@@ -46,15 +47,33 @@ const choices = [
   },
 ] as const;
 
+type ReturnLineId = Extract<Mission03V6LineId, `m03.s10.${string}`>;
+const returnStart = ["m03.s10.landlord.01", "m03.s10.alex.01", "m03.s10.landlord.02"] as const;
+const returnPaid = [
+  "m03.s10.alex.02", "m03.s10.landlord.03", "m03.s10.landlord.04", "m03.s10.alex.03",
+  "m03.s10.landlord.05", "m03.s10.landlord.06", "m03.s10.landlord.07", "m03.s10.alex.04",
+  "m03.s10.landlord.08", "m03.s10.alex.05", "m03.s10.landlord.09", "m03.s10.alex.06", "m03.s10.landlord.10",
+] as const;
+const returnUnpaid = [
+  "m03.s10.alex.07", "m03.s10.landlord.11", "m03.s10.alex.08",
+  "m03.s10.landlord.12", "m03.s10.alex.09", "m03.s10.landlord.13",
+] as const;
+const returnLines = (story: MainStory): readonly ReturnLineId[] => [
+  ...returnStart, ...(story.deposit?.paidAt !== undefined ? returnPaid : returnUnpaid),
+];
+const isReturnLine = (id: string): id is ReturnLineId => id.startsWith("m03.s10.") && Object.hasOwn(mission03V6Lines, id);
+
 type Topic = typeof questions[number]["id"];
 export interface MainStory {
-  phase: "interview" | "invitation" | "guide" | "fish" | "home" | "tuan" | "upstairs" | "room" | "listing" | "appointment" | "calling" | "waiting";
+  phase: "interview" | "invitation" | "guide" | "fish" | "home" | "tuan" | "upstairs" | "room" | "listing" | "appointment" | "calling" | "waiting" | "backHome" | "returnTuan" | "returnUpstairs" | "deadline" | "leavingMarket" | "returning";
+  riceTalk?: import("./riceVendor").RiceTalk;
+  returnRide?: import("./returnRide").ReturnRide;
   notesCompiledAt?: number;
   rentReplies?: readonly number[];
   rentCallIndex?: number;
   waitStartedAt?: number;
   deposit?: import("./rentalDeposit").Deposit;
-  line: Mission03LineId | null;
+  line: Mission03LineId | ReturnLineId | null;
   asked: readonly Topic[];
   choice?: typeof choices[number]["id"];
   metres: number;
@@ -99,10 +118,21 @@ export function progressMainStory(story: MainStory, action: MainStoryAction): Ma
   if (action.type === "STORY_ARRIVE") {
     if (action.place === "fish" && story.phase === "guide") return { ...story, phase: "fish", line: delivery[0] };
     if (action.place === "courtyard" && story.phase === "home") return { ...story, phase: "tuan", line: courtyard[0] };
+    if (action.place === "courtyard" && story.phase === "backHome") return { ...story, phase: "returnTuan", line: returnStart[0] };
+    if (action.place === "room" && story.phase === "returnUpstairs") return { ...story, phase: "deadline", line: null };
     if (action.place === "room" && story.phase === "upstairs") return { ...story, phase: "room" };
     return null;
   }
   if (!story.line || story.line !== action.line) return null;
+  if (story.phase === "returnTuan") {
+    if (action.reply !== undefined || !isReturnLine(story.line)) return null;
+    const lines = returnLines(story);
+    const index = lines.indexOf(story.line);
+    if (index < 0) return null;
+    const next = lines[index + 1];
+    return next ? { ...story, line: next } : { ...story, phase: "returnUpstairs", line: null };
+  }
+  if (isReturnLine(story.line)) return null;
   const available = options(story);
   if (available.length || action.reply !== undefined) {
     const reply = available.find(q => q.id === action.reply);
@@ -139,7 +169,8 @@ const speakers: Record<string, LocalizedPair> = {
 
 /** The interaction owner remains Cô Ba at the fish stall, even when the worker speaks. */
 export function storyTurn(story: MainStory): StoryNpcDialogueTurn {
-  const id = story.line ?? (story.phase === "home" ? courtyard[0] : welcome[0]);
+  const id = story.line ?? (story.phase === "backHome" ? returnStart[0] : story.phase === "home" ? courtyard[0] : welcome[0]);
+  const text = isReturnLine(id) ? mission03V6Lines[id] : mission03Lines[id];
   const landlord = id.startsWith("m03.");
   const speaker = speakers[id.split(".")[2]];
   const replies = options(story).map<StoryNpcReplyOption>(({ id, label, lines }) => ({
@@ -149,7 +180,7 @@ export function storyTurn(story: MainStory): StoryNpcDialogueTurn {
     npcId: landlord ? "landlord_q10" : "interviewee_q5",
     speaker, role: landlord ? { en: "462/14", vi: "462/14" } : { en: "Binh Tay Market", vi: "Chợ Bình Tây" },
     missionBadge: landlord ? "M03 · A PLACE TO CALL HOME" : "M02 · THE RIDE",
-    mood: "calm", openingVoiceId: id, lines: [mission03Lines[id]], replies,
-    ambientBark: mission03Lines[id],
+    mood: "calm", openingVoiceId: id, lines: [text], replies,
+    ambientBark: text,
   };
 }

@@ -22,6 +22,7 @@ export interface RiceOrder {
 }
 export interface RiceMeal {
   metVendor: true;
+  ateHere?: true;
   order?: RiceOrder;
 }
 export type RiceAction = { type: 'RICE_MEAL' } & (
@@ -55,17 +56,17 @@ export function progressRiceMeal(meal: RiceMeal | undefined, action: RiceAction,
   if (action.step === 'greet') return meal ? null : { metVendor: true };
   if (action.step === 'order') {
     if (order && !order.paid || action.id !== (order?.id ?? 0) + 1 || cash < riceMenu[action.dish].price) return null;
-    return { metVendor: true, order: {
+    return { ...meal, metVendor: true, order: {
       id: action.id, dish: action.dish, seat: null, served: false, bites: 0, paid: false,
     } };
   }
   if (!order || order.paid || order.id !== action.id) return null;
-  const update = (change: Partial<RiceOrder>): RiceMeal => ({ metVendor: true, order: { ...order, ...change } });
+  const update = (change: Partial<RiceOrder>): RiceMeal => ({ ...meal, metVendor: true, order: { ...order, ...change } });
   switch (action.step) {
     case 'sit': return order.seat === null ? update({ seat: action.seat }) : null;
     case 'serve': return order.seat !== null && !order.served ? update({ served: true }) : null;
     case 'bite': return order.served && action.bite === order.bites + 1 && action.bite <= mouthfuls.length
-      ? update({ bites: action.bite }) : null;
+      ? { ...update({ bites: action.bite }), ateHere: true } : null;
     // The player may pay for an unfinished meal. No automatic payment on a call or departure.
     case 'pay': return order.served && cash >= riceMenu[order.dish].price ? update({ paid: true }) : null;
   }

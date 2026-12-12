@@ -35,7 +35,9 @@ import type { ChapterInitialState, ChapterResources, PersistentFlagId, Persisten
 export type RingReason = "first-interaction" | "exploration-timer" | "re-ring" | "callback" | "follow-up";
 
 export type CoreAction =
+  | import("./chapter1/returnRide").ReturnAction
   | import("./chapter1/mission03").MainStoryAction
+  | import("./chapter1/riceVendor").RiceTalkAction
   | import("./chapter1/riceMeal").RiceAction
   | { type: "START_CHAPTER" }
   | { type: "INTERACT_OBJECT"; objectId: InteractableId }

@@ -1,5 +1,7 @@
 // The Chapter 1 cash ride uses the original rig, without changing any TestBus assets or behavior.
 import * as T from "three";
+import { createChapterReturnRide, type ReturnHost } from "./chapterReturnRide";
+import { mountReturnNeighbor } from "./chapterReturnNeighbor";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import type { OpenWorldEngine } from "../../testbus/openworld/world/OpenWorldEngine";
@@ -23,7 +25,7 @@ const MARKET_PATH = new T.CatmullRomCurve3([
 ], false, "centripetal");
 MARKET_PATH.arcLengthDivisions = 96;
 
-export interface SuperCubStory {
+export interface SuperCubStory extends ReturnHost {
   canStart(): boolean;
   depart(): void;
   arrive(): boolean;
@@ -77,7 +79,19 @@ function poseDriver(driver: T.Object3D) {
     solve(bone("thigh_"+side,label+"UpLeg"),bone("calf_"+side,label+"Leg"),bone("foot_"+side,label+"Foot"),
       new T.Vector3(x*.165,.29,.02),new T.Vector3(x*.4,0,1).addScaledVector(up,.05));
   }
-  return true;
+  // Bake one stabilising foot pose in rig space before the driver is attached
+  // to the moving bike. Never add offsets to the running animation each frame.
+  const thigh = bone("thigh_r", "RightUpLeg"), calf = bone("calf_r", "RightLeg"), foot = bone("foot_r", "RightFoot");
+  if (!thigh || !calf || !foot) return () => {};
+  const thighRide = thigh.quaternion.clone(), calfRide = calf.quaternion.clone();
+  solve(thigh, calf, foot, new T.Vector3(-.29, .08, .045), new T.Vector3(-.4, .05, 1));
+  const thighDown = thigh.quaternion.clone(), calfDown = calf.quaternion.clone();
+  thigh.quaternion.copy(thighRide);
+  calf.quaternion.copy(calfRide);
+  return (weight: number) => {
+    thigh.quaternion.slerpQuaternions(thighRide, thighDown, weight);
+    calf.quaternion.slerpQuaternions(calfRide, calfDown, weight);
+  };
 }
 
 export function mountChapterSuperCub(world: OpenWorldEngine, story: SuperCubStory, locale?: () => "vi" | "en") {
@@ -90,6 +104,7 @@ export function mountChapterSuperCub(world: OpenWorldEngine, story: SuperCubStor
   let front: T.Object3D|undefined, rear: T.Object3D|undefined, steer: T.Object3D|undefined;
   let driver: T.Object3D|undefined, chassis: T.Object3D|undefined, brake: T.MeshStandardMaterial|undefined;
   let head: T.Object3D|undefined, headNeutralYaw = 0;
+  let setFoot: ((weight: number) => void) | undefined, footWeight = 0, failed = false;
   let parked: T.Object3D|undefined, standingDriver: T.Object3D|undefined;
   let phaseTime = 0, distance = 0, speed = 0, yaw = 0, pastYaw = 0;
   const start = new T.Vector3(), player = new T.Vector3(), point = new T.Vector3(), tangent = new T.Vector3();
@@ -106,6 +121,7 @@ export function mountChapterSuperCub(world: OpenWorldEngine, story: SuperCubStor
   void Promise.allSettled([loader.loadAsync(BIKE), loader.loadAsync(DRIVER)]).then((loaded) => {
     const [bike, person] = loaded.map((result)=>result.status==="fulfilled" ? result.value.scene : undefined);
     if (disposed || !bike || !person) {
+      failed = true;
       if (bike) disposeScene(bike);
       if (person) disposeScene(person);
       return;
@@ -113,7 +129,9 @@ export function mountChapterSuperCub(world: OpenWorldEngine, story: SuperCubStor
     front = bike.getObjectByName("front_wheel_pivot");
     rear = bike.getObjectByName("rear_wheel_pivot");
     steer = bike.getObjectByName("steering_pivot");
-    if (!front || !rear || !steer || !poseDriver(person)) { disposeScene(bike); disposeScene(person); return; }
+    const foot = poseDriver(person);
+    if (!front || !rear || !steer || !foot) { failed = true; disposeScene(bike); disposeScene(person); return; }
+    setFoot = foot;
     const box = new T.Box3().setFromObject(bike, true);
     bike.position.y = -box.min.y;
     person.position.y += bike.position.y;
@@ -138,12 +156,35 @@ export function mountChapterSuperCub(world: OpenWorldEngine, story: SuperCubStor
     ready = true;
   });
 
+  const neighbor = mountReturnNeighbor(world, loader);
+  let lastSpeed = 0, checkedParking = false;
+  const home = createChapterReturnRide(world, root, story, ({ travel, speed, grounded, steering }) => {
+    if (front) front.rotation.x += travel / .261;
+    if (rear) rear.rotation.x += travel / .258;
+    if (brake) brake.emissiveIntensity = grounded || speed < lastSpeed - .01 ? 1.3 : .28;
+    lastSpeed = speed;
+    if (steer) steer.rotation.y = T.MathUtils.lerp(steer.rotation.y, T.MathUtils.clamp(steering, -.42, .42), .2);
+    if (chassis) chassis.rotation.z = T.MathUtils.lerp(chassis.rotation.z, -(steer?.rotation.y ?? 0) * .3, .2);
+    footWeight = T.MathUtils.lerp(footWeight, grounded ? 1 : 0, .16);
+    setFoot?.(footWeight);
+  }, neighbor.update);
+
   function mayBoard(fromOffer = false) {
     return ready && phase === "idle" && world.playing && !world.onBus &&
       world.feet.y < .65 && world.feet.distanceTo(HOME) < (fromOffer ? 9.5 : 3.3) && story.canStart();
   }
   function step(dt: number, userYaw: number, userPitch: number) {
-    if (phase === "idle") return null;
+    if (phase === "idle") {
+      const result = home.step(dt, userYaw, userPitch, ready, failed);
+      if (home.active && !checkedParking) {
+        checkedParking = true;
+        world.outdoorRoot.traverse((o) => {
+          if (o!==root && o.position.distanceToSquared(HOME)<.00001 && o.children.length===1) parked=o;
+        });
+        if (parked) parked.visible = false;
+      }
+      return result;
+    }
     const step = Math.min(.08, Math.max(0, dt));
     phaseTime += step;
     let ending = false;
@@ -217,9 +258,15 @@ export function mountChapterSuperCub(world: OpenWorldEngine, story: SuperCubStor
   return {
     mayBoard,
     mayTalk() { return ready && story.pending() && world.feet.distanceTo(DROP) < 4; },
-    get dialogue() { return conversation.dialogue; },
+    get dialogue() { return home.dialogue ?? conversation.dialogue; },
+    get canFastForward() { return home.canFastForward; },
+    get onVehicle() { return phase !== "idle" || home.mounted; },
+    fastForward: home.fastForward,
+    advanceReturn: home.advance,
     closeDialogue: conversation.close,
-    chooseReply: conversation.choose,
+    chooseReply(index: number, key?: number) {
+      return home.active ? key !== undefined && home.choose(index, key) : conversation.choose(index);
+    },
     talk() {
       if (conversation.dialogue) { conversation.advance(); return true; }
       return this.mayTalk() && conversation.open();
@@ -234,7 +281,7 @@ export function mountChapterSuperCub(world: OpenWorldEngine, story: SuperCubStor
       conversation.step(dt);
       if (head?.parent) {
         let targetYaw = phase === "ride" ? (steer?.rotation.y ?? 0) * 0.55 : 0;
-        if (conversation.dialogue && root.visible) {
+        if ((conversation.dialogue || (home.dialogue && !home.mounted)) && root.visible) {
           headTarget.copy(world.feet);
           headTarget.y += 1.58;
           head.parent.worldToLocal(headTarget);
@@ -278,13 +325,14 @@ export function mountChapterSuperCub(world: OpenWorldEngine, story: SuperCubStor
       root.visible=true;
       return true;
     },
-    get active() { return phase!=="idle"; },
+    get active() { return phase!=="idle" || home.active; },
     step,
     dispose() {
       disposed=true;
       if (phase!=="idle") story.cancel();
       if (parked) parked.visible=true;
       if (standingDriver) standingDriver.scale.setScalar(1);
+      neighbor.dispose();
       root.removeFromParent();
       disposeScene(owned);
     },

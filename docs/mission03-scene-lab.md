@@ -1,0 +1,22 @@
+# Chapter 1 development scene lab
+
+From the V2 checkout, start `pnpm dev:game` and open
+[http://localhost:5174/chapter-lab.html](http://localhost:5174/chapter-lab.html).
+Choose a scene and press **Open scene**. **F2** releases the mouse and opens the
+lab controls. **Reset scene** restarts the fixture; it does not reload a player save.
+
+The lab mounts the same playable Room 6.07 and Saigon world as Chapter 1. Use
+the ordinary movement and interaction keys. English/Vietnamese, original
+recordings, dialogue options, the canonical time of day and the first-person
+camera remain the game's own. The plate fixture can begin before the order or
+after 0, 3 or 6 bites for each menu dish. Select the paid-deposit branch to
+inspect its consequences. Optional noon and night overrides are for light
+comparisons; prefer **Story time** for gameplay gates and story scheduling.
+The optional browser FPS/p95 frame interval readout is not a CPU/GPU profiler.
+
+The development-only entry is not imported by the menu or any production entry
+point. It is excluded from the Vite build and does not read or write the user's
+save slot. Its starting shortcuts cannot validate a continuous playthrough or
+production Continue. Most seeds replay real accepted story actions; physical
+travel between test checkpoints is intentionally skipped. No actor parameter
+override is added to the shipped game.

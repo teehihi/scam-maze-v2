@@ -302,7 +302,7 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.repeat || event.key !== "Escape" || cartScannerActive) return;
-      if (inStreetDialogue) {
+      if (inStreetDialogue && !(outside.storyDialogue?.scripted && outside.storyDialogue.npcId === "unverified_driver")) {
         event.preventDefault();
         outside.closeStoryDialogue?.();
         return;

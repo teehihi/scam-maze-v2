@@ -1,13 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { GameLocale } from "@scammaze/shared-types";
 import type { DeviceItemView } from "../../../game/narrative/device";
 import type { MainStory, MainStoryAction } from "../../../game/narrative/chapter1/mission03";
 import { mission03V6Lines } from "../../../game/narrative/chapter1/mission03V6Lines";
 import { RENT_MEETING_MINUTE, meetingCall } from "../../../game/narrative/chapter1/rentalMeeting";
 import { ChatThread } from "../phone/messages/ChatThread";
-import { lineVoiceKey, playLineVoice, stopLineVoice } from "../device/lineVoice";
-import { mission02VoiceUrl } from "../voice/mission02Voice";
-import { streetBeat, STREET_BEAT_MS, subtitleReadMs } from "./streetBeat";
+import { useV6Line } from "./useV6Line";
 import { depositLine } from "../../../game/narrative/chapter1/rentalDeposit";
 import { RentalDepositPanel } from "./RentalDepositPanel";
 import "../phone/messages/messages.css";
@@ -88,38 +86,9 @@ function MeetingCall({ story, send, locale, sound, paused }: RentalProps) {
   const depositId = depositLine(story.deposit);
   const id = depositId ?? meetingCall[cursor];
   const text = mission03V6Lines[id][locale];
-  const dispatch = useRef(send);
-  dispatch.current = send;
-  const beat = useRef<ReturnType<typeof streetBeat> | null>(null);
-  const latestPause = useRef(paused);
-  latestPause.current = paused;
-  const [fallback, setFallback] = useState(false);
-  useEffect(() => { beat.current?.hold(paused); }, [paused]);
-  useEffect(() => {
-    const ctrl = new AbortController();
-    const key = "rental:" + id;
-    const advance = (silent: boolean) => {
-      if (ctrl.signal.aborted || beat.current) return;
-      setFallback(silent);
-      beat.current = streetBeat(STREET_BEAT_MS + (silent ? subtitleReadMs(text) : 0), latestPause.current, () => {
-        if (!ctrl.signal.aborted) dispatch.current(depositId
-          ? { type: "STORY_DEPOSIT", step: "heard", line: depositId }
-          : { type: "STORY_RENT", step: "heard", cursor });
-      });
-    };
-    setFallback(false);
-    const url = sound && mission02VoiceUrl(id, locale);
-    if (!url) advance(true);
-    else void playLineVoice(key, text, locale, url, {
-      synthetic: false, signal: ctrl.signal, onEnded: () => advance(false), onFailed: () => advance(true),
-    }).then(result => { if (result === "none") advance(true); }, () => advance(true));
-    return () => {
-      ctrl.abort();
-      beat.current?.dispose();
-      beat.current = null;
-      if (lineVoiceKey() === key) stopLineVoice();
-    };
-  }, [cursor, id, depositId, locale, text, sound]);
+  const fallback = useV6Line(id, locale, sound ? 1 : 0, paused, () => send(depositId
+    ? { type: "STORY_DEPOSIT", step: "heard", line: depositId }
+    : { type: "STORY_RENT", step: "heard", cursor }));
   return <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-slate-900 p-5 text-center text-white" role="status">
     <small className="text-emerald-300">{locale === "vi" ? "Đang gọi" : "In call"} · Bình Tây</small>
     <strong>{id.includes(".alex.") ? "Alex" : id.includes(".operator.") ? (locale === "vi" ? "Tổng đài" : "Operator") : locale === "vi" ? "Người cho thuê" : "Prospective landlord"}</strong>
