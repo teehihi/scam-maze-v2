@@ -1,6 +1,7 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { fishRunoffMaterial } from "../world/binhTayFishRunoff";
 import { icedFish } from "../world/binhTayFishDisplay";
 import { makeMarketMeshBuilder } from "../world/binhTayMerchandise";
 import { canvasTexture, contact, contactMaterial, label, material, plane, random, rod } from "./scene-kit";
@@ -344,17 +345,7 @@ export function deliverySlip() {
 }
 
 export function dressWetFloor(parent: T.Group) {
-  const stain = label(128, 256, ctx => {
-    const rand = random(57);
-    ctx.fillStyle = "#384c48";
-    for (let i = 0; i < 96; ++i) {
-      ctx.beginPath();
-      const r = i < 7 ? 16 + rand() * 10 : .4 + rand() * 2.1;
-      ctx.ellipse(26 + rand() * 76, 34 + rand() * 188, r, r * .75, .4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  });
-  Object.assign(stain, { transparent: true, depthWrite: false, opacity: .54, roughness: .16 });
+  const stain = fishRunoffMaterial(true);
   contact(parent, .16, .003, -.54, 1.75, 3.55, stain);
   const shade = contactMaterial(.46);
   contact(parent, 0, .005, .43, 1.03, .78, shade);

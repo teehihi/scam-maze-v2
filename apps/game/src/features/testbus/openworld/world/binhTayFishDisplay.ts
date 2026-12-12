@@ -1,6 +1,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { canvasTexture, contact, material, random } from "../simulation/scene-kit";
+import { addFishRunoffGrate, fishRunoffMaterial } from "./binhTayFishRunoff";
+import { contact, material, random } from "../simulation/scene-kit";
 import { makeMarketMeshBuilder } from "./binhTayMerchandise";
 import { BINH_TAY_ANNEX_DATUM } from "./binhTayExpansionPlan";
 import { BINH_TAY_FRESH_BAYS, BINH_TAY_FRESH_BENCH_X, fishShiftOpen } from "./binhTayVendorLayout";
@@ -130,40 +131,13 @@ function prawnPan() {
 
 // Transparent pigment and specular highlights retain the actual terrazzo under
 // the splash. No additional floor slab, scene capture, light or collision.
-function washMark(workspace: T.Group) {
-  const map = canvasTexture(192, 384, ctx => {
-    const rand = random(1117);
-    // Long irregular rinse trails coalesce at the tub; leave most of the
-    // customer's aisle dry. All contours are deterministic over reloads.
-    const pool = (x: number, y: number, w: number, h: number, alpha: number) => {
-      ctx.fillStyle = `rgba(41,50,46,${alpha})`;
-      ctx.beginPath();
-      const phase = rand() * 6;
-      const count = w > 8 ? 128 : 12;
-      for (let i = 0; i < count; ++i) {
-        const a = 2 * Math.PI * i / count;
-        const r = .85 + .12 * Math.sin(a * 5 + phase) + .08 * Math.sin(a * 11) + rand() * .11;
-        const px = x + r * w * Math.cos(a), py = y + r * h * Math.sin(a);
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.fill();
-    };
-    pool(105, 156, 43, 97, .39);
-    pool(70, 247, 51, 58, .34);
-    pool(112, 286, 31, 49, .32);
-    pool(61, 242, 45, 34, .58);
-    pool(79, 186, 14, 66, .34);
-    for (let i = 0; i < 95; ++i) {
-      const y = 51 + rand() * 276;
-      const x = (y > 214 ? 76 : 95) + (rand() - .5) * 115;
-      const r = rand() * (i < 13 ? 5 : 1.8);
-      pool(x, y, r + .4, r * 1.35 + .4, .42);
-    }
-  });
-  const wet = new T.MeshStandardMaterial({ map, transparent: true, roughness: .19, depthWrite: false });
-  const floor = contact(workspace, FISH_COUNTER.x - .16, BINH_TAY_ANNEX_DATUM + .014, FISH_COUNTER.z + .58, 3.2, 6.4, wet);
+function washMark(workspace: T.Group, shells: ReturnType<typeof makeMarketMeshBuilder>) {
+  const wet = fishRunoffMaterial(false);
+  const x = FISH_COUNTER.x - .16, z = FISH_COUNTER.z + .58;
+  // The workspace has an origin 11 mm below the annex. Its real terrazzo
+  // sits 11 mm above the kerb, 3 mm beneath this rinse film.
+  addFishRunoffGrate(shells, x, z, BINH_TAY_ANNEX_DATUM + .011);
+  const floor = contact(workspace, x, BINH_TAY_ANNEX_DATUM + .014, z, 3.2, 6.4, wet);
   floor.name = "BinhTay-fish-wash";
   return { wet, floor };
 }
@@ -192,10 +166,10 @@ export function dressFishCounter(workspace: T.Group) {
   }
   const { pan, prawns } = prawnPan();
   const { fish, ice } = stockOnIce();
+  const { wet, floor } = washMark(workspace, shells);
   workspace.add(pan, fish, ice,
     shells.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: .49, metalness: .36 })),
     buckets.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: .78 })));
-  const { wet, floor } = washMark(workspace);
   let lastMinute = -1;
   return (hour: number) => {
     const minute = Number.isFinite(hour) ? Math.floor(hour * 60 + 1e-8) : 0;
