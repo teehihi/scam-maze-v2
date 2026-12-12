@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LAST_CALL_MINUTE, rentalWaitMinutes, RENT_DEPOSIT, type DepositAction } from "../../../game/narrative/chapter1/rentalDeposit";
+import { depositExpired, rentalWaitMinutes, RENT_DEPOSIT, type DepositAction } from "../../../game/narrative/chapter1/rentalDeposit";
 import type { RentalProps } from "./RentalSearch";
 
 const primary = "rounded-lg bg-blue-600 px-3 py-2 text-white disabled:bg-slate-700";
@@ -23,7 +23,7 @@ export function RentalDepositPanel({ story, minute, locale, send, balance = 0, r
     <p>{vi ? "Cuộc gọi kết thúc" : "Call ended"}</p>{wait}
   </footer>;
   const text = vi ? "Anh ơi, em vẫn đang đợi nè. Anh tới chưa anh?" : "Hi, I'm still waiting. Are you here yet?";
-  const late = d.phase === "linger" && minute >= LAST_CALL_MINUTE;
+  const late = depositExpired(d, minute);
   const available = balance - reserved >= RENT_DEPOSIT;
   return <section className="flex max-h-[58%] shrink-0 flex-col gap-2 overflow-y-auto bg-slate-900 p-3 text-sm text-white" data-touch>
     {late ? <button className={primary} onClick={() => run("dial")}>{vi ? "20:00 · Gọi lại" : "8 PM · Call again"}</button>

@@ -30,8 +30,8 @@ export function useV6Line(
     const advance = (silent: boolean) => {
       if (ctrl.signal.aborted || beat.current) return;
       setFallback(silent);
-      // V6: Alex falls silent after hearing about another person who waited here.
-      const silence = id === "m03.s08.rice_vendor.06" ? 1800 : STREET_BEAT_MS;
+      // V6: take a quiet beat before the deposit arrives and at the vendor's revelation.
+      const silence = id === "m03.s07.renter.03" ? 2400 : id === "m03.s08.rice_vendor.06" ? 1800 : STREET_BEAT_MS;
       beat.current = streetBeat(silence + (silent ? subtitleReadMs(text) : 0), latestPause.current, () => {
         if (!ctrl.signal.aborted) callback.current(id);
       });

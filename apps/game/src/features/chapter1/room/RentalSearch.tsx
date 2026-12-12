@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, CalendarDays, MessageCircle, Phone, PhoneCall } from "lucide-react";
+import { ArrowLeft, CalendarDays, CircleAlert, MessageCircle, Phone, PhoneCall, PhoneOff } from "lucide-react";
 import { CALL_GLASS_BACKGROUND } from "../phone/calls/callAppearance";
 import { useDesktopNav } from "./desktop/desktopNav";
 import { RentalPhoto } from "./RentalPhoto";
@@ -54,7 +54,7 @@ export function rentalChat(story: MainStory, locale: GameLocale): DeviceItemView
     text: vi ? "Đặt cọc 2 tháng tiền phòng · 2.000.000 ₫" : "Two months’ rent deposit · VND 2,000,000" });
   if (d?.messageAt != null) extra.push({ key: "maskbook.confirm", speaker: "alex", atMinute: d.messageAt,
     text: d.paidAt != null ? (vi ? "Xác nhận chuyển khoản · 2.000.000 ₫" : "Transfer confirmation · VND 2,000,000")
-      : (vi ? "Anh ơi, em vẫn đang đợi nè. Anh tới chưa anh? · Không gửi được" : "Hi, I'm still waiting. Are you here yet? · Not delivered") });
+      : (vi ? "Anh ơi, em vẫn đang đợi nè. Anh tới chưa anh?" : "Hi, I'm still waiting. Are you here yet?") });
   return {
     id: "maskbook.renter", app: "messages", title: locale === "vi" ? "Người cho thuê" : "Prospective landlord",
     from: null, detail: null, body: locale === "vi" ? "Nhà trọ sinh viên – Chợ Lớn · 1.000.000đ/tháng" : "Student rooms for rent — Cho Lon · VND 1,000,000/month",
@@ -75,6 +75,9 @@ function MeetingCall({ story, send, locale, sound, gain, paused, close, onCallAc
   const depositId = depositLine(story.deposit);
   const id = depositId ?? meetingCall[cursor];
   const text = mission03V6Lines[id][locale];
+  const sequence = story.deposit?.sequence;
+  const disconnected = sequence === "paid" || sequence === "final" ||
+    (sequence === "late" && id !== "m03.s07.alex.08");
   const label = vi ? "Người cho thuê" : "Prospective landlord";
   const speaker = id.includes(".alex.") ? "Alex" : id.includes(".operator.") ? (vi ? "Tổng đài" : "Operator") : label;
   // Reserve the existing phone channel across subtitle-only lines and the
@@ -89,9 +92,11 @@ function MeetingCall({ story, send, locale, sound, gain, paused, close, onCallAc
   return <section className="rental-call flex min-h-0 flex-1 flex-col overflow-y-auto p-4 text-center text-white" data-touch
     data-testid="rental-call" data-line={id} style={{ background: CALL_GLASS_BACKGROUND }}>
     <div className="flex items-center justify-between gap-2">
-      <small className="flex items-center gap-1.5 text-emerald-200"><PhoneCall size={15} aria-hidden />
-        {vi ? "Đang gọi" : "In call"} · Bình Tây
-      </small>{close}
+      {disconnected ? <small className="flex items-center gap-1.5 text-rose-200">
+        <PhoneOff size={15} aria-hidden />{vi ? "Không thể kết nối" : "Unable to connect"}
+      </small> : <small className="flex items-center gap-1.5 text-emerald-200">
+        <PhoneCall size={15} aria-hidden />{vi ? "Đang gọi" : "In call"} · Bình Tây
+      </small>}{close}
     </div>
     <div className="rental-profile my-auto py-4">
       <div className="mx-auto grid size-16 place-items-center rounded-full bg-white/20 text-2xl font-semibold" aria-hidden>{label[0]}</div>
@@ -130,9 +135,16 @@ function Appointment({locale, phone, atGate, minute, send}: RentalProps & { phon
 export function RentalThread(props: CallProps & { back: () => void; phone?: boolean; replyHost?: HTMLDivElement | null }) {
   const { story, locale, send, phone } = props;
   if ((story.phase === "calling" || story.deposit?.phase === "call") && phone) return <MeetingCall {...props} />;
+  const d = story.deposit;
+  // A transfer succeeds independently of its confirmation message. Only
+  // reveal the failed confirmation after Alex calls back and cannot connect.
+  const failed = d?.messageAt != null && (d.paidAt == null || d.unavailableAt != null);
   return <RentalPhoto locale={locale} second>{(photo, expanded) => <div className="rental-thread flex min-h-0 flex-1 flex-col bg-black text-white">
     <ChatThread item={rentalChat(story, locale)} onBack={props.back} closeControl={props.close} replyHost={expanded ? null : props.replyHost}
-      textOnly attachment={key => key === "maskbook.1.1" ? photo : null}
+      textOnly attachment={key => key === "maskbook.1.1" ? photo : key === "maskbook.confirm" && failed ?
+        <small role="status" className="mt-1 flex items-center gap-1 font-semibold">
+          <CircleAlert size={14} aria-hidden />{locale === "vi" ? "Không gửi được" : "Not delivered"}
+        </small> : null}
       onUseItem={(_, n) => send({ type: "STORY_RENT", step: "reply", cursor: Number(n) })} />
     {story.phase === "appointment" && <Appointment {...props} />}
     {story.phase === "waiting" && phone && <RentalDepositPanel {...props} />}

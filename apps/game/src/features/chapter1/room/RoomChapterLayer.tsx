@@ -85,7 +85,7 @@ import { chapterReducer } from "../../../game/narrative/reducer";
 import { isStreetRideRecord, selectDeviceView } from "../../../game/narrative/device";
 import { openCobaMarketConversation } from "./chapterMarketConversation";
 import { atMarketGate, RENT_GATE } from "../../../game/narrative/chapter1/rentalMeeting";
-import { depositDue } from "../../../game/narrative/chapter1/rentalDeposit";
+import { depositDue, depositExpired } from "../../../game/narrative/chapter1/rentalDeposit";
 import { riceMenu } from "../../../game/narrative/chapter1/riceMeal";
 import { Maskbook, rentalChat } from "./RentalSearch";
 import { RentalThesis } from "./RentalThesis";
@@ -1255,11 +1255,16 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   const legacyLaptop = Object.keys(scenario.deviceActions).length > 0;
   const storyClockOn = gameplay.clockRuns || !legacyLaptop;
   const dispatchStory = useCallback<NonNullable<StoryNpcRuntimeContext["dispatchStory"]>>((action) => {
+    // A button or ring timer may still refer to the previous render at 19:59.
+    if (action.type === "STORY_DEPOSIT" && action.step !== "dial") {
+      const live = store.getState();
+      if (depositExpired(live.story?.deposit, elapsedMinutes(live, scenario))) return undefined;
+    }
     const result = store.dispatch(action);
     if (!result.accepted) return undefined;
     if (action.type !== "STORY_WALK") saveNow();
     return result.state.story;
-  }, [store, saveNow]);
+  }, [store, saveNow, scenario]);
 
   // Silence a missed ring without resolving the decision. A new attempt can arrive later.
   useEffect(() => {

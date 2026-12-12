@@ -26,7 +26,20 @@ export interface Deposit {
 export const depositSteps = ["wait", "answer", "later", "heard", "pay", "defer", "confirm", "dial", "text", "retry"] as const;
 export type DepositAction = { type: "STORY_DEPOSIT"; step: typeof depositSteps[number]; line?: string };
 
+/** No new payment can be initiated when the unanswered appointment expires.
+ * Do not interrupt a call, dismiss a receipt or skip a first request. */
+export function depositExpired(d: Deposit | undefined, now: number) {
+  return now >= LAST_CALL_MINUTE && d?.requestAt != null && d.paidAt == null &&
+    (d.phase === "choose" || d.phase === "deferred" || d.phase === "linger");
+}
+
 export function depositDue(story: MainStory | undefined, now: number) {
+  return !depositExpired(story?.deposit, now) && callbackDue(story, now);
+}
+
+// Previously accepted v3 logs can contain late callbacks/transfers. Keep
+// replay deterministic; the live phone also checks the clock at dispatch.
+function callbackDue(story: MainStory | undefined, now: number) {
   if (story?.phase !== "waiting" || story.waitStartedAt === undefined) return false;
   const deposit = story.deposit;
   if (!deposit) return now >= story.waitStartedAt + DEPOSIT_WAIT;
@@ -53,9 +66,9 @@ export function progressDeposit(story: MainStory, action: DepositAction, now: nu
   const call = (sequence: keyof typeof depositSequences) => change({ phase: "call", sequence, index: 0 });
   switch (action.step) {
     case "answer":
-      return depositDue(story, now) ? call(d?.requestAt == null ? "request" : "remind") : null;
+      return callbackDue(story, now) ? call(d?.requestAt == null ? "request" : "remind") : null;
     case "later":
-      return depositDue(story, now) ? change({ phase: "deferred", callbackAt: now + 5 }) : null;
+      return callbackDue(story, now) ? change({ phase: "deferred", callbackAt: now + 5 }) : null;
     case "heard": {
       if (!d?.sequence || !action.line || action.line !== depositLine(d)) return null;
       const index = (d.index ?? 0) + 1;
@@ -79,7 +92,7 @@ export function progressDeposit(story: MainStory, action: DepositAction, now: nu
       return d?.phase === "receipt" ? change({ phase: "confirmSent", messageAt: now }) : null;
     case "dial":
       if (d?.phase === "confirmSent") return call("paid");
-      return d?.phase === "linger" && now >= LAST_CALL_MINUTE ? call("late") : null;
+      return depositExpired(d, now) ? call("late") : null;
     case "text":
       return d?.phase === "checkMessage" ? change({ phase: "retry", messageAt: now }) : null;
     case "retry":
