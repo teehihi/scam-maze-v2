@@ -21,6 +21,10 @@ async function loadLandlord() {
   metadata.copy(bytes, 20);
   const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(Uint8Array.from(bytes).buffer, "");
   const box = new T.Box3().setFromObject(scene, true);
+  expect(anchor.modelFile).toBe("npc-tuan.optimized.glb");
+  expect(box.min.y).toBeCloseTo(0, 2);
+  expect(box.max.y - box.min.y).toBeCloseTo(1.75, 2);
+  expect(scene.getObjectByName("pelvis")).toBeDefined();
   const scale = anchor.height / (box.max.y - box.min.y);
   scene.scale.setScalar(scale);
   scene.position.set(-(box.max.x + box.min.x) * scale / 2, -box.min.y * scale, -(box.max.z + box.min.z) * scale / 2);
@@ -51,6 +55,23 @@ it("seats Tuấn facing the gate, keeps his feet planted and moves both props wi
     scene.update(0.05, frame * 0.05, frame >= 120, frame >= 100, frame >= 100 ? alex : undefined);
     const keys = position("Tuan_RoomKeys");
     heights.push(keys.y);
+    if (frame === 30 || frame === 145) {
+      // In both reading and conversation, the palm meets the 15 mm-deep
+      // cover from below. No skin should reach the printed page.
+      root.updateMatrixWorld(true);
+      const inverse = get("Tuan_RentLedger").matrixWorld.clone().invert();
+      const point = new T.Vector3();
+      let highest = -Infinity;
+      model.traverse((mesh) => {
+        if (!(mesh instanceof T.SkinnedMesh)) return;
+        for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+          mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse);
+          if (Math.abs(point.y) < 0.1 && Math.abs(point.x) < 0.153 && Math.abs(point.z) < 0.103) highest = Math.max(highest, point.y);
+        }
+      });
+      expect(highest).toBeGreaterThan(-0.022);
+      expect(highest).toBeLessThan(-0.012);
+    }
     expect(keys.distanceTo(position("hand_r"))).toBeLessThan(0.14);
     expect(position("Tuan_RentLedger").distanceTo(position("hand_l"))).toBeLessThan(0.2);
   }
@@ -62,4 +83,27 @@ it("seats Tuấn facing the gate, keeps his feet planted and moves both props wi
   expect(position("Tuan_RoomKeys")).toEqual(beforePause);
   scene.dispose();
   expect(root.children).toEqual([model]);
+});
+
+it("keeps both scanned sleeves, forearms and palms proportionate in the 1.75 m bind pose", async () => {
+  const model = await loadLandlord();
+  model.updateWorldMatrix(true, true);
+  const point = new T.Vector3();
+  // Measure the actual silhouette instead of the bone transforms: scaling a
+  // wrist alone leaves the shirt and forearm as thin as the original scan.
+  for (const side of [-1, 1]) {
+    for (const [station, y, z] of [[0.31, 0.166, 0.171], [0.49, 0.123, 0.111], [0.58, 0.092, 0.083], [0.68, 0.071, 0.111]]) {
+      const box = new T.Box3();
+      model.traverse((mesh) => {
+        if (!(mesh instanceof T.SkinnedMesh)) return;
+        for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+          mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld);
+          if (Math.abs(side * point.x - station) < 0.014 && point.y > 1.21 && point.y < 1.5) box.expandByPoint(point);
+        }
+      });
+      const size = box.getSize(point);
+      expect(Math.abs(size.y - y)).toBeLessThan(0.009);
+      expect(Math.abs(size.z - z)).toBeLessThan(0.009);
+    }
+  }
 });

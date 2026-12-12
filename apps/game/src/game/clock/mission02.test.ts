@@ -11,6 +11,8 @@ import {
   MISSION_03_HOME,
 } from "../narrative/chapter1/mission02";
 import { localizeScenario, narrativeTextEntries } from "../narrative/localize";
+import { storyTurn } from "../narrative/chapter1/mission03";
+import { encodeProgress, restoreProgress } from "../saves/chapterProgress";
 import { chapterReducer, createInitialState } from "../narrative/reducer";
 import { selectDeviceView, validateDeviceContent } from "../narrative/device";
 import { selectClosedMissions, selectOpenMissions, settleWorld, validateWorldContent } from "../narrative/world";
@@ -404,5 +406,80 @@ describe("Mission 02 content", () => {
     for (const key of keys) expect(LAST_SUBMISSION_NARRATIVE_VI[key], key).toBeTruthy();
     const vi = localizeScenario(M02, LAST_SUBMISSION_NARRATIVE_VI);
     expect(mission(run([START, OPEN_AT], vi), vi)?.title).toBe("CHUYẾN ĐI");
+  });
+});
+
+describe("V4 interview-to-room checkpoints", () => {
+  const ask = ["coba_transfer_check", "coba_process", "coba_exception"];
+  const orders = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  const replies = [
+    ["extend", "m03.s03.alex.04", "m03.s03.landlord.05"],
+    ["tonight", "m03.s03.alex.05", "m03.s03.landlord.06"],
+    ["later", "m03.s03.alex.06", "m03.s03.landlord.06"],
+  ] as const;
+  it.each(orders.flatMap(order => replies.map(([choice, alex, response]) => ({
+    order: order.map(i => ask[i]), choice, alex, response,
+  }))))("restores $choice after interview order $order without skipping a scene", ({order,choice,alex,response}) => {
+    // Use the actual chapter, including Mission 01's 180-minute late-draft
+    // penalty, rather than the isolated M02 fixture.
+    const scenario = S;
+    let state = run([
+      START, advance(MISSION_02_CONFIG.interviewStartMinute - 180 + 3),
+      use("travel.coba-office","arrive"), use("interview.coba","start"),
+    ],scenario);
+    const initial = state.resources.evidence;
+    const apply = (action:CoreAction) => {
+      const result=chapterReducer(state,action,scenario);
+      expect(result.accepted,JSON.stringify(action)).toBe(true);
+      state=result.state;
+    };
+    const currentLine = () => state.story?.line;
+    const acceptLine = (reply?:string) => {
+      const line=currentLine();
+      if(!line)throw new Error("No story line to advance");
+      apply({type:"STORY_TURN",line,reply});
+    };
+    const advanceUntil = (line:string) => {
+      for(let i=0;i<18&&currentLine()!==line;i++)acceptLine();
+      expect(currentLine()).toBe(line);
+    };
+    const restore = () => {
+      const encoded=encodeProgress(state,{position:[18.5,.16,-7.7],yaw:0},"start")!;
+      const result=restoreProgress(JSON.parse(JSON.stringify(encoded)),scenario);
+      expect(result.ok).toBe(true);
+      if(!result.ok)throw new Error(result.reason);
+      expect(result.state.story).toEqual(state.story);
+      expect(result.state.persistent).toEqual(state.persistent);
+      state = result.state;
+    };
+    advanceUntil("m02.s00.coba.02");
+    for(const reply of order) {
+      expect(storyTurn(state.story!).replies.map(o=>o.id)).toContain(reply);
+      acceptLine(reply);
+      for(let i=0;i<3;i++)acceptLine();
+      restore();
+    }
+    expect(state.story?.asked).toEqual(order);
+    advanceUntil("m02.s01.coba.03");acceptLine();
+    expect(state.story?.phase).toBe("guide");
+    expect(state.resources.evidence).toBe(initial+1);
+    apply({type:"STORY_WALK",metres:8});restore();
+    expect(state.story?.metres).toBe(8);
+    expect(state.persistent.interviewCompleted).toBe(false);
+    apply({type:"STORY_ARRIVE",place:"fish"});
+    advanceUntil("m02.s02.coba.04");restore();
+    expect(state.persistent.interviewCompleted).toBe(false);
+    acceptLine();
+    expect(state.world.missions["m02.the-ride"]?.status).toBe("completed");
+    apply({type:"STORY_ARRIVE",place:"courtyard"});
+    advanceUntil("m03.s03.landlord.04");
+    acceptLine(choice);expect(currentLine()).toBe(alex);restore();
+    acceptLine();expect(currentLine()).toBe(response);
+    acceptLine();
+    expect(state.story?.phase).toBe("upstairs");
+    apply({type:"STORY_ARRIVE",place:"room"});restore();
+    expect(state.story).toMatchObject({phase:"room",line:null,choice});
+    expect(state.world.missions[MISSION_03_HOME.id]?.status).toBe("open");
+    expect(chapterReducer(state,{type:"STORY_ARRIVE",place:"courtyard"},scenario).accepted).toBe(false);
   });
 });

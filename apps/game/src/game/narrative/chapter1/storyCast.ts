@@ -274,7 +274,7 @@ export const STORY_NPC_CAST: readonly StoryNpcProfile[] = [
       z: -7.7,
       yaw: -Math.PI * 0.80,
       height: 1.75,
-      modelFile: "npc-arthur.optimized.glb",
+      modelFile: "npc-tuan.optimized.glb",
       propKind: "clipboard",
       stagingCue: { en: "By the courtyard notice board inside 462/14", vi: "Trước bảng thông báo trong sân trọ 462/14" },
       district: { en: "462/14 Courtyard", vi: "Sân dãy trọ 462/14" },

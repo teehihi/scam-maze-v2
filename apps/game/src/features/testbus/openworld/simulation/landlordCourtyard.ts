@@ -136,16 +136,44 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D) {
 
   function grip(side: "l" | "r", prop: T.Group) {
     const arm = bone(`upperarm_${side}`), elbow = bone(`lowerarm_${side}`), hand = bone(`hand_${side}`);
+    // The scanned Tuấn rig ends at both wrists. These sockets are measured
+    // against its actual skinned palm and thumb, in metres in the wrist frame.
+    const tilt = swivel(hand);
+    const socket = side === "l" ? new T.Vector3(0.1752, -0.0479, -0.0248) : new T.Vector3(-0.0844, -0.027, 0.0452);
+    const pageAngle = new T.Quaternion(0.473, -0.10356, 0.87372, -0.04626).normalize();
+    const actorInverse = new T.Quaternion();
     const lift = swivel(elbow), upperRest = arm.quaternion.clone();
     const forearm = new T.Vector3();
+    const wristDir = new T.Vector3(), scratch = new T.Vector3();
+    const parentInverse = new T.Quaternion();
+    function twist(joint: T.Object3D, radians: number) {
+      hand.getWorldPosition(wristDir).sub(elbow.getWorldPosition(scratch)).normalize();
+      wristDir.applyQuaternion(joint.parent!.getWorldQuaternion(parentInverse).invert());
+      joint.quaternion.premultiply(delta.setFromAxisAngle(wristDir, radians));
+    }
     return (pitch: number, yaw: number) => {
       arm.quaternion.copy(upperRest);
       lift(pitch, yaw);
+      if (!fingertip) {
+        if (side === "l") {
+          // Split supination across the forearm and wrist rather than folding
+          // the entire scan at one joint to put his palm under the ledger.
+          tilt(0.31 - (pitch + 0.21) * 1.4, 0.12, 0.09);
+          twist(elbow, -1.46);
+          twist(hand, -1.38);
+          // The ledger rests on his palm as he turns; the keys still hang
+          // under gravity, so only their contact point follows the wrist.
+          root.getWorldQuaternion(actorInverse).invert();
+          hand.getWorldQuaternion(prop.quaternion).premultiply(actorInverse).multiply(pageAngle);
+        }
+        root.worldToLocal(hand.localToWorld(prop.position.copy(socket)));
+        return;
+      }
       if (side === "r" && fingertip) {
         local(fingertip, prop.position);
         return;
       }
-      // Keep the grip in the palm, including on the 23-joint rigs without fingers.
+      // Full finger rigs hold the spine in the palm.
       local(hand, prop.position);
       local(elbow, forearm).sub(prop.position).normalize();
       prop.position.addScaledVector(forearm, -0.072);
@@ -173,9 +201,11 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D) {
     incline?.(pitch * 0.32, yaw * 0.26);
     look?.(pitch * 0.68, yaw * 0.55 + 0.09 * reading - 0.32 * check, -gesture * 0.044);
     holdBook(-0.21 - reading * 0.12 - Math.sin(time * 1.5) * 0.023, -0.05);
-    ledger.position.x -= 0.131;
-    ledger.position.y += 0.006;
-    ledger.rotation.set(-0.095 - reading * 0.2, yaw * 0.15, 0.035);
+    if (fingertip) {
+      ledger.position.x -= 0.131;
+      ledger.position.y += 0.006;
+      ledger.rotation.set(-0.095 - reading * 0.2, yaw * 0.15, 0.035);
+    }
     holdKeys(-0.37 - check * 0.58 - gesture * 0.24, -0.24 + check * 0.2);
     keys.rotation.set(0.12 * Math.sin(time * 4.1), yaw * 0.25, (0.05 + check * 0.1 + gesture * 0.08) * Math.sin(time * 5.3));
   }

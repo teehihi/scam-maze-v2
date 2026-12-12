@@ -15,6 +15,7 @@ export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem
   let work: ReturnType<typeof createMarketWork> | undefined;
   let fish: ReturnType<typeof createFishDelivery> | undefined;
   let lastPhase: MarketPhase;
+  let savedLine: MainStory["line"] = null;
   let yielding = false;
   const focus = new T.Vector3();
 
@@ -24,6 +25,7 @@ export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem
     // back into a live walk. A new session at home does not replay her return.
     sync(story?: MainStory) {
       const phase = story?.phase;
+      savedLine = story?.line ?? null;
       if (phase === lastPhase) return;
       if (!phase || phase === "interview") {
         guide = createMarketGuide();
@@ -49,7 +51,7 @@ export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem
         fish.dispose();
         fish = undefined;
       }
-      if (fish && away < 40) fish.update(dt, line, !atMarket(phase));
+      if (fish && away < 40) fish.update(dt, line, !atMarket(phase), savedLine);
       if (work && (!phase || Math.hypot(player.x + 18.35, player.z + 130) > 43)) {
         work.dispose();
         work = undefined;

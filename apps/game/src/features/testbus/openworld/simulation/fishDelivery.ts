@@ -4,6 +4,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { closestHand, wetStallWorker, type DeliveryPose } from "../world/binhTayFishWorker";
 import { CURB_HEIGHT } from "./boarding";
 import { BOX_HEIGHT, catchBox, coolerStack, deliverySlip, dressWetFloor } from "./fishDeliveryProps";
+import { streetClips, type StreetClips } from "./streetClips";
 import { attachHumanGroundShadow } from "./humanGroundShadow";
 import type { HumanPresenceSystem } from "./humanPresence";
 import { upgradeHumanMaterials } from "./humanRealism";
@@ -36,12 +37,13 @@ export function liftPose(t: number) {
   };
 }
 
-function bindPorter(actor: T.Group, body: T.Group, clips: T.AnimationClip[], crate: T.Object3D) {
-  const idleClip = T.AnimationClip.findByName(clips, "Idle");
-  const walkClip = T.AnimationClip.findByName(clips, "Walk");
-  const bones = ["Spine", "Head", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand"];
+export const FISH_PORTER_MODEL = "saigon/binh-tay/fixtures/fish-porter.optimized.glb";
+const FISH_PORTER_BONES = ["spine_02", "head", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"] as const;
+
+function bindPorter(actor: T.Group, body: T.Group, clips: StreetClips, crate: T.Object3D) {
+  const {idle:idleClip,walk:walkClip}=clips;
   const bounds = new T.Box3().setFromObject(body, true);
-  if (bounds.isEmpty() || !idleClip || !walkClip || !bones.every(name => body.getObjectByName(name) instanceof T.Bone)) {
+  if (bounds.isEmpty() || !idleClip || !walkClip || !FISH_PORTER_BONES.every(name => body.getObjectByName(name) instanceof T.Bone)) {
     disposeScene(body);
     throw new Error("Missing skinned delivery rig or clips");
   }
@@ -55,11 +57,11 @@ function bindPorter(actor: T.Group, body: T.Group, clips: T.AnimationClip[], cra
   const idle = mixer.clipAction(idleClip).play();
   const walk = mixer.clipAction(walkClip).play();
   const joint = (name: string) => body.getObjectByName(name) as T.Bone;
-  const spine = joint("Spine"), head = joint("Head");
-  const hand = (side: "Left" | "Right") => closestHand({
-    upper: joint(side + "Arm"), fore: joint(side + "ForeArm"), hand: joint(side + "Hand"),
+  const spine = joint("spine_02"), head = joint("head");
+  const hand = (side: "l" | "r") => closestHand({
+    upper: joint("upperarm_" + side), fore: joint("lowerarm_" + side), hand: joint("hand_" + side),
   });
-  const left = hand("Left"), right = hand("Right");
+  const left = hand("l"), right = hand("r");
   const grip = new T.Vector3(), free = new T.Vector3();
   const spineRest = spine.quaternion.clone(), headRest = head.quaternion.clone();
   let speak = 0, check = 0, returnToWork = 0;
@@ -211,9 +213,11 @@ export function createFishDelivery(parent: T.Object3D, presence?: HumanPresenceS
 
   let disposed = false, cartReady = false, porter: ReturnType<typeof bindPorter> | undefined;
   const root = import.meta.env.BASE_URL + "assets/";
-  void loader.loadAsync(root + "testbus/ow/models/manvn.optimized.glb").then(({ scene, animations }) => {
+  void loader.loadAsync(root + FISH_PORTER_MODEL).then(async ({ scene, animations }) => {
     if (disposed) return disposeScene(scene);
-    porter = bindPorter(actor, scene, animations, crate);
+    const clips = await streetClips(FISH_PORTER_MODEL, scene, animations);
+    if (disposed) return disposeScene(scene);
+    porter = bindPorter(actor, scene, clips, crate);
     register(actor, .32);
   }).catch(err => console.warn("Fish delivery worker unavailable", err));
   void loader.loadAsync(root + "saigon/binh-tay/fixtures/market-platform-trolley.glb").then(({ scene }) => {
