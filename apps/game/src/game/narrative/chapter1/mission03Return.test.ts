@@ -15,7 +15,7 @@ describe("V6 return to 462/14 and Thursday night", () => {
       } },
       world: { ...initial.world, missions: {
         ...initial.world.missions,
-        "m02.the-ride": { status: "completed" },
+        "m02.the-ride": { ...initial.world.missions["m02.the-ride"], status: "completed" },
       } },
     };
     const apply = (action: CoreAction) => {

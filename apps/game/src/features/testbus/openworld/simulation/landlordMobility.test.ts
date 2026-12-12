@@ -8,7 +8,10 @@ import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { retargetClip, sitClip } from "../../../khupho/world/retarget";
 import type { StreetClips } from "./streetClips";
 import { createLandlordMobility, landlordMotionPace } from "./landlordMobility";
-import { landlordFootGroundAt } from "./landlordNavigation";
+import { createLandlordNavigation, landlordFootGroundAt } from "./landlordNavigation";
+import { createLandlordLivingDriver } from "./landlordLivingDriver";
+import { mountLandlordStoreroom } from "../world/landlordStoreroom";
+import { STORY_NPC_MAP } from "../../../../game/narrative/chapter1/storyCast";
 import { COURTYARD_Y, FLOOR2_Y, STAIR } from "../world/boardingHouse";
 
 const read = async (name:string) => {
@@ -272,4 +275,35 @@ it("stops through a short gait blend instead of snapping from a full swing to id
   }
   expect(stopJump).toBeLessThan(.18);
   mobility.dispose();
+});
+
+it("keeps both real ankle pivots downstairs through the desk → lock route and turn back to Alex",async()=>{
+  const {holder,world,mobility}=await prepare();
+  const anchor=STORY_NPC_MAP.landlord_q10.worldAnchor!;
+  holder.position.set(anchor.x,anchor.y,anchor.z);
+  holder.rotation.y=anchor.yaw;
+  const storage=mountLandlordStoreroom(new T.Scene());
+  const nav=createLandlordNavigation();
+  const actor=createLandlordLivingDriver(holder,nav,mobility,undefined,storage);
+  const player=new T.Vector3(20.73,anchor.y,-11.89);
+  const dt=1/30;
+  let high=-Infinity,low=Infinity,near=0,turn=0,arrived=false;
+  const door=new T.Vector3().copy(nav.points.storage);
+  for(let frame=1;frame<=1150;frame++){
+    storage.step(dt,player);
+    actor.tick({dt,time:frame*dt,hour:19.45,player,narrative:false,playerNearby:false,
+      rain:0,returnVisit:"meet",engaged:actor.readyForReturn});
+    const legs=["foot_l","foot_r"].map(name=>world(name).y-holder.position.y);
+    high=Math.max(high,...legs);
+    low=Math.min(low,...legs);
+    if(holder.position.distanceToSquared(door)<.0001)arrived=true;
+    if(arrived)near++;
+    if(actor.readyForReturn && ++turn>45)break;
+  }
+  expect(turn).toBeGreaterThan(45);
+  expect(storage.state().locked).toBe(true);
+  expect(near).toBeGreaterThan(100);
+  expect(high).toBeLessThan(.35);
+  expect(low).toBeGreaterThan(.04);
+  actor.dispose();
 });

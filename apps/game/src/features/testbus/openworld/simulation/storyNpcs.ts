@@ -314,6 +314,8 @@ export function createStoryNpcDirector(
       const npc=spawned.find(n=>n.profile.id===id);
       if(!npc?.living) return phase==="home"||phase==="tuan"||phase==="backHome"||phase==="returnTuan";
       if(phase==="home" || phase==="tuan")return npc.living.atDesk;
+      // His ordinary S03 greeting cannot pre-empt the S09 hand-off or key turn.
+      if(phase==="returning" || (phase==="backHome" && !npc.living.readyForReturn))return false;
       return npc.living.mode!=="rise" && npc.living.mode!=="sit";
     }
     if (id === "interviewee_q5" && phase) return atMarket(phase) && phase !== "guide";
@@ -522,6 +524,8 @@ export function createStoryNpcDirector(
       }
 
       const phase = context.story?.phase;
+      const returnVisit=phase==="returning" ? "stage" :
+        phase==="backHome" || phase==="returnTuan" ? "meet" : undefined;
       const inScene = atMarket(phase) || phase === "tuan" || phase === "returning" || phase === "returnTuan" ||
         (phase === "home" && spawned.some(n => n.courtyard && n.root.position.distanceTo(playerPos) < 9));
       if (inScene && activeBark?.voiceId !== "m02.s01.coba.04") activeBark = null;
@@ -549,7 +553,7 @@ export function createStoryNpcDirector(
           if(npc.living){
             npc.lifeLag=(npc.lifeLag??0)+dt;
             if(npc.lifeLag>=.18){npc.living.tick({dt:npc.lifeLag,time,hour:groundLight?.timeOfDay??14,
-              narrative:phase==="home"||phase==="tuan",engaged:false,playerNearby:false,rain,player:walkingPlayer,animate:false});
+              narrative:phase==="home"||phase==="tuan",returnVisit,engaged:false,playerNearby:false,rain,player:walkingPlayer,animate:false});
               npc.lifeLag=0;}
           }
           continue;
@@ -678,7 +682,7 @@ export function createStoryNpcDirector(
           const track = landlordTrackId(current?.currentVoiceId, clock?.clipUrl);
           const engaged=isTalkingToPlayer && dist<=6.5;
           const narrative=phase==="home" || phase==="tuan";
-          const life=npc.living?.tick({dt,time,hour:groundLight?.timeOfDay??14,narrative,engaged,
+          const life=npc.living?.tick({dt,time,hour:groundLight?.timeOfDay??14,narrative,returnVisit,engaged,
             playerNearby:playerOnFoot && !narrative && dist<1.45 && Math.abs(walkingPlayer.y-npc.root.position.y)<.85,rain,player:walkingPlayer});
           if(life && life.mode!=="seat"){
             npc.courtyard.animateAway(life.mode,npc.living!.transition,dt,time,track!==undefined,engaged,

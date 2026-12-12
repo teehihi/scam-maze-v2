@@ -193,6 +193,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
       store.dispatch({type:'RICE_MEAL',step:'sit',seat:world.feet.x >= site.x ? 1 : 2,id:current.id});
     } else if (code === 'KeyE' && status === 'unavailable') retry(n=>n+1);
     else if (code === 'KeyE' && (current.served || status === 'away')) driver.current?.pressEat();
+    else if (code === 'KeyG' && current.served) driver.current?.pressTea();
     else if (code === 'KeyB' && current.served && driver.current?.pay()) setLines([]);
   };
   // Keep this listener stable even if a capture-phase HUD updates on keydown.
@@ -200,7 +201,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (atTalk || !near || blockingDevice || blocked() || !inReach() ||
         event.altKey || event.metaKey || event.ctrlKey ||
-        !(event.code === 'KeyE' || (event.code === 'KeyB' && order?.served && !order.paid) ||
+        !(event.code === 'KeyE' || ((event.code === 'KeyB' || event.code === 'KeyG') && order?.served && !order.paid) ||
           (menu && /^Digit[1-4]$/.test(event.code)))) return;
     event.stopImmediatePropagation();
     event.preventDefault();
@@ -228,11 +229,11 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
       <kbd className="rounded border border-white/40 px-1.5 font-semibold text-amber-200">{code.replace(/Key|Digit/,'')}</kbd>{label}
     </button>;
   const captions: Record<RiceStatus, string> = vi ? {
-    waiting:'Chị đang chuẩn bị món…', loading:'Đang dọn bàn…', unavailable:'Không tải được món hoặc tay Alex.',
+    sip:'Đang uống trà đá', waiting:'Chị đang chuẩn bị món…', loading:'Đang dọn bàn…', unavailable:'Không tải được món hoặc tay Alex.',
     ready:'Ăn một muỗng', away:'Ngồi lại', grasp:'Cầm muỗng', lower:'Đưa muỗng xuống',
     scoop:'Xúc cơm', lift:'Đưa lên miệng', eat:'Ăn', chew:'Nhai', swallow:'Nuốt', return:'Hạ muỗng',
   } : {
-    waiting:'Preparing your meal…', loading:'Setting the table…', unavailable:'Could not load the meal or hand.',
+    sip:'Drinking iced tea', waiting:'Preparing your meal…', loading:'Setting the table…', unavailable:'Could not load the meal or hand.',
     ready:'Take a bite', away:'Sit back down', grasp:'Picking up spoon', lower:'Reaching for rice',
     scoop:'Scooping', lift:'Lifting', eat:'Taking a bite', chew:'Chewing', swallow:'Swallowing', return:'Lowering spoon',
   };
@@ -265,10 +266,14 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
           {order.served && <div className="mx-2 my-2 flex gap-1" aria-label={order.bites + '/' + mouthfuls.length}>
             {mouthfuls.map(([part],i) => <i key={part} className={'h-1 grow rounded ' + (i<order.bites?'bg-white/20':'bg-amber-200')}/>)}
           </div>}
-          {status === 'away' || (status === 'ready' && !complete)
+          {status === 'sip' ? button('KeyE', complete ? (vi ? 'Đã ăn xong' : 'Meal finished') : captions.ready, true)
+            : status === 'away' || (status === 'ready' && !complete)
             ? button('KeyE', captions[status])
             : <p className="px-2 py-2" data-rice-status={status}>{complete && !eating ? vi?'Đã ăn xong':'Meal finished' : captions[status]}</p>}
           {status === 'unavailable' && button('KeyE',vi?'Tải lại':'Retry')}
+          {order.served && <div data-rice-status={status === 'sip' ? status : undefined}>
+            {button('KeyG', status === 'sip' ? captions.sip : vi?'Uống trà đá':'Drink iced tea', status !== 'ready')}
+          </div>}
           {order.served && button('KeyB',(vi?'Thanh toán · ':'Pay · ')+money(riceMenu[order.dish].price),
             eating || cash<riceMenu[order.dish].price)}
         </>}

@@ -16,8 +16,11 @@ export interface LandlordGatePort {
 export interface LandlordLivingInput {
   dt:number;time:number;hour:number;narrative:boolean;engaged:boolean;playerNearby:boolean;rain:number;
   player:Point; animate?:boolean;
+  /** S09 brings him to work. S10 waits for the player before the key turn. */
+  returnVisit?: "stage" | "meet";
 }
 
+const CLOSE_START=3.54, WAIT_FOR_LEAF=4.30, KEY_RELEASED=6.10;
 const wrap=(v:number)=>Math.atan2(Math.sin(v),Math.cos(v));
 const curve=(v:number)=>v*v*(3-2*v);
 const clamp=(v:number)=>Math.min(1,Math.max(0,v));
@@ -35,6 +38,7 @@ export function createLandlordLivingDriver(root:T.Group, nav:Navigation, body:Mo
   let arrived:TuanTarget|undefined="desk", path:Point[]=[];
   let seatAdvance=0, recoveryClock=0, walkTurn=0, gateCommand:"open"|"close"|null=null;
   let pendingHome=false, movementSpeed=0, stairDirection=0;
+  let returnBeat=0, routeBlockedFor=0;
   let carryingKeys=false,keyPickup=0,keyReturn=0,doorPending=false;
   const keysVisual:LandlordKeysVisual={seatBeat:0, lowering:false, carrying:false, lockBeat:-1};
   const bookkeeping={drawer:false,door:false};
@@ -91,13 +95,39 @@ export function createLandlordLivingDriver(root:T.Group, nav:Navigation, body:Mo
       ...pose,dt,speed:movementSpeed,stairDirection,groundAt:footGroundAt,
     });};
     const currentGate=gate?.state();
-    const frame=life.update({dt,hour:input.hour,narrative:input.narrative,dialogue:input.engaged,
+    const returning = !!input.returnVisit && !input.narrative && !!storage && body.canWalk;
+    if (!returning) {returnBeat=0;routeBlockedFor=0;}
+    // No teleport and no key conjured in a hallway. A patrol away from
+    // the desk must come back and pick up the real set before heading out.
+    const staging = returning && !input.engaged;
+    const fetchKeys = staging && !carryingKeys && mode!=="seat";
+    const frame=life.update({dt,hour:input.hour,narrative:input.narrative || staging,dialogue:input.engaged,
       playerNearby:input.playerNearby,rain:input.rain,at:arrived,atTarget:!arrived?false:undefined,
-      gateOpen:currentGate?.open,gateBlocked:currentGate?.blocked});
+      gateOpen:currentGate?.open,gateBlocked:currentGate?.blocked},
+      staging && !fetchKeys ? "checkStorage" : undefined);
     setGate(frame.gateCommand);
     if(!body.canWalk) return {mode:"seat" as const,action:"browse" as const,busy:false};
     pendingHome=input.narrative;
     if(storage){
+      if(staging && frame.action==="checkStorage" && arrived==="storage" && carryingKeys) {
+        routeBlockedFor=0;
+        const aligned=Math.abs(turnTo(LANDLORD_KEY_FACING,dt))<.18;
+        const near=input.returnVisit==="meet" && Math.abs(input.player.y-root.position.y)<.85 &&
+          Math.hypot(input.player.x-root.position.x,input.player.z-root.position.z)<5.1;
+        // Only the close/lock half of the existing key performance. Never
+        // open this private door for the sake of replaying a scripted beat.
+        if(aligned && (near || returnBeat>0) && returnBeat<KEY_RELEASED) {
+          const leafMoving=storage.state().progress>1e-6;
+          returnBeat=Math.min(leafMoving?WAIT_FOR_LEAF:KEY_RELEASED,(returnBeat || CLOSE_START)+dt);
+          keysVisual.lockBeat=returnBeat;
+          keysVisual.keyhole=storage.keyholeWorld(keysVisual.keyhole);
+          commandLandlordStorage(storage,landlordKeyBeat(returnBeat).operation);
+          doorPending=!storage.state().locked;
+        }
+        if(returnBeat>=KEY_RELEASED)life.completeScheduledFirst("checkStorage",input.hour);
+        apply({mode:"idle",time:input.time,groundY:root.position.y,quiet:true});
+        return {mode:"idle" as const,action:frame.action,busy:returnBeat<KEY_RELEASED};
+      }
       if(frame.action==="checkStorage"&&arrived==="storage"&&frame.priority==="routine"){
         const aligned=Math.abs(turnTo(LANDLORD_KEY_FACING,dt))<.18;
         // Resume the work at its checkpoint; never turn the latch from afar.
@@ -177,7 +207,7 @@ export function createLandlordLivingDriver(root:T.Group, nav:Navigation, body:Mo
       recoveryClock-=dt;
       if(path.length){
         mode="walk";
-        const reached=moveToward(path[0],dt,input.player,input.narrative);
+        const reached=moveToward(path[0],dt,input.player,input.narrative || staging);
         arrived=undefined;
         if(reached)path.shift();
         if(reached&&!path.length&&target!=="desk"){
@@ -194,6 +224,9 @@ export function createLandlordLivingDriver(root:T.Group, nav:Navigation, body:Mo
     }else{
       mode="idle";speed=T.MathUtils.damp(speed,0,11,dt);
     }
+    // A future map edit can make the target unreachable. Keep the existing
+    // interaction available where he stopped, without faking a key action.
+    routeBlockedFor=staging && target && !movementSpeed ? routeBlockedFor+dt : 0;
     apply(mode==="walk"?{mode:"walk",distance:travelled,time:input.time,groundY:root.position.y}
       :{mode:"idle",time:input.time,groundY:root.position.y});
     return {mode,action:frame.action,busy:mode==="sit",turn:walkTurn};
@@ -204,7 +237,8 @@ export function createLandlordLivingDriver(root:T.Group, nav:Navigation, body:Mo
       keysVisual.carrying=carryingKeys;
       return {...result,keys:keysVisual};
     }, get transition(){return transition;}, get mode(){return mode;}, get atDesk(){return mode==="seat";}, get returningForStory(){return pendingHome&&mode!=="seat";},
-    snapshot():LandlordLivingSnapshot{return {version:1 as const,life:life.snapshot(),pose:[root.position.x,root.position.y,root.position.z,root.rotation.y],
+    get readyForReturn() {return !storage || !body.canWalk || returnBeat>=KEY_RELEASED || routeBlockedFor>6;},
+    snapshot():LandlordLivingSnapshot{return {version:1 as const,...(returnBeat>0?{returnBeat}:{}),life:life.snapshot(),pose:[root.position.x,root.position.y,root.position.z,root.rotation.y],
       arrived:arrived??null,mode,carryingKeys,furniture:{...bookkeeping}};},
     setFurniture(drawer:boolean,door:boolean){bookkeeping.drawer=drawer;bookkeeping.door=door;},
     restore(snapshot: LandlordLivingSnapshot | undefined){
@@ -223,6 +257,15 @@ export function createLandlordLivingDriver(root:T.Group, nav:Navigation, body:Mo
         const savedPoint=snapshot.arrived?nav.points[snapshot.arrived]:undefined;
         arrived=savedPoint&&root.position.distanceToSquared(savedPoint as T.Vector3)<.014&&snapshot.arrived!=="desk" ? snapshot.arrived??undefined : undefined;
       }
+      returnBeat=arrived==="storage" && carryingKeys && snapshot.returnBeat!==undefined &&
+        snapshot.returnBeat>=CLOSE_START && snapshot.returnBeat<=KEY_RELEASED ? snapshot.returnBeat : 0;
+      // A cold load starts with a closed but unlocked door. Recover a
+      // completed lock without repeating its animation or bypassing a sweep.
+      if(storage && landlordKeyBeat(returnBeat).operation==="lock"){
+        commandLandlordStorage(storage,"lock");
+        doorPending=!storage.state().locked;
+        if(doorPending)returnBeat=WAIT_FOR_LEAF;
+      }
       return true;
     },
     dispose(){setGate(null);life.dispose();body.dispose();}
@@ -231,5 +274,5 @@ export function createLandlordLivingDriver(root:T.Group, nav:Navigation, body:Mo
 
 export interface LandlordLivingSnapshot {
   version:1; life:TuanLifeSnapshot; pose:number[]; mode:StepMode;
-  arrived:TuanTarget|null; carryingKeys?:boolean; furniture:{drawer:boolean;door:boolean};
+  arrived:TuanTarget|null; carryingKeys?:boolean; returnBeat?:number; furniture:{drawer:boolean;door:boolean};
 }

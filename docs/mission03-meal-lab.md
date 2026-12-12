@@ -2,7 +2,10 @@
 
 Start the V2 development server with `pnpm dev:game`. Open
 [the meal lab](http://localhost:5174/chapter-meal-lab.html) and press **E**
-once per mouthful. Held keys are ignored. **B** pays for the current order,
+once per mouthful. Held keys are ignored. **G** lifts the glass for a sip of free iced
+tea once seated and served. A sip never consumes a mouthful, changes the bill
+or interrupts a bite. Alex must put the glass down before paying or eating.
+**B** pays for the current order,
 including a partially eaten meal. Walking input releases the seat without
 purchasing another meal. **E** lets Alex sit again.
 

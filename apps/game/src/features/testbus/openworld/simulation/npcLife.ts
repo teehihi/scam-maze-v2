@@ -116,7 +116,24 @@ export function createNpcLife<Action extends string, Place extends string>(
     return scores.find(([, cumulative]) => cumulative > threshold)?.[0] ?? null;
   }
 
-  function update(input: LifeInput<Place>): LifeFrame<Action, Place> {
+  function periodAt(time: number) {
+    const hour = Number.isFinite(time) ? ((time % 24) + 24) % 24 : schedule[Math.max(0, s.period)].hour;
+    let index = schedule.length - 1;
+    while (index > 0 && hour < schedule[index].hour) index--;
+    return index;
+  }
+
+  // If the story itself just fulfilled the opening task, do not immediately
+  // replay it (e.g. unlock a storeroom that the player just saw being locked).
+  function completeScheduledFirst(action: Action, hour: number) {
+    const index = periodAt(hour);
+    if (s.claimedFor !== action || schedule[index].first !== action) return;
+    if (index !== s.period || s.active === action) s.active = null;
+    s.period = index;
+    s.firstDone = true;
+  }
+
+  function update(input: LifeInput<Place>, storyJob = profile.narrative): LifeFrame<Action, Place> {
     const dt = Number.isFinite(input.dt) ? Math.max(0, input.dt) : 0;
     const arrived = (target: Place) => input.atTarget !== false && (!input.at || target === input.at);
     const pause = (priority: LifeFrame<Action, Place>["priority"]): LifeFrame<Action, Place> => ({
@@ -133,16 +150,14 @@ export function createNpcLife<Action extends string, Place extends string>(
     // Interruptions otherwise never consume a job or an active gate operation.
     // Conversation pauses right where the character is, even half-way up a route.
     if (input.narrative) {
-      const target = jobs[profile.narrative].target;
-      if (!claim(profile.narrative)) return pause("narrative");
+      const target = jobs[storyJob].target;
+      if (!claim(storyJob)) return pause("narrative");
       registry.setUsing(owner, arrived(target));
-      return { ...pause("narrative"), action: profile.narrative, target };
+      return { ...pause("narrative"), action: storyJob, target };
     }
     if (input.dialogue || input.playerNearby) return pause(input.dialogue ? "dialogue" : "player");
 
-    const hour = Number.isFinite(input.hour) ? ((input.hour % 24) + 24) % 24 : schedule[Math.max(0, s.period)].hour;
-    let index = schedule.length - 1;
-    while (index > 0 && hour < schedule[index].hour) index--;
+    const index = periodAt(input.hour);
     const initial = s.period === -1;
     if (index !== s.period) {
       s.period = index;
@@ -215,7 +230,7 @@ export function createNpcLife<Action extends string, Place extends string>(
     Object.assign(s, saved, { recent: [...saved.recent], cooldowns: { ...saved.cooldowns }, claims: [] });
     return true;
   }
-  return { update, snapshot, restore, dispose: () => { registry.release(owner); s.claimedFor = null; } };
+  return { update, completeScheduledFirst, snapshot, restore, dispose: () => { registry.release(owner); s.claimedFor = null; } };
 }
 
 export type TuanTarget = "desk" | "yard" | "parking" | "gate" | "hall" | "room" | "storage";

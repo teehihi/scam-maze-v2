@@ -8,10 +8,11 @@ import { createRiceFoley } from './riceFoley';
 import { loadRiceHand } from './riceHand';
 import { createRiceRestaurant, type EatingPhase } from './riceRestaurant';
 import { makeRiceSpoon } from './riceSpoon';
+import { teaMotion, sipAt, sipSeconds, putDownAt } from './riceTea';
 import { riceSeat } from './riceTable';
 import { createRiceVendor } from './riceVendor';
 
-export type RiceStatus = 'waiting' | 'ready' | 'loading' | 'away' | 'unavailable' | EatingPhase;
+export type RiceStatus = 'waiting' | 'ready' | 'loading' | 'away' | 'unavailable' | 'sip' | EatingPhase;
 export type RiceVoice = { line?: string; time?: number; lang: 'vi' | 'en' };
 interface ServiceInput {
   store: ChapterStore;
@@ -43,9 +44,11 @@ export function mountRiceService(input: ServiceInput) {
   let actor = false, initialized = false, failed = false;
   let hand: Awaited<ReturnType<typeof loadRiceHand>> | undefined;
   let status: RiceStatus | undefined, motion: EatingPhase | undefined;
+  let glass: Object3D | undefined, tea: ReturnType<typeof teaMotion> | undefined;
+  let drinking: number | undefined;
   function notify() {
     const next = !seated ? 'away' : failed ? 'unavailable' : !initialized ? 'loading'
-      : !served ? 'waiting' : !hand ? 'loading' : motion ?? 'ready';
+      : !served ? 'waiting' : !hand ? 'loading' : drinking !== undefined ? 'sip' : motion ?? 'ready';
     if (status !== next) {
       status = next;
       input.onStatus(next);
@@ -53,7 +56,7 @@ export function mountRiceService(input: ServiceInput) {
   }
   const service = createRiceRestaurant(store, {
     table, handoff, plate, portions,
-    canEat: () => seated && !!hand && initialized && !failed && !blocked() && inReach(),
+    canEat: () => drinking === undefined && seated && !!hand && initialized && !failed && !blocked() && inReach(),
     animateUtensil(frame) {
       motion = frame?.phase;
       utensil.animate(frame, mouth);
@@ -62,12 +65,32 @@ export function mountRiceService(input: ServiceInput) {
     },
     playCue: cue => { if (seated && !blocked()) effects.playCue(cue); },
   });
+  function finishTea() {
+    if (drinking === undefined) return;
+    tea?.(0, mouth);
+    hand?.animate(null, utensil.spoon);
+    drinking = undefined;
+    notify();
+  }
+  function updateTea(dt: number, interrupted: boolean) {
+    if (drinking === undefined || !glass || !tea || !hand) return;
+    const current = store.getState().riceMeal?.order;
+    if (interrupted || !current || current.id !== order.id || current.paid || !current.served) return finishTea();
+    const last = drinking;
+    drinking += dt;
+    if (last < sipAt && drinking >= sipAt) effects.playCue('tea');
+    if (last < putDownAt && drinking >= putDownAt) effects.playCue('set-down');
+    if (drinking >= sipSeconds) return finishTea();
+    hand.drink(glass, tea(drinking, mouth));
+  }
   plate.visible = false;
   const vendor = createRiceVendor({ surface, table, handoff, plate, side, portions, dish: order.dish });
   void Promise.all([dish.ready, vendor.ready]).then(([loaded, hasVendor]) => {
     if (disposed) return;
     actor = hasVendor;
     initialized = loaded;
+    glass = plate.getObjectByName('traDa');
+    if (glass) tea = teaMotion(glass);
     failed ||= !loaded;
     plate.visible = loaded && served;
     notify();
@@ -92,6 +115,7 @@ export function mountRiceService(input: ServiceInput) {
     if (seated && (!inReach() || movement.some(key => keys.has(key)))) {
       seated = false;
       if (motion) service.reset();
+      finishTea();
       effects.stop();
       notify();
     }
@@ -128,7 +152,8 @@ export function mountRiceService(input: ServiceInput) {
         }
       } else if (initialized) {
         if (actor) vendor.update(dt, 'served', line, time, lang);
-        service.update(dt, interrupted);
+        if (drinking !== undefined) updateTea(dt, interrupted);
+        else service.update(dt, interrupted);
       }
       track(dt, actor && !served, elapsed);
     }
@@ -144,7 +169,15 @@ export function mountRiceService(input: ServiceInput) {
       }
       service.pressEat();
     },
-    pay: service.pay,
+    pressTea() {
+      if (status !== 'ready' || !glass || !tea || input.paused() || blocked() || !inReach()) return false;
+      const current = store.getState().riceMeal?.order;
+      if (!current || current.id !== order.id || !current.served || current.paid) return false;
+      drinking = 0;
+      notify();
+      return true;
+    },
+    pay: () => drinking === undefined && service.pay(),
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf);

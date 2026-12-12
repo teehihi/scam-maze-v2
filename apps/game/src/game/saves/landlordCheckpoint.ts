@@ -40,6 +40,7 @@ export function parseLandlordCheckpoint(raw:unknown):LandlordLivingSnapshot|unde
     version:1,pose:[x,y,z,yaw],mode:raw.mode as LandlordLivingSnapshot["mode"],
     arrived:raw.arrived as LandlordLivingSnapshot["arrived"],furniture:{drawer:raw.furniture.drawer,door:raw.furniture.door},
     ...(typeof raw.carryingKeys==="boolean"?{carryingKeys:raw.carryingKeys}:{}),
+    ...(finite(raw.returnBeat,6.10) && raw.returnBeat>=3.54 ? {returnBeat:raw.returnBeat} : {}),
     life:{version:1,owner:l.owner,seed:l.seed,period:l.period,firstDone:l.firstDone,active:l.active,elapsed:l.elapsed,
       duration:l.duration,commandSent:l.commandSent,recent:[...l.recent],cooldowns,claims:reserved,claimedFor:l.claimedFor},
   };

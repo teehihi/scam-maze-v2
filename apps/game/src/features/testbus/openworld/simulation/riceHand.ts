@@ -111,26 +111,48 @@ export function rigRiceHand(source: T.SkinnedMesh<T.BufferGeometry, T.MeshStanda
     ['f_pinky', [[-.63, 0, 0], [-.59, 0, 0], [-.24, 0, 0]],
                 [[-.689, .18, -.125], [-.88, 0, -.045], [-.36, 0, 0]]],
   ] as const;
+  // Contact-fitted to the tapered 54–63 mm tumbler, distal & proximal
+  // phalanges measured against the authored outward wall. Hand attachment is
+  // rigid in cup space; the elbow re-solves from the advancing shoulder.
+  const tea = [
+    [[-.86698,.21548,.15086],[-.03297,-.70482,.17874],[-.06068,0,0]],
+    [[-.22577,-.05665,.08462],[.02007,0,0],[.13365,0,0]],
+    [[-.07726,-.01454,.04005],[-.02201,0,0],[.09868,0,0]],
+    [[-.03625,.00281,.0087],[-.03695,0,0],[.09323,0,0]],
+    [[-.08306,.01267,.00211],[.02088,0,0],[.21971,0,0]],
+  ] as const;
+  const glassGrip = basis(new V(-.006755,.053631,.998538),new V(.982633,-.184817,.016574));
+  const glassWrist = new V(.051649,.017721,.095682);
+  const reachOffset = new V(.055,.101,.338);
   for (const joint of joints) if (joint.segment === 'hand') joint.rest.premultiply(localPalm);
-  const chains = digits.map(([digit, pick, carry]) => pick.map((angles, i) => {
+  const chains = digits.map(([digit, pick, carry], finger) => pick.map((angles, i) => {
     const joint = joints.find(j => j.name.startsWith('DEF-' + digit + '0' + (i + 1) + 'R_'))!;
     const pivot = new V().setFromMatrixPosition(joint.rest);
     function turn(a: readonly [number, number, number]) {
       const axis = new V(...a);
       return new Q().setFromAxisAngle(axis.clone().normalize(), axis.length());
     }
-    return { joint, origin: joint.rest.clone(), pick: turn(angles), hold: turn(carry[i]),
+    // Lead with the outside of the hand and splay before closing, so the
+    // thumb clears the near wall while the other fingers pass behind it.
+    const opened = new V(...tea[finger][i]);
+    if (i === 0) opened.x += finger === 0 ? -.32 : .22;
+    else if (i === 1) opened.x += finger === 0 ? -.2 : .18;
+    return { joint, open:turn([opened.x,opened.y,opened.z]), origin: joint.rest.clone(), pick: turn(angles), hold: turn(carry[i]), glass: turn(tea[finger][i]),
       toPivot: new M().makeTranslation(pivot), fromPivot: new M().makeTranslation(pivot.negate()) };
   }));
   const parent = new M(), local = new M(), jointTurn = new Q();
   let previousBlend = -1;
-  function fingers(blend: number) {
-    if (blend === previousBlend) return;
+  let holdingGlass = false;
+  function fingers(blend: number, glass = false) {
+    if (blend === previousBlend && glass === holdingGlass) return;
     previousBlend = blend;
+    holdingGlass = glass;
     for (const chain of chains) {
       parent.identity();
       for (const j of chain) {
-        local.makeRotationFromQuaternion(jointTurn.slerpQuaternions(j.pick, j.hold, blend));
+        local.makeRotationFromQuaternion(glass
+          ? jointTurn.slerpQuaternions(j.glass, j.open, blend)
+          : jointTurn.slerpQuaternions(j.pick, j.hold, blend));
         parent.multiply(j.toPivot).multiply(local).multiply(j.fromPivot);
         j.joint.rest.multiplyMatrices(parent, j.origin);
       }
@@ -163,6 +185,25 @@ export function rigRiceHand(source: T.SkinnedMesh<T.BufferGeometry, T.MeshStanda
     // the handle. The elbow follows an anatomical two-link solve, never scaling.
     wrist.addScaledVector(v.set(.168, .04, .197), withdraw);
     if (withdraw) qHand.premultiply(jointTurn.setFromAxisAngle(v.set(0,1,0), -.62 * withdraw));
+    solve();
+  }
+  function drink(glass: T.Object3D, withdraw: number) {
+    arm.visible = true;
+    fingers(T.MathUtils.smoothstep(withdraw,0,.045), true);
+    qHand.copy(glass.quaternion).multiply(glassGrip);
+    wrist.copy(glassWrist).applyQuaternion(glass.quaternion).add(glass.position);
+    wrist.addScaledVector(reachOffset,T.MathUtils.smoothstep(withdraw,.26,1));
+    wrist.x += .088 * T.MathUtils.smoothstep(withdraw,0,.27);
+    solve(true);
+  }
+  function solve(liftingGlass = false) {
+    shoulder.set(.181,.211,.47);
+    // Lean forward for a glass on the far side of the tray. Do not scale
+    // either segment or push the wrist beyond the two-link reach limit.
+    const lean = liftingGlass
+      ? T.MathUtils.smoothstep(shoulder.distanceTo(wrist), .39, .51) : 0;
+    shoulder.z -= .059 * lean;
+    shoulder.y -= .015 * lean;
     dir.subVectors(wrist, shoulder);
     const d = dir.length();
     dir.normalize();
@@ -170,7 +211,10 @@ export function rigRiceHand(source: T.SkinnedMesh<T.BufferGeometry, T.MeshStanda
     const a = (upperLength ** 2 - lowerLength ** 2 + reach ** 2) / (2 * reach);
     const h = Math.sqrt(Math.max(0, upperLength ** 2 - a * a));
     elbow.copy(shoulder).addScaledVector(dir, a);
-    pole.set(.365, -.094, .39).sub(elbow);
+    // Higher outward pole at the far corner avoids pressing the forearm
+    // into the tabletop. Let the elbow settle as the drink lifts.
+    const clearance = liftingGlass ? .355 * T.MathUtils.smoothstep(.15-wrist.y, 0, .11) : 0;
+    pole.set(.365, -.094 + clearance, .39).sub(elbow);
     pole.addScaledVector(dir, -dir.dot(pole)).normalize();
     v.set(0, 0, lowerLength).applyQuaternion(qHand).add(wrist).sub(elbow);
     v.addScaledVector(dir, -dir.dot(v));
@@ -189,7 +233,7 @@ export function rigRiceHand(source: T.SkinnedMesh<T.BufferGeometry, T.MeshStanda
     }
   }
   return {
-    arm, animate,
+    arm, animate, drink,
     dispose() {
       arm.removeFromParent();
       arm.skeleton.dispose();

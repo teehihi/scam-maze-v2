@@ -8,6 +8,7 @@ import { ARMS_MODEL_PATH } from '../../../player/runtime/CharacterAssetCache';
 import { mouthfuls } from '../../../../game/narrative/chapter1/riceMeal';
 import { rigRiceHand } from './riceHand';
 import { makeRiceDish, RICE_MODELS } from './riceDish';
+import { teaMotion, sipSeconds } from './riceTea';
 import { makeRiceSpoon } from './riceSpoon';
 import { riceSeat, setLunchTable } from './riceTable';
 import { fitRouteProp, ROUTE_PROP_URL } from '../world/saigonRouteProps';
@@ -19,7 +20,7 @@ async function disk(url: string) {
   const d = readFileSync('public' + url);
   const end = 20 + d.readUInt32LE(12);
   const asset = JSON.parse(d.toString('utf8',20,end));
-  asset.materials = asset.materials.map(() => ({}));
+  asset.materials = asset.materials.map(({name}:{name:string}) => ({name}));
   d.fill(32,20,end);
   Buffer.from(JSON.stringify(asset)).copy(d,20);
   const {scene} = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -111,5 +112,93 @@ describe('S06 physical meal rig', () => {
     expect(arm.visible).toBe(false);
     hand.dispose(); spoon.dispose(); dish.dispose();
     disposeScene(source); disposeScene(dish.plate);
+  }, 12000);
+
+  it('lifts the actual iced tea to the lips with five finger contacts, clearing the table and preserving food', async () => {
+    const source = await disk(ARMS_MODEL_PATH);
+    let skin!: T.SkinnedMesh<T.BufferGeometry,T.MeshStandardMaterial>;
+    source.traverse(node => { if (node instanceof T.SkinnedMesh) skin = node; });
+    const hand = rigRiceHand(skin);
+    const dish = makeRiceDish('chicken', name => disk(RICE_MODELS+name+'.glb'));
+    expect(await dish.ready).toBe(true);
+    const glass = dish.plate.getObjectByName('traDa')!;
+    const dock = glass.position.clone();
+    const glassSize = glass.scale.clone();
+    const surfaces = new Map<string, T.BufferAttribute>();
+    glass.traverse(node => {
+      if (node instanceof T.Mesh) surfaces.set(node.material.name,node.geometry.attributes.position);
+    });
+    const p = new T.Vector3(), mouth = new T.Vector3(.008,.298,.368);
+    const read = (part:string) => {
+      const attr=surfaces.get(part)!;
+      return Array.from({length:attr.count},(_,i)=>p.fromBufferAttribute(attr,i).y);
+    };
+    const tea = read('Tea'), ice = read('Ice');
+    const sample = teaMotion(glass);
+    const arm = hand.arm;
+    const joint = (name:string) => arm.skeleton.bones.find(b=>b.name.startsWith('DEF-'+name+'R_'))!;
+    const forearm = new T.Vector3(), wrist = new T.Vector3(), middle = new T.Vector3();
+    const {skinIndex,skinWeight} = arm.geometry.attributes;
+    const digits = ['thumb','f_index','f_middle','f_ring','f_pinky'];
+    const vertices = [...new Set(arm.geometry.index!.array)].map(i => {
+      let top = 0;
+      for (let j=1;j<4;j++) if (skinWeight.getComponent(i,j)>skinWeight.getComponent(i,top)) top=j;
+      const bone = arm.skeleton.bones[skinIndex.getComponent(i,top)];
+      return { i, digit:digits.findIndex(s=>bone.name.includes(s)) };
+    });
+    const inv = new T.Quaternion();
+    const eye = new T.Vector3(0,.391,.343);
+    const forward = new T.Vector3(0, Math.sin(-.826), -Math.cos(-.826));
+    let nearest = Infinity, table = Infinity, bend = 0, eyeDepth = Infinity;
+    for (let frame = 0; frame <= 60; frame++) {
+      const t = frame*sipSeconds/60;
+      const withdraw = sample(t,mouth);
+      hand.drink(glass,withdraw);
+      arm.updateMatrixWorld(true);
+      joint('hand').getWorldPosition(wrist);
+      joint('forearm').getWorldPosition(forearm).sub(wrist).negate();
+      joint('f_middle01').getWorldPosition(middle).sub(wrist);
+      expect(forearm.length()).toBeCloseTo(.2495,3);
+      bend = Math.max(bend,forearm.angleTo(middle));
+      inv.copy(glass.quaternion).invert();
+      const contact = [1,1,1,1,1];
+      for (const {i,digit} of vertices) {
+        arm.getVertexPosition(i,p);
+        if (p.z < .18 && Math.abs(p.x)<.51) table=Math.min(table,p.y);
+        p.sub(glass.position).applyQuaternion(inv);
+        const y = p.y+.050375;
+        if (y < .001 || y > .099) continue;
+        // Measured outer radius along the authored taper (metres).
+        const r = y<.003 ? .025 : y<.01 ? .0265 : y<.082
+          ? .027+.003*(y-.01)/.072 : .030+.0016*(y-.082)/.015;
+        const gap = Math.hypot(p.x,p.z)-r;
+        nearest = Math.min(nearest,gap);
+        if (digit>=0) contact[digit]=Math.min(contact[digit],gap);
+      }
+      if (!withdraw) expect(Math.max(...contact)).toBeLessThan(.0015);
+      glass.updateMatrixWorld(true);
+      for (const attr of surfaces.values()) for (let i=0; i<attr.count; ++i) {
+        const d = p.fromBufferAttribute(attr,i).applyMatrix4(glass.matrixWorld).sub(eye).dot(forward);
+        eyeDepth = Math.min(eyeDepth, d);
+      }
+      if (frame === 32) {
+        expect(read('Tea')).not.toEqual(tea);
+        expect(read('Ice')).not.toEqual(ice);
+        const rim = surfaces.get('Meniscus')!;
+        let atLip = Infinity;
+        for(let i=0;i<rim.count;i++) atLip=Math.min(atLip, p.fromBufferAttribute(rim,i).applyMatrix4(glass.matrixWorld).distanceTo(mouth));
+        expect(atLip).toBeLessThan(.002);
+      }
+    }
+    expect(T.MathUtils.radToDeg(bend)).toBeLessThan(33);
+    expect(table).toBeGreaterThan(.003);
+    expect(eyeDepth).toBeGreaterThan(.05); // OpenWorldEngine near plane, stricter than lab
+    expect(nearest).toBeGreaterThan(0);
+    expect(glass.position.distanceTo(dock)).toBeLessThan(.00001);
+    expect(glass.scale.equals(glassSize)).toBe(true);
+    expect(read('Tea')).toEqual(tea);
+    expect(read('Ice')).toEqual(ice);
+    expect([...dish.portions.values()].every(p=>p.visible)).toBe(true);
+    hand.dispose(); dish.dispose(); disposeScene(dish.plate); disposeScene(source);
   }, 12000);
 });

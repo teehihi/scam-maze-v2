@@ -114,7 +114,10 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
   const furniture = createLandlordFurniture(SEAT_HEIGHT, desktopLift);
   const { chair, desk, drawer, door } = furniture;
   const ledger = rentLedger(), keys = keyRing();
-  const carriedKeys=keyRing();
+  const carriedKeys=new T.Group();
+  const looseKeys=keyRing();
+  looseKeys.name="Tuan_LooseKeys";
+  carriedKeys.add(looseKeys);
   carriedKeys.name="Tuan_CarriedRoomKeys";
   carriedKeys.visible=false;
   const page=new T.Group();
@@ -259,6 +262,7 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
   const keyVertical = new T.Vector3(0,-1,0), keyZAxis = new T.Vector3(0,0,1);
   const keyBladeLength=.052;
   const lockAxis = new T.Vector3(), bladeBase = new T.Quaternion();
+  const hangingKeys = new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI*.5);
   const keyHandQ = new T.Quaternion(), keyFixQ = new T.Quaternion();
   const handGripLocal = (bone("tuan_middle_01_r")?.position.clone()??new T.Vector3(-1,0,0))
     .normalize().multiplyScalar(.069).add(new T.Vector3(0,-.016,0));
@@ -274,16 +278,23 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
     root.getWorldQuaternion(rootInverse).invert();
     right.hand.getWorldQuaternion(keyHandQ);
     const carried=bladeBase.copy(rootInverse).multiply(keyHandQ).multiply(keyFixQ.setFromAxisAngle(keyZAxis,1.57));
+    // The hand socket and inserted blade still share their existing axis.
+    // Only the selected key turns in the lock. The ring must hang from
+    // its eye, not drive every spare through the metal door as well.
+    looseKeys.quaternion.copy(carried);
     stem.visible=lockStrength>.68;
     if(lockStrength>0){
       // The blade remains attached to the fingers while the hand solves for
       // the lock. The same mechanism is used for the return turn.
       // Storeroom panel faces east (+X); the key enters toward -X.
+      looseKeys.quaternion.slerp(keyFixQ.copy(rootInverse).multiply(hangingKeys),
+        T.MathUtils.smoothstep(lockStrength,0,.68));
       lockAxis.set(-1,0,0).applyQuaternion(rootInverse);
       keyFixQ.setFromUnitVectors(keyVertical,lockAxis);
       carried.slerp(keyFixQ,lockStrength).premultiply(keyFixQ.setFromAxisAngle(lockAxis,twist));
     }
     carriedKeys.quaternion.copy(carried);
+    looseKeys.quaternion.premultiply(keyFixQ.copy(carried).invert());
   }
   function update(dt: number, time: number, speaking: boolean, engaged = speaking, playerPos?: T.Vector3, timeOfDay = 14, night = 0, rain = 0, voiceTime?: number, voiceId?: string, deskAction?: {kind:string;seconds:number}, keyPose?:LandlordKeysVisual) {
     if (dt <= 0) return;

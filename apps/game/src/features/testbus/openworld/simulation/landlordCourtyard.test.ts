@@ -6,6 +6,10 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { STORY_NPC_MAP } from "../../../../game/narrative/chapter1/storyCast";
 import { createLandlordCourtyard } from "./landlordCourtyard";
+import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
+import { createLandlordMobility } from "./landlordMobility";
+import { LANDLORD_KEY_FACING } from "./landlordKeys";
+import { LANDLORD_STOREROOM, mountLandlordStoreroom } from "../world/landlordStoreroom";
 
 const anchor = STORY_NPC_MAP.landlord_q10.worldAnchor!;
 
@@ -328,3 +332,31 @@ it("brings the right forearm within tabletop tolerance without going through it"
   expect(closest).toBeLessThan(.003);
   court.dispose();
 },20000);
+
+it("turns only one blade in the lock and keeps the spare keys outside the door",async()=>{
+  const root=new T.Group(), model=await loadLandlord(), rest=cloneSkinned(model);
+  root.add(model);
+  const scene=createLandlordCourtyard(root,model,false)!;
+  const body=createLandlordMobility(model,rest,{walkSpeedAt:()=>1});
+  const storage=mountLandlordStoreroom(new T.Scene());
+  root.position.set(...LANDLORD_STOREROOM.approach);
+  root.rotation.y=LANDLORD_KEY_FACING;
+  const spare=root.getObjectByName("Tuan_LooseKeys")!;
+  const stem=root.getObjectByName("Tuan_ActiveKeyBlade")!;
+  const observer=new T.Vector3(20.73,1.71,-11.89);
+  const keyhole=storage.keyholeWorld();
+  for(const lockBeat of [1.08,1.25,1.45,5.33,5.45,5.64]){
+    body.apply({mode:"idle",quiet:true,groundY:root.position.y});
+    scene.animateAway("idle",1,1/30,lockBeat,false,false,observer,1,0,undefined,undefined,
+      {carrying:true,keyhole,seatBeat:0,lowering:false,lockBeat});
+    root.updateWorldMatrix(true,true);
+    const tip=stem.localToWorld(new T.Vector3(0,-.026,0)).sub(keyhole);
+    expect(stem.visible).toBe(true);
+    expect(tip.x).toBeCloseTo(-.006,2);
+    expect(Math.hypot(tip.y,tip.z)).toBeLessThan(.004);
+    const box=new T.Box3().setFromObject(spare,true);
+    expect(box.min.x).toBeGreaterThan(keyhole.x);
+    expect(box.min.y).toBeLessThan(keyhole.y-.10);
+  }
+  storage.dispose();body.dispose();scene.dispose();
+});
