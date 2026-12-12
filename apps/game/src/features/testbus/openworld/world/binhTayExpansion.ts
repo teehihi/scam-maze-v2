@@ -1,7 +1,9 @@
+import { makeIndoorStall, makeIndoorStallRuntime } from "./binhTayIndoorStalls";
 import * as T from "three";
 import { rect, type Solid } from "../simulation/boarding";
 import { batch, box, label, material, plane } from "../simulation/scene-kit";
 import { createWorldFacadePBR } from "./pbrTextures";
+import type { AnnexMeatBay } from "./binhTayAnnexMeat";
 import { buildBinhTayHipRoof } from "./binhTayMarket";
 import { binhTayShedHeight, buildBinhTayStreetCanopy, decorateBinhTayArcade } from "./binhTayStreetArchitecture";
 import { BINH_TAY } from "./binhTaySite";
@@ -170,6 +172,7 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
   const timberCeiling = material(0x695745, .92);
   const ventilator = material(0x4f4637, .94);
   const transom = material(0xaf8858, .93);
+  const meatBays: AnnexMeatBay[] = [];
   const stallBoards: { x: number; z: number; y: number; w: number; yaw: number; name: string; code: string }[] = [];
   const traces = new T.Group();
   traces.name = "BinhTay-expansion-wayfinding";
@@ -329,6 +332,7 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
   // Flush pilasters and dimensional shutters read as market shopfronts, leaving
   // the goods at their original support positions and preserving the walking lane.
   const interiorColours=[material(0xb49069,.94),material(0x9c9882,.94),material(0x8e9483,.96)];
+  const rollingStalls = layout ? makeIndoorStallRuntime(root, solids, BINH_TAY_ANNEX_DATUM, [jade, gray, iron]) : undefined;
   function indoorShopRow(x: number, frontDirection: number, slots: readonly number[], variant: "south" | "west") {
     const finishes=layout && marketWorn && variant==="south" ? [plaster,base,pier] : interiorColours;
     const count=slots.length, first=slots[0]-(slots[1]-slots[0])*.46;
@@ -359,19 +363,27 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
         const offset=.98;
         solids.push(rect(front-frontDirection*offset,z-.12,.39,2.68));
       }
+      const code = `${variant === "west" ? "D" : "E"}${String(i + 1 + (frontDirection > 0 ? 0 : count)).padStart(2, "0")}`;
       stallBoards.push({
         x:front+frontDirection*.12,y:2.734,z:z-.12,w:1.44+i%3*.2,yaw:frontDirection*Math.PI/2,
-        name:openSigns[(i+(frontDirection>0?0:2))%openSigns.length],
-        code:`${variant === "west"?"D":"E"}${String(i+1+(frontDirection>0?0:count)).padStart(2,"0")}`,
+        name:code === "E07" && layout ? "BÁNH · MỨT" : openSigns[(i+(frontDirection>0?0:2))%openSigns.length],
+        code,
       });
       // Less than a third of stalls have a partly lowered entrance. The
       // cooler used-metal colors let stocked/open bays look visibly different.
       const lowered=i%3===1, zWidth=Math.min(3.8,spacing-.93);
       const blindHeight=lowered?.66:.19, blindY=2.69-blindHeight*.5;
-      part([front,blindY,z],[.075,blindHeight,zWidth],i%2?gray:jade);
-      const rows=lowered?8:2;
-      for(let j=0;j<rows;j++)part([front+frontDirection*.05,2.67-j*.080,z],[.026,.016,zWidth],iron);
-      part([front+frontDirection*.032,2.69-blindHeight,z],[.105,.043,zWidth],jade);
+      if (rollingStalls) {
+        const category = variant === "west" ? (frontDirection > 0 ? "backstock" : "wholesale")
+          : (frontDirection > 0 ? "housewares" : "dry-goods");
+        rollingStalls.register(makeIndoorStall(code, category, i, frontDirection, front, z, zWidth), i);
+        part([front,2.72,z],[.139,.083,zWidth+.06],i%2?gray:jade);
+      } else {
+        part([front,blindY,z],[.075,blindHeight,zWidth],i%2?gray:jade);
+        const rows=lowered?8:2;
+        for(let j=0;j<rows;j++)part([front+frontDirection*.05,2.67-j*.080,z],[.026,.016,zWidth],iron);
+        part([front+frontDirection*.032,2.69-blindHeight,z],[.105,.043,zWidth],jade);
+      }
       if ((i + Number(frontDirection < 0)) % 3 === 0) {
         // Fold-flat fabric at selected stalls; the billboard and the shutter
         // remain readable and the next unit need not look like a clone.
@@ -884,6 +896,7 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
     }
     const x=BINH_TAY_FRESH_BENCH_X, fz=z+.53;
     const benchMat=kind===1?timber:kind===2?jade:zinc;
+    const meatFallbackStart = kind === 1 && layout ? wings.children.length : -1;
     bench(x,fz,.92,d,top,benchMat);
     // Keep the display within the bay and the through aisle and door clear.
     const back=x+.89;
@@ -1007,6 +1020,16 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
     }else{
       part([x-.45,2.11,fz],[.038,.048,1.76],iron);
       stallBoards.push({x:x-.49,z:fz+(i%2?.28:-.29),y:2.05,w:1.49,yaw:-Math.PI/2,name:kind===1?"HÀNG THỊT":"TRỨNG",code:`T0${i+1}`});
+    }
+    if (meatFallbackStart >= 0) {
+      // Keep the fixed collision footprint. Detach only this bay's visual
+      // placeholders before batching the rest of the market.
+      const fallback = new T.Group();
+      fallback.name = `BinhTay-annex-meat-fallback-${i + 1}`;
+      fallback.add(...wings.children.slice(meatFallbackStart));
+      batch(fallback);
+      root.add(fallback);
+      meatBays.push({ x, z: fz, y: ground, depth: d, fallback });
     }
     if(kind!==2) addWashDrain(x-.77,fz-d*.48,kind===0);
   }
@@ -1219,7 +1242,13 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
   }
   batch(wings);
   mountBinhTayAnnexMerchants(wings,wares);
-  mountBinhTayAnnexWallStock(wings,wares);
+  const realIndoorStock=mountBinhTayAnnexWallStock(wings,wares,layout?southShift:undefined);
   mountBinhTayInfillMerchants(wings,infillStock,wares.surface);
-  return { paving, wings, setPavingHour };
+  for (const slot of realIndoorStock) {
+    if(slot.kind!=="groceries")continue;
+    slot.collider=rect(1e6,1e6,0,0);
+    solids.push(slot.collider);
+  }
+  rollingStalls?.update(10, Infinity, Infinity);
+  return { paving, wings, setPavingHour, rollingStalls, meatBays, realIndoorStock };
 }

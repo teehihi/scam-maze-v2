@@ -2,6 +2,7 @@ import * as T from "three";
 import { BINH_TAY_ANNEX_DATUM, BINH_TAY_SOUTH_BAYS as south, BINH_TAY_SOUTH_TRADE_ROWS } from "./binhTayExpansionPlan";
 import { planBinhTayShelfLots } from "./binhTayStockClustering";
 import { lightSouthStock, southCounterLights } from "./binhTaySouthLight";
+import type { RealStockSlot } from "./binhTayRealIndoorStock";
 import { makeMarketMeshBuilder } from "./binhTayMerchandise";
 import { addBinhTayWholesaleDisplay } from "./binhTayWholesaleDisplay";
 import albedoUrl from "./assets/binh-tay-stock-albedo.webp";
@@ -323,20 +324,27 @@ export function binhTayRearStockSpan(slotZ:number, slots:readonly number[], seed
 // substitute for the vertically dense, varied displays of occupied market
 // stalls. This wall stock sits behind the existing counters, entirely inside
 // the room created by the solid uprights. One material for both culled wings.
-export function mountBinhTayAnnexWallStock(root: T.Group, stock=createAnnexStock()): void {
+export function mountBinhTayAnnexWallStock(root: T.Group, stock=createAnnexStock(), southShift?: number): RealStockSlot[] {
+  const real: RealStockSlot[] = [];
+  const candidates: { slot: Omit<RealStockSlot,"fallback">; kit: ReturnType<typeof makeMarketMeshBuilder>; south:boolean }[] = [];
   const byWing = [makeMarketMeshBuilder(),makeMarketMeshBuilder()];
   for(const bay of BINH_TAY_ANNEX_MERCHANT_BAYS) {
     if(bay.section==="west-backstock"||bay.section==="produce-canopy")continue;
     const positive=bay.section==="south-housewares";
     const facade=bay.section==="west-wholesale"?-65.41:bay.x+(positive?-.55:.57);
     const x=facade+(positive?-.98:1.0);
-    const kit = byWing[Number(bay.section.startsWith("west"))];
+    const baseKit = byWing[Number(bay.section.startsWith("west"))];
     const type=bay.type;
-    if(type!=="pallet" && type!=="produce") addBinhTayWholesaleDisplay(kit,applyAtlasUv,{
+    if(type!=="pallet" && type!=="produce") addBinhTayWholesaleDisplay(baseKit,applyAtlasUv,{
       ...bay,type,facing:positive?1:-1,
     });
     const slots=bay.section==="west-wholesale"?west.map(z=>z-1.18):[...south].reverse();
     const {center:z,width}=binhTayRearStockSpan(bay.z,slots,bay.seed);
+    const westWing=bay.section.startsWith("west");
+    // Featured fully stocked shelves use actual textured geometry. Keep the
+    // aisle's smaller Vietnamese jars and signs on the original worktop.
+    const replaceShelf=southShift!==undefined && !positive && bay.seed%2===0;
+    const kit=replaceShelf?makeMarketMeshBuilder():baseKit;
     const shelf=(geo:T.BufferGeometry,y:number,zz:number,color:number,finish:Finish,xoff=0)=>{
       applyAtlasUv(geo,finish);
       kit.add(geo.translate(x+xoff,y,zz),color,.11);
@@ -376,6 +384,11 @@ export function mountBinhTayAnnexWallStock(root: T.Group, stock=createAnnexStock
         }
       }
     }
+    const offsetZ=westWing?0:southShift??0;
+    if(replaceShelf) candidates.push({
+      slot:{id:"shelf-"+bay.section+"-"+bay.seed,kind:"groceries",x:x+.26,y:BINH_TAY_ANNEX_DATUM,z:z+offsetZ,
+        width:width-.06,depth:.91,height:2.08,yaw:-Math.PI/2},kit,south:!westWing,
+    });
     for (const k of [-1,1]) {
       const zz=z+k*(width*.5-.36);
       const h=positive?.26+(bay.seed%3)*.055:.39+(bay.seed%3)*.047;
@@ -388,8 +401,15 @@ export function mountBinhTayAnnexWallStock(root: T.Group, stock=createAnnexStock
         }
         reserve.computeVertexNormals();
       }
-      shelf(reserve,BINH_TAY_ANNEX_DATUM+h/2,zz,positive?repeat(CASE,bay.seed):0xa49976,
-        positive?"paper":"woven",.023*(positive?1:-1));
+      const reserveKit=southShift!==undefined?makeMarketMeshBuilder():baseKit;
+      const rx=x+.023*(positive?1:-1);
+      applyAtlasUv(reserve,positive?"paper":"woven");
+      reserveKit.add(reserve.translate(rx,BINH_TAY_ANNEX_DATUM+h/2,zz),positive?repeat(CASE,bay.seed):0xa49976,.11);
+      if (reserveKit!==baseKit) candidates.push({
+        slot:{id:"reserve-"+bay.section+"-"+bay.seed+"-"+k,kind:positive?"carton":"sack",x:rx,
+          y:BINH_TAY_ANNEX_DATUM,z:zz+offsetZ,width:.46,depth:.28,height:h+.05,yaw:positive?Math.PI/2:-Math.PI/2},
+        kit:reserveKit,south:!westWing,
+      });
     }
   }
   const wallStock=new T.Group();
@@ -402,4 +422,13 @@ export function mountBinhTayAnnexWallStock(root: T.Group, stock=createAnnexStock
     wallStock.add(mesh);
   }
   root.add(wallStock);
+  for(const {slot,kit,south:isSouth} of candidates) {
+    const fallback=kit.mesh(stock.surface);
+    if(isSouth)stock.prepareSouth(fallback.geometry);
+    fallback.castShadow=false;fallback.geometry.computeBoundingSphere();
+    fallback.name="BinhTay-stock-fallback-"+slot.id;
+    wallStock.add(fallback);
+    real.push({...slot,fallback});
+  }
+  return real;
 }

@@ -102,7 +102,7 @@ export interface CityMesh {
   /** Chi tiết dán lên mặt tiền: cửa cuốn, biển hiệu, mái hiên, ban công. Không vân, màu phẳng. */
   details: Part[];
   /** Ground projections of physically rendered walk-under fabric awnings. */
-  pedestrianAwnings: CityRect[];
+  pedestrianAwnings: (CityRect & { roofY: number })[];
   /** Bồn nước inox trên mái — hình trụ. */
   drums: Part[];
   /** Cột đèn đường — hình trụ mảnh, dùng chung một lưới instanced. */
@@ -301,7 +301,7 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
   const trunks: Part[] = [];
   const canopies: Part[] = [];
   const details: Part[] = [];
-  const pedestrianAwnings: CityRect[] = [];
+  const pedestrianAwnings: (CityRect & { roofY: number })[] = [];
   const litFrontages: Part[] = [];
   const lampEmitters: CityMesh["lampEmitters"] = [];
   const facadePanels: CityMesh["facadePanels"] = [];
@@ -1117,7 +1117,7 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
             : { x: off, y: 3.25, z: b.z0 + 0.25 + faceLen * centreT, sx: 1.5, sy: 0.09, sz: segLen, color: aw };
           if (push(details, awning)) pedestrianAwnings.push({
             x0: awning.x - awning.sx / 2, x1: awning.x + awning.sx / 2,
-            z0: awning.z - awning.sz / 2, z1: awning.z + awning.sz / 2,
+            z0: awning.z - awning.sz / 2, z1: awning.z + awning.sz / 2, roofY: awning.y + awning.sy / 2,
           });
         }
       }

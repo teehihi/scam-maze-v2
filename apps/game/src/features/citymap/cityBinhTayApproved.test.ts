@@ -91,7 +91,7 @@ it("joins the approved Bình Tây lots to the original playable hall without rep
     const {x0,z0,x1,z1}=market.south;
     const sample=(x:number,z:number,channel:number)=>{
       const i=Math.floor((x-x0)*width/(x1-x0)), j=Math.floor((z-z0)*height/(z1-z0));
-      return data[4*(i+width*j)+channel];
+      return new Uint8Array(data.buffer,data.byteOffset,data.byteLength)[4*(i+width*j)+channel];
     };
     expect(data.byteLength).toBeLessThan(524288);
     const lights=southCounterLights(market.southShift);

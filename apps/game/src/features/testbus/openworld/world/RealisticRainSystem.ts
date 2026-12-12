@@ -14,9 +14,13 @@ import * as T from "three";
 import { ROOM_ANCHOR } from "./boardingHouse";
 import { ROOM } from "../room/apartment";
 import { KhuphoRain } from "./KhuphoRain";
+import { MARKET_RAIN_ROOF_LIMIT, marketRoofPitch, withMarketRainMask, type MarketRainRoof } from "./binhTayRainShelter";
 import { SAIGON_COFFEE_SHELTER } from "./saigonCoffeeSite";
 
+import { CityRainShelterField, type FlatRainCover } from "./cityRainShelterField";
+
 export class RealisticRainSystem {
+  private cityCover?: CityRainShelterField;
   private root = new T.Group();
   private streaks: KhuphoRain;
   private readonly windVec = new T.Vector2();
@@ -24,6 +28,16 @@ export class RealisticRainSystem {
   private splashMat: T.ShaderMaterial;
   private mistMesh: T.Mesh;
   private mistMat: T.ShaderMaterial;
+  private readonly marketRoofUniforms = {
+    uMarketRoofBounds: { value: new T.Vector4() },
+    uMarketRoofRects: { value: Array.from({ length: MARKET_RAIN_ROOF_LIMIT }, () => new T.Vector4()) },
+    uMarketRoofEaves: { value: new Float32Array(MARKET_RAIN_ROOF_LIMIT) },
+    uMarketRoofCount: { value: 0 },
+    uMarketRoofPitch: { value: Array.from({ length: MARKET_RAIN_ROOF_LIMIT }, () => new T.Vector3()) },
+    uCityRainCover: { value: null as T.DataTexture | null },
+    uCityRainCoverBounds: { value: new T.Vector4() },
+    uCityRainCoverLive: { value: false },
+  };
 
   constructor(scene: T.Scene, software: boolean, cityExpansion = false) {
     this.root.name = "AAARealisticRainSystem";
@@ -258,7 +272,40 @@ export class RealisticRainSystem {
     this.mistMesh.renderOrder = 8;
     this.root.add(this.mistMesh);
 
+    if (cityExpansion) {
+      this.maskMarketPass(this.streaks.object.material as T.ShaderMaterial, "q");
+      this.maskMarketPass(this.splashMat, "worldPos");
+      this.maskMarketPass(this.mistMat, "worldPos");
+    }
     baseQuad.dispose();
+  }
+
+  private maskMarketPass(material: T.ShaderMaterial, position: "q" | "worldPos") {
+    Object.assign(material.uniforms, this.marketRoofUniforms);
+    Object.assign(material, withMarketRainMask(material.vertexShader, material.fragmentShader, position));
+  }
+
+  setMarketRainRoofs(roofs: readonly MarketRainRoof[]) {
+    if (roofs.length > MARKET_RAIN_ROOF_LIMIT) throw new Error("Too many Bình Tây rain roofs");
+    const { uMarketRoofBounds, uMarketRoofRects, uMarketRoofEaves, uMarketRoofCount, uMarketRoofPitch } = this.marketRoofUniforms;
+    uMarketRoofCount.value = roofs.length;
+    if (!roofs.length) return;
+    uMarketRoofBounds.value.set(Infinity, Infinity, -Infinity, -Infinity);
+    roofs.forEach((roof, index) => {
+      uMarketRoofRects.value[index].set(roof.x0, roof.z0, roof.x1, roof.z1);
+      uMarketRoofEaves.value[index] = roof.eave;
+      uMarketRoofPitch.value[index].set(...marketRoofPitch(roof));
+      const bounds = uMarketRoofBounds.value;
+      bounds.set(Math.min(bounds.x, roof.x0), Math.min(bounds.y, roof.z0),
+        Math.max(bounds.z, roof.x1), Math.max(bounds.w, roof.z1));
+    });
+  }
+
+  setCityRainCovers(covers: readonly FlatRainCover[]) {
+    this.cityCover?.dispose();
+    this.cityCover = covers.length ? new CityRainShelterField(covers) : undefined;
+    this.marketRoofUniforms.uCityRainCover.value = this.cityCover?.texture ?? null;
+    this.marketRoofUniforms.uCityRainCoverLive.value = Boolean(this.cityCover);
   }
 
   update(
@@ -272,6 +319,8 @@ export class RealisticRainSystem {
     const active = rainIntensity > 0.03;
     this.root.visible = active;
     if (!active) return;
+    if (this.cityCover?.move(camPos.x, camPos.z))
+      this.marketRoofUniforms.uCityRainCoverBounds.value.copy(this.cityCover.bounds);
 
     const wx = (0.8 + windStrength * 3.2) * (0.75 + 0.25 * Math.sin(elapsed * 0.65));
     const wz = (0.3 + windStrength * 1.4) * Math.cos(elapsed * 0.45);
@@ -298,6 +347,7 @@ export class RealisticRainSystem {
   }
 
   dispose() {
+    this.setCityRainCovers([]);
     this.streaks.dispose();
     this.splashMesh.geometry.dispose();
     this.splashMat.dispose();

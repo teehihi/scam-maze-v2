@@ -834,6 +834,7 @@ export class OpenWorldEngine {
       this.humanPresence,
       {cityExpansion, useApprovedSaigonMap:cityExpansion, deferOptionalLife: external?.roomFirst || external?.deferDistrictLife},
     );
+    if (cityExpansion) this.atmosphere.setMarketRainRoofs(this.districts.choLon.rainRoofs);
     this.storyNpcs = createStoryNpcDirector(onAssetLoaded, this.humanPresence);
     this.exteriorGroup.add(this.storyNpcs.group);
     this.outdoorLightSpecs = [...this.boardingHouse.lightSpecs, ...this.districts.lightSpecs];
