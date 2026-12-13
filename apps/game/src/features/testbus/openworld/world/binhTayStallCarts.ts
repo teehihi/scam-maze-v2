@@ -36,8 +36,8 @@ export function mountStallCart(parent:T.Group, solids:Solid[], stall:IndoorStall
   solids.push(collider);
   const local = new T.Matrix4();
   let previous=Infinity;
-  function update(hour:number) {
-    const u=stallPackUp(stall,hour).cart;
+  function update(hour:number,secondsPerHour?:number) {
+    const u=stallPackUp(stall,hour,secondsPerHour).cart;
     if (u===previous) return;
     previous=u;
     const x=stall.x+stall.facing*u;

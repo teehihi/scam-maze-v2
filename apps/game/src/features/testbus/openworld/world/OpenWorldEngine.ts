@@ -1,3 +1,4 @@
+import { CHAPTER1_REAL_MS_PER_GAME_MINUTE } from "../../../../game/narrative/world";
 import { createStreetFleet, type StreetFleet } from "../simulation/streetFleet";
 import { createBoardingPropLoader } from "../simulation/boardingProps";
 import { approvedBinhTayLayout } from "./binhTayExpansionPlan";
@@ -2651,7 +2652,9 @@ export class OpenWorldEngine {
 
     this.atmosphere.updateOutdoorLightPool(this.outdoorLightSpecs, this.camera.position, indoors);
     if (!sealExterior) {
-      this.districts.choLon.setTradingHour(atm.timeOfDay);
+      // Market locomotion uses playable seconds, not the length of a story minute.
+      this.districts.choLon.setTradingHour(atm.timeOfDay, clockHours == null
+        ? 60 / atm.cycleSpeed : CHAPTER1_REAL_MS_PER_GAME_MINUTE * .06);
       this.districts.setStreetPeopleHour(atm.timeOfDay);
       this.districts.update(dt, this.elapsed, this.feet.x, this.feet.z, groundLight);
     }

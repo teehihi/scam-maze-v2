@@ -37,7 +37,7 @@ export interface ChoLonHandles {
   root: T.Group;
   solids: Solid[];
   lightSpecs: PooledLightSpec[];
-  setTradingHour(hour: number): void;
+  setTradingHour(hour: number, secondsPerHour?: number): void;
   rainRoofs: MarketRainRoof[];
   updateAmbientMarket(time: number, x: number, z: number): void;
   /** Customer's side of Cô Ba's counter, aimed toward her; a story checkpoint. */
@@ -64,10 +64,11 @@ export function buildChoLon(
   const rand = random(seed);
   const layout = typeof showExpansion === "object" ? showExpansion : undefined;
   const hall = buildBinhTayHall(chunk, solids, !!showExpansion);
-  const updateIndoorMerchants: Array<(hour:number,time:number,x:number,z:number)=>void> = [];
-  let updateAnnexDoors: ((hour:number,x:number,z:number)=>void) | undefined;
+  const updateIndoorMerchants: Array<(hour:number,time:number,x:number,z:number,secondsPerHour?:number)=>void> = [];
+  let updateAnnexDoors: ((hour:number,x:number,z:number,secondsPerHour?:number)=>void) | undefined;
   let setAnnexPavingHour: ((hour:number)=>void) | undefined;
   let hourNow=10;
+  let marketSecondsPerHour:number|undefined;
   let updateLiveFish: ((hour:number,time:number,x:number,z:number)=>void)|undefined;
   let prepareFishWorkers: ((time:number,x:number,z:number)=>void)|undefined;
   let updateFishWorker: ((hour:number,time:number,x:number,z:number)=>void)|undefined;
@@ -424,8 +425,8 @@ export function buildChoLon(
   return {
     root: chunk, solids, lightSpecs: lightSpecsLocal,
     rainRoofs: binhTayRainRoofs(layout ?? (showExpansion === true ? true : undefined)),
-    setTradingHour: hour=>{hourNow=hour;hall.setHour(hour);setAnnexPavingHour?.(hour);},
-    updateAmbientMarket: (time,x,z)=>{updateAnnexDoors?.(hourNow,x,z);for(const tick of updateIndoorMerchants)tick(hourNow,time,x,z);prepareFishWorkers?.(time,x,z);updateLiveFish?.(hourNow,time,x,z);updateFishWorker?.(hourNow,time,x,z);tickWorkingHall?.(hourNow,time,x,z);},
+    setTradingHour: (hour,rate)=>{hourNow=hour;marketSecondsPerHour=rate;hall.setHour(hour);setAnnexPavingHour?.(hour);},
+    updateAmbientMarket: (time,x,z)=>{updateAnnexDoors?.(hourNow,x,z,marketSecondsPerHour);for(const tick of updateIndoorMerchants)tick(hourNow,time,x,z,marketSecondsPerHour);prepareFishWorkers?.(time,x,z);updateLiveFish?.(hourNow,time,x,z);updateFishWorker?.(hourNow,time,x,z);tickWorkingHall?.(hourNow,time,x,z);},
     cobaStall: { x: FRONT_X + 1.15, z: cobaZ, yaw: -Math.PI / 2 },
     receiptNail: { x: nailX, y: 1.6, z: nailZ },
     busStops: [
