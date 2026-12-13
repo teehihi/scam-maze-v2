@@ -135,7 +135,7 @@ export function fishMarketReaction(role: Role, id: string | null) {
   }
 }
 
-export function createMarketFace(root: T.Object3D, role: Role) {
+export function createMarketFace(root: T.Object3D, role: Role, mountedCub = false) {
   const mesh = root.getObjectByProperty("isSkinnedMesh",true);
   if (!(mesh instanceof T.SkinnedMesh) || !(mesh.material instanceof T.MeshStandardMaterial)) return;
   const m = mesh.material;
@@ -144,7 +144,8 @@ export function createMarketFace(root: T.Object3D, role: Role) {
   const speech = new T.Vector4(0,0,0,0), look = new T.Vector3();
   const mood = new T.Vector4(cfg.width,cfg.bend,0,0);
   const compile = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.customProgramCacheKey = () => key + (sampleCub ? ":cub-face-2" : ":market-face-1");
+  const variant = mountedCub ? ":cub-mounted-face-1" : ":cub-face-2";
+  m.customProgramCacheKey = () => key + (sampleCub ? variant : ":market-face-1");
   m.onBeforeCompile = (shader,renderer) => {
     compile.call(m,shader,renderer);
     Object.assign(shader.uniforms,{
@@ -153,7 +154,7 @@ export function createMarketFace(root: T.Object3D, role: Role) {
       marketSpeech:{ value:speech }, marketLook:{ value:look }, marketMood:{ value:mood },
     });
     shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\n"+shared)
-      .replace("#include <morphtarget_vertex>","#include <morphtarget_vertex>\n"+(sampleCub ? cubDeform : deform));
+      .replace("#include <morphtarget_vertex>","#include <morphtarget_vertex>\n"+(sampleCub ? cubDeform(mountedCub) : deform));
     shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\n"+shared+(sampleCub ? cubShade : shade))
       .replace("#include <map_fragment>","#include <map_fragment>\napplyMarketFace(diffuseColor.rgb);");
   };

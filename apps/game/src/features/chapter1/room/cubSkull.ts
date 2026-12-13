@@ -32,7 +32,11 @@ export function isolateCubSkull(mesh: T.SkinnedMesh) {
     tail.set(22,(tail.get(22)??0)+blend*head);
     tail.set(12,(tail.get(12)??0)+blend*(1-head));
     const rest=[...tail].sort((a,b)=>b[1]-a[1]).slice(0,4);
-    const weights=rest.map(e=>Math.round(255*e[1]));
+    // Removing minor influences can discard mass. Renormalize proportionally
+    // before assigning only the residual byte-rounding error to the largest.
+    const retained=rest.reduce((sum,[,weight])=>sum+weight,0);
+    if (!(retained>0)) continue;
+    const weights=rest.map(([,weight])=>Math.round(255*weight/retained));
     weights[0]+=255-weights.reduce((s,v)=>s+v,0);
     for(let k=0;k<4;k++){
       j.setComponent(i,k,rest[k]?.[0]??0);

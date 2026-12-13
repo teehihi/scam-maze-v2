@@ -193,7 +193,7 @@ export function mountChapterSuperCub(
       if (!front || !rear || !steer || !foot) { failed = true; disposeScene(bike); disposeScene(person); return; }
       setFoot = foot;
       if (riderSkin instanceof T.SkinnedMesh) isolateCubSkull(riderSkin);
-      driverFace = createMarketFace(person,"driver");
+      driverFace = createMarketFace(person,"driver",riderSkin instanceof T.SkinnedMesh && !!riderSkin.geometry.userData.cubSkull);
       footWeight = 1;
       const box = new T.Box3().setFromObject(bike, true);
       bike.position.y = -box.min.y;
