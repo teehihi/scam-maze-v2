@@ -32,8 +32,12 @@ window, not a full-world benchmark.
 
 **Save → Exit → Continue** encodes then replays accepted chapter actions in
 a lab-only sessionStorage slot. A spoonful counts at swallow, never at pickup.
-A save before swallow restores the food. This is not a menu Continue test,
-and it does not access player saves. Verify normal progression separately
+A save before swallow restores the food. If Alex saves during an order or the
+server's recorded offer, Continue starts the unfinished line again from the
+beginning; completed lines do not repeat. The next interaction opens after
+that exchange finishes. Older saves still restore their dish and progress
+without retroactively replaying the conversation. This is not a menu Continue
+test, and it does not access player saves. Verify normal progression separately
 in Chapter 1.
 
 The tray can arrive without a visible seller if her approved character asset

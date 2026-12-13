@@ -168,6 +168,43 @@ describe("useCheckpointSaver", () => {
     expect(writeCount(memory)).toBe(before + 1);
   });
 
+  it.each([["pork", "01"], ["chicken", "02"], ["braised", "03"], ["egg", "04"]] as const)(
+    "restores the next original %s order and serving line without duplicate saves", (dish, number) => {
+    const { state } = makeLabSession({scene:"06", light:"authored", meal:"empty", dish, paidDeposit:false}).restored!;
+    const {store, memory} = setup(null, state, LAST_SUBMISSION_SCENARIO);
+    const send = (action: CoreAction, ok = true) => {
+      const count = writeCount(memory);
+      act(() => { expect(store.dispatch(action).accepted).toBe(ok); });
+      const restored = restoreProgress(JSON.parse(JSON.stringify(lastWrite(memory).progress)), LAST_SUBMISSION_SCENARIO);
+      if (!restored.ok) throw Error(restored.reason);
+      expect(restored.state.riceMeal).toEqual(store.getState().riceMeal);
+      act(() => store.replace(restored.state));
+      expect(writeCount(memory)).toBe(count + Number(ok));
+      return restored.state.riceMeal!.order!;
+    };
+    const base = {type:"RICE_MEAL", id:1} as const;
+    const order = [`m03.s06.alex.${number}`, "m03.s06.rice_vendor.04", "m03.s06.alex.05", "m03.s06.rice_vendor.05"];
+    const offer = ["m03.s06.rice_vendor.06", "m03.s06.rice_vendor.07"];
+    const finish = (lines: string[]) => lines.forEach((line, i) => {
+      const heard = {...base, step:"heard", line} as const;
+      expect(send(heard).cue).toBe(lines[i+1] ?? null);
+      send(heard, false);
+    });
+    expect(send({...base, step:"order", dish, dialogue:true}).cue).toBe(order[0]);
+    send({...base, step:"sit", seat:1}, false);
+    send({...base, step:"heard", line:order[1]}, false);
+    finish(order);
+    send({...base, step:"sit", seat:1});
+    expect(send({...base, step:"serve"}).cue).toBe(offer[0]);
+    send({...base, step:"pay"}, false);
+    send({...base, step:"bite", bite:1}, false);
+    finish(offer);
+    expect(send({...base, step:"bite", bite:1}).bites).toBe(1);
+    expect(send({...base, step:"pay"}).paid).toBe(true);
+    send({...base, step:"order", dish, dialogue:true, id:2});
+    send({...base, step:"heard", line:order[0]}, false);
+  });
+
   it.each([
     ["confide", "m03.s08.alex.06"],
     ["private", "m03.s08.alex.09"],

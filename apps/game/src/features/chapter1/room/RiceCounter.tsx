@@ -82,18 +82,6 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
   const atTalk = awaitingTalk && (!order || order.paid);
   const blockingDevice = useChapterState(store,s=>!!s.call.current || s.phone.open ||
     s.story?.deposit?.phase === 'call');
-  useEffect(() => {
-    let previous = store.getState().riceMeal;
-    let previousTalk = store.getState().story?.riceTalk;
-    return store.subscribe(() => {
-      const latest = store.getState().riceMeal;
-      const talk = store.getState().story?.riceTalk;
-      if (latest === previous && talk === previousTalk) return;
-      previousTalk = talk;
-      previous = latest;
-      if (latest) bridge.saveCheckpoint?.();
-    });
-  }, [store, bridge]);
   const driver = useRef<ReturnType<typeof mountRiceService> | null>(null);
   const [status, setStatus] = useState<RiceStatus>('loading');
   const [attempt, retry] = useState(0);
@@ -131,12 +119,21 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
 
   // One local clip at a time. A phone interruption always wins; no synthetic fallback or
   // repeated ambient invitations when the buyer returns from the phone.
-  const line = atTalk ? undefined : lines[0];
+  const line = atTalk ? undefined : order?.cue ?? lines[0];
   const local = useRef<{ line?: string; lang: "vi" | "en"; sfxGain: number }>({ line, lang, sfxGain });
   local.current = { line, lang, sfxGain };
   const audible = near || (earshot && advertising);
   const fallback = useV6Line(audible && !blockingDevice ? line : undefined, lang, voiceGain, paused,
-    heard => setLines(queue => queue[0] === heard ? queue.slice(1) : queue));
+    heard => {
+      if (order?.cue === heard) {
+        if (!inReach() || blocked()) {
+          // Returning to the table restarts only the unfinished line.
+          setNear(false);
+          return;
+        }
+        store.dispatch({ type: 'RICE_MEAL', step: 'heard', id: order.id, line: heard });
+      } else setLines(queue => queue[0] === heard ? queue.slice(1) : queue);
+    });
   function speaker(): RiceVoice {
     const active = store.getState().story?.riceTalk?.line ?? local.current.line;
     const time = active?.includes('.rice_vendor.') ? lineVoiceClock('v6:' + active)?.time : undefined;
@@ -188,7 +185,10 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
       surface: siteView.surface, world, store, order: current,
       paused: () => isPaused.current, blocked, inReach, speaker, sfx: () => local.current.sfxGain,
       onStatus: setStatus,
-      onPlace: () => setLines(['m03.s06.rice_vendor.06', 'm03.s06.rice_vendor.07']),
+      onPlace: () => {
+        // Older saved orders did not carry a durable serving cue.
+        if (current.cue === undefined) setLines(['m03.s06.rice_vendor.06', 'm03.s06.rice_vendor.07']);
+      },
     });
     driver.current = session;
     return () => {
@@ -209,8 +209,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
         setMenu(!skip);
       } else if (menu) {
         const dish = dishes.find((_,i)=>code === 'Digit'+(i+1));
-        if (dish && store.dispatch({type:'RICE_MEAL',step:'order',dish,id:(current?.id ?? 0)+1}).accepted) {
-          setLines([riceMenu[dish].line,'m03.s06.rice_vendor.04','m03.s06.alex.05','m03.s06.rice_vendor.05']);
+        if (dish && store.dispatch({type:'RICE_MEAL',step:'order',dish,id:(current?.id ?? 0)+1,dialogue:true}).accepted) {
           setMenu(false);
         }
       }
