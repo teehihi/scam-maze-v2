@@ -40,6 +40,7 @@ import { RentalThread, rentalChat, type RentalProps } from "../room/RentalSearch
 import { MessagesHub } from "./messages/MessagesHub";
 import { PhoneAppTile } from "./PhoneAppIcon";
 import { CartBankApp, type CartBankContext } from "./CartBankApp";
+import { depositCanOpenBank, depositExpired, RENT_DEPOSIT, RENT_DEPOSIT_ACCOUNT } from "../../../game/narrative/chapter1/rentalDeposit";
 import { PhoneCloseButton, PhoneCloseHiddenContext, PhoneHomeIndicator } from "./PhoneChrome";
 import { PhoneHome } from "./PhoneHome";
 import { PhoneLockScreen } from "./PhoneLockScreen";
@@ -171,6 +172,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   const resumeRental = rentalCall && initialRoute === "home";
   const [requestedRoute, setRoute] = useState<PhoneRoute>(resumeRental ? "messages" : initialRoute);
   const cartBankAvailable = cartBank !== undefined;
+  const rentalBank = requestedRoute === "device:bank/rent" && !!rental;
   const route = requestedRoute === "cart-bank" && !cartBankAvailable ? "home"
     : requestedRoute === "device:bank" && cartBankAvailable ? "cart-bank" : requestedRoute;
   useEffect(() => {
@@ -236,7 +238,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   const deviceApp = route.startsWith("device:") ? route.slice("device:".length) : null;
   const appKey = routeApp(route);
   const title: string =
-    deviceApp !== null
+    rentalBank ? tx("phone.cartBank.title") : deviceApp !== null
       ? tx(`device.apps.${deviceApp}`)
       : route === "browser"
         ? tx("phone.routes.browser")
@@ -282,10 +284,33 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
 
   const deviceEntries = device ? deviceAppEntries(device.view, "phone", tx) : [];
   let content: ReactNode;
-  if (route === "cart-bank" && cartBank) {
+  if (rentalBank && rental) {
+    const { story, locale, send, minute, balance = 0, reserved = 0 } = rental;
+    const done = story.deposit?.paidAt != null;
+    const vi = locale === "vi";
+    const unavailable = done ? undefined : depositExpired(story.deposit, minute) || !depositCanOpenBank(story.deposit, minute)
+      ? (vi ? "Yêu cầu chuyển khoản không còn hiệu lực." : "This transfer request is no longer available.")
+      : balance - reserved < RENT_DEPOSIT ? (vi ? "Không đủ số dư khả dụng." : "Insufficient available funds.") : undefined;
+    content = <CartBankApp key="rent-transfer" context={{
+      scanned: true, paid: done, price: RENT_DEPOSIT, onOpenScanner: () => undefined,
+      onTransfer: () => !unavailable && !done &&
+        send({ type: "STORY_DEPOSIT", step: "pay" })?.deposit?.paidAt != null,
+    }} message={{
+      recipient: vi ? "Người cho thuê" : "Prospective landlord",
+      bank: vi ? "Ngân hàng mô phỏng" : "Simulated bank", account: RENT_DEPOSIT_ACCOUNT,
+      balance, reserved, unavailable,
+      onReturnToMessages: (completed) => {
+        if (!completed && depositCanOpenBank(story.deposit, minute) && story.deposit?.phase === "choose") {
+          send({ type: "STORY_DEPOSIT", step: "defer" });
+        }
+        setRoute("messages");
+      },
+    }} />;
+  } else if (route === "cart-bank" && cartBank) {
     content = <CartBankApp context={cartBank} />;
   } else if (route === "messages" && rental && (openItems[deviceKey("messages")] === "maskbook.renter" || rentalCall)) {
     content = <RentalThread {...rental} phone onCallActiveChange={onCallActiveChange} replyHost={replyHost} close={<PhoneCloseButton onClose={onClose} />}
+      onOpenDepositBank={() => setRoute("device:bank/rent")}
       back={() => remember(deviceKey("messages"), null)} />;
   } else if (route === "messages") {
     content = (
@@ -356,7 +381,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   // The phone's Mail, Bank, Files and Browser draw their own surface edge to edge and scroll inside.
   const messagesOpen = route === "messages" && !locked && !incomingCall;
   const deviceCallOpen = (route === "calls" && !locked && !incomingCall && callScreenOpen) || (messagesOpen && rentalCall);
-  const fullBleed = route === "cart-bank" || deviceCallOpen || messagesOpen || (device !== undefined && mobile !== undefined && (route === "browser" || deviceApp === "mail" || deviceApp === "bank" || deviceApp === "files"));
+  const fullBleed = route === "cart-bank" || rentalBank || deviceCallOpen || messagesOpen || (device !== undefined && mobile !== undefined && (route === "browser" || deviceApp === "mail" || deviceApp === "bank" || deviceApp === "files"));
   const phoneBackground = deviceCallOpen ? CALL_GLASS_BACKGROUND : messagesOpen ? "#000" : PHONE_COLORS.wallpaper;
   let screen: ReactNode;
   if (incomingCall) {
@@ -433,7 +458,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
         data-testid={`phone-screen-${appKey}`}
         style={{ background: deviceCallOpen ? "transparent" : messagesOpen ? "#000" : theme.bodyBg }}
       >
-        <div className={messagesOpen || deviceCallOpen || route === "cart-bank" ? "sr-only" : "flex shrink-0 items-center gap-2.5 px-3 py-2"} style={{ background: theme.headerBg }}>
+        <div className={messagesOpen || deviceCallOpen || route === "cart-bank" || rentalBank ? "sr-only" : "flex shrink-0 items-center gap-2.5 px-3 py-2"} style={{ background: theme.headerBg }}>
           <PhoneAppTile app={appKey ?? ""} size={30} />
           <h2
             ref={headingRef}
@@ -443,7 +468,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
           >
             {title}
           </h2>
-          {!messagesOpen && !deviceCallOpen && route !== "cart-bank" && <PhoneCloseButton onClose={onClose} />}
+          {!messagesOpen && !deviceCallOpen && route !== "cart-bank" && !rentalBank && <PhoneCloseButton onClose={onClose} />}
         </div>
         <div
           className={fullBleed ? "relative flex min-h-0 flex-1 flex-col overflow-hidden text-[#f7f5ff]" : "flex min-h-0 flex-1 flex-col overflow-y-auto p-3 text-[#f7f5ff]"}

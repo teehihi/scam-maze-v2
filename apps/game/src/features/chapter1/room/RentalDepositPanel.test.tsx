@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { makeLabSession } from "../../../dev/chapterLabSessions";
 import { LAST_SUBMISSION_SCENARIO as scenario } from "../../../game/narrative/chapter1/lastSubmission";
@@ -17,6 +17,15 @@ import type { ChapterStore } from "../../../game/narrative/store";
 import { RoomChapterLayer, type RoomChapterLayerProps } from "./RoomChapterLayer";
 import { RoomStoryBridge } from "./roomStoryBridge";
 import { fakeCommands, nullSaveSource } from "./testHarness";
+import { PhoneOverlay } from "../phone/PhoneOverlay";
+import { applyLocale } from "../../../i18n";
+
+const noOp = () => undefined;
+const records = { calls: [], voicemail: null, summaries: [], savedContact: null, deviceActions: [] };
+const openRentalThread = () => fireEvent.click(screen.getByRole("button", { name: /người cho thuê/i }));
+const openBankFromMessage = async () => fireEvent.click(await screen.findByRole("button", { name: "Mở Ngân hàng để chuyển khoản" }));
+const beginOtp = () => fireEvent.click(screen.getByRole("button", { name: "Xác nhận chuyển tiền" }));
+const fillOtp = () => fireEvent.click(screen.getByRole("button", { name: /Tự động điền/ }));
 
 vi.mock("../../../game/narrative/activeScenario", async (original) => original());
 vi.mock("../../../i18n/narrative/lastSubmission.vi", async (original) => original());
@@ -45,13 +54,19 @@ function visit() {
     expect(result.state.resources.cash).toBe(state.resources.cash);
     state = result.state;
   };
-  const display = (locale: "en" | "vi" = "vi") => <RentalThread story={state.story!} minute={now()} phone locale={locale}
-    balance={state.resources.cash} sound={false} paused back={() => {}} atGate send={action => {
+  const props = (locale: "en" | "vi" = "vi") => ({
+    story: state.story!, minute: now(), locale, balance: state.resources.cash, reserved: 0, sound: false,
+    paused: true, atGate: true, send: (action: CoreAction) => {
+      if (action.type === "STORY_DEPOSIT" && action.step !== "dial" && depositExpired(state.story?.deposit, now())) return undefined;
       step(action);
       return state.story;
-    }} />;
+    },
+  });
+  const display = (locale: "en" | "vi" = "vi") => <RentalThread {...props(locale)} phone back={noOp} />;
+  const phone = () => <PhoneOverlay rental={props()} initialRoute="messages" startLocked={false}
+    records={records} messages={[]} onInspectEvidence={noOp} onDeviceAction={noOp} onCallSavedContact={noOp} onClose={noOp} />;
   const bank = () => selectDeviceView(state, scenario, "phone").bank;
-  return { send, hear, now, until, restore, display, bank, balance, story: () => state.story!,
+  return { send, hear, now, until, restore, display, phone, bank, balance, story: () => state.story!,
     session: () => ({ ...session, restored: { state, pose: session.restored!.pose } }) };
 }
 
@@ -76,7 +91,8 @@ describe("S07: Messages and the fictional bank share a replayable decision", () 
     expect(store.getState().resources.cash).toBe(v.balance);
   });
 
-  it.each(["choose", "deferred", "linger"])("expires the open payment review at 20:00 from %s", stage => {
+  it.each(["choose", "deferred", "linger"])("expires the open payment review at 20:00 from %s", async stage => {
+    applyLocale("vi");
     const v = visit();
     v.hear("request");
     if (stage !== "choose") v.send("defer");
@@ -86,29 +102,34 @@ describe("S07: Messages and the fictional bank share a replayable decision", () 
       v.hear("remind");
     }
     v.until(LAST_CALL_MINUTE - 1);
-    const { rerender } = render(v.display());
-    fireEvent.click(screen.getByText("Chuyển khoản"));
-    expect(screen.getByText(/Xác nhận chuyển 2.000.000/)).toBeTruthy();
+    const { rerender } = render(v.phone());
+    openRentalThread();
+    await openBankFromMessage();
+    beginOtp(); fillOtp();
+    const verify = () => screen.getByRole("button", { name: "Xác thực chuyển tiền" });
     v.until(LAST_CALL_MINUTE);
-    v.restore();
-    rerender(v.display());
+    v.restore(); rerender(v.phone());
     expect(depositDue(v.story(), v.now())).toBe(false);
-    expect(screen.queryByText(/Xác nhận chuyển/)).toBeNull();
+    expect((verify() as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("alert").textContent).toContain("không còn hiệu lực");
+    fireEvent.click(verify());
+    expect(v.bank().ledger).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Hủy chuyển khoản" }));
     fireEvent.click(screen.getByText("20:00 · Gọi lại"));
     expect(v.story().deposit?.sequence).toBe("late");
     v.hear("late");
     v.send("text");
     v.restore();
-    rerender(v.display());
-    expect(screen.getByText("Anh ơi, em vẫn đang đợi nè. Anh tới chưa anh?")).toBeTruthy();
+    rerender(v.phone());
+    await waitFor(() => expect(screen.getByText("Anh ơi, em vẫn đang đợi nè. Anh tới chưa anh?")).toBeTruthy());
     expect(screen.getByText("Không gửi được")).toBeTruthy();
     fireEvent.click(screen.getByText("Thử gọi lại"));
-    rerender(v.display());
+    rerender(v.phone());
     expect(screen.getByText("Không thể kết nối")).toBeTruthy();
     v.hear("final");
     v.restore();
-    rerender(v.display("en"));
-    expect(screen.getByText("Not delivered")).toBeTruthy();
+    rerender(v.phone());
+    await waitFor(() => expect(screen.getByText("Không gửi được")).toBeTruthy());
     expect(v.bank().balance).toBe(v.balance);
     expect(v.bank().ledger).toHaveLength(0);
   });
@@ -145,25 +166,38 @@ describe("S07: Messages and the fictional bank share a replayable decision", () 
     expect(v.story().deposit?.phase).toBe("receipt");
   });
 
-  it("never double-debits on dismissal, confirmation, failed dial, save, reopen or contact retry", () => {
+  it("uses the shared bank after an explicit message tap and debits just once at final OTP", async () => {
+    applyLocale("vi");
     const v = visit();
     v.hear("request");
-    const { rerender, unmount } = render(v.display());
-    fireEvent.click(screen.getByText("Chuyển khoản"));
-    fireEvent.click(screen.getByText("Quay lại"));
+    const { rerender, unmount } = render(v.phone());
+    openRentalThread();
+    await openBankFromMessage();
+    expect(screen.getByText("SIM-0421")).toBeTruthy();
+    expect(screen.queryByText("LE QUOC KHANH")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Hủy chuyển khoản" }));
+    rerender(v.phone());
+    expect(v.story().deposit?.phase).toBe("deferred");
     expect(v.bank().balance).toBe(v.balance);
     expect(v.bank().ledger).toHaveLength(0);
-    fireEvent.click(screen.getByText("Chuyển khoản"));
-    fireEvent.click(screen.getByText(/Xác nhận chuyển/));
-    v.restore();
-    v.until(LAST_CALL_MINUTE);
-    rerender(v.display());
-    expect(screen.getByText("Giao dịch thành công")).toBeTruthy();
+    await openBankFromMessage();
+    beginOtp();
+    expect(v.bank().ledger).toHaveLength(0);
+    fillOtp();
+    const verify = screen.getByRole("button", { name: "Xác thực chuyển tiền" });
+    fireEvent.click(verify);
+    fireEvent.click(verify);
+    expect(v.bank().ledger).toHaveLength(1);
+    expect(v.bank().balance).toBe(v.balance - RENT_DEPOSIT);
+    v.restore(); v.until(LAST_CALL_MINUTE);
+    rerender(v.phone());
+    expect(screen.getByText("Chuyển tiền thành công")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Về Tin nhắn" }));
     fireEvent.click(screen.getByText("Gửi xác nhận"));
-    rerender(v.display());
+    rerender(v.phone());
     expect(screen.queryByText("Không gửi được")).toBeNull();
     fireEvent.click(screen.getByText("Gọi lại"));
-    rerender(v.display());
+    rerender(v.phone());
     expect(screen.getByText("Không thể kết nối")).toBeTruthy();
     expect(screen.queryByText(/Đang gọi/)).toBeNull();
     v.hear("paid");

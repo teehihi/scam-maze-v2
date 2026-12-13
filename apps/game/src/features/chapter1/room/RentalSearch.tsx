@@ -10,7 +10,7 @@ import { mission03V6Lines } from "../../../game/narrative/chapter1/mission03V6Li
 import { RENT_MEETING_MINUTE, meetingCall } from "../../../game/narrative/chapter1/rentalMeeting";
 import { ChatThread } from "../phone/messages/ChatThread";
 import { useV6Line } from "./useV6Line";
-import { depositLine } from "../../../game/narrative/chapter1/rentalDeposit";
+import { depositCanOpenBank, depositLine, RENT_DEPOSIT_ACCOUNT } from "../../../game/narrative/chapter1/rentalDeposit";
 import { RentalDepositPanel } from "./RentalDepositPanel";
 import "../phone/messages/messages.css";
 import "./RentalSearch.css";
@@ -132,7 +132,7 @@ function Appointment({locale, phone, atGate, minute, send}: RentalProps & { phon
   </footer>;
 }
 
-export function RentalThread(props: CallProps & { back: () => void; phone?: boolean; replyHost?: HTMLDivElement | null }) {
+export function RentalThread(props: CallProps & { back: () => void; phone?: boolean; replyHost?: HTMLDivElement | null; onOpenDepositBank?: () => void }) {
   const { story, locale, send, phone } = props;
   if ((story.phase === "calling" || story.deposit?.phase === "call") && phone) return <MeetingCall {...props} />;
   const d = story.deposit;
@@ -141,7 +141,17 @@ export function RentalThread(props: CallProps & { back: () => void; phone?: bool
   const failed = d?.messageAt != null && (d.paidAt == null || d.unavailableAt != null);
   return <RentalPhoto locale={locale} second>{(photo, expanded) => <div className="rental-thread flex min-h-0 flex-1 flex-col bg-black text-white">
     <ChatThread item={rentalChat(story, locale)} onBack={props.back} closeControl={props.close} replyHost={expanded ? null : props.replyHost}
-      textOnly attachment={key => key === "maskbook.1.1" ? photo : key === "maskbook.confirm" && failed ?
+      textOnly attachment={key => key === "maskbook.1.1" ? photo : key === "maskbook.deposit" && phone ? (
+        <div className="mt-2 space-y-1">
+          <p className="text-xs">{locale === "vi" ? "Người cho thuê · Ngân hàng mô phỏng" : "Prospective landlord · Simulated bank"}</p>
+          <p className="text-xs tabular-nums">{RENT_DEPOSIT_ACCOUNT}</p>
+          {props.onOpenDepositBank && (d?.paidAt != null || depositCanOpenBank(d, props.minute)) &&
+            <button type="button" className="messages-inline-link" onClick={props.onOpenDepositBank}>
+              {d?.paidAt != null ? (locale === "vi" ? "Xem biên nhận" : "View receipt")
+                : (locale === "vi" ? "Mở Ngân hàng để chuyển khoản" : "Open Bank to transfer")}
+            </button>}
+        </div>
+      ) : key === "maskbook.confirm" && failed ?
         <small role="status" className="mt-1 flex items-center gap-1 font-semibold">
           <CircleAlert size={14} aria-hidden />{locale === "vi" ? "Không gửi được" : "Not delivered"}
         </small> : null}

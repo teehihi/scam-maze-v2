@@ -33,6 +33,14 @@ export function depositExpired(d: Deposit | undefined, now: number) {
     (d.phase === "choose" || d.phase === "deferred" || d.phase === "linger");
 }
 
+/** Display-only, non-routable sample account. The game connects to no bank. */
+export const RENT_DEPOSIT_ACCOUNT = "SIM-0421";
+
+export function depositCanOpenBank(d: Deposit | undefined, now: number) {
+  return d?.requestAt != null && d.paidAt === undefined && !depositExpired(d, now) &&
+    (d.phase === "choose" || d.phase === "deferred" || d.phase === "linger");
+}
+
 export function depositDue(story: MainStory | undefined, now: number) {
   return !depositExpired(story?.deposit, now) && callbackDue(story, now);
 }

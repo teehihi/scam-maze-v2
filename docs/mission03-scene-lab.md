@@ -14,6 +14,13 @@ inspect its consequences. Optional noon and night overrides are for light
 comparisons; prefer **Story time** for gameplay gates and story scheduling.
 The optional browser FPS/p95 frame interval readout is not a CPU/GPU profiler.
 
+For Scene 07, let the rental call finish and open the deposit request in
+Messages. Review the simulated beneficiary in Bank using the same review,
+authorization and receipt screens as the coffee stand. Cancel before final
+authorization to return to Messages without a debit. At 20:00 the request is
+no longer valid, including any authorization screen already open. No real
+account, credentials or payment service is used.
+
 For Scene 06, the lighter [meal interaction lab](http://localhost:5174/chapter-meal-lab.html)
 runs the same serving, spoon and chapter save logic without loading the city.
 See [controls and save replay](mission03-meal-lab.md). Its replay tests the
