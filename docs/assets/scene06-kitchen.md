@@ -69,3 +69,25 @@ both to SHA-256 and creates no new recordings.
   11.2 kHz, circular quarter-second equal-power crossfade, mono MP3 at
   32 kHz / 80 kbps, stripped metadata. The loop under
   `audio/chapter1/rice/grill.mp3` is not synthetic or a voice replacement.
+
+## Upper service bay · S06
+
+The street faces local +Z; the seller reaches in from −Z. Two framed bypass
+panes (`RiceGlassLeft`, `RiceGlassRight`) run on separate tracks, 22 mm apart.
+The loaded kitchen exposes `slideGlass('left' | 'right', 0..1)` with 434 mm
+travel for the selected leaf; `park()` resets both. Use it for reaching the
+upper condiment bay, **not** for every meal: the four hot pans, rice cooker and
+tools are continuously accessible below it. There is no new actor or automatic
+door gesture. The shelf underside is 1.185 m above the pavement. Trays of
+pickles, greens and scallion oil, takeaway containers, the lidded pot and
+castors are offline geometry only. The sign follows `riceMenu`: sườn nướng
+35.000, gà chiên 30.000, thịt kho trứng 30.000, trứng ốp la 20.000 đồng.
+Reference for the separate garnish/packing shelf:
+[Thanh Niên, District 5](https://thanhnien.vn/com-tam-30-nam-o-tphcm-kin-ban-vi-mai-cua-chien-doc-la-cua-2-me-con-185230622194728876.htm).
+No source imagery embedded. The four playable dishes and table remain separate.
+
+Run `riceGlass.test.ts` alongside the kitchen and tray tests. It checks the
+decoded fixture bounds, full travel and reset of both doors, and tool grip
+heights through prep for four dishes and two seats. It does not certify a
+merchant mesh or full-body collision. The packed kitchen is 876,424 bytes,
+50,260 triangles, 37 primitives (previously 859,600 / 51,660 / 30).

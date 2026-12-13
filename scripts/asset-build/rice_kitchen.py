@@ -36,7 +36,7 @@ rubber = finish('Bakelite', (33, 40, 36), .62)
 enamel = finish('Green enamel', (22, 89, 79), .43, .12)
 plate = finish('Rice porcelain', (229, 224, 203), .30)
 paint = finish('Butter sign paint', (254, 228, 149), .55)
-glass = finish('Sneeze shield', (187, 221, 213), .19, .02, .115)
+glass = finish('Sneeze shield', (187, 221, 213), .22, .02, .075)
 paddle = finish('Melamine', (240, 212, 148), .38)
 parts = []
 
@@ -124,12 +124,29 @@ def finish_node(name, pivot=(0,0,0)):
     parts.clear()
 
 
+def bar(x,z,h,w,d,th,mat):
+    # Square-cut rails; avoid tessellating fillets on 4 mm sheet edges.
+    return loft([[(x+a*w/2,z+b*d/2,y) for a,b in [(1,1),(-1,1),(-1,-1),(1,-1)]]
+                 for y in (h-th/2,h+th/2)],mat)
+
+
 # Open service side, flanged top, service shelf, foot pads, splash guard.
 for x in (-.739,.739):
     for z in (-.283,.283):
-        section(x,z,.433,.042,.042,.794,steel,.005)
-        section(x,z,.025,.047,.047,.05,rubber,.007)
-        section(x,z,.065,.044,.044,.012,bright)
+        if x<0:
+            section(x,z,.433,.042,.042,.794,steel,.005)
+            section(x,z,.025,.047,.047,.05,rubber,.007)
+            section(x,z,.065,.044,.044,.012,bright)
+        else:
+            section(x,z,.474,.042,.042,.712,steel,.005)
+            section(x,z,.121,.052,.066,.014,bright)
+            for side in (-1,1):
+                bar(x+side*.019,z,.087,.006,.036,.058,steel)
+            for profile,mat in [([(.036,-.014),(.049,-.014),(.055,-.009),(.055,.009),(.049,.014),(.036,.014)],rubber),
+                                ([(.036,-.012),(.036,.012)],dark),([(.009,-.025),(.009,.025)],bright)]:
+                wheel=lathe(0,0,profile,mat,16)
+                wheel.rotation_euler.y=pi/2
+                wheel.location=(x,-z,.055)
     section(x,.277,1.202,.025,.029,.781,bright)
     section(x,.126,1.56,.022,.33,.024,steel)
 section(0,0,.820,1.561,.65,.040,steel,.025)
@@ -142,8 +159,8 @@ for h in (.270,.735):
 section(0,0,.178,1.50,.59,.027,steel,.012)
 section(0,-.277,.191,1.442,.016,.027,bright)
 section(0,.277,1.399,1.479,.023,.024,steel)
-section(0,.279,1.039,1.448,.005,.39,glass)
-section(0,.282,1.236,1.468,.012,.010,bright)
+bar(0,.279,1.120,1.448,.004,.55,glass)
+section(0,.282,1.191,1.468,.012,.010,bright)
 section(0,.122,1.587,1.583,.372,.036,enamel,.015)
 section(0,.281,1.487,1.494,.017,.159,enamel)
 for h in (1.421,1.552):
@@ -169,11 +186,14 @@ for x in (.343,.616):
         section(x,z,.854,.179,.176,.0015,dark,.017)
 # Glazed plate stacks, open rice pot and spare bowls.
 for x,z,count,r,h0 in [(-.57,-.06,10,.119,.194),(-.294,-.073,13,.119,.194),
-                      (.10,.045,7,.09,.193),(.363,-.08,9,.096,.193),
+                      (.084,.164,7,.09,.193),(.363,-.08,9,.096,.193),
                       (-.189,.175,6,.086,.841),(.053,.145,4,.119,.841)]:
     for i in range(count):
         h=h0+i*.010
-        lathe(x,z,[(r*.64,h),(r*.96,h+.016),(r,h+.02),(r*.95,h+.022),(r*.56,h+.009)],plate,22)
+        # Only the top dish exposes its well. Retain every visible rolled lip.
+        profile=[(r*.64,h),(r*.96,h+.016),(r,h+.02),(r*.95,h+.022)]
+        if i==count-1: profile.append((r*.56,h+.009))
+        lathe(x,z,profile,plate,18 if h0<.3 else 22,i==count-1 or i==0)
     lathe(x,z,[(r*.9,h+.0205),(r*.87,h+.019)],enamel,22,False)
 x,z = -.497,-.038
 lathe(x,z,[(.161,.841),(.178,.854),(.18,.87),(.18,1.020),(.175,1.04)],enamel,36,False)
@@ -235,7 +255,72 @@ for ix in range(-4,5):
         if color==ember: h-=.017
         loft([[(x+r*k*cos(tau*i/6),z+r*k*sin(tau*i/6),h+y+rng.uniform(-.006,.006))
                for i in range(6)] for k,y in [(.67,-.034),(1,0),(.72,.019)]],color)
+# Two-level display: vendor-facing bypass doors occupy only the upper
+# condiment bay. Lower counter stays open for the existing paddle/tongs arcs.
+for x in (-.731,.731):
+    bar(x,.157,1.125,.004,.235,.542,glass)
+    bar(x,.034,1.118,.014,.014,.557,steel)
+    bar(x,.156,.853,.016,.25,.013,bright)
+    bar(x,.156,1.396,.018,.25,.015,steel)
+    bar(x,.034,1.474,.014,.014,.152,steel)
+for x in (-.255,.726):
+    bar(x,.147,1.291,.004,.248,.182,glass)
+    bar(x,.020,1.296,.015,.023,.21,steel)
+bar(.236,.15,1.191,.977,.253,.012,steel)
+bar(.236,.262,1.205,.977,.009,.022,bright)
+for h in (1.202,1.385):
+    bar(.236,.026,h,.96,.045,.009,dark)
+    for z in (.006,.026,.046):
+        bar(.236,z,h,.96,.003,.014,bright)
+
+# Stacked takeaway clamshells and inserts of pickles, chopped greens and
+# seasoned oil. Slightly mismatched nesting and heights, no photographed art.
+for i in range(6):
+    h=1.197+i*.014
+    x=-.124+.002*(i%3)
+    loft([ring(x,.155,h,.178,.135,.013,2),ring(x,.155,h+.026,.192,.152,.014,2),
+          ring(x,.155,h+.028,.197,.156,.014,2)],plate)
+for i in range(4):
+    bar(-.124,.104+i*.033,1.297,.13,.004,.003,plate)
+rng=random.Random(71)
+carrot=finish('Pickled carrot',(236,116,45),.47)
+leaf=finish('Scallion',(89,141,49),.44)
+oil=finish('Scallion oil',(104,94,30),.23)
+for i,x in enumerate((.104,.332,.558)):
+    loft([ring(x,.151,h,w,d,.019,2) for h,w,d in [
+        (1.197,.166,.136),(1.253,.201,.170),(1.258,.207,.174),
+        (1.258,.186,.154),(1.209,.161,.133)]],bright)
+    bar(x,.151,1.245,.178,.143,.004,[paint,leaf,oil][i])
+    # Thin curved pickled strips, sliced scallions; pile towards each centre.
+    for j in range(51):
+        l=rng.uniform(.029,.052) if not i else rng.uniform(.009,.021)
+        w=rng.uniform(.002,.004)
+        sag=rng.uniform(-.004,.004)
+        x0,z0=rng.uniform(-.063,.063),rng.uniform(-.046,.046)
+        garnish=mesh('Sliced',[(dx,dz,y) for dx,y in [(-l/2,0),(0,sag),(l/2,.002)]
+                     for dz in (-w,w)],[(0,1,3,2),(2,3,5,4)],
+                     rng.choice((carrot,plate)) if not i else rng.choice((leaf,leaf,paint)))
+        garnish.rotation_euler=(rng.uniform(-.28,.28),rng.uniform(-.46,.46),rng.uniform(-pi,pi))
+        garnish.location=(x+x0,-.15+z0,1.25+.004*(j%4)+.012*(1-max(abs(x0)/.063,abs(z0)/.046)))
+# Lidded soup stockpot on the shelf, handles clear of stacked bowls.
+lathe(-.028,-.106,[(.121,.192),(.136,.210),(.136,.402),(.142,.407),(.142,.416),(.134,.420),(.106,.441),(.035,.453)],steel,24)
+lathe(-.028,-.106,[(.017,.453),(.015,.465),(.026,.470),(.024,.480)],rubber,16)
+for z in (-.254,.042):
+    bar(-.028,z,.378,.082,.044,.016,rubber)
 finish_node('RiceKitchen')
+
+# Independent slider origins in metres, before glTF quantisation.
+for name,x,z,edge in [('RiceGlassLeft',.001,.015,-1),('RiceGlassRight',.47,.037,1)]:
+    bar(x,z,1.293,.471,.004,.158,glass)
+    for dx in (-.24,.24):
+        bar(x+dx,z,1.294,.009,.010,.174,steel)
+    for h in (1.212,1.375):
+        bar(x,z,h,.472,.010,.008,steel)
+    reach=.027 if edge<0 else .011
+    for h in (1.258,1.328):
+        bar(x+edge*.215,z-reach/2,h,.009,reach,.009,steel)
+    bar(x+edge*.215,z-reach,1.293,.011,.007,.079,steel)
+    finish_node(name,(x,z,1.293))
 
 # A curved, shallow scoop. Pivot at the centre of its grip, blade toward street.
 rows=[]

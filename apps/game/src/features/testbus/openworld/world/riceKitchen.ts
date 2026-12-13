@@ -35,14 +35,27 @@ export function assembleKitchen(source: Group) {
       node.receiveShadow = true;
     }
   });
+  // The upper bay is independent of the serving tools below. Translate the
+  // decoded node (not its quantised mesh); both rails overlap in separate tracks.
+  const panes = ['RiceGlassLeft','RiceGlassRight'].map(name => {
+    const node = source.getObjectByName(name);
+    return node && {node, closed:node.position.x};
+  });
+  function slideGlass(side:'left'|'right', open:number) {
+    const pane = panes[side==='left' ? 0 : 1];
+    if (!pane || !Number.isFinite(open)) return;
+    pane.node.position.x = pane.closed + (side==='left' ? 1 : -1) * .434 * Math.max(0,Math.min(open,1));
+  }
   function park() {
+    slideGlass('left',0);
+    slideGlass('right',0);
     paddle.position.set(-.497, 1.085, -.265);
     paddle.rotation.set(.28, 0, .04);
     tongs.position.set(.351, .944, -.219);
     tongs.rotation.set(.08, -.25, 0);
   }
   park();
-  return { root, paddle, tongs, park };
+  return { root, paddle, tongs, park, slideGlass };
 }
 type Kitchen = NonNullable<ReturnType<typeof assembleKitchen>>;
 interface KitchenBinding {
