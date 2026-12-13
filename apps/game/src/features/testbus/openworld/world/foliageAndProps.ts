@@ -1,3 +1,4 @@
+import { botanicalWind, windVertex, windField } from "./windField";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -286,16 +287,9 @@ export function buildRealisticPottedPlants(
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = windUniforms.time;
       shader.uniforms.uAmp = windUniforms.amp;
-      shader.vertexShader =
-        `uniform float uTime, uAmp;\n` +
-        shader.vertexShader.replace(
-          "#include <begin_vertex>",
-          `#include <begin_vertex>
-           float tip = clamp(position.y / 0.65, 0.0, 1.0);
-           float w = sin(uTime * 2.2 + float(gl_InstanceID) * 1.7 + position.x * 3.0) * 0.032 * uAmp * tip;
-           transformed.x += w;
-           transformed.z += w * 0.6;`,
-        );
+      shader.uniforms.uStreetWind = windField;
+      shader.vertexShader = windVertex + "uniform float uTime, uAmp;\n" +
+        shader.vertexShader.replace("#include <begin_vertex>", botanicalWind(.049, "uTime", "uAmp"));
     };
   };
 
@@ -411,18 +405,13 @@ export class SaigonBotanicalBatch {
     const dummy = new T.Object3D();
 
     const applyTreeWind = (mat: T.MeshStandardMaterial, scaleAmp: number) => {
+      mat.customProgramCacheKey = () => `tree-wind-${scaleAmp}`;
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.uTime = windUniforms.uTime;
         shader.uniforms.uWind = windUniforms.uWind;
-        shader.vertexShader =
-          `uniform float uTime, uWind;\n` +
-          shader.vertexShader.replace(
-            "#include <begin_vertex>",
-            `#include <begin_vertex>
-             float sway = sin(uTime * 1.9 + float(gl_InstanceID) * 1.13 + position.x * 0.8) * ${scaleAmp.toFixed(3)} * uWind;
-             transformed.x += sway * max(0.0, uv.y);
-             transformed.z += sway * 0.6 * max(0.0, uv.y);`,
-          );
+        shader.uniforms.uStreetWind = windField;
+        shader.vertexShader = windVertex + "uniform float uTime, uWind;\n" +
+          shader.vertexShader.replace("#include <begin_vertex>", botanicalWind(scaleAmp, "uTime", "uWind"));
       };
     };
 
@@ -547,7 +536,7 @@ export class SaigonBotanicalBatch {
         roughness: 0.72,
         metalness: 0.02,
       });
-      applyTreeWind(frondMat, 0.14);
+      applyTreeWind(frondMat, 0.21);
       const frondGeo = createCurvedCardGeometry(1.24, 3.25);
       const frondsPerPalm = 14;
       const frondInst = new T.InstancedMesh(frondGeo, frondMat, this.palms.length * frondsPerPalm);

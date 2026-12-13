@@ -1,3 +1,4 @@
+import { setWaterAir, type WaterWeather } from "./waterWeather";
 import type { StreetFleet } from "../simulation/streetFleet";
 import { registerSaigonStreetPeople } from "./saigonStreetPeople";
 import { planAuthoredMainRouteHouse, type CityBuildingAssetSlot } from "../../../citymap/cityBuildingAssetPlan";
@@ -121,6 +122,7 @@ export interface SaigonDistricts {
     sunDir?: T.Vector3,
     fogColor?: T.Color,
     fogDensity?: number,
+    weather?: WaterWeather,
   ) => void;
   update: (dt: number, time: number, playerX: number, playerZ: number, groundLight?: HumanGroundLight) => void;
   dispose: () => void;
@@ -2479,6 +2481,7 @@ export function buildSaigonDistricts(
 
   // Phase 3 & 4: Thủ Thiêm Skyline, Cable-Stayed Ba Son Bridge, Illuminated Saigon River Boats & Living Sky!
   const riversideWorld = buildSaigonRiversideWorld(chunkHorizon, dynamicRoot, towerMats);
+  landmarkWaterMat.uniforms.uBoatWakes.value = riversideWorld.boatWakes;
 
   // =========================================================================
   // CHUNK 5: CHỢ LỚN, QUẬN 5 — the market at the end of Route 06.
@@ -2638,6 +2641,7 @@ export function buildSaigonDistricts(
       sunDir?: T.Vector3,
       fogColor?: T.Color,
       fogDensity = 0.0024,
+      weather?: WaterWeather,
     ) {
       envWetness = wetness;
       envRain = rainIntensity;
@@ -2681,6 +2685,7 @@ export function buildSaigonDistricts(
       waterMat.uniforms.uNight.value = nightFactor;
       waterMat.uniforms.uRain.value = rainIntensity;
       landmarkWaterMat.uniforms.uWind.value = windStrength;
+      setWaterAir(landmarkWaterMat.uniforms.uWaterAir.value,weather);
       if (sunDir) waterMat.uniforms.uSunDir.value.copy(sunDir);
       riversideWorld.setEnvironment(nightFactor, rainIntensity);
     },

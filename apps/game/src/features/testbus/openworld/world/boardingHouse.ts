@@ -1,3 +1,4 @@
+import { windVertex, windField } from "./windField";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createBoardingPropLoader, type BoardingProp } from "../simulation/boardingProps";
@@ -520,16 +521,19 @@ export function buildBoardingHouse(
   clothColors.forEach((col, i) => {
     const cm = new T.MeshStandardMaterial({ color: col, roughness: 0.9, side: T.DoubleSide });
     cm.onBeforeCompile = (shader) => {
+      shader.uniforms.uStreetWind = windField;
       shader.uniforms.uWindTime = windUniforms.time;
       shader.uniforms.uWindAmp = windUniforms.amp;
       shader.vertexShader =
-        "uniform float uWindTime, uWindAmp;\n" +
+        windVertex + "uniform float uWindTime, uWindAmp;\n" +
         shader.vertexShader.replace(
           "#include <begin_vertex>",
           `#include <begin_vertex>
-           float hang = clamp(0.5 - position.y, 0.0, 1.0);
-           transformed.z += hang * 0.14 * uWindAmp * sin(uWindTime * 2.7 + ${i.toFixed(1)} * 1.4 + position.x * 3.0);
-           transformed.x += hang * 0.05 * uWindAmp * cos(uWindTime * 1.9 + ${i.toFixed(1)});`,
+           float hang = 1. - uv.y;
+           float flutter = sin(uWindTime * 4.3 + modelMatrix[3].x * 1.4 + position.x * 4.2 - hang * 2.6);
+           vec2 gust = streetGust(modelMatrix[3].xz, uWindTime - hang * .48, flutter);
+           transformed.xz += gust * vec2(.042,.091) * hang * uWindAmp;
+           transformed.y += hang * hang * dot(gust,gust) * .018 * uWindAmp;`,
         );
     };
     const w = 0.42 + (i % 2) * 0.14;
@@ -805,11 +809,11 @@ export function buildBoardingHouse(
     storeroom,
     setEnvironment(nightFactor: number, wetness: number, windStrength: number) {
       windUniforms.amp.value = 0.4 + windStrength * 2.2;
-      // Wet ceramic courtyard & balcony tiles become glossy in tropical rain
+      // Porous courtyard tile darkens in rain. The covered corridor only catches windblown mist.
       yardTile.roughness = T.MathUtils.lerp(0.76, 0.16, wetness);
-      yardTile.metalness = T.MathUtils.lerp(0.04, 0.34, wetness);
-      balconyTile.roughness = T.MathUtils.lerp(0.72, 0.2, wetness);
-      balconyTile.metalness = T.MathUtils.lerp(0.04, 0.3, wetness);
+      yardTile.metalness = 0;
+      balconyTile.roughness = T.MathUtils.lerp(0.72, 0.51, wetness * windStrength);
+      balconyTile.metalness = 0;
       glass.roughness = T.MathUtils.lerp(0.14, 0.05, wetness);
       // Warm evening/night corridor, courtyard, and neighbor room illumination (physically calibrated candela!)
       const lit = T.MathUtils.smoothstep(nightFactor, 0.15, 0.75);

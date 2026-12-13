@@ -1,35 +1,28 @@
 import { ROAD_MIRROR_BOULEVARD_GROUP, SURVEY_ROAD_MIRROR, roadMirrorEnabled, selectRoadMirror, type RoadMirrorRegion } from "./saigonRoadMirrors";
 import { SunShadowFrame, SUN_SHADOW_SETBACK } from "./sunShadowFrame";
 import type { SaigonStreetEffects } from "../../../citymap/saigonRenderBudget";
-import { saigonLightBalance } from "../../../citymap/saigonLightBalance";
+import { saigonExtinction } from "../../../citymap/saigonSkyWeather";
+import { saigonIrradiance } from "../../../citymap/saigonLightBalance";
 import * as T from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { SURVEY } from "../simulation/survey462";
-import { driveTexture } from "../simulation/drive-look";
+import { installRoadMirrorShader } from "./saigonRoadWeather";
 import { ROOM_ANCHOR, type PooledLightSpec } from "./boardingHouse";
 import { RealisticRainSystem } from "./RealisticRainSystem";
 
-export type WeatherPreset = "clear" | "overcast" | "drizzle" | "monsoon";
+import {
+  calendarDay, SAIGON_START_DAY, SAIGON_WEATHER_SEED, SaigonClimate, saigonSun, setWeatherNow,
+  WEATHER_TARGETS, weatherSample, type SaigonClimateState, type WeatherPreset, type WeatherTarget,
+} from "./saigonClimate";
+export type { WeatherPreset } from "./saigonClimate";
 
-export interface AtmosphereState {
-  timeOfDay: number; // 0..24 hours
+export interface AtmosphereState extends SaigonClimateState {
   autoCycle: boolean;
   cycleSpeed: number; // game minutes per real second
-  weather: WeatherPreset;
-  rainIntensity: number; // 0..1
-  wetness: number; // 0..1
-  windStrength: number; // 0..1
   nightFactor: number; // 0..1 (0 = bright noon, 1 = deep night)
   sunElevation: number; // -1..1
   lightningFlash: number; // 0..1
 }
-
-const WEATHER_TARGETS: Record<WeatherPreset, { rain: number; wet: number; wind: number; clouds: number }> = {
-  clear: { rain: 0.0, wet: 0.04, wind: 0.22, clouds: 0.18 },
-  overcast: { rain: 0.0, wet: 0.3, wind: 0.48, clouds: 0.68 },
-  drizzle: { rain: 0.36, wet: 0.86, wind: 0.56, clouds: 0.72 },
-  monsoon: { rain: 1.0, wet: 1.0, wind: 1.0, clouds: 0.96 },
-};
 
 /** Portal-edge attenuation keeps enclosed fixtures from illuminating adjacent districts. */
 export function pooledLightViewWeight(zone: PooledLightSpec["viewZone"], x: number, z: number, y?: number): number {
@@ -110,11 +103,13 @@ export class AtmosphereSystem {
   private roadMirrorRegion: RoadMirrorRegion | undefined;
   private roadMirrorCamera: T.Camera | undefined;
   private readonly roadMirrorPilot: boolean;
-  private poolMask: T.Texture;
   private streetLamps: T.PointLight[] = [];
   private readonly softwareView = new T.Vector3();
 
   private lightningTimer = 6;
+  private lightningIndex = 0;
+  private thunderDelay = 0;
+  private thunderStrength = 0;
   /** Strength of the lightning flashes (embedded in the room: a soft flicker, not a white-out of the doorway). */
   public lightningScale = 1;
   private reflFrame = 0;
@@ -124,6 +119,15 @@ export class AtmosphereSystem {
     timeOfDay: 22.15, // Authentic evening/night Ho Chi Minh City ("Sau cơn mưa" baseline)
     autoCycle: true,
     cycleSpeed: 1.6, // gentle real-time progression (~1.6 game minutes / real second)
+    dayOfYear: SAIGON_START_DAY,
+    weatherSeed: SAIGON_WEATHER_SEED,
+    temperatureC: 26,
+    humidity: .85,
+    windX: .4,
+    windZ: -.9165,
+    waterFilm: .53,
+    puddles: .2,
+    cloudCover: .72,
     weather: "drizzle",
     rainIntensity: 0.36,
     wetness: 0.86,
@@ -133,11 +137,9 @@ export class AtmosphereSystem {
     lightningFlash: 0,
   };
 
-  private cloudCover = 0.72;
-  private targetRain = 0.36;
-  private targetWet = 0.86;
-  private targetWind = 0.56;
-  private targetClouds = 0.72;
+  private readonly climate = new SaigonClimate();
+  private manualWeather: WeatherTarget = WEATHER_TARGETS.drizzle;
+  private get cloudCover() { return this.state.cloudCover; }
   public reflectionsEnabled = true;
   private reflectorSuppressed = false;
   private streetEffects?: SaigonStreetEffects;
@@ -154,6 +156,7 @@ export class AtmosphereSystem {
   private readonly _gndDay = new T.Color(0x4a453c);
   private readonly _gndNight = new T.Color(0x281e1a);
   private readonly _fogDay = new T.Color();
+  private readonly _humidDay = new T.Color(0xd5e1e4);
   private readonly _fogRain = new T.Color(0x6b7780);
   private readonly _fogSunset = new T.Color(0xdc9a72);
   private readonly _fogNight = new T.Color();
@@ -340,10 +343,6 @@ export class AtmosphereSystem {
 
     // 6. Planar Wet-Surface Reflection Plane with World-Space Concentric Raindrop Ripple Normals
     // (Technique adapted from ektogamat/threejs-conference wet-ground.md)
-    const texLoader = new T.TextureLoader();
-    this.poolMask = driveTexture(texLoader, "pool-mask", false);
-    this.poolMask.wrapS = this.poolMask.wrapT = T.RepeatWrapping;
-
     this.wetReflector = new Reflector(new T.PlaneGeometry(SURVEY.width - 0.08, 300), {
       clipBias: 0.004,
       textureWidth: effects?.reflectionWidth ?? (software ? 192 : 384),
@@ -359,56 +358,7 @@ export class AtmosphereSystem {
     this.wetMat = this.wetReflector.material as T.ShaderMaterial;
     this.wetMat.transparent = true;
     this.wetMat.depthWrite = false;
-    this.wetMat.vertexShader = this.wetMat.vertexShader
-      .replace("varying vec4 vUv;", "varying vec4 vUv; varying vec2 pavement; uniform vec2 uRoadMirrorScale;")
-      .replace("vUv = textureMatrix", "pavement = position.xy * uRoadMirrorScale; vUv = textureMatrix");
-    this.wetMat.fragmentShader = this.wetMat.fragmentShader
-      .replace(
-        "varying vec4 vUv;",
-        `varying vec4 vUv; varying vec2 pavement; uniform float uRain, uWet, uRainAmp; uniform sampler2D uMask;
-        vec2 puddleRippleOffset(vec2 p, float t) {
-          vec2 uv = p * 2.15;
-          vec2 cell = floor(uv);
-          vec2 local = fract(uv);
-          vec2 offset = vec2(0.0);
-          for (int j = -1; j <= 1; j++) {
-            for (int i = -1; i <= 1; i++) {
-              vec2 g = cell + vec2(float(i), float(j));
-              vec2 h = fract(sin(vec2(dot(g, vec2(127.1, 311.7)), dot(g, vec2(269.5, 183.3)))) * 43758.5453);
-              float age = fract(t * (1.15 + h.x * 0.85) + h.y * 6.2831);
-              vec2 d = (vec2(float(i), float(j)) + 0.18 + h * 0.64) - local;
-              float dist = length(d);
-              float radius = age * 0.72;
-              float wave = sin((dist - radius) * 34.0) * exp(-pow((dist - radius) * 9.5, 2.0)) * (1.0 - age);
-              offset += normalize(d + vec2(0.0001)) * wave;
-            }
-          }
-          return offset;
-        }`,
-      )
-      .replace(
-        "texture2DProj( tDiffuse, vUv )",
-        `texture2D(tDiffuse, vUv.xy / vUv.w +
-          puddleRippleOffset(pavement, uRain) * (0.0014 + 0.0046 * uRainAmp) +
-          vec2(
-            0.0006 * sin(pavement.y * 42.0 + uRain * 5.0),
-            0.0006 * cos(pavement.x * 29.0 + uRain * 4.2)
-          ) * uRainAmp
-        )`,
-      )
-      .replace(
-        "color ), 1.0",
-        `color ), uWet * (0.06 + 0.68 * smoothstep(0.24, 0.72,
-          texture2D(uMask, pavement * 0.072).r * 0.66 +
-          texture2D(uMask, pavement * 0.145 + 0.37).r * 0.34 +
-          0.16 * smoothstep(4.6, 6.4, abs(pavement.x))
-        ))`,
-      );
-    this.wetMat.uniforms.uRoadMirrorScale = { value: new T.Vector2(1, 1) };
-    this.wetMat.uniforms.uRain = { value: 0 };
-    this.wetMat.uniforms.uWet = { value: this.state.wetness };
-    this.wetMat.uniforms.uRainAmp = { value: this.state.rainIntensity };
-    this.wetMat.uniforms.uMask = { value: this.poolMask };
+    installRoadMirrorShader(this.wetMat);
 
     const origBeforeRender = this.wetReflector.onBeforeRender.bind(this.wetReflector);
     // The puddle reflection is a 384x192 texture, so it only needs the near street. Skip everything else in that
@@ -502,54 +452,23 @@ export class AtmosphereSystem {
     if (rt && rt.texture !== this.scene.environment) this.scene.environment = rt.texture;
   }
 
-  /** Weather changes by itself: every 1.5-4 minutes the sky picks the next preset at random (never the same twice). */
   autoWeather = true;
-  private weatherTimer = 0;
-  private weatherStarted = false;
-  private pickNextWeather(avoid: WeatherPreset | null): WeatherPreset {
-    const table: [WeatherPreset, number][] = [
-      ["clear", 0.3],
-      ["overcast", 0.25],
-      ["drizzle", 0.25],
-      ["monsoon", 0.2],
-    ];
-    const pool = table.filter(([w]) => w !== avoid);
-    const total = pool.reduce((sum, [, w]) => sum + w, 0);
-    let r = Math.random() * total;
-    for (const [w, weight] of pool) {
-      r -= weight;
-      if (r <= 0) return w;
-    }
-    return pool[pool.length - 1][0];
+
+  /** Resume the calendar at the selected hour, including water from earlier rain. */
+  setClimate(dayOfYear: number, seed = SAIGON_WEATHER_SEED) {
+    this.state.dayOfYear = calendarDay(dayOfYear);
+    this.state.weatherSeed = seed >>> 0;
+    this.autoWeather = true;
+    this.resetLightning();
   }
-  private updateAutoWeather(dt: number) {
-    if (!this.autoWeather) return;
-    if (!this.weatherStarted) {
-      // The first sky of a session is random too and starts there at once, with no ramp.
-      this.weatherStarted = true;
-      const first = this.pickNextWeather(null);
-      this.setWeather(first, { immediate: true });
-      return;
-    }
-    this.weatherTimer -= dt;
-    if (this.weatherTimer <= 0) {
-      this.setWeather(this.pickNextWeather(this.state.weather));
-      this.weatherTimer = 90 + Math.random() * 150;
-    }
-  }
+
   setWeather(preset: WeatherPreset, { immediate = false }: { immediate?: boolean } = {}) {
-    this.weatherTimer = 90 + Math.random() * 150;
+    this.autoWeather = false;
     this.state.weather = preset;
-    const t = WEATHER_TARGETS[preset];
-    this.targetRain = t.rain;
-    this.targetWet = t.wet;
-    this.targetWind = t.wind;
-    this.targetClouds = t.clouds;
+    this.manualWeather = WEATHER_TARGETS[preset];
     if (immediate) {
-      this.state.rainIntensity = t.rain;
-      this.state.wetness = t.wet;
-      this.state.windStrength = t.wind;
-      this.cloudCover = t.clouds;
+      setWeatherNow(this.state, this.manualWeather);
+      this.resetLightning();
     }
   }
 
@@ -557,12 +476,24 @@ export class AtmosphereSystem {
     this.state.timeOfDay = ((hours % 24) + 24) % 24;
   }
 
+  setChapterTime(hours: number, dayOffset: number) {
+    this.state.autoCycle = false;
+    this.state.dayOfYear = calendarDay(SAIGON_START_DAY + dayOffset);
+    this.setTimeOfDay(hours);
+  }
+
   setCustomWeather(rain: number, wind: number) {
-    this.targetRain = T.MathUtils.clamp(rain, 0, 1);
-    this.targetWind = T.MathUtils.clamp(wind, 0, 1);
-    this.targetClouds = T.MathUtils.clamp(0.2 + rain * 0.78, 0, 1);
-    this.targetWet = rain > 0.05 ? Math.max(this.targetWet, 0.55 + rain * 0.45) : this.targetWet;
-    this.state.weather = rain > 0.7 ? "monsoon" : rain > 0.15 ? "drizzle" : this.targetClouds > 0.5 ? "overcast" : "clear";
+    this.autoWeather = false;
+    const clouds = T.MathUtils.clamp(0.2 + rain * 0.78, 0, 1);
+    this.manualWeather = { rain: T.MathUtils.clamp(rain, 0, 1), wind: T.MathUtils.clamp(wind, 0, 1), clouds };
+    this.state.weather = rain > 0.7 ? "monsoon" : rain > 0.15 ? "drizzle" : clouds > 0.5 ? "overcast" : "clear";
+  }
+
+  private resetLightning() {
+    this.state.lightningFlash = 0;
+    this.lightningTimer = 6;
+    this.lightningIndex = 0;
+    this.thunderDelay = 0;
   }
 
   setStreetEffects(next: SaigonStreetEffects) {
@@ -589,25 +520,29 @@ export class AtmosphereSystem {
 
   private applyLighting(dt: number, focusPos: T.Vector3) {
     const s = this.state;
-    // Solar arc: sunrise ~05:45, zenith ~12:00, sunset ~18:15 (Ho Chi Minh City latitude ~10.8°N)
-    const sunAngle = ((s.timeOfDay - 6) / 24) * Math.PI * 2;
-    const sunY = Math.sin(sunAngle);
-    const sunX = Math.cos(sunAngle) * 0.85;
-    const sunZ = -0.45 - Math.cos(sunAngle) * 0.25;
-    this.sunDir.set(sunX, sunY, sunZ).normalize();
+    saigonSun(s.dayOfYear, s.timeOfDay, this.sunDir);
+    const sunY = this.sunDir.y;
     s.sunElevation = sunY;
     s.nightFactor = T.MathUtils.smoothstep(-sunY, -0.14, 0.18);
 
-    // Monsoon lightning flashes
-    if (s.rainIntensity > 0.72) {
-      this.lightningTimer -= dt;
-      if (this.lightningTimer <= 0) {
-        s.lightningFlash = (0.85 + Math.random() * 0.45) * this.lightningScale;
-        this.lightningTimer = 7 + Math.random() * 14;
-        this.onThunder?.(s.lightningFlash);
-      }
+    // Use simulation time for the sound as well as the flash. A paused scene
+    // must not start playing thunder from a pending wall-clock callback.
+    if (this.thunderDelay > 0) {
+      this.thunderDelay -= dt;
+      if (this.thunderDelay <= 0) this.onThunder?.(this.thunderStrength);
     }
     s.lightningFlash = Math.max(0, s.lightningFlash - dt * 3.8);
+    if (s.rainIntensity > .72) {
+      this.lightningTimer -= dt;
+      if (this.lightningTimer <= 0) {
+        const index = 32 + 2 * this.lightningIndex++;
+        const distanceM = 310 + 1280 * weatherSample(s.weatherSeed, s.dayOfYear, index);
+        this.lightningTimer += 8 + 14 * weatherSample(s.weatherSeed, s.dayOfYear, index + 1);
+        this.thunderDelay = distanceM / (331 + .6 * s.temperatureC);
+        s.lightningFlash = this.lightningScale * (1.1 - distanceM / 2650);
+        this.thunderStrength = s.lightningFlash;
+      }
+    }
 
     // Update sky shader uniforms
     this.skyMat.uniforms.uSunDir.value.copy(this.sunDir);
@@ -616,44 +551,38 @@ export class AtmosphereSystem {
     this.skyMat.uniforms.uRain.value = s.rainIntensity;
     this.skyMat.uniforms.uLightning.value = s.lightningFlash;
 
-    const isDay = s.nightFactor < 0.65;
+    const isDay = sunY >= 0;
     this._keyDir.copy(isDay ? this.sunDir : this._moonDir);
     this.sunShadowFrame.position(this.sunLight, focusPos, this._keyDir);
 
-    const sunsetFactor = T.MathUtils.clamp(1 - Math.abs(sunY) * 4.2, 0, 1) * (1 - s.nightFactor * 0.8);
-    this._sunCol.setHex(0xfff4e0).lerp(this._sunsetCol, sunsetFactor);
-    this.sunLight.color.copy(this._sunCol).lerp(this._moonCol, s.nightFactor);
+    const light = saigonIrradiance(sunY, this.cloudCover, s.nightFactor, s.rainIntensity, s.humidity);
+    const sunsetFactor = light.sunset;
+    this._sunCol.setHex(0xfff6e9).lerp(this._sunsetCol, sunsetFactor);
+    this.sunLight.color.copy(isDay ? this._sunCol : this._moonCol);
+    this.sunLight.intensity = light.key + s.lightningFlash * 1.5;
+    this.sunLight.shadow.intensity = light.shadow;
 
-    const stormAtten = 1 - s.rainIntensity * 0.52;
-    const dayInt = Math.max(0.45, sunY * 3.65) * stormAtten;
-    const nightInt = 0.62 + s.lightningFlash * 2.2;
-    this.sunLight.intensity = T.MathUtils.lerp(dayInt, nightInt, s.nightFactor);
-
-    // Rich Sky/Ground Hemisphere GI Bounce: prevents pitch-black daylight shadows & keeps night NPCs/courtyards readable!
-    this._skyDay.setHex(0xb2d8f6).lerp(this._skyRain, s.rainIntensity * 0.62);
-    this._gndDay.setHex(0x6e685c);
-    this._gndNight.setHex(0x2c2824);
+    // Warm reflected paving on the lower hemisphere, cool vault overhead.
+    // Let lightning illuminate the vault even inside a cast shadow.
+    this._skyDay.setHex(0xb5d9fc).lerp(this._skyRain, s.rainIntensity * .45);
+    this._gndDay.setHex(0x98836b).multiplyScalar(light.bounce);
     this.hemiLight.color.copy(this._skyDay).lerp(this._skyNight, s.nightFactor);
     this.hemiLight.groundColor.copy(this._gndDay).lerp(this._gndNight, s.nightFactor);
-    this.hemiLight.intensity =
-      T.MathUtils.lerp(1.58 * (1 - s.rainIntensity * 0.25), 0.62, s.nightFactor) + s.lightningFlash * 0.4;
-
+    this.hemiLight.intensity = light.sky + s.lightningFlash * 1.25;
+    this.scene.environmentIntensity = light.probe;
+    this._fogDay.setHex(0xcbe0eb);
     if (this.useSaigonLightBalance) {
-      const balance = saigonLightBalance(sunY, this.cloudCover, s.nightFactor);
-      // One sun and sky for the whole world: do not fade direct light or
-      // shadow opacity based on where the player is standing.
-      this.sunLight.intensity *= balance.key;
-      this.sunLight.shadow.intensity = balance.shadow;
-      this.hemiLight.intensity *= balance.sky;
-    } else this.sunLight.shadow.intensity = 1;
-
-    // Scene IBL & Exponential Atmospheric Fog
-    this.scene.environmentIntensity = T.MathUtils.lerp(1.28, 0.62, s.nightFactor);
-    this._fogDay.setHex(0xcbe0eb).lerp(this._fogRain, s.rainIntensity * 0.68);
-    this._fogDay.lerp(this._fogSunset, sunsetFactor * 0.65);
+      this._fogDay.lerp(this._humidDay, T.MathUtils.smoothstep(s.humidity, .52, .96));
+      this._fogDay.lerp(this._fogRain, s.rainIntensity * .86 + .12 * this.cloudCover);
+      this._fogDay.lerp(this._fogSunset, sunsetFactor * .48 * (1 - s.rainIntensity));
+    } else {
+      this._fogDay.lerp(this._fogRain, s.rainIntensity * .68).lerp(this._fogSunset, sunsetFactor * .65);
+    }
     this._fogNight.setHex(0x181d2c).lerp(this._fogNightRain, s.rainIntensity * 0.45);
     this.fog.color.copy(this._fogDay).lerp(this._fogNight, s.nightFactor);
-    this.fog.density = 0.00125 + s.rainIntensity * 0.0024 + s.nightFactor * 0.00045;
+    this.fog.density = this.useSaigonLightBalance
+      ? saigonExtinction(s.humidity, s.rainIntensity, s.nightFactor)
+      : 0.00125 + s.rainIntensity * 0.0024 + s.nightFactor * 0.00045;
 
     // Keep sunLight.visible & castShadow CONSTANT forever (NEVER toggle -> ZERO WebGL shader recompiles when opening door!)
     // When indoors at night, reduce intensity smoothly without altering Three.js programCacheKey.
@@ -758,6 +687,8 @@ export class AtmosphereSystem {
     }
   }
 
+  get rainShelter() { return this.rainSystem.shelter; }
+
   setCityRainCovers(covers: Parameters<RealisticRainSystem["setCityRainCovers"]>[0]) {
     this.rainSystem.setCityRainCovers(covers);
   }
@@ -777,19 +708,12 @@ export class AtmosphereSystem {
 
   update(dt: number, elapsed: number, cameraPos: T.Vector3, primaryCamera: T.Camera) {
     const s = this.state;
-    this.updateAutoWeather(dt);
-    // Advance dynamic Day/Night clock
     if (s.autoCycle) {
-      s.timeOfDay = (s.timeOfDay + (dt * s.cycleSpeed) / 60) % 24;
+      const hour = s.timeOfDay + dt * s.cycleSpeed / 60;
+      if (hour >= 24 || hour < 0) s.dayOfYear = calendarDay(s.dayOfYear + Math.floor(hour / 24));
+      this.setTimeOfDay(hour);
     }
-
-    // Smooth weather & wetness physics (asphalt wets quickly in rain, evaporates slowly in sun!)
-    s.rainIntensity = T.MathUtils.lerp(s.rainIntensity, this.targetRain, 1 - Math.exp(-dt * 1.4));
-    s.windStrength = T.MathUtils.lerp(s.windStrength, this.targetWind, 1 - Math.exp(-dt * 1.2));
-    this.cloudCover = T.MathUtils.lerp(this.cloudCover, this.targetClouds, 1 - Math.exp(-dt * 0.9));
-
-    const wetRate = this.targetWet > s.wetness ? 0.55 : 0.14;
-    s.wetness = T.MathUtils.lerp(s.wetness, this.targetWet, 1 - Math.exp(-dt * wetRate));
+    this.climate.sample(s, dt, elapsed, cameraPos.x, cameraPos.z, this.autoWeather ? undefined : this.manualWeather);
 
     this.skyMat.uniforms.uTime.value = elapsed;
     this.skyMesh.position.copy(cameraPos);
@@ -806,7 +730,7 @@ export class AtmosphereSystem {
       primaryCamera.getWorldDirection(this.softwareView);
     }
     const eligible = roadMirrorEnabled(this.reflectorSuppressed, this.reflectionsEnabled,
-      this.streetEffects?.tier, s.wetness, cameraPos.y);
+      this.streetEffects?.tier, s.puddles, cameraPos.y);
     const road = eligible
       ? selectRoadMirror(cameraPos.x, cameraPos.z, this.roadMirrorRegion, this.roadMirrorPilot)
       : undefined;
@@ -815,18 +739,18 @@ export class AtmosphereSystem {
       this.wetReflector.position.set(road.x, road.surfaceY, road.z);
       this.wetReflector.rotation.z = road.eastWest ? Math.PI / 2 : 0;
       this.wetReflector.scale.set(road.width / SURVEY_ROAD_MIRROR.width, road.length / SURVEY_ROAD_MIRROR.length, 1);
-      this.wetMat.uniforms.uRoadMirrorScale.value.set(this.wetReflector.scale.x, this.wetReflector.scale.y);
       this.reflFrame = 0; // Refresh before drawing: the previous road's captured view is invalid.
     }
     this.roadMirrorRegion = road;
     if (road) {
       this.wetMat.uniforms.uRain.value = elapsed;
-      this.wetMat.uniforms.uWet.value = s.wetness;
+      this.wetMat.uniforms.uRoadStanding.value = s.puddles;
       this.wetMat.uniforms.uRainAmp.value = s.rainIntensity;
     }
 
     // Update 100% GPU AAA Cylindrical Rain Streaks + Expanding Ripple Splashes + Monsoon Mist
-    this.rainSystem.update(elapsed, cameraPos, s.rainIntensity, s.windStrength, s.nightFactor, s.lightningFlash);
+    this.rainSystem.update(elapsed, cameraPos, s.rainIntensity, s.windStrength, s.nightFactor, s.lightningFlash,
+      s.windX, s.windZ, s.waterFilm);
   }
 
   dispose() {
@@ -839,7 +763,6 @@ export class AtmosphereSystem {
     this.pmremSunset?.dispose();
     this.pmremNight?.dispose();
     this.pmrem.dispose();
-    this.poolMask.dispose();
     this.wetReflector.dispose();
     this.wetReflector.geometry.dispose();
     this.rainSystem.dispose();

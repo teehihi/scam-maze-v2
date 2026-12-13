@@ -1,3 +1,5 @@
+import { StreetIrradiance } from "./streetIrradiance";
+import { addFacadeSurface, makeShutterMaterial } from "./cityFacadeSurface";
 import { mountCityGardenTowers } from "./cityGardenTower";
 import type { CityGardenSlot } from "./cityGardenPlan";
 import { BINH_TAY_WASH_GLSL } from "../testbus/openworld/world/binhTayWashPlan";
@@ -23,6 +25,7 @@ import { addDistantFacadeLayer, withDistantFacadeData } from "./cityDistantFacad
 import { buildCityRetailSurfaceGeometry } from "./cityRetailSurfaceGeometry";
 import type { StageCityAsset } from "./cityAssetReveal";
 import { boundsAt, GENERATED_TREE_CROWN_RADIUS_M, fitFurnitureFootprint, fitGeneratedPropModel, landingLevel, orientedFurnitureBounds, planCrossingLandings, planGeneratedProps, type StreetCrossingGeometry } from "./cityRoadFurnitureClearance";
+import type { WaterWeather } from "../testbus/openworld/world/waterWeather";
 import { mountCityRiverView, SAIGON_RIVER_ID } from "./cityRiverView";
 import { mountThiNgheWater, THI_NGHE_WATER_ID } from "./cityThiNgheWater";
 import { makeCityVacantGroundTexture } from "./cityVacantGround";
@@ -106,6 +109,8 @@ export interface CityLayerOptions {
   thiNgheAlleyFinish?: boolean | (() => boolean);
   /** Máy chạy renderer phần mềm: hạ chi tiết như map chuẩn tự hạ. */
   software?: boolean;
+  shadowMapsEnabled?: () => boolean;
+  nearbyRoofs?: CityMesh["pedestrianAwnings"];
   /** Chia ô để cull theo khung nhìn (mỗi ô một lệnh vẽ). */
   chunkMeters?: number;
   /** Outdoor parent used by OpenWorldEngine so the whole city is hidden while Room 6.07 is sealed. */
@@ -151,7 +156,7 @@ export interface CityLayer {
   chunks: number;
   houseAssetState?: ReturnType<typeof mountCityBuildingAssets>["state"];
   /** Updates distance LOD for small storefront / street-prop batches. */
-  update(cameraX: number, cameraZ: number, nightFactor?: number, wetness?: number, waterTime?: number, rain?: number, sun?: THREE.Vector3): void;
+  update(cameraX: number, cameraZ: number, nightFactor?: number, wetness?: number, waterTime?: number, rain?: number, sun?: THREE.Vector3, weather?: WaterWeather): void;
   disposeBuildingAssets?(): void;
   disposeMetroAsset?(): void;
   disposeBroadleaf?(): void;
@@ -210,6 +215,7 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
     furnitureExclusions:[...authoredFurnitureExclusions,...streetscape.solids,
       ...streetscape.bins.map(bin=>bin.bounds),...streetscape.batterySites.map(site=>boundsAt(site.x,site.z,.95))],
   });
+  const skyAccess = new StreetIrradiance(city.buildings, [...meshData.pedestrianAwnings, ...opts.nearbyRoofs ?? []]);
   const root = new THREE.Group();
   root.name = "saigon-procedural-city";
   (opts.parent ?? scene).add(root);
@@ -239,7 +245,7 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   let furnitureModels = 0;
   const furnitureDraws: Array<{mesh:THREE.InstancedMesh;center:THREE.Vector3;radius:number}> = [];
   const renderedBinBounds: CityRect[] = [];
-  type ChunkMaterials = { materials?: THREE.Material | THREE.Material[]; castShadow?: boolean; receiveShadow?: boolean; distantFacade?: boolean; towerFinishes?: boolean };
+  type ChunkMaterials = { materials?: THREE.Material | THREE.Material[]; castShadow?: boolean; receiveShadow?: boolean; distantFacade?: boolean; towerFinishes?: boolean; shutterDetails?: boolean };
   const nativeLots = opts.missionHouses ? opts.nativeMissionLots ?? [] : [];
   const generatedFallbacks = new Map<string, THREE.Group>();
   const fallbackGroups = new Map<string, THREE.Group | readonly THREE.Group[]>(
@@ -321,7 +327,7 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   const riverBounds = city.water.find(({id}) => id === SAIGON_RIVER_ID);
   const riverView = riverBounds ? mountCityRiverView(root, riverBounds, SOFT_GL) : undefined;
   const canalBounds = city.water.find(({id}) => id === THI_NGHE_WATER_ID);
-  const canalView = canalBounds ? mountThiNgheWater(root, canalBounds, opts.canReflectCanal, opts.canalReflectionCamera) : undefined;
+  const canalView = canalBounds ? mountThiNgheWater(root, canalBounds, opts.canReflectCanal, opts.canalReflectionCamera, city) : undefined;
   const groundWidth = city.frame.x1 - city.frame.x0 + 320;
   const groundDepth = city.frame.z1 - city.frame.z0 + 320;
   const groundTexture = makeCityVacantGroundTexture(groundWidth, groundDepth, SOFT_GL);
@@ -494,7 +500,9 @@ if(abs(vMarketSurface.z-2.)<.5) {
   ground.position.x = (city.frame.x0 + city.frame.x1) / 2;
   ground.position.z = (city.frame.z0 + city.frame.z1) / 2;
   ground.position.y = -0.12;
-  ground.receiveShadow = false;
+  ground.receiveShadow = !SOFT_GL;
+  skyAccess.receive(ground.material);
+  ground.material.addEventListener("dispose", () => skyAccess.texture.dispose());
   root.add(ground);
   if(hasMarketCourt){
     const standalone=scene.getObjectByName("BinhTay-annex-court-pavers");
@@ -682,12 +690,15 @@ const addChunked = (
   geometry: THREE.BufferGeometry,
   parts: Part[],
   chunkMeters: number,
-  opts: { materials?: THREE.Material | THREE.Material[]; castShadow?: boolean; receiveShadow?: boolean; distantFacade?: boolean; towerFinishes?: boolean } = {},
+  opts: { materials?: THREE.Material | THREE.Material[]; castShadow?: boolean; receiveShadow?: boolean; distantFacade?: boolean; towerFinishes?: boolean; shutterDetails?: boolean } = {},
 ) => {
   if (!parts.length) return [] as THREE.InstancedMesh[];
   const create = (list: Part[]) => addInstanced(parent, opts.distantFacade
     ? withDistantFacadeData(geometry,list)
-    : opts.towerFinishes ? withTowerFinishes(geometry,list) : geometry,list,opts.materials);
+    : opts.towerFinishes ? withTowerFinishes(geometry,list)
+    : opts.shutterDetails ? geometry.clone().setAttribute("aRollerShutter",
+        new THREE.InstancedBufferAttribute(Uint8Array.from(list,part => Number(!!part.rollerShutter)), 1))
+    : geometry,list,opts.materials);
   if (chunkMeters <= 0) {
     const mesh = create(parts);
     if (!mesh) return [];
@@ -753,41 +764,6 @@ const addChunked = (
     prism.translate(0, 0.5, 0);
     prism.rotateY(Math.PI / 8);
 
-    // Mặt đứng có cửa sổ, mái có vân: hộp nhà đọc ra toà nhà.
-    /**
-     * Sửa UV theo kích thước THẬT của từng instance để texture vật liệu phủ theo nhịp tường, không
-     * kéo một ảnh scan lên cả khối nhà cao. Cửa sổ được dựng thành hình học riêng trong cityMesh.
-     */
-    const facadeUvPatch = (m: THREE.MeshStandardMaterial, localPlaster = false) => {
-      m.onBeforeCompile = (shader) => {
-        shader.vertexShader = shader.vertexShader
-          .replace(
-            "#include <common>",
-            `#include <common>
-          float facadePitch(float size, float tile) { return max(1.0, floor(size / tile + 0.5)); }`,
-          )
-          .replace(
-            "#include <uv_vertex>",
-            `#include <uv_vertex>
-          #ifdef USE_INSTANCING
-            float fSX = length(instanceMatrix[0].xyz);
-            float fSY = length(instanceMatrix[1].xyz);
-            float fSZ = length(instanceMatrix[2].xyz);
-            float fU = abs(normal.x) > 0.5 ? fSZ : fSX;
-            vec2 facadeUvScale = vec2(facadePitch(fU, 4.2), facadePitch(fSY, 3.6));
-            vMapUv *= facadeUvScale;
-            ${localPlaster ? `
-            #ifdef USE_NORMALMAP
-              vNormalMapUv *= facadeUvScale;
-            #endif
-            #ifdef USE_ROUGHNESSMAP
-              vRoughnessMapUv *= facadeUvScale;
-            #endif` : ""}
-          #endif`,
-          );
-      };
-      return m;
-    };
     const newRoofMap=new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}assets/saigon/textures/skyline-terrace.webp`);
     newRoofMap.colorSpace=THREE.SRGBColorSpace;
     newRoofMap.wrapS=newRoofMap.wrapT=THREE.RepeatWrapping;
@@ -826,12 +802,12 @@ const addChunked = (
     const facadeMats = facadeVariants.map((id, i) => {
       const localPlaster = i === originalFacadeCount;
       const map = facadeMaps(id, "map");
-      const material = facadeUvPatch(new THREE.MeshStandardMaterial({
+      const material = new THREE.MeshStandardMaterial({
         map,
         normalMap: SOFT_GL ? null : facadeMaps(id, "normal"),
         roughnessMap: SOFT_GL ? null : facadeMaps(id, "rough"),
         roughness: 0.9,
-        metalness: localPlaster ? 0 : 0.02,
+        metalness: 0,
         envMapIntensity: localPlaster ? 0.33 : 0.85,
         normalScale: new THREE.Vector2().setScalar(localPlaster ? .52 : 1),
         // Keep the scanned plaster readable under the night exposure even on software renderers,
@@ -839,7 +815,8 @@ const addChunked = (
         emissive: "#746a60",
         emissiveMap: map,
         emissiveIntensity: 0,
-      }),localPlaster);
+      });
+      addFacadeSurface(material,apronWetness,sxSurroundings,"wall");
       if(shophouseAtlas)addDistantFacadeLayer(material,shophouseAtlas,farFacadeReady,localPlaster);
       if(city.apartmentClearance)addSongXanhFacadeBounce(material,sxSurroundings);
       nightFacadeMaterials.push(material);
@@ -870,7 +847,8 @@ const addChunked = (
     concreteMap.colorSpace=THREE.SRGBColorSpace;
     concreteMap.wrapS=concreteMap.wrapT=THREE.RepeatWrapping;
     concreteMap.anisotropy=SOFT_GL?1:4;
-    const skylineConcrete=facadeUvPatch(new THREE.MeshStandardMaterial({map:concreteMap,color:"#f5f0e6",roughness:.89,metalness:.01,emissive:"#5a544d",emissiveIntensity:0}));
+    const skylineConcrete=new THREE.MeshStandardMaterial({map:concreteMap,color:"#f5f0e6",roughness:.89,metalness:.01,emissive:"#5a544d",emissiveIntensity:0});
+    addFacadeSurface(skylineConcrete,apronWetness,sxSurroundings,"wall");
     if(city.apartmentClearance)addSongXanhFacadeBounce(skylineConcrete,sxSurroundings);
     nightFacadeMaterials.push(skylineConcrete);
     const windowGlass=new THREE.MeshStandardMaterial({color:"#cad5db",roughness:.26,metalness:.44,envMapIntensity:.73});
@@ -886,6 +864,7 @@ const addChunked = (
         map: atlas, emissiveMap: atlas, emissive: "#5d554b", emissiveIntensity: 0,
         polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
       });
+      addFacadeSurface(shophouseMaterial,apronWetness,sxSurroundings,"shop");
       if(city.apartmentClearance)addSongXanhFacadeBounce(shophouseMaterial,sxSurroundings);
       const byRegion = new Map<number, typeof meshData.facadePanels>();
       const kinds: FacadeBandKind[] = ["full", "ground", "upper"];
@@ -976,6 +955,7 @@ const addChunked = (
       kind: keyof SurfaceTile, material: THREE.Material, pitch: number, elevation: number,
       paving?: "landing" | "street",
     ) => {
+      skyAccess.receive(material);
       // Coalesce several tessellation cells into a render chunk. Vertex positions remain absolute.
       const data = new Map<string, { pos: number[]; uv: number[] }>();
       for (const [key, tile] of surface.tiles) {
@@ -1245,8 +1225,10 @@ const addChunked = (
     }
     // Painted markings, water, park ground, stalls, and parked scooters keep their instance colours;
     // applying a slab image to them used to turn all street props into textured grey boxes.
+    const paint = new THREE.MeshLambertMaterial({ color: "#ffffff" });
+    skyAccess.receive(paint);
     addCityChunks(cube, otherFlat, {
-      materials: new THREE.MeshLambertMaterial({ color: "#ffffff" }),
+      materials: paint,
       castShadow: false,
     });
     // Bó vỉa: đá granite hai màu, dựng từ cùng bộ hình khối nhưng **không** dùng chung vật liệu với
@@ -1257,8 +1239,9 @@ const addChunked = (
     })):[];
     const kerbMat=new THREE.MeshLambertMaterial({color:"#ffffff"});
     if(opts.thiNgheAlleyFinish)addThiNgheAlleyFinish(kerbMat,"kerb",alleyFinishStrength);
+    skyAccess.receive(kerbMat);
     gradeBoxes([...meshData.kerbs,...streetscape.kerbs,...bridgeKerbs],kerbMat,"thi-nghe-graded-kerb-and-divider");
-    towerSkin = makeCityTowerSkin();
+    towerSkin = makeCityTowerSkin(sxSurroundings,apronWetness);
     if(city.apartmentClearance)addSongXanhFacadeBounce(towerSkin,sxSurroundings);
     const towerMaterials = { materials:[towerSkin,roofMat,roofMat],receiveShadow:true,towerFinishes:true };
     const towers = meshData.prisms.filter(p=>p.towerFinish);
@@ -1267,17 +1250,14 @@ const addChunked = (
       addShadowChunks(makeChamferedShaft(prism),towers,CITY_DETAIL_CULL_METERS + 80,towerMaterials);
     }
     addShadowChunks(gableGeometry(), meshData.gables, CITY_DETAIL_CULL_METERS + 80, { receiveShadow: true });
-    // Chi tiết mặt tiền (cửa cuốn, biển hiệu, mái hiên, ban công): trước đây là **màu phẳng**, nên
-    // cả dãy cửa cuốn đọc ra những khối xanh đen không rõ là gì. Nay dán tấm tôn cuốn của map chuẩn
-    // (`drive-look/tin-map.webp`, cùng tấm mà map chuẩn dùng cho vách tôn) — màu của từng ô vẫn do
-    // instance quyết nên mỗi căn vẫn một màu, nhưng bề mặt đọc ra kim loại.
+    // One batch for frontage details. Only the tagged roller doors sample corrugated metal.
     const tin = new THREE.TextureLoader().load("/assets/testbus/ow/images/drive-look/tin-map.webp");
     tin.colorSpace = THREE.SRGBColorSpace;
     tin.wrapS = THREE.RepeatWrapping;
     tin.wrapT = THREE.RepeatWrapping;
-    tin.repeat.set(2, 2);
+    tin.anisotropy = SOFT_GL ? 1 : 4;
     addDistanceChunks(cube, meshData.details, CITY_DETAIL_CULL_METERS, {
-      materials: new THREE.MeshLambertMaterial({ map: tin }),
+      materials: makeShutterMaterial(tin,apronWetness), shutterDetails:true,
       castShadow: false,
     });
     // CÂY: cùng dáng cây tán rộng, thân phân nhánh và lá cong của Lý Thái Tổ trên mọi máy.
@@ -1336,11 +1316,19 @@ const addChunked = (
         target.addShadeTree(t.x,plantedY,t.z,scale,treeLod.leafCards,crown?{
           x:Math.min(1,crown.halfWidthX/radius),z:Math.min(1,crown.halfWidthZ/radius),
         }:undefined);
+        if (target !== canopyPilot || SOFT_GL) skyAccess.crowns.push({
+          x: t.x, z: t.z, height: plantedY + 4.1 * scale,
+          rx: Math.min(crown?.halfWidthX ?? radius, radius), rz: Math.min(crown?.halfWidthZ ?? radius, radius),
+        });
         renderedTreeCount += 1;
       }
       const wind = { uTime: { value: 0 }, uWind: { value: 0.55 } };
       const parkTrees = new SaigonBotanicalBatch();
-      for (const tree of park.trees) if (!skipTree(tree.x,tree.z)) parkTrees.addShadeTree(tree.x, 0.054, tree.z, tree.scale, treeLod.leafCards);
+      for (const tree of park.trees) if (!skipTree(tree.x,tree.z)) {
+        parkTrees.addShadeTree(tree.x, 0.054, tree.z, tree.scale, treeLod.leafCards);
+        const radius = GENERATED_TREE_CROWN_RADIUS_M * tree.scale;
+        if (SOFT_GL) skyAccess.crowns.push({ x: tree.x, z: tree.z, height: 4.1 * tree.scale, rx: radius, rz: radius });
+      }
       if (park.trees.length) {
         const parkTreeRoot = new THREE.Group();
         parkTreeRoot.name = "saigon-park-trees";
@@ -1384,6 +1372,8 @@ const addChunked = (
         for (const tree of streetscape.shadeTrees) {
           if (skipTree(tree.x,tree.z)) continue;
           heroBatch.addShadeTree(tree.x, CURB_HEIGHT, tree.z, tree.scale, 20);
+          const radius = GENERATED_TREE_CROWN_RADIUS_M * tree.scale;
+          skyAccess.crowns.push({ x: tree.x, z: tree.z, height: CURB_HEIGHT + 4.1 * tree.scale, rx: radius, rz: radius });
         }
         heroBatch.commit(heroTrees, createRealTreeBarkPBR(1, 3), wind, !SOFT_GL, { castLeafShadow: false });
         for (const obj of heroTrees.children) {
@@ -1464,7 +1454,11 @@ const addChunked = (
     furnitureModels=placeStreetFurniture(furnitureRoot,modelled);
     for(const {kind,x,z,yaw=0,scale=1} of modelled){
       const size=propSize(kind);
-      if(size)furniturePlacementBounds.push(orientedFurnitureBounds(x,z,yaw,size.x*scale,size.z*scale));
+      if (size) {
+        const footprint = orientedFurnitureBounds(x,z,yaw,size.x*scale,size.z*scale);
+        furniturePlacementBounds.push(footprint);
+        skyAccess.contacts.push(footprint);
+      }
     }
     for (const mesh of furnitureRoot.children) {
       if (!(mesh instanceof THREE.InstancedMesh)||!mesh.boundingSphere) continue;
@@ -1541,6 +1535,7 @@ const addChunked = (
 
   const streetCube = new THREE.BoxGeometry(1,1,1).translate(0,0.5,0);
   const streetDetailsMaterial = new THREE.MeshLambertMaterial({ color: "#ffffff" });
+  skyAccess.receive(streetDetailsMaterial);
   addDistanceChunks(streetCube, streetscape.paint, 235, { materials: streetDetailsMaterial });
   addDistanceChunks(streetCube, streetscape.furniture, 115, { materials: streetDetailsMaterial });
 
@@ -1578,20 +1573,21 @@ const addChunked = (
     medianSegments: meshData.stats.physicalMedians,
     medianLengthM: meshData.stats.medianLengthM,
     chunks,
-    update(cameraX, cameraZ, nightFactor = 0, wetness = 0, waterTime = 0, rain = 0, sun) {
+    update(cameraX, cameraZ, nightFactor = 0, wetness = 0, waterTime = 0, rain = 0, sun, weather) {
       if (typeof opts.thiNgheAlleyFinish === "function") {
         alleyFinishStrength.value = thiNgheAlleyFinishStrength(cameraX, cameraZ, opts.thiNgheAlleyFinish());
       }
       if (!Number.isFinite(cameraX) || !Number.isFinite(cameraZ)) return;
+      if (sun) skyAccess.update(cameraX, cameraZ, sun, weather?.cloudCover ?? rain, !SOFT_GL && (opts.shadowMapsEnabled?.() ?? true));
       authoredBuildings?.update(cameraX, cameraZ);
       cityGarden?.update(cameraX, cameraZ);
       streetArt?.update(cameraX,cameraZ,nightFactor);
       metroAsset?.update(cameraX, cameraZ);
       broadleafPilot?.update(cameraX,cameraZ);
-      riverView?.setNight(nightFactor);
+      riverView?.setNight(nightFactor, waterTime, weather, sun);
       washDaylight.value=1-THREE.MathUtils.smoothstep(nightFactor,.12,.89);
       if (southField && sun) southSunRain.set(sun.x,sun.y,sun.z,rain);
-      canalView?.update(waterTime, nightFactor, rain, sun);
+      canalView?.update(waterTime, nightFactor, rain, sun, weather);
       for (const {mesh,center,radius} of furnitureDraws) {
         const max=(mesh.visible?137:119)+radius;
         mesh.visible=(center.x-cameraX)**2+(center.z-cameraZ)**2 < max*max;

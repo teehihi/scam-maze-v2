@@ -28,6 +28,7 @@ import { bindStreetAmbience, bindStreetIdleCamera, hasWalkingInput } from "./cha
 import type { PlacedPlayerPose } from "../../../game/saves/playerPlacement";
 import { superCubVoiceHoldSeconds } from "../voice/mission02Voice";
 import { i18n } from "../../../i18n";
+import { CHAPTER_START } from "../../../game/narrative/resources";
 import type { ChapterTimeline } from "../world/chapterTimeline";
 import { mountGameplayDogEncounter } from "./saigonDog/mountDogEncounter";
 import type { DogEncounterHost, DogEncounterHud } from "./saigonDog/dogEncounter";
@@ -180,6 +181,8 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       deferDistrictLife: Boolean(hooks.resumePose),
       deferSkyProbes: true,
       clockHours: () => (room.storyClockSeconds === null ? null : (room.storyClockSeconds + (hooks.timeline?.readFractionSeconds() ?? 0)) / 3600),
+      clockDay: () => Math.floor((CHAPTER_START.hour * 3600 + CHAPTER_START.minute * 60 +
+        (hooks.timeline?.readGameSeconds() ?? 0)) / 86400),
       onDoor: () => room.toggleOutsideDoor(),
       onThunder: (intensity) => room.outsideThunder(intensity),
       onTransit: hooks.onTransit,
@@ -409,6 +412,8 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       ? world.windowFrameId : null,
     exposure: () => 1.26 + 0.16 * world.atmosphere.state.nightFactor,
     rainAmount: () => world.atmosphere.state.rainIntensity,
+    rainShelter: () => world.atmosphere.rainShelter,
+    wetGround: () => world.atmosphere.state.waterFilm,
     daylight: () => 1 - world.atmosphere.state.nightFactor,
     neutralOptics: () => city?.poolOpticsAt(world.feet.x, world.feet.y, world.feet.z) ?? 0,
   });

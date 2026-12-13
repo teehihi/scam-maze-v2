@@ -50,6 +50,14 @@ export class CityRainShelterField {
       }
     }
   }
+  /** Exact bounds for nearby listeners and wheel contacts; no GPU readback. */
+  sheltered(x: number, y: number, z: number) {
+    const bucket = this.grid.get(Math.floor(x / CHUNK) + ":" + Math.floor(z / CHUNK));
+    if (bucket) for (const c of bucket) {
+      if (x >= c.x0 && x <= c.x1 && z >= c.z0 && z <= c.z1 && y < c.roofY) return true;
+    }
+    return false;
+  }
   move(x: number, z: number) {
     const u = Math.floor(x / STEP) * STEP - SPAN / 2;
     const v = Math.floor(z / STEP) * STEP - SPAN / 2;

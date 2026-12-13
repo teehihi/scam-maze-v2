@@ -214,6 +214,7 @@ export function addDistantFacadeLayer(
       // draws supply a zero blend instead of depending on a fragment macro.
       // Variant and weight are per wall instance/face, so mip derivatives stay stable.
       if (vCityDistantAmount > .002) {
+        float glassCoverage = 0.;
         vec2 atlasCell = vec2(mod(vCityDistantTile,3.0),1.0-floor(vCityDistantTile/3.0));
         bool upperOnly = vCityCanalFacade > 2.5 && vCityCanalFacade < 3.5;
         bool blindBase = vCityCanalFacade > 3.5;
@@ -241,6 +242,7 @@ export function addDistantFacadeLayer(
           float opening = smoothstep(.08,.100,f.x)*(1.0-smoothstep(.88,.91,f.x)) *
             smoothstep(.12,.145,f.y)*(1.0-smoothstep(.89,.92,f.y));
           float pane = smoothstep(.017,.028,abs(fract(f.x*3.0)-.5));
+          glassCoverage = opening*pane;
           float interior = .45+.55*smoothstep(.15,.94,f.y);
           vec3 glass = mix(vec3(.073,.115,.129),vec3(.27,.36,.38),interior);
           faceAlbedo = mix(faceAlbedo,mix(vec3(.063,.071,.070),glass,pane),opening*.86);
@@ -258,6 +260,7 @@ export function addDistantFacadeLayer(
           float divisions = vCityTubeStyle < 4.5 ? 3.0 : vCityTubeStyle < 5.5 ? 6.0 : 1.0;
           float mullion = smoothstep(.034-aa.x,.034+aa.x,abs(fract(f.x*divisions)-.5));
           float readable = 1.0-smoothstep(.12,.35,max(aa.x,aa.y));
+          glassCoverage = wide*slot*readable*mullion;
           vec3 dark = vCityTubeStyle < 4.5 ? vec3(.125,.134,.13) : vCityTubeStyle < 5.5 ?
             vec3(.112,.166,.193) : vec3(.152,.139,.122);
           vec3 shell = vCityTubeStyle < 4.5 ? vec3(.49,.46,.41) : vCityTubeStyle < 5.5 ?
@@ -273,6 +276,15 @@ export function addDistantFacadeLayer(
         float wallTone = dot(faceAlbedo,vec3(.2126,.7152,.0722));
         float wallMask = smoothstep(.20,.55,wallTone);
         facadeBlend *= mix(1.0,.48,wallMask);` : ""}
+        #ifdef SAIGON_FACADE_SURFACE
+          paneUv = fract(faceUv);
+          suiteId = floor(faceUv) + vec2(vFacadePosition.w*37.,
+            floor(vFacadePosition.y+vFacadeEdge.y+.5) + (ground ? -1. : 0.));
+          vec2 blur = max(vec2(.003),fwidth(vCityDistantUv)*gradScale*vec2(3.,2.));
+          float residential = shopPane(at,blur)*(1.-smoothstep(.12,.44,faceAlbedo.g));
+          bool customPane = (vCityTubeStyle > 1.5 && vCityTubeStyle < 2.5) || vCityTubeStyle > 3.5;
+          paneMask = (customPane ? glassCoverage : residential)*facadeBlend;
+        #endif
         sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb,faceAlbedo,facadeBlend);
       }
       diffuseColor *= sampledDiffuseColor;`,

@@ -9,6 +9,8 @@ import { freezeStaticMatrices, mergeStaticMeshesByMaterial } from "./meshBatcher
 export interface SaigonRiversideHandle {
   staticGroup: T.Group;
   dynamicGroup: T.Group;
+  /** x,z, signed hull length and cruising speed. Borrowed by the river shader. */
+  boatWakes: T.Vector4[];
   setEnvironment: (nightFactor: number, rainIntensity: number) => void;
   update: (dt: number, time: number) => void;
   dispose: () => void;
@@ -129,6 +131,7 @@ export function buildSaigonRiversideWorld(
     bobOffset: number;
   }
   const boats: RiverBoat[] = [];
+  const boatWakes: T.Vector4[] = [];
   const hullMat = material(0x1b242e, 0.48, 0.35);
   const deckWhite = material(0x8e9296, 0.58, 0.14);
 
@@ -157,7 +160,8 @@ export function buildSaigonRiversideWorld(
     g.position.set(x, -0.22, z);
     g.rotation.y = dir > 0 ? 0 : Math.PI;
     dynamicGroup.add(g);
-    boats.push({ group: g, dir, speed, minX: -140, maxX: 132, bobOffset: Math.random() * 6 });
+    boatWakes.push(new T.Vector4(x,z,dir*length,speed));
+    boats.push({ group: g, dir, speed, minX: -140, maxX: 132, bobOffset: x * .52 });
   };
   makeBoat(-42, -432, 1, 3.4, 22);
   makeBoat(64, -458, -1, 2.8, 18);
@@ -230,6 +234,7 @@ export function buildSaigonRiversideWorld(
   return {
     staticGroup,
     dynamicGroup,
+    boatWakes,
     setEnvironment(nightFactor: number, rainIntensity: number) {
       const lit = T.MathUtils.smoothstep(nightFactor, 0.15, 0.72);
       bridgeGold.emissiveIntensity = T.MathUtils.lerp(0.08, 1.85, lit);
@@ -239,10 +244,12 @@ export function buildSaigonRiversideWorld(
     },
     update(dt: number, time: number) {
       // Gentle boat cruising & water bobbing along Saigon River
-      for (const b of boats) {
+      for (let i=0; i<boats.length; i++) {
+        const b=boats[i];
         b.group.position.x += b.dir * b.speed * dt;
         if (b.group.position.x > b.maxX) b.group.position.x = b.minX;
         if (b.group.position.x < b.minX) b.group.position.x = b.maxX;
+        boatWakes[i].x=b.group.position.x;
         b.group.position.y = -0.22 + Math.sin(time * 1.4 + b.bobOffset) * 0.09;
         b.group.rotation.z = Math.sin(time * 1.1 + b.bobOffset) * 0.018;
       }

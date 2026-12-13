@@ -28,6 +28,10 @@ export class SaigonStreetAudio {
   private revBuf: AudioBuffer | null = null;
   private wetNoiseGain: GainNode | null = null;
   private wetNoiseFilter: BiquadFilterNode | null = null;
+  private windBed?: GainNode;
+  private eaveBed?: GainNode;
+  private film?: number;
+  private shelter = 0;
   private loading = false;
   private disposed = false;
 
@@ -123,6 +127,50 @@ export class SaigonStreetAudio {
     src.start();
     this.wetNoiseFilter = filter;
     this.wetNoiseGain = gain;
+
+    // Reuse the tyre noise loop for a soft, low wind bed in the open.
+    const wind = this.ctx.createBiquadFilter();
+    wind.type = "lowpass";
+    wind.frequency.value = 340;
+    this.windBed = this.ctx.createGain();
+    this.windBed.gain.value = 0;
+    src.connect(wind).connect(this.windBed).connect(this.masterGain);
+
+    // Short, irregularly spaced metal resonances under awnings. Synthesize once
+    // into a loop instead of spawning an oscillator for each impact.
+    const rate = this.ctx.sampleRate;
+    const taps = this.ctx.createBuffer(1, rate * 4, rate);
+    const samples = taps.getChannelData(0);
+    let seed = 413;
+    const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+    for (let n = 0; n < 128; n++) {
+      const offset = Math.floor(random() * (samples.length - .07 * rate));
+      const hz = 700 + 1650 * random();
+      const amount = .07 + .23 * random();
+      for (let j = 0; j < .065 * rate; j++) {
+        const t = j / rate;
+        samples[offset + j] += amount * Math.exp(-92 * t) *
+          (.55 * Math.sin(t * hz * 2 * Math.PI) + random() - .5);
+      }
+    }
+    const drops = this.ctx.createBufferSource();
+    drops.buffer = taps;
+    drops.loop = true;
+    this.eaveBed = this.ctx.createGain();
+    this.eaveBed.gain.value = 0;
+    drops.connect(this.eaveBed).connect(this.masterGain);
+    drops.start();
+  }
+
+  /** Room audio owns recorded rain. These layers only play on an active street. */
+  setRain(rain: number, wind: number, waterFilm: number, shelter: number) {
+    this.film = waterFilm;
+    this.shelter = shelter;
+    if (!this.ctx || !this.windBed || !this.eaveBed || this.ctx.state !== "running") return;
+    const now = this.ctx.currentTime;
+    const open = this.ambientLevel * (1 - .82 * shelter);
+    this.windBed.gain.setTargetAtTime(open * wind * wind * .29, now, .21);
+    this.eaveBed.gain.setTargetAtTime(this.ambientLevel * shelter * (.34 * rain + .11 * waterFilm), now, .16);
   }
 
   /** Play a spatialized Vietnamese vehicle horn (rate-limited so it never spams). */
@@ -343,9 +391,10 @@ export class SaigonStreetAudio {
     }
 
     const dryWhoosh = Math.min(0.055, energy * 0.022);
-    const wetSpray = wetness * Math.min(0.16, energy * 0.075);
-    const targetGain = dryWhoosh + wetSpray;
-    const targetFreq = 850 + wetness * 1100 + fastestSpeed * 45;
+    const film = this.film ?? wetness;
+    const wetSpray = film * Math.min(0.16, energy * 0.075);
+    const targetGain = (dryWhoosh + wetSpray) * (1 - .49 * this.shelter);
+    const targetFreq = (850 + film * 1100 + fastestSpeed * 45) * (1 - .36 * this.shelter);
 
     const now = this.ctx.currentTime;
     this.wetNoiseGain.gain.setTargetAtTime(targetGain, now, 0.12);

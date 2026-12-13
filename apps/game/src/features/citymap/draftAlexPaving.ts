@@ -37,6 +37,6 @@ export function paintAlexDraftWalk(m:T.Material,map:T.Texture){
   if(alexWalk) diffuseColor.rgb=texture2D(uAlexPaving,vec2(vAlexWalkPos.x,-vAlexWalkPos.z)*0.66).rgb;`);
  };
  m.customProgramCacheKey=()=>key()+'|alex-original-fan-pavers-v2';
- installQ10PaverWeather(m, SAIGON_SHADER_UNIFORMS.uWetness, true);
+ installQ10PaverWeather(m, SAIGON_SHADER_UNIFORMS.uWetness, true, SAIGON_SHADER_UNIFORMS);
  m.needsUpdate=true;
 }

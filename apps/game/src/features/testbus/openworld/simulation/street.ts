@@ -1,3 +1,4 @@
+import { windVertex, windField } from "../world/windField";
 import type { StreetFleet } from "./streetFleet";
 import { nativeSidewalkRemainder } from "../../../citymap/nativeSidewalkRemainder";
 import type { Point as DraftPoint } from "../../../map-editor/types";
@@ -282,10 +283,31 @@ export function buildStreet(
   const leaves = new T.MeshStandardMaterial({ map: leafTexture, color: 0x97ae89, side: T.DoubleSide, alphaTest: 0.51, roughness: 0.99, emissive: 0x204211, emissiveIntensity: 0.26 });
   const sway={value:0};
   const windAmp={value:1};
-  for(const surface of [leaves,wire,...canopies]){const amount=surface===leaves?.045:.012;surface.onBeforeCompile=(shader)=>{shader.uniforms.uWind=sway;shader.uniforms.uWindAmp=windAmp;shader.vertexShader='uniform float uWind, uWindAmp;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\n transformed.x += ${amount}*uWindAmp*sin(uWind*1.8+position.z*1.3+position.y)*smoothstep(1.,5.,position.y);`);if(surface===leaves)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-#if NUM_DIR_LIGHTS > 0
-float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.21,.28,.09)*thin;
-#endif`);};surface.customProgramCacheKey=()=>`sway-${amount}`;}
+  for (const surface of [leaves, wire, ...canopies]) {
+    const kind = surface === leaves ? "leaf" : surface === wire ? "cable" : "awning";
+    const deformation = kind === "leaf"
+      ? "transformed.xz += gust * .085 * smoothstep(1., 5., p.y) * uWindAmp;"
+      : kind === "cable"
+      ? "transformed.xz += gust * .026 * sin(3.14159 * uv.x) * uWindAmp;"
+      : "transformed.y += .009 * uWindAmp * gust.y * smoothstep(2.6,2.78,p.y) * (1. - smoothstep(2.92,3.02,p.y));";
+    surface.onBeforeCompile = (shader) => {
+      shader.uniforms.uWind = sway;
+      shader.uniforms.uWindAmp = windAmp;
+      shader.uniforms.uStreetWind = windField;
+      shader.vertexShader = windVertex + "uniform float uWind, uWindAmp;\n" +
+        shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+          vec3 p = (modelMatrix * vec4(position, 1.)).xyz;
+          float ripple = sin(uWind * 6.4 + p.z * 3.15 + p.y * 1.72);
+          vec2 gust = streetGust(p.xz, uWind, ripple);
+          ${deformation}`);
+      if (surface === leaves) shader.fragmentShader = shader.fragmentShader.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS > 0
+          float thin = max(0., dot(-normal,directionalLights[0].direction));
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.21,.28,.09) * thin;
+        #endif`);
+    };
+    surface.customProgramCacheKey = () => `sway-${kind}`;
+  }
   // Pre-bind 1×1 neutral DataTexture on shopfronts so async shopfronts.jpg load NEVER triggers runtime shader recompile!
   const shopPlaceholder = new T.DataTexture(new Uint8Array([92, 88, 82, 255]), 1, 1);
   shopPlaceholder.colorSpace = T.SRGBColorSpace;

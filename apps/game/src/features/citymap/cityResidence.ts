@@ -1,4 +1,5 @@
 import { openResidenceLiftSelector } from "./cityResidenceLiftSelector";
+import type { WaterWeather } from "../testbus/openworld/world/waterWeather";
 import type { StageCityAsset } from "./cityAssetReveal";
 import { createResidenceSuiteAssets } from "./cityResidenceSuiteAssets";
 import { prepareResidenceAmenities } from "./cityResidenceAmenities";
@@ -320,9 +321,9 @@ function* buildCityResidenceStages(parent:T.Object3D, parcel:CityRect, software:
   };
 
   transferred=true;
-  return { hooks, prefetchPool(camera:T.Vector3){park.prefetch(camera);amenities.prefetchPool(camera);}, dispose(){activeSelector?.close();park.dispose();amenities.dispose();suiteAssets.dispose();fixtures.dispose();m.cabWall.map?.dispose();m.cabWall.dispose();m.cabFloor.map?.dispose();m.cabFloor.normalMap?.dispose();m.cabFloor.dispose();lobby.dispose();lobbyPeople.dispose();}, update(dt:number, night:number,camera:T.Vector3,sun?:T.Vector3,cloud?:number) {
+  return { hooks, prefetchPool(camera:T.Vector3){park.prefetch(camera);amenities.prefetchPool(camera);}, dispose(){activeSelector?.close();park.dispose();amenities.dispose();suiteAssets.dispose();fixtures.dispose();m.cabWall.map?.dispose();m.cabWall.dispose();m.cabFloor.map?.dispose();m.cabFloor.normalMap?.dispose();m.cabFloor.dispose();lobby.dispose();lobbyPeople.dispose();}, update(dt:number, night:number,camera:T.Vector3,sun?:T.Vector3,cloud?:number,weather?:WaterWeather) {
     park.update(night,camera,sun?.y);
-    amenities.update(dt,night,camera,sun,cloud);
+    amenities.update(dt,night,camera,sun,cloud,weather);
     pathLights.update(night);
     plants.update(camera);
     if (camera.y < 12 && towers.some(({spec}) => Math.hypot(camera.x-spec.x,camera.z-spec.z)<62)) lobby.prefetch();

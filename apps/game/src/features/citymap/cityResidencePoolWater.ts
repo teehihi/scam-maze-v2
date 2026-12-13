@@ -1,3 +1,4 @@
+import { initialWaterAir, setWaterAir, WATER_IMPACTS, type WaterWeather } from "../testbus/openworld/world/waterWeather";
 import * as T from "three";
 import { POOL_LAMP_LENS_Y, POOL_POSTS, RESIDENCE_POOL_GARDEN } from "./cityResidenceAccess";
 import { RESIDENCE_LEVELS, RESIDENCE_TOWERS, TOWER_HALF } from "./cityResidencePlan";
@@ -36,10 +37,32 @@ const fragment = /* glsl */`
   uniform vec3 poolSunDir;
   uniform float poolCloud;
   uniform float poolOvercast;
+  uniform vec4 poolWind;
+  uniform float poolRain;
   uniform vec2 reflectedTowers[${RESIDENCE_TOWERS.length}];
   uniform vec3 poolCanopy[${CANOPY_COUNT}];
   uniform vec2 poolLamps[${POOL_POSTS.length}];
   #include <fog_pars_fragment>
+
+  ${WATER_IMPACTS}
+  const vec2 halfBlock = vec2(${TOWER_HALF.x.toFixed(1)},${TOWER_HALF.z.toFixed(1)});
+  const float roof = ${RESIDENCE_LEVELS[RESIDENCE_LEVELS.length-1].y.toFixed(2)};
+
+  // Trace the ray from the submerged receiver back through the water/air
+  // boundary. A projected tower clips direct light but leaves diffuse sky.
+  float towerShade(vec2 surface) {
+    vec2 signs = 2.*step(vec2(0.),poolSunDir.xz)-1.;
+    vec2 inv = signs/max(vec2(.0001),abs(poolSunDir.xz));
+    float shade = 0.;
+    for (int i=0; i<${RESIDENCE_TOWERS.length}; i++) {
+      vec2 delta = reflectedTowers[i]-surface;
+      vec2 a=(delta-halfBlock*signs)*inv, b=(delta+halfBlock*signs)*inv;
+      float enter = max(a.x,a.y);
+      float margin = min(min(b.x,b.y)-enter,roof-vPoolWorld.y-poolSunDir.y*enter);
+      shade=max(shade,step(0.,enter)*smoothstep(-.7,.7,margin));
+    }
+    return shade;
+  }
 
   float tileHash(vec2 cell) {
     return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
@@ -72,15 +95,17 @@ const fragment = /* glsl */`
     vec2 n1 = texture2D(rippleNormal, vec2(-p.y,p.x)*.83 + cycle * vec2(47.0,59.0)).rg*2.0-1.0;
     float pixelSpan = max(length(dFdx(p)),length(dFdy(p)));
     swell *= 1.0-smoothstep(.11,.55,pixelSpan);
-    float wind = .93 + .18*poolCloud;
+    float wind = mix(.54,1.08,poolWind.z);
+    // Canopies and coping shelter the edges, leaving a longer open fetch in the lane.
+    wind *= mix(.64,1.,smoothstep(.05,1.65,bankDist));
     vec2 smallRipples = n0*.24 + vec2(n1.y,-n1.x)*.14;
     vec2 windChop = vec2(0.0);
     vec2 dayRipples = smallRipples*.82;
     if (daylightOptics > .001 && pixelSpan < .28) {
       // Wind runs along the pool, but the crest spacing and strength vary across
       // it. Use world coordinates so adjacent basins share airflow, not a UV loop.
-      vec2 windDir = vec2(.47,.8827), crossWind = vec2(-.8827,.47);
-      float along = dot(world,windDir), across = dot(world,crossWind);
+      vec2 windDir = poolWind.xy, crossWind = vec2(-windDir.y,windDir.x);
+      float along = dot(p,windDir), across = dot(p,crossWind);
       float packet = .68+.32*sin(along*1.31+across*1.77-67.0*phase);
       float bend = sin(across*5.5+along*1.4-97.0*phase)
         +.45*sin(across*9.1-along*2.1+83.0*phase);
@@ -98,6 +123,7 @@ const fragment = /* glsl */`
       dayRipples = swell*.43 + fine + windChop;
     }
     vec2 slope = mix(swell+smallRipples,dayRipples,daylightOptics)*wind;
+    slope += rainSlopes(world,poolTime,poolRain,pixelSpan);
     if(sunShelf>.5){
       for(int i=0;i<${RESIDENCE_POOL_BUBBLERS.length};i++){
         vec2 jetDelta=world-splashOrigins[i];
@@ -187,17 +213,26 @@ const fragment = /* glsl */`
     vec3 mosaic = mix(mix(coolMosaic,stoneMosaic,dayFinish),shelfTile,sunShelf)*wallShade;
 
     // Caustics follow the ray hit, bend with the ripples, and dim under cloud and depth.
-    vec2 lightHit = hitXZ-poolSunDir.xz*(hitDepth*.42)+slope*.40;
+    vec3 sunRay = refract(-poolSunDir,vec3(0.,1.,0.),1./1.333);
+    vec2 entryXZ = hitXZ-sunRay.xz*(hitDepth/max(.6,-sunRay.y));
+    float shade = towerShade(entryXZ+poolBounds.xy);
+    vec2 lightHit = entryXZ + slope*(.17+.32*hitDepth);
+    // Blend independent focusing scales, attenuating sub-pixel folds before
+    // they turn into glitter on a long view down the pool.
+    float focus = 1.-smoothstep(.03,.19,pixelSpan);
     float c0 = texture2D(causticField,lightHit*.71+cycle*vec2(-29.0,17.0)).r;
     float c1 = texture2D(causticField,vec2(lightHit.y,-lightHit.x)*.49+cycle*vec2(19.0,23.0)).r;
-    float caustic = smoothstep(.16,.91,c0*.66+c1*.34);
-    float direct = smoothstep(.02,.32,poolSunDir.y)*(1.0-.82*poolCloud);
+    float peak = max(c0,c1);
+    float caustic = mix(.17,smoothstep(.15,.89,peak*.79+c0*c1*.21),focus);
+    float direct = smoothstep(.02,.32,poolSunDir.y)*(1.0-.82*poolCloud)
+      *(1.-shade)*(1.-poolRain*.76);
     vec3 extinction = mix(mix(vec3(1.03,.32,.20),vec3(.82,.37,.29),dayFinish),vec3(.94,.43,.53),overcast);
     vec3 absorption = exp(-extinction*travel);
     vec3 diffuseMosaic = mix(vec3(dot(mosaic,vec3(.2126,.7152,.0722))),mosaic,.66);
     mosaic = mix(mosaic,diffuseMosaic*vec3(.83,1.10,.97),overcast);
     float floorLight = mix(mix(.80,.68,dayFinish),.51,overcast)
       +caustic*mix(.94,.75,dayFinish)*direct*(1.0-.88*overcast)/(1.0+hitDepth*.44);
+    floorLight *= 1.-.43*shade*(1.-overcast)*(1.-night);
     vec3 body = mosaic*absorption*floorLight;
     vec3 scatter = mix(vec3(.013,.132,.180),vec3(.033,.118,.138),dayFinish);
     body += mix(scatter,vec3(.026,.112,.103),overcast)*(1.0-absorption);
@@ -223,11 +258,9 @@ const fragment = /* glsl */`
     blueSky = mix(blueSky,graySky,overcast);
     vec3 reflectedSky = mix(blueSky, vec3(0.038, 0.080, 0.16) * (0.61 + altitude * 0.39), night);
 
-    if(daylightOptics > .001 && ray.y > .001) {
+    if(ray.y > .001) {
       // A low-frequency reflection proxy of the actual residential blocks. Ray
       // position and waves move the silhouette without rendering the district again.
-      const vec2 halfBlock = vec2(${TOWER_HALF.x.toFixed(1)},${TOWER_HALF.z.toFixed(1)});
-      const float roof = ${RESIDENCE_LEVELS[RESIDENCE_LEVELS.length-1].y.toFixed(2)};
       vec2 raySign = 2.0*step(vec2(0.0),ray.xz)-1.0;
       vec2 invDirection = raySign/max(vec2(.0001),abs(ray.xz));
       float nearest = 1.e4;
@@ -249,7 +282,12 @@ const fragment = /* glsl */`
           float glass = .47 + blur*(.21*storeys+.15*panes);
           building = mix(vec3(.46,.45,.42),vec3(.067,.105,.14),glass);
           building = mix(building, mix(vec3(.23,.228,.224),vec3(.052,.078,.099),glass),overcast);
-          buildingMask = smoothstep(0.0,2.2,min(exitAt-entry,roof-above))*daylightOptics;
+          // At night the captured bank pass sleeps. Warm isolated windows
+          // remain attached to their actual projected floor and facade bay.
+          float occupied = step(.73,tileHash(floor(vec2(facadeU/4.15,above/3.10))));
+          float lit = occupied*smoothstep(-.22,.38,storeys)*smoothstep(-.5,.14,panes);
+          building = mix(building,vec3(.009,.016,.022)+vec3(.54,.32,.14)*lit*blur,night);
+          buildingMask = smoothstep(0.0,2.2,min(exitAt-entry,roof-above))*max(daylightOptics,night);
         }
       }
       reflectedSky = mix(reflectedSky,building,buildingMask*.88);
@@ -300,7 +338,7 @@ const fragment = /* glsl */`
     float lane=pow(max(.0,dot(away/max(.002,length(away)),normalize(moonDir.xz+vec2(.0001)))),11.0);
     float glint=pow(moonAlignment,34.0)*.095 + pow(moonAlignment,123.0)*.92 + pow(moonAlignment,530.0)*1.7;
     float moonLight=night*smoothstep(-.07,.11,moonDir.y)*pow(1.0-clamp(poolCloud,.0,.95),2.2);
-    float sunLight=(1.0-night)*smoothstep(.06,.30,poolSunDir.y)*(1.0-.86*poolCloud);
+    float sunLight=(1.0-night)*smoothstep(.06,.30,poolSunDir.y)*(1.0-.86*poolCloud)*(1.-shade);
     reflectedSky+=vec3(.78,.84,1.0)*glint*lane*moonLight*(.65+leafBreakup*.57);
     reflectedSky+=vec3(1.0,.89,.65)*(pow(sunAlignment,88.0)*.13+pow(sunAlignment,365.0)*1.10)
       *sunLight*(1.0-.90*overcast)*(1.0-reflectedLeaves*.78)*mix(1.0,.56,dayFinish);
@@ -351,6 +389,7 @@ export function mountResidencePoolWater(parent:T.Object3D, pools:readonly PoolBa
   const causticField = tiled("water-caustics.webp");
   const mainAerators=RESIDENCE_POOL_MAIN_AERATORS.map(({x,z})=>new T.Vector2(x,z));
   const time = {value:0}, night = {value:0}, cloud={value:.27}, overcast={value:0};
+  const wind={value:initialWaterAir()}, rain={value:0};
   const sun={value:new T.Vector3(.4,.51,-.68).normalize()};
   const canopy=[...RESIDENCE_POOL_GARDEN.map(([x,z],i)=>new T.Vector3(x,z,i>3?1.8:2.45)),
     ...RESIDENCE_POOL_ISLANDS.map(({x,z,scale})=>new T.Vector3(x,z,2.15*scale))];
@@ -384,6 +423,7 @@ export function mountResidencePoolWater(parent:T.Object3D, pools:readonly PoolBa
         bankWidth:{value:banks},sunShelf:{value:i===0?0:1},
         splashOrigins:{value:RESIDENCE_POOL_BUBBLERS.map(({x,z,dx,dz})=>new T.Vector2(x+dx,z+dz))},
         waterDepths:{value:i===0?new T.Vector2(.78,1.58):new T.Vector2(.125,.238)},
+        poolWind:wind,poolRain:rain,
         poolTime:time,poolNight:night,poolSunDir:sun,poolCloud:cloud,poolOvercast:overcast,poolCanopy:{value:canopy},poolLamps:{value:lamps},reflectedTowers:{value:towers},
       },
     });
@@ -401,7 +441,9 @@ export function mountResidencePoolWater(parent:T.Object3D, pools:readonly PoolBa
     if(!software) bank.apply(mesh,()=>night.value<.87 && sun.value.y>.20);
     parent.add(mesh);
   });
-  return (elapsed:number, darkness:number, sunDirection?:T.Vector3, cloudCover?:number) => {
+  return (elapsed:number, darkness:number, sunDirection?:T.Vector3, cloudCover?:number, weather?:WaterWeather) => {
+    setWaterAir(wind.value,weather);
+    rain.value=weather?.rainIntensity??0;
     time.value = elapsed;
     night.value = darkness;
     if(sunDirection)sun.value.copy(sunDirection);

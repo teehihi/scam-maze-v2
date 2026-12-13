@@ -72,6 +72,8 @@ export interface OutsideView {
   exposure?(): number;
   /** 0..1: how hard it rains outside. Drives the drops on the glass. */
   rainAmount?(): number;
+  rainShelter?(): number;
+  wetGround?(): number;
   /** 0..1: how bright the sky is outside. Drives the light through the window. */
   daylight?(): number;
   /** 0..1: suppress film lens effects at a deliberately neutral exterior scene. */
@@ -2126,7 +2128,7 @@ export class Engine implements RoomStoryCommands {
       // The weather outside decides how much rain runs down the glass and how much daylight comes in.
       const rain = this.outside.rainAmount?.() ?? 1;
       const day = this.outside.daylight?.() ?? 0;
-      this.audio.setRain(rain);
+      this.audio.setRain(rain, this.outdoors ? this.outside.rainShelter?.() : undefined, this.outside.wetGround?.() ?? rain);
       this.glassMats.forEach((m) => {
         const u = m.uniforms;
         u.uSliding.value = 0.05 + 0.3 * rain; u.uFog.value *= 0.5 + 0.5 * rain;
@@ -2372,9 +2374,9 @@ export class Engine implements RoomStoryCommands {
       this.checkpointFrameWaiters.forEach((finish) => finish());
   }
 
-  /** A lightning strike in the outside world (0..1, already softened): thunder follows the flash. */
+  /** The exterior clock already accounts for sound travel from the strike. */
   outsideThunder(v: number) {
-    this.audio.thunderAfter(Math.min(0.6, 0.25 + v * 0.8), 0.6 + Math.random() * 1.8);
+    this.audio.thunderAfter(Math.min(0.6, 0.25 + v * 0.8), 0);
   }
   /**
    * Where the open front door and the open window are on screen: a rectangle (0..1, origin bottom-left), null for

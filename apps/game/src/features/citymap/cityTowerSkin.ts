@@ -173,13 +173,18 @@ export function withTowerFinishes(geometry: THREE.BufferGeometry, parts: readonl
   return result;
 }
 
-export function makeCityTowerSkin(): THREE.MeshStandardMaterial {
+export function makeCityTowerSkin(
+  night: THREE.IUniform<number> = {value:0},
+  wetness: THREE.IUniform<number> = {value:0},
+): THREE.MeshStandardMaterial {
   const [map, emissiveMap] = paintTowerAtlas();
   const material = new THREE.MeshStandardMaterial({
     map, emissiveMap, emissive: "#fff2dc", emissiveIntensity: 0,
-    color: "#f2f4f4", roughness: 0.63, metalness: 0.12,
+    color: "#f2f4f4", roughness: 0.69, metalness: 0.025,
   });
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.uTowerNight = night;
+    shader.uniforms.uTowerWetness = wetness;
     shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>
       varying vec2 vTowerTile;
       varying float vTowerPhase;
@@ -209,6 +214,7 @@ export function makeCityTowerSkin(): THREE.MeshStandardMaterial {
     shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>
       varying vec2 vTowerTile;
       varying float vTowerPhase;
+      uniform float uTowerNight, uTowerWetness;
       vec4 sampleTower(sampler2D atlas, vec2 uv){
         vec2 p = (vec2(1.5)+fract(uv+vec2(0.0,vTowerPhase))*vec2(253.0,125.0))/512.0;
         return textureGrad(atlas,vTowerTile+p,dFdx(uv)*vec2(.49414,.24414),dFdy(uv)*vec2(.49414,.24414));
@@ -217,8 +223,40 @@ export function makeCityTowerSkin(): THREE.MeshStandardMaterial {
       "texture2D( map, vMapUv )", "sampleTower( map, vMapUv )"
     )).replace("#include <emissivemap_fragment>", THREE.ShaderChunk.emissivemap_fragment.replace(
       "texture2D( emissiveMap, vEmissiveMapUv )", "sampleTower( emissiveMap, vEmissiveMapUv )"
-    ));
+    )).replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+      // Rectangles measured in the same 256 x 64 pixel units as paintTowerAtlas.
+      // Keep balcony parapets and structural piers diffuse at grazing angles.
+      float finish = vTowerTile.x*2. + (3.-4.*vTowerTile.y)*2.;
+      float n = finish < 1.5 || finish == 4. ? 8. : finish == 2. || finish == 5. ? 4. : 6.;
+      vec2 cells = (vMapUv + vec2(0.,vTowerPhase))*vec2(n,4.);
+      vec2 span = vec2(256./n,64.);
+      vec2 local = vec2(fract(cells.x),1.-fract(cells.y))*span;
+      vec2 footprint = max(vec2(.55),fwidth(cells)*span*.60);
+      vec4 rect = finish < .5 ? vec4(3,6,29,51) :
+                  finish < 1.5 ? vec4(4,7,28,51) :
+                  finish < 2.5 ? vec4(10,12,54,39) :
+                  finish < 3.5 ? vec4(7,12,36,48) :
+                  finish < 4.5 ? vec4(6,4,28,47) :
+                  finish < 5.5 ? vec4(9,11,43,35) : vec4(8,10,35,48);
+      vec2 glassExtent = smoothstep(-footprint,footprint,min(local-rect.xy,rect.zw-local));
+      float towerGlass = glassExtent.x*glassExtent.y;
+      roughnessFactor = mix(.69-.13*uTowerWetness,.20-.06*uTowerWetness,towerGlass);
+      diffuseColor.rgb *= 1.-.58*towerGlass;
+    `).replace("#include <opaque_fragment>", `
+      vec3 toEye = normalize(vViewPosition);
+      vec3 direction = inverseTransformDirection(reflect(-toEye,normal),viewMatrix);
+      float coat = .13+.75*pow(1.-clamp(dot(normal,toEye),0.,1.),5.);
+      vec3 horizon = mix(vec3(.093,.092,.085),vec3(.70,.78,.82),smoothstep(-.18,.25,direction.y));
+      horizon = mix(horizon,vec3(.20,.36,.53),smoothstep(.20,.92,direction.y));
+      horizon = mix(horizon,vec3(.026,.030,.041),uTowerNight);
+      // Stagger light levels over complete floors even where the atlas repeats.
+      float occupancy = fract(dot(floor(cells),vec2(.173,.612))+vTowerPhase);
+      float suite = mix(.29,1.,smoothstep(.16,.59,occupancy));
+      outgoingLight -= totalEmissiveRadiance*(1.-suite)*(1.-smoothstep(5.,16.,footprint.y));
+      outgoingLight = mix(outgoingLight,horizon,coat*towerGlass);
+      #include <opaque_fragment>
+    `);
   };
-  material.customProgramCacheKey = () => "saigon-tower-curtain-wall-district-v3";
+  material.customProgramCacheKey = () => "saigon-tower-curtain-wall-district-v4";
   return material;
 }

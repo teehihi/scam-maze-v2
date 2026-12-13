@@ -49,6 +49,7 @@ export class KhuphoRain {
         uTime: { value: 0 },
         uCam: { value: new T.Vector3() },
         uWind: { value: new T.Vector2() },
+        uDrift: { value: new T.Vector2() },
         uDensity: { value: 0 },
         uOpacity: { value: 0.8 },
         uTint: { value: new T.Color(0.78, 0.84, 0.9) },
@@ -58,28 +59,33 @@ export class KhuphoRain {
         uShopMax: { value: roof?.max ?? new T.Vector3(-1e9,0,-1e9) },
       },
       vertexShader: /* glsl */ `
-        uniform float uTime; uniform vec3 uCam; uniform vec2 uWind; uniform float uDensity;
+        uniform float uTime; uniform vec3 uCam; uniform vec2 uWind, uDrift; uniform float uDensity;
         uniform vec3 uRoomMin, uRoomMax, uShopMin, uShopMax;
         attribute float sd; attribute float tail;
         varying float vA;
         void main() {
-          float speed = 15.0 + fract(sd * 97.0) * 6.0;
-          float len = 0.55 + fract(sd * 53.0) * 0.45;
+          // Larger drops have greater terminal velocity. Trail length is speed times
+          // the effective shutter, with less image motion for head-on trajectories.
+          float size = fract(sd * 97.);
+          float speed = 5.6 + size * 4.1;
           // head position wraps inside a 40 x 26 x 40 box that follows the camera
           vec3 p = position;
-          float ty = mod(p.y - uTime * speed, 26.0);
+          float ty = mod(p.y - uTime * speed - uCam.y + 8.5, 26.);
           vec3 head;
-          head.xz = uCam.xz + mod(p.xz - uCam.xz + 20.0, 40.0) - 20.0;
-          head.y = ty - 0.5 + uCam.y - 8.0;
-          // slanted fall direction, tail trails behind the head
-          vec3 dir = normalize(vec3(uWind.x, -speed, uWind.y));
-          vec3 q = head - dir * len * tail;
+          vec2 path = p.xz + uDrift + .07 * sin(p.yx + uTime * 2.);
+          head.xz = uCam.xz + mod(path - uCam.xz + 20., 40.) - 20.;
+          head.y = ty + uCam.y - 8.5;
+          vec3 velocity = vec3(uWind.x, -speed, uWind.y);
+          vec3 q = head - velocity * (.026 + .012 * size) * tail;
           // fade at the box edge, close to the camera and with the fall height
           vec2 e = abs(head.xz - uCam.xz) / 20.0;
           float edge = 1.0 - smoothstep(0.78, 1.0, max(e.x, e.y));
           float near = smoothstep(0.6, 2.2, length(head - uCam));
           float h = smoothstep(0.0, 1.5, ty) * (1.0 - smoothstep(22.0, 26.0, ty));
-          float on = step(sd, uDensity);
+          float on = smoothstep(sd - .02, sd + .001, uDensity);
+          float curtain = .79 + .21 * sin(dot(head.xz - uDrift * .5, vec2(.36,-.28)));
+          float distanceFade = 1. - .82 * smoothstep(3., 18., length(head - uCam));
+          on *= curtain * distanceFade * (.55 + .45 * size);
           bool inRoom = all(greaterThan(q, uRoomMin)) && all(lessThan(q, uRoomMax));
           bool underCafe = all(greaterThan(q, uShopMin)) && all(lessThan(q, uShopMax));
           vA = (1.0 - tail * 0.92) * edge * near * h * on * ((inRoom || underCafe) ? 0.0 : 1.0);
@@ -90,6 +96,8 @@ export class KhuphoRain {
         void main() {
           if (vA < 0.004) discard;
           gl_FragColor = vec4(uTint, vA * uOpacity);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }`,
     });
     this.object = new T.LineSegments(geometry, this.material);
@@ -98,14 +106,15 @@ export class KhuphoRain {
     this.object.name = "KhuphoRain";
   }
 
-  update(elapsed: number, camPos: T.Vector3, intensity: number, wind: T.Vector2, nightFactor: number, flash: number) {
+  update(elapsed: number, camPos: T.Vector3, intensity: number, wind: T.Vector2, nightFactor: number, flash: number, drift?: T.Vector2) {
     const u = this.material.uniforms;
     u.uTime.value = elapsed;
+    if (drift) u.uDrift.value.copy(drift);
     (u.uCam.value as T.Vector3).copy(camPos);
     (u.uWind.value as T.Vector2).copy(wind);
     u.uDensity.value = Math.min(1, intensity * 1.05);
     // Lines catch less light at night; lightning flashes light them up.
-    const day = 1 - nightFactor * 0.45;
+    const day = 1 - nightFactor * 0.79;
     (u.uTint.value as T.Color).setRGB(0.78 * day + flash * 0.2, 0.84 * day + flash * 0.2, 0.9 * day + flash * 0.25);
     u.uOpacity.value = 0.62 + 0.3 * intensity;
     // Draw only the streaks that can pass the threshold.

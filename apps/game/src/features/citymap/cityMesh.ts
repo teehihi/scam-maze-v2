@@ -75,6 +75,7 @@ export interface Part {
   waterId?: string;
   distantFacade?: DistantFacade;
   towerFinish?: TowerFinish;
+  rollerShutter?: true;
   buildingAssetFallback?: string;
 }
 
@@ -1059,11 +1060,13 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
       }
       if (b.on === "court") return;
       const shopC = SHOP_COLOR[b.kind] ?? "#6a6472";
-      const decal = (y: number, hh: number, deep: number, out: number, szAlong: number, color: string, along = 0, lit = false) => {
+      const decal = (y: number, hh: number, deep: number, out: number, szAlong: number, color: string, along = 0, lit = false, shutter = false) => {
         const off = wallPlane + outDir * (out + deep / 2);
-        push(lit ? litFrontages : details, alongX
+        const panel: Part = alongX
           ? { x: cx + along, y, z: off, sx: szAlong, sy: hh, sz: deep, color }
-          : { x: off, y, z: cz + along, sx: deep, sy: hh, sz: szAlong, color });
+          : { x: off, y, z: cz + along, sx: deep, sy: hh, sz: szAlong, color };
+        if (shutter) panel.rollerShutter = true;
+        push(lit ? litFrontages : details, panel);
       };
       if (facadeH > 3.2) {
         // Chân tường bẩn: mọi bức tường phố thật đều có vệt ẩm/moss ở 0,8 m sát đất.
@@ -1091,7 +1094,7 @@ export const buildCityMesh = (city: City, opts: BuildCityMeshOptions = {}): City
             decal(0.32, doorH - 0.14, 0.095, 0.19, 0.06, "#38383a", along - segLen * 0.13);
             decal(1.22, 0.07, 0.095, 0.19, segLen * 0.69, "#3a3d3e", along);
           } else {
-            decal(0.16, doorH, 0.12, 0.02, segLen * 0.84, shutter, along);
+            decal(0.16, doorH, 0.12, 0.02, segLen * 0.84, shutter, along, false, true);
             for (let panel = 1; panel <= 4; panel += 1) {
               decal(0.16 + doorH * panel / 5, 0.028, 0.06, 0.13, segLen * 0.8, mixHex(shutter, "#26262b", 0.42), along);
             }

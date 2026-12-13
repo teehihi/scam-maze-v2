@@ -1,4 +1,5 @@
 import * as T from "three";
+import { SAIGON_SHADER_UNIFORMS } from "../world/pbrTextures";
 import { installQ10PaverWeather } from "./q10PaverWeather";
 import { asset, canvasTexture, random, label } from "./scene-kit";
 
@@ -44,7 +45,7 @@ export function originalQ10Apron(rng = random(462), wetness = { value: 0 }) {
   apron.bumpMap = apron.map;
   apron.bumpScale = 0.014;
   apron.map!.name = "q10-fan-apron";
-  installQ10PaverWeather(apron, wetness);
+  installQ10PaverWeather(apron, wetness, false, SAIGON_SHADER_UNIFORMS);
   return apron;
 }
 

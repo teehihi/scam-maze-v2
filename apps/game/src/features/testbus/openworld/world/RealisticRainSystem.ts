@@ -1,16 +1,7 @@
-import type { VendorCanopyRainCover } from './binhTayRainShelter';
-/**
- * Photorealistic GPU-Driven Tropical Rain & Splash System for Ho Chi Minh City Open World
- * Inspired by:
- *  - ektogamat/threejs-conference ("Threejs-Punk": collision-rain & wet-ground ripples)
- *  - frmlinn/raindrops-v2 (GPU cylindrical velocity-aligned instanced billboard streaks)
- *
- * Tuned for photographic realism (GTA 6 / real night rain photography):
- *  - Razor-thin (2.5-4.5mm), long motion-blurred water threads using NormalBlending (NO glowing white sticks!)
- *  - Subtle light-catching sheen near sky & warm amber streetlamps, fading naturally into shadow
- *  - Tiny delicate ground splash micro-mist & hairline ripples (5-9cm, NO giant bright white sticker circles!)
- *  - 100% GPU vertex/fragment shaders in 3 draw calls, ZERO per-frame CPU particle updates.
- */
+import type { VendorCanopyRainCover } from "./binhTayRainShelter";
+import { setGroundShelter } from "./groundShelter";
+import { RainRunoff, eaveOutlets, streetRainRoofs } from "./rainRunoff";
+import { windField } from "./windField";
 import * as T from "three";
 import { ROOM_ANCHOR } from "./boardingHouse";
 import { ROOM } from "../room/apartment";
@@ -22,6 +13,13 @@ import { CityRainShelterField, type FlatRainCover } from "./cityRainShelterField
 
 export class RealisticRainSystem {
   private cityCover?: CityRainShelterField;
+  private readonly runoff: RainRunoff;
+  private readonly drift = new T.Vector2();
+  private lastTime = -1;
+  private readonly expansion: boolean;
+  private canopies: readonly FlatRainCover[] = [];
+  private markets: FlatRainCover[] = [];
+  shelter = 0;
   private root = new T.Group();
   private streaks: KhuphoRain;
   private readonly windVec = new T.Vector2();
@@ -45,6 +43,9 @@ export class RealisticRainSystem {
   constructor(scene: T.Scene, software: boolean, cityExpansion = false) {
     this.root.name = "AAARealisticRainSystem";
     scene.add(this.root);
+    this.expansion = cityExpansion;
+    this.runoff = new RainRunoff(software);
+    this.root.add(this.runoff.object);
 
     const roomMin = new T.Vector3(ROOM_ANCHOR.x + ROOM.x0 - 0.35, ROOM_ANCHOR.y - 0.2, ROOM_ANCHOR.z + ROOM.z0 - 0.35);
     const roomMax = new T.Vector3(ROOM_ANCHOR.x + ROOM.x1 + 0.35, ROOM_ANCHOR.y + 3.4, ROOM_ANCHOR.z + ROOM.z1 + 0.35);
@@ -99,15 +100,13 @@ export class RealisticRainSystem {
         uRain: { value: 0.4 },
         uNight: { value: 0.9 },
         uArea: { value: spArea },
-        uShopMin: { value: coffeeRoof?.min ?? new T.Vector3(1e9,0,1e9) },
-        uShopMax: { value: coffeeRoof?.max ?? new T.Vector3(-1e9,0,-1e9) },
       },
       vertexShader: /* glsl */ `
         attribute vec3 aSpOff;
         attribute vec2 aSpSeed;
 
         uniform float uTime, uRain, uArea;
-        uniform vec3 uCamPos, uShopMin, uShopMax;
+        uniform vec3 uCamPos;
 
         varying vec2 vUv;
         varying float vLife;
@@ -135,15 +134,6 @@ export class RealisticRainSystem {
           vec2 origin = uCamPos.xz - vec2(uArea * 0.5);
           vec2 xz = origin + mod(aSpOff.xy + jitter - origin, uArea);
 
-          // Sheltered under Dãy Trọ roof/balcony/stairs & bus canopy
-          bool underRoof = (xz.x >= 13.0 && xz.x <= 32.0 && xz.y >= -19.5 && xz.y <= -12.0)
-                        || (xz.x >= 0.4 && xz.x <= 3.6 && xz.y >= -5.2 && xz.y <= 4.4);
-          bool inCafe = all(greaterThanEqual(xz,uShopMin.xz)) && all(lessThanEqual(xz,uShopMax.xz));
-          if (underRoof || inCafe) {
-            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-            vAlpha = 0.0;
-            return;
-          }
 
           float groundY = (xz.x >= 0.0 || xz.x <= -12.8) ? 0.172 : 0.022;
           // Realistic micro-scale splash (4cm -> 8.5cm) as vertical camera-facing mist crown!
@@ -181,6 +171,8 @@ export class RealisticRainSystem {
 
           vec3 col = mix(vec3(0.78, 0.82, 0.86), vec3(0.38, 0.44, 0.54), uNight);
           gl_FragColor = vec4(col, mask * vAlpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }
       `,
     });
@@ -219,9 +211,11 @@ export class RealisticRainSystem {
         uCamPos: { value: new T.Vector3() },
         uRain: { value: 0.4 },
         uNight: { value: 0.9 },
+        uDrift: { value: this.drift },
       },
       vertexShader: /* glsl */ `
         attribute vec4 aMist;
+        uniform vec2 uDrift;
         uniform float uTime, uRain;
         uniform vec3 uCamPos;
         varying vec2 vUv;
@@ -230,7 +224,7 @@ export class RealisticRainSystem {
         void main() {
           vUv = uv;
           float area = 46.0;
-          vec2 drift = vec2(uTime * (2.4 + aMist.w * 1.4), uTime * 0.7);
+          vec2 drift = uDrift * (.72 + .20 * aMist.w) + .4 * vec2(sin(uTime*.64), cos(uTime*.71));
           vec2 origin = uCamPos.xz - vec2(area * 0.5);
           vec2 xz = origin + mod(aMist.xz + drift - origin, area);
 
@@ -266,6 +260,8 @@ export class RealisticRainSystem {
           float soft = exp(-dot(p, p) * 2.6);
           vec3 col = mix(vec3(0.72, 0.76, 0.80), vec3(0.18, 0.22, 0.30), uNight);
           gl_FragColor = vec4(col, soft * vAlpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }
       `,
     });
@@ -275,11 +271,10 @@ export class RealisticRainSystem {
     this.mistMesh.renderOrder = 8;
     this.root.add(this.mistMesh);
 
-    if (cityExpansion) {
-      this.maskMarketPass(this.streaks.object.material as T.ShaderMaterial, "q");
-      this.maskMarketPass(this.splashMat, "worldPos");
-      this.maskMarketPass(this.mistMat, "worldPos");
-    }
+    this.maskMarketPass(this.streaks.object.material as T.ShaderMaterial, "q");
+    this.maskMarketPass(this.splashMat, "worldPos");
+    this.maskMarketPass(this.mistMat, "worldPos");
+    this.setCityRainCovers([]);
     baseQuad.dispose();
   }
 
@@ -295,6 +290,8 @@ export class RealisticRainSystem {
   setMarketRainRoofs(roofs: readonly MarketRainRoof[]) {
     if (roofs.length > MARKET_RAIN_ROOF_LIMIT) throw new Error("Too many Bình Tây rain roofs");
     const { uMarketRoofBounds, uMarketRoofRects, uMarketRoofEaves, uMarketRoofCount, uMarketRoofPitch } = this.marketRoofUniforms;
+    this.markets = roofs.map(({x0, x1, z0, z1, eave}) => ({x0, x1, z0, z1, roofY: eave}));
+    this.setCityRainCovers(this.canopies);
     uMarketRoofCount.value = roofs.length;
     if (!roofs.length) return;
     uMarketRoofBounds.value.set(Infinity, Infinity, -Infinity, -Infinity);
@@ -310,9 +307,15 @@ export class RealisticRainSystem {
 
   setCityRainCovers(covers: readonly FlatRainCover[]) {
     this.cityCover?.dispose();
-    this.cityCover = covers.length ? new CityRainShelterField(covers) : undefined;
-    this.marketRoofUniforms.uCityRainCover.value = this.cityCover?.texture ?? null;
-    this.marketRoofUniforms.uCityRainCoverLive.value = Boolean(this.cityCover);
+    this.canopies = covers;
+    const roofs = [...streetRainRoofs, ...this.markets, ...covers];
+    const outlets = eaveOutlets(roofs);
+    if (this.expansion) roofs.push({...SAIGON_COFFEE_SHELTER, roofY: SAIGON_COFFEE_SHELTER.y});
+    const field = this.cityCover = new CityRainShelterField(roofs);
+    setGroundShelter(field);
+    this.runoff.setOutlets(outlets.filter(p => !field.sheltered(p.x, .1, p.z)));
+    this.marketRoofUniforms.uCityRainCover.value = field.texture;
+    this.marketRoofUniforms.uCityRainCoverLive.value = true;
   }
 
   update(
@@ -322,25 +325,37 @@ export class RealisticRainSystem {
     windStrength: number,
     nightFactor: number,
     lightningFlash: number,
+    windX = .8,
+    windZ = .6,
+    waterFilm = rainIntensity,
   ) {
-    const active = rainIntensity > 0.03;
-    this.root.visible = active;
-    if (!active) return;
-    if (this.cityCover?.move(camPos.x, camPos.z))
+    windField.value.set(windX, windZ, windStrength);
+    const dt = this.lastTime < 0 ? 0 : T.MathUtils.clamp(elapsed - this.lastTime, 0, .25);
+    this.lastTime = elapsed;
+    const {x, y, z} = camPos;
+    this.shelter = this.cityCover?.sheltered(x, y, z) ? 1 : 0;
+    if (this.cityCover?.move(x, z)) {
       this.marketRoofUniforms.uCityRainCoverBounds.value.copy(this.cityCover.bounds);
-
-    const wx = (0.8 + windStrength * 3.2) * (0.75 + 0.25 * Math.sin(elapsed * 0.65));
-    const wz = (0.3 + windStrength * 1.4) * Math.cos(elapsed * 0.45);
-
-    this.windVec.set(wx, wz);
-    this.streaks.update(elapsed, camPos, rainIntensity, this.windVec, nightFactor, lightningFlash);
+      this.runoff.move(camPos);
+    }
+    // Keep the rain volume anchored in the world. Integrating velocity avoids the
+    // streaks teleporting every time wind direction changes or the camera turns.
+    const gust = Math.sin((x * windX + z * windZ) * .24 - elapsed * 1.26);
+    this.windVec.set(windX, windZ).multiplyScalar((.35 + windStrength * 2.65) * (1 + .21 * gust));
+    this.drift.addScaledVector(this.windVec, dt);
+    this.runoff.update(elapsed, rainIntensity, waterFilm, this.windVec, nightFactor);
+    const active = rainIntensity > .015;
+    this.root.visible = active || this.runoff.object.visible;
+    this.streaks.object.visible = this.splashMesh.visible = active;
+    this.mistMesh.visible = rainIntensity > .25;
+    if (!active) return;
+    this.streaks.update(elapsed, camPos, rainIntensity, this.windVec, nightFactor, lightningFlash, this.drift);
 
     this.splashMat.uniforms.uTime.value = elapsed;
     this.splashMat.uniforms.uCamPos.value.copy(camPos);
     this.splashMat.uniforms.uRain.value = rainIntensity;
     this.splashMat.uniforms.uNight.value = nightFactor;
 
-    this.mistMesh.visible = rainIntensity > 0.25;
     if (this.mistMesh.visible) {
       this.mistMat.uniforms.uTime.value = elapsed;
       this.mistMat.uniforms.uCamPos.value.copy(camPos);
@@ -354,7 +369,10 @@ export class RealisticRainSystem {
   }
 
   dispose() {
-    this.setCityRainCovers([]);
+    this.root.removeFromParent();
+    setGroundShelter(undefined);
+    this.cityCover?.dispose();
+    this.runoff.dispose();
     this.streaks.dispose();
     this.splashMesh.geometry.dispose();
     this.splashMat.dispose();

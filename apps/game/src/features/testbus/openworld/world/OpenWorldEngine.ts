@@ -1,4 +1,5 @@
 import { CHAPTER1_REAL_MS_PER_GAME_MINUTE } from "../../../../game/narrative/world";
+import { streetExposure } from "../../../citymap/saigonLightBalance";
 import { createStreetFleet, type StreetFleet } from "../simulation/streetFleet";
 import { createBoardingPropLoader } from "../simulation/boardingProps";
 import { approvedBinhTayLayout } from "./binhTayExpansionPlan";
@@ -152,6 +153,8 @@ export interface ExternalHost {
   deferSkyProbes?: boolean;
   /** Hours of the day from the story clock, or null to let the world run its own day. */
   clockHours?: () => number | null;
+  /** Whole local midnights since the start, including skips and saved days. */
+  clockDay?: () => number;
   /** E at Room 6.07's door from the corridor: open / close the room's real door. */
   onDoor?: () => void;
   /** A lightning strike outside (0..1): the host plays the thunder. */
@@ -656,7 +659,8 @@ export class OpenWorldEngine {
               float occ = 0.0;
               float radFine = clamp(98.0 / max(0.15, m), 2.0, 10.0);
               float radMacro = clamp(280.0 / max(0.35, m), 6.0, 22.0);
-              float rotOff = hash12(gl_FragCoord.xy) * 1.5708;
+              // Static interleaved gradient prevents sparkling contacts on a stationary view.
+              float rotOff = fract(52.982 * fract(dot(gl_FragCoord.xy,vec2(.06711,.005837)))) * 1.5708;
               for (int i = 0; i < 4; i++) {
                 float a = rotOff + float(i) * 1.5708;
                 vec2 sdir = vec2(cos(a), sin(a));
@@ -682,7 +686,7 @@ export class OpenWorldEngine {
             float satFactor = mix(0.89, 0.92, uNight) * (1.0 - uIndoors) + 1.0 * uIndoors;
             col = mix(vec3(lum), col, satFactor);
             col *= 1.0 - uVig * smoothstep(0.26, 0.90, r2 * 1.38);
-            float grainAmp = mix(0.014, 0.022, max(uIndoors, uNight * 0.7));
+            float grainAmp = mix(0.003, 0.012, uIndoors);
             col += (hash12(vUv * vec2(1920.0, 1080.0)) - 0.5) * grainAmp;
 
             gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
@@ -2595,14 +2599,16 @@ export class OpenWorldEngine {
     // Suppress outdoor planar wet reflector while indoors AND during the first 4 frames of stepping outside!
     const clockHours = this.external?.clockHours?.();
     if (clockHours !== null && clockHours !== undefined) {
-      this.atmosphere.state.autoCycle = false;
-      this.atmosphere.setTimeOfDay(clockHours);
+      this.atmosphere.setChapterTime(clockHours, this.external?.clockDay?.() ?? 0);
     }
     this.atmosphere.setReflectorSuppressed(indoors || this.outdoorWarmupFrames < 5);
     this.atmosphere.update(dt, this.elapsed, this.camera.position, this.camera);
     const atm = this.atmosphere.state;
 
-    // Sync GTA 6 Global Tropical Weathering & Wet-Asphalt Anisotropic Specular Shader Uniforms!
+    const shelter = indoors || viewMode ? 1 : this.atmosphere.rainShelter;
+    this.traffic.audio.setRain(atm.rainIntensity, atm.windStrength, atm.waterFilm, shelter);
+    SAIGON_SHADER_UNIFORMS.uStandingWater.value = atm.puddles;
+    SAIGON_SHADER_UNIFORMS.uFilm.value = atm.waterFilm;
     SAIGON_SHADER_UNIFORMS.uWetness.value = atm.wetness;
     SAIGON_SHADER_UNIFORMS.uNight.value = atm.nightFactor;
     SAIGON_SHADER_UNIFORMS.uTime.value = this.elapsed;
@@ -2646,6 +2652,7 @@ export class OpenWorldEngine {
       this.atmosphere.sunDir,
       sceneFog?.color,
       sceneFog?.density ?? 0.0024,
+      atm,
     );
     const groundLight = { sunDir: this.atmosphere.sunDir, night: atm.nightFactor, rain: atm.rainIntensity, timeOfDay: atm.timeOfDay };
     const sealExterior = indoors && this.doorAnim < 0.02 && this.winAnim < 0.02;
@@ -2662,7 +2669,7 @@ export class OpenWorldEngine {
     // Dynamic Eye-Adaptation Exposure calibrated for true Khronos AgX (natural photographic midtones, zero neon bloom!)
     const warm = this.lightLevels.ceiling * 0.5 + this.lightLevels.desk * 0.18 + this.lightLevels.bed * 0.22 + this.lightLevels.kitchen * 0.1;
     const roomExp = warm > 0.35 ? 1.08 : warm > 0.1 ? 1.32 : 1.62;
-    const outdoorExp = T.MathUtils.lerp(1.26, 1.42, atm.nightFactor);
+    const outdoorExp = streetExposure(atm.nightFactor, atm.rainIntensity, shelter);
     const targetExp = indoors ? T.MathUtils.lerp(1.05, roomExp, atm.nightFactor) : outdoorExp;
     if (!this.external) {
       this.renderer.toneMappingExposure = T.MathUtils.lerp(
@@ -2680,8 +2687,8 @@ export class OpenWorldEngine {
       this.postPass.uniforms.uAoStrength.value = indoors ? 0.52 : 0.36;
       this.postPass.uniforms.uExposure.value = this.renderer.toneMappingExposure;
       this.postPass.uniforms.uTime.value = this.elapsed % 100;
-      this.postPass.uniforms.uVig.value = indoors ? 0.78 : T.MathUtils.lerp(0.28, 0.44, atm.nightFactor);
-      this.postPass.uniforms.uCA.value = indoors ? 0.0011 : 0.0005;
+      this.postPass.uniforms.uVig.value = indoors ? 0.78 : T.MathUtils.lerp(0.10, 0.18, atm.nightFactor);
+      this.postPass.uniforms.uCA.value = indoors ? 0.0011 : 0;
       this.postPass.uniforms.uNight.value = atm.nightFactor;
       this.postPass.uniforms.uIndoors.value = indoors ? 1.0 : 0.0;
     }

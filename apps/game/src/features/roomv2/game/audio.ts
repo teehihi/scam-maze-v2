@@ -175,7 +175,7 @@ export class AudioEngine {
     this.timers.push(window.setTimeout(() => { if (!this.weatherDriven && this.rainLevel > 0.5) this.thunder(0.55 * this.rainLevel); }, 18000));
     this.every(60, 130, () => { if (this.ctx.state === 'running' && !this.weatherDriven && this.rainLevel > 0.5) this.thunder((0.3 + Math.random() * 0.25) * this.rainLevel); });
     this.every(5, 12, () => { if (this.ctx.state === 'running' && this.rainLevel > 0.15) this.tireHiss(); });
-    this.rainFilter = this.filt('lowpass', 900);
+    this.rainFilter = this.filt('lowpass', this.streetCover === undefined ? 900 : 8500 - 6040 * this.streetCover);
     this.rainGain = this.gain(0);
     this.rainFilter.connect(this.rainGain); this.rainGain.connect(this.cityDuck);
     fetch(RAIN_URL)
@@ -302,7 +302,7 @@ export class AudioEngine {
   }
   /** Player ground speed (m/s), run state and whether they are out on the street, each frame: drives the wet loop. */
   setWalk(speed: number, running: boolean, outdoors: boolean) {
-    this.wet = outdoors && this.rainLevel > WET_RAIN;
+    this.wet = outdoors && this.walkFilm > WET_RAIN;
     const src = this.wetSrc, g = this.wetGain;
     if (!this.started || !src || !g) return;
     const t = this.ctx.currentTime, on = this.wet && speed > 0.3;
@@ -326,14 +326,26 @@ export class AudioEngine {
    * The recorded rain follows it, and thunder and wet tyres only play while it really rains.
    */
   private rainLevel = 1;
+  private streetCover: number | undefined;
+  private walkFilm = 1;
   /** A live outside world sends its own lightning (`thunderAfter`); the random thunder is off then. */
   weatherDriven = false;
   /** Thunder for a lightning strike outside, a moment after the flash. */
   thunderAfter(v: number, delayS: number) {
     this.timers.push(window.setTimeout(() => { if (this.started && this.ctx.state === 'running') this.thunder(v); }, delayS * 1000));
   }
-  setRain(level: number) {
+  setRain(level: number, streetCover?: number, film = level) {
     const v = Math.max(0, Math.min(1, level));
+    this.walkFilm = film * (1 - (streetCover ?? 0));
+    if (this.streetCover !== streetCover) {
+      this.streetCover = streetCover;
+      if (this.started) {
+        const now = this.ctx.currentTime;
+        const frequency = streetCover === undefined ? (this.windowOpen ? 7000 : 900) : 8500 - 6040 * streetCover;
+        this.rainFilter?.frequency.setTargetAtTime(frequency, now, .19);
+        this.rainGain?.gain.setTargetAtTime(this.rainTarget(), now, .2);
+      }
+    }
     if (Math.abs(v - this.rainLevel) < 0.02 && !(v === 0 && this.rainLevel !== 0)) return;
     this.rainLevel = v;
     if (this.started) this.rainGain?.gain.setTargetAtTime(this.rainTarget(), this.ctx.currentTime, 1.2);
@@ -341,6 +353,7 @@ export class AudioEngine {
   /** Rain level: muffled through the closed window, clearer when it is open; silent when it does not rain. */
   private rainTarget() {
     const r = this.rainLevel < 0.03 ? 0 : Math.min(1, this.rainLevel * 1.6);
+    if (this.streetCover !== undefined) return (.46 - .21 * this.streetCover) * r;
     return (this.windowOpen ? RAIN_OPEN : RAIN_CLOSED) * r;
   }
   setFan(..._args: unknown[]): void {}

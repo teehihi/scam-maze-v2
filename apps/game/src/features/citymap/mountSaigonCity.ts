@@ -233,7 +233,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
 
   try {
     const t0 = performance.now();
-    restoreDaySky = installSaigonDaySky(engine.atmosphere.skyMesh, undefined, options.skyPresentation);
+    restoreDaySky = installSaigonDaySky(engine.atmosphere.skyMesh, undefined, options.skyPresentation, engine.atmosphere.state);
     // The nine walkable bounds do not include every hand-built solid. Feed actual engine
     // colliders into generation as well as road rendering so no procedural building is placed
     // over an existing district façade, street solid, or the boarding house.
@@ -282,9 +282,15 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     const authoredTrafficEdges = options.recoverAuthoredTraffic ? [...engine.traffic.graph.edges.keys()] : undefined;
     let plannedExtension:ReturnType<typeof extendTrafficGraph>|undefined;
     const protectedJunctions=new Set([D32_PED_CROSSING_ID]);
+    const nearbyRoofs = [
+      ...collectNativeRainCovers(nativeRoots),
+      ...CITY_LOCAL_SOCIAL_SITES.map(({ roof }) => ({...roof, roofY: 2.63})),
+    ];
     const layer = cityEnabled
       ? addCityLayer(engine.scene, city, {
           software,
+          nearbyRoofs,
+          shadowMapsEnabled: () => engine.renderer.shadowMap.enabled,
           chunkMeters: resolveCityChunkMeters(options.chunkMeters),
           parent: root,
           protectedSolidRects,
@@ -355,11 +361,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           draftMovedTrees: new Map<string,number>(),
           update() {},
         };
-    engine.atmosphere.setCityRainCovers([
-      ...layer.pedestrianAwnings,
-      ...collectNativeRainCovers(nativeRoots),
-      ...CITY_LOCAL_SOCIAL_SITES.map(({ roof }) => ({...roof, roofY: 2.63})),
-    ]);
+    engine.atmosphere.setCityRainCovers([...layer.pedestrianAwnings, ...nearbyRoofs]);
     if ("disposeBuildingAssets" in layer) stopBuildingAssets = layer.disposeBuildingAssets;
     if ("disposeMetroAsset" in layer) stopMetroAsset = layer.disposeMetroAsset;
     if ("disposeBroadleaf" in layer) stopBroadleaf = layer.disposeBroadleaf;
@@ -369,6 +371,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       options.resumePosition?.z ?? engine.camera.position.z,
       engine.atmosphere.state.nightFactor,
       engine.atmosphere.state.wetness,
+      0, engine.atmosphere.state.rainIntensity, engine.atmosphere.sunDir, engine.atmosphere.state,
     );
     // Vòng chân trời giả của map chuẩn (11 cụm tháp tối + tấm nền 880 m) thay cho thành phố ở
     // phía xa khi map đứng một mình ở `/testbus`. Ở đây thành phố thật đã có, để nguyên thì mười
@@ -804,13 +807,13 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
         const { x, z } = engine.camera.position;
         if(alexAssetsReady)alexSun?.update(x,z,elapsedSeconds);
         const { nightFactor, wetness, timeOfDay, rainIntensity } = engine.atmosphere.state;
-        layer.update(x, z, nightFactor, wetness, elapsedSeconds, rainIntensity, engine.atmosphere.sunDir);
+        layer.update(x, z, nightFactor, wetness, elapsedSeconds, rainIntensity, engine.atmosphere.sunDir, engine.atmosphere.state);
         draftProps?.update(elapsedSeconds,nightFactor);
         thiNgheBridge?.update(x,z);
         const residenceInView=residenceStream?.update(x,z,rawFrameSeconds);
         // The district can prefetch props even while only its distant skyline is attached.
         residence?.prefetchPool(engine.camera.position);
-        if (residenceInView) residence?.update(dt,nightFactor,engine.camera.position,engine.atmosphere.sunDir,engine.atmosphere.skyMat.uniforms.uCloudCover.value);
+        if (residenceInView) residence?.update(dt,nightFactor,engine.camera.position,engine.atmosphere.sunDir,engine.atmosphere.state.cloudCover,engine.atmosphere.state);
         else residenceSkyline?.setNight(nightFactor);
         cityPopulation?.update(dt, x, z, rainIntensity, {
           sunDir: engine.atmosphere.sunDir, night: nightFactor, rain: rainIntensity,

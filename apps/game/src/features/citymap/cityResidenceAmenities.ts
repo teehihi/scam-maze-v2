@@ -1,3 +1,4 @@
+import type { WaterWeather } from "../testbus/openworld/world/waterWeather";
 import type { StageCityAsset } from "./cityAssetReveal";
 import { mountPoolApproachLights, mountPoolWalk } from "./cityResidenceAccess";
 import * as T from "three";
@@ -136,7 +137,7 @@ function* prepareGroundPool(parent:T.Object3D,m:Materials,software:boolean,regis
   batch(root,"residence-pool-plinth",shell,[[237.1,.66,40.87,4.66,1.32,.33]]);
   for(const s of RESIDENCE_POOL_SOLIDS)register(s);
   complete=true;
-  return {root,dispose:poolPosts.dispose,prefetch(distance:number,height:number){poolPosts.prefetch(distance,height);updateFurnishing(distance,height);},update(t:number,dark:number,distance:number,sun?:T.Vector3,cloud?:number){updateWater(t,dark,sun,cloud);poolWallBounce.value=.072*(1-dark)+.023;poolPosts.update(dark,sun?.y,cloud);updateSplash(t,dark,distance);}};
+  return {root,dispose:poolPosts.dispose,prefetch(distance:number,height:number){poolPosts.prefetch(distance,height);updateFurnishing(distance,height);},update(t:number,dark:number,distance:number,sun?:T.Vector3,cloud?:number,weather?:WaterWeather){updateWater(t,dark,sun,cloud,weather);poolWallBounce.value=.072*(1-dark)*(1-.58*(cloud??0))+.023;poolPosts.update(dark,sun?.y,cloud);updateSplash(t,dark,distance);}};
   } finally { if(!complete)poolPosts.dispose(); }
 }
 
@@ -399,10 +400,10 @@ export function* prepareResidenceAmenities(parent:T.Object3D,parcel:CityRect,m:M
   return {
     dispose:pool.dispose,
     prefetchPool(camera:T.Vector3) { pool.prefetch(poolDistance(camera), camera.y); },
-    update(dt:number,night:number,camera:T.Vector3,sun?:T.Vector3,cloud?:number) {
+    update(dt:number,night:number,camera:T.Vector3,sun?:T.Vector3,cloud?:number,weather?:WaterWeather) {
     const distance=poolDistance(camera);
     pool.root.visible=distance<(software?58:112);
-    if(pool.root.visible){elapsed=(elapsed+dt)%1800;pool.update(elapsed,night,distance,sun,cloud);}
+    if(pool.root.visible){elapsed=(elapsed+dt)%1800;pool.update(elapsed,night,distance,sun,cloud,weather);}
     garage.update(night,camera);
   }};
   } finally { if(!complete)pool.dispose(); }

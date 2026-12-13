@@ -5,6 +5,8 @@
  * hooks and subtle world-space tropical weathering (rising wall dampness, plaster variation, wet puddles).
  */
 import * as T from "three";
+import { initialWaterAir, WATER_IMPACTS } from "./waterWeather";
+import { groundShelterGLSL, groundShelterUniforms } from "./groundShelter";
 import { installSaigonRoadWeather, setSaigonRoadWetness } from "./saigonRoadWeather";
 
 const loader = new T.TextureLoader();
@@ -99,18 +101,14 @@ function loadPhotoTex(
 
 export const SAIGON_SHADER_UNIFORMS = {
   uWetness: { value: 0.86 },
+  uStandingWater: { value: 0 },
+  uFilm: { value: 0 },
   uNight: { value: 0.95 },
   uTime: { value: 0.0 },
   uRain: { value: 0.36 },
 };
 
-/**
- * GTA 6-Grade World-Space Tropical Weathering & Wet-Road Reflection Shader Injection:
- *  - True non-repeating Hash Value-Noise + 3-Octave FBM (ZERO periodic sin/cos plaid tiling!)
- *  - Ground-only rising monsoon dampness & moss (y ∈ [0, 1.85m] ONLY — NEVER repeating up skyscraper floors!)
- *  - Weather-driven dynamic puddles (dry dusty asphalt at Clear noon, glossy puddles + animated raindrop ripples in rain!)
- *  - View-aligned Anisotropic Wet-Asphalt City Light Streaks across EVERY boulevard & granite plaza at night!
- */
+/** Photographic wall and slab surfaces, with metre-scale variation. */
 function injectTropicalWeathering(
   mat: T.MeshStandardMaterial,
   mode: "wall" | "floor",
@@ -119,21 +117,27 @@ function injectTropicalWeathering(
   mat.customProgramCacheKey = () => `saigon-weather-v2-${mode}-${strength.toFixed(1)}`;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uSaigonWet = SAIGON_SHADER_UNIFORMS.uWetness;
-    shader.uniforms.uSaigonNight = SAIGON_SHADER_UNIFORMS.uNight;
-    shader.uniforms.uSaigonTime = SAIGON_SHADER_UNIFORMS.uTime;
-    shader.uniforms.uSaigonRain = SAIGON_SHADER_UNIFORMS.uRain;
+    if (mode === "floor") Object.assign(shader.uniforms, groundShelterUniforms, {
+      uSaigonStanding: SAIGON_SHADER_UNIFORMS.uStandingWater,
+      uSaigonFilm: SAIGON_SHADER_UNIFORMS.uFilm,
+    });
 
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vSaigonWorld;\nvarying vec3 vSaigonNorm;")
       .replace(
         "#include <worldpos_vertex>",
         `#include <worldpos_vertex>
-         vSaigonWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
-         vSaigonNorm = normalize(mat3(modelMatrix) * objectNormal);`,
+         vec4 surfacePoint = vec4(transformed, 1.0);
+         #ifdef USE_INSTANCING
+           surfacePoint = instanceMatrix * surfacePoint;
+         #endif
+         vSaigonWorld = (modelMatrix * surfacePoint).xyz;
+         vSaigonNorm = inverseTransformDirection(transformedNormal, viewMatrix);`,
       );
 
     const noiseLib = /* glsl */ `
-      uniform float uSaigonWet, uSaigonNight, uSaigonTime, uSaigonRain;
+      uniform float uSaigonWet;
+      ${mode === "floor" ? groundShelterGLSL + "uniform float uSaigonFilm, uSaigonStanding;" : ""}
       varying vec3 vSaigonWorld;
       varying vec3 vSaigonNorm;
       float sHash(vec2 p) {
@@ -175,14 +179,18 @@ function injectTropicalWeathering(
           diffuseColor.rgb *= macroVar * mix(vec3(1.0), vec3(0.42, 0.44, 0.39), grime);
         `
         : /* glsl */ `
-          float fbmPuddle = sFbm(vSaigonWorld.xz * 0.16);
-          float detailPuddle = sNoise(vSaigonWorld.xz * 0.95);
-          float fineGrain = sNoise(vSaigonWorld.xz * 14.0) * 0.6 + sNoise(vSaigonWorld.xz * 31.0) * 0.4;
-          float puddleRaw = smoothstep(0.42, 0.76, fbmPuddle * 0.78 + detailPuddle * 0.22);
-          float puddleMask = puddleRaw * smoothstep(0.08, 0.85, uSaigonWet);
-          float wetDark = mix(1.0, 0.64, uSaigonWet * 0.55 + puddleMask * 0.45);
-          float dryVar = 0.94 + (fbmPuddle - 0.5) * 0.24 + (fineGrain - 0.5) * 0.14;
-          diffuseColor.rgb *= dryVar * mix(1.0, wetDark, ${strength.toFixed(2)});
+          float slabMacro = sNoise(vSaigonWorld.xz * .34);
+          float slabFine = sNoise(vSaigonWorld.xz * 2.7);
+          float slabFacing = smoothstep(.72,.99,vSaigonNorm.y);
+          float exposed = uSaigonWet > 0.0 ? slabFacing * groundExposure(vSaigonWorld) : .0;
+          float moisture = uSaigonWet * exposed * ${strength.toFixed(2)};
+          float film = uSaigonFilm * exposed;
+          // Low joints fill before the aggregate itself is submerged.
+          float joint = 1.0 - smoothstep(.045, .19, dot(diffuseColor.rgb, vec3(.2126,.7152,.0722)));
+          float pool = smoothstep(.86, 1.14, slabMacro * .50 + slabFine * .22 + joint * .11
+                                    + uSaigonStanding * .39) * exposed;
+          diffuseColor.rgb *= (1.0 + (slabMacro - .5) * .24 + (slabFine - .5) * .11)
+                            * (1.0 - .26 * moisture - .10 * film - .12 * pool);
         `;
 
     shader.fragmentShader = shader.fragmentShader
@@ -191,41 +199,17 @@ function injectTropicalWeathering(
 
     if (mode === "floor") {
       shader.fragmentShader = shader.fragmentShader
-        .replace(
-          "#include <roughnessmap_fragment>",
-          /* glsl */ `
-          #include <roughnessmap_fragment>
-          float rFbm = sFbm(vSaigonWorld.xz * 0.16);
-          float rDet = sNoise(vSaigonWorld.xz * 0.95);
-          float rPuddle = smoothstep(0.42, 0.76, rFbm * 0.78 + rDet * 0.22) * smoothstep(0.08, 0.85, uSaigonWet);
-          float dryRough = roughnessFactor;
-          float wetRough = mix(0.38, 0.08, rPuddle);
-          roughnessFactor = clamp(mix(dryRough, wetRough, uSaigonWet), 0.07, 0.96);
-          `,
-        )
-        .replace(
-          "#include <lights_fragment_end>",
-          /* glsl */ `
-          #include <lights_fragment_end>
-          // Physically-restrained micro-grain wet asphalt specular glint (warm sodium streetlamps + subtle cool LED)
-          if (uSaigonWet > 0.22 && uSaigonNight > 0.15 && vSaigonNorm.y > 0.7) {
-            vec3 viewV = normalize(cameraPosition - vSaigonWorld);
-            float fresnelW = pow(1.0 - clamp(viewV.y, 0.0, 1.0), 3.6);
-            float streakPuddle = smoothstep(0.46, 0.80, sFbm(vSaigonWorld.xz * 0.18)) * uSaigonWet;
-            float microGrain = 0.55 + 0.45 * sNoise(vSaigonWorld.xz * 7.5);
-            vec2 ripUv = fract(vSaigonWorld.xz * 1.35) - 0.5;
-            float ripWave = sin(length(ripUv) * 30.0 - uSaigonTime * 9.0) * exp(-length(ripUv) * 5.5) * uSaigonRain;
-            // Tight, crisp specular streaks strictly along curb streetlamps (zero fuzzy rainbow airbrush!)
-            vec2 projXZ = vSaigonWorld.xz - viewV.xz * (2.2 / max(viewV.y, 0.15));
-            float glint1 = pow(sNoise(vec2(projXZ.x * 0.55 + ripWave * 0.15, projXZ.y * 0.16)), 5.0);
-            float glint2 = pow(sNoise(vec2(projXZ.x * 0.16, projXZ.y * 0.55 + ripWave * 0.15)), 5.0);
-            float warmMix = sNoise(projXZ * 0.18);
-            vec3 lampTint = mix(vec3(1.0, 0.78, 0.46), vec3(0.76, 0.86, 1.0), smoothstep(0.62, 0.88, warmMix));
-            float streakInt = (glint1 + glint2) * microGrain * fresnelW * (0.14 + streakPuddle * 0.65) * uSaigonNight * 0.22;
-            reflectedLight.indirectSpecular += lampTint * streakInt;
-          }
-          `,
-        );
+        .replace("#include <metalnessmap_fragment>", `
+          #include <metalnessmap_fragment>
+          float stone = clamp(roughnessFactor / max(.01, roughness), .42, 1.0);
+          roughnessFactor = mix(stone * .84 - moisture * .12, .29 + .08 * joint, film);
+          roughnessFactor = mix(roughnessFactor, .10, pool);
+          metalnessFactor = 0.0;
+        `)
+        .replace("#include <normal_fragment_maps>", `
+          #include <normal_fragment_maps>
+          normal = normalize(mix(normal, nonPerturbedNormal, pool * .84));
+        `);
     }
   };
 }
@@ -459,7 +443,11 @@ function createSaigonRiverWaterMaterial(surface: "legacy" | "landmark"): T.Shade
       uFogColor: { value: new T.Color(0x1d1a26) },
       uFogDensity: { value: 0.0022 },
       uSkyHorizon: { value: new T.Color(0x262230) },
-      ...(landmark ? { uWind: { value: 0.35 } } : {}),
+      ...(landmark ? {
+        uWind: { value: 0.35 },
+        uWaterAir: { value:initialWaterAir() },
+        uBoatWakes: { value:[new T.Vector4(0,0,0,0), new T.Vector4(0,0,0,0)] },
+      } : {}),
     },
     vertexShader: /* glsl */ `
       varying vec3 vWorldPos;
@@ -480,6 +468,9 @@ function createSaigonRiverWaterMaterial(surface: "legacy" | "landmark"): T.Shade
 
       #ifdef LANDMARK_RIVER
       uniform float uWind;
+      uniform vec4 uWaterAir;
+      uniform vec4 uBoatWakes[2];
+      ${WATER_IMPACTS}
 
       // Compute each wave's slope directly, rather than sampling a height field
       // three times per fragment. Suppress near-subpixel waves at grazing angles.
@@ -501,6 +492,20 @@ function createSaigonRiverWaterMaterial(surface: "legacy" | "landmark"): T.Shade
                               + 0.034 * crest(10.81 * sideways + 2.37 * along - 4.53 * t));
         float wind = mix(0.72, 1.23, clamp(uWind, 0.0, 1.0));
         ripple *= packet * wind;
+        float front = dot(p-vec2(40.,-442.),uWaterAir.xy);
+        ripple += uWaterAir.xy*(.057*uWind*crest(front*6.9 - 5.2*t + packet*2.));
+        ripple += rainSlopes(p,t,uRain,length(fwidth(p)));
+        // Divergent wake and trailing disturbed water follow each real hull,
+        // including when it wraps at the end of the navigable reach.
+        for(int i=0;i<2;i++) {
+          vec4 boat = uBoatWakes[i];
+          vec2 q = p-boat.xy;
+          float aft = -q.x*sign(boat.z)-.27*abs(boat.z);
+          float edge = abs(q.y)-2.55-.31*aft;
+          float fade = smoothstep(-1.,3.,aft)*(1.-smoothstep(9.,37.,aft));
+          float wave = crest(5.4*edge-1.12*t)*(1.-smoothstep(.3,3.2,abs(edge)));
+          ripple += .047*boat.w*fade*wave*vec2(.31*sign(boat.z),sign(q.y));
+        }
         ripple += uRain * 0.027 * vec2(crest(19.1 * along + 13.32 * sideways - 9.2 * t),
                                       crest(-8.7 * along + 21.6 * sideways + 8.63 * t));
         return normalize(vec3(ripple.x, 1.0, ripple.y));
@@ -538,13 +543,30 @@ function createSaigonRiverWaterMaterial(surface: "legacy" | "landmark"): T.Shade
         vec3 deepDay = vec3(0.069, 0.074, 0.046);
         vec3 deepNight = vec3(0.008, 0.014, 0.016);
         float sediment = 0.93 + 0.07 * sin(p.x * 0.043 + p.y * 0.074 + N.x * 1.3);
-        vec3 baseCol = mix(deepDay * sediment * (1.0 - 0.17 * uRain), deepNight, uNight);
+        float cloud = smoothstep(.23,.9,uWaterAir.w);
+        // Ba Son bridge's raised road deck occludes direct light at the water.
+        vec2 atDeck = p + uSunDir.xz * (18.32/max(.12,uSunDir.y));
+        vec2 bridge = 1.-smoothstep(vec2(6.,55.),vec2(8.,57.),abs(atDeck-vec2(148.,-444.)));
+        float deckShade = bridge.x*bridge.y;
+        vec3 baseCol = mix(deepDay * sediment * (1.0 - 0.22 * cloud)*(1.-deckShade*.51), deepNight, uNight);
         vec3 horizon = mix(vec3(0.255, 0.33, 0.38), uSkyHorizon, 0.52);
         vec3 zenith = vec3(0.077, 0.168, 0.269);
         vec3 clearSky = mix(horizon, zenith, altitude);
         vec3 rainSky = mix(vec3(0.21, 0.25, 0.26), vec3(0.12, 0.16, 0.18), altitude);
         vec3 nightSky = mix(vec3(0.046, 0.073, 0.1), vec3(0.011, 0.022, 0.046), altitude);
-        vec3 reflCol = mix(mix(clearSky, rainSky, clamp(uRain, 0.0, 1.0)), nightSky, uNight);
+        vec3 reflCol = mix(mix(clearSky, rainSky, max(uRain,cloud*.82)), nightSky, uNight);
+        // Project the reflected ray onto the hull before adding the cabin lights.
+        for(int i=0;i<2;i++){
+          vec4 boat=uBoatWakes[i];
+          float toHull=(boat.y-p.y)*sign(ray.z)/max(.04,abs(ray.z));
+          vec2 hullHit = vec2(p.x+toHull*ray.x-boat.x,ray.y*toHull);
+          float valid = smoothstep(0.,2.,toHull)*smoothstep(0.,1.,boat.w);
+          float hull = (1.-smoothstep(.40,.52,abs(hullHit.x)/max(.01,abs(boat.z))))*valid;
+          hull *= 1.-smoothstep(2.3,3.5,hullHit.y);
+          float cabin = (1.-smoothstep(.21,.37,abs(hullHit.x)/max(.01,abs(boat.z))))
+                        *(1.-smoothstep(.34,1.02,abs(hullHit.y-1.95)));
+          reflCol = mix(reflCol,vec3(.021,.034,.037)+vec3(1.,.50,.12)*cabin*uNight,hull*.84);
+        }
         #else
         float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
         vec3 deepDay = vec3(0.11, 0.20, 0.19); // authentic alluvial Saigon River jade-brown tint
@@ -574,7 +596,7 @@ function createSaigonRiverWaterMaterial(surface: "legacy" | "landmark"): T.Shade
         float normalPixelSpan = min(0.19, fwidth(N.x) + fwidth(N.z));
         float gloss = mix(125.0, 48.0, max(clamp(uRain, 0.0, 1.0), normalPixelSpan * 5.0));
         float spec = pow(max(dot(N, H), 0.0), gloss)
-          * smoothstep(0.0, 0.17, L.y) * (1.0 - uNight) * (1.0 - 0.66 * uRain) * 0.83;
+          * smoothstep(0.0, 0.17, L.y) * (1.0 - uNight) * (1.0 - 0.93 * cloud) * (1.-deckShade)*.83;
         vec3 specCol = mix(vec3(1.0, 0.68, 0.37), vec3(1.0, 0.93, 0.78), smoothstep(0.0, 0.46, L.y));
         vec3 col = mix(baseCol, reflCol, fresnel) + specCol * spec;
         #else
@@ -586,10 +608,8 @@ function createSaigonRiverWaterMaterial(surface: "legacy" | "landmark"): T.Shade
         float fogFactor = 1.0 - exp(-pow(vFogDepth * (uFogDensity * 0.72), 2.0));
         col = mix(col, uFogColor, clamp(fogFactor, 0.0, 0.88));
         gl_FragColor = vec4(col, 1.0);
-        #ifdef LANDMARK_RIVER
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-        #endif
       }
     `,
   });
