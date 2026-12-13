@@ -1,5 +1,7 @@
 // The Chapter 1 cash ride uses the original rig, without changing any TestBus assets or behavior.
 import * as T from "three";
+import { createMarketFace } from "../../testbus/openworld/simulation/marketFace";
+import { lineVoiceClock } from "../device/lineVoice";
 import { createChapterReturnRide, type ReturnHost } from "./chapterReturnRide";
 import { mountReturnNeighbor } from "./chapterReturnNeighbor";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -36,7 +38,7 @@ export interface SuperCubStory extends ReturnHost {
 }
 
 /** Local (bike-relative) two-bone pose aimed at genuine grip and footpeg locations. */
-function poseDriver(driver: T.Object3D) {
+export function poseDriver(driver: T.Object3D, pivot: T.Object3D) {
   const up = new T.Vector3(0, 1, 0);
   const bound = new T.Box3().setFromObject(driver, true);
   driver.scale.setScalar(1.69 / Math.max(.1, bound.max.y - bound.min.y));
@@ -55,7 +57,7 @@ function poseDriver(driver: T.Object3D) {
   const hips = bone("pelvis", "Hips");
   if (!hips) return false;
   const hipPos = hips.getWorldPosition(new T.Vector3());
-  driver.position.add(new T.Vector3(0, .87, -.05).sub(hipPos));
+  driver.position.add(new T.Vector3(0, .856, -.05).sub(hipPos));
   driver.updateMatrixWorld(true);
   const solve = (a: T.Object3D|undefined, b: T.Object3D|undefined, c: T.Object3D|undefined, target: T.Vector3, pole: T.Vector3) => {
     if (!a || !b || !c) return;
@@ -73,25 +75,62 @@ function poseDriver(driver: T.Object3D) {
     place(a,b,mid);
     place(b,c,start.clone().addScaledVector(dir,distance).sub(b.getWorldPosition(new T.Vector3())));
   };
+  // The reference mesh has no finger or jaw bones. A grip is at the palm,
+  // not the wrist joint. Bake both IK arcs before the bike enters world space.
+  const spine = bone("spine_01","Spine"), neck = bone("neck_01","Neck");
+  if (spine && neck) {
+    spine.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.64));
+    neck.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-.56));
+    driver.updateMatrixWorld(true);
+  }
+  const steerPoses: ((index: number, alpha: number) => void)[] = [];
+  const rest = pivot.quaternion.clone(), arc = 24;
+  const inverseRest = rest.clone().invert();
   for (const [side, label, x] of [["l","Left", 1],["r","Right",-1]] as const) {
-    solve(bone("upperarm_"+side,label+"Arm"),bone("lowerarm_"+side,label+"ForeArm"),bone("hand_"+side,label+"Hand"),
-      new T.Vector3(x*.29,1.03,.47),new T.Vector3(x*.5,-1,-.3));
+    const upper = bone("upperarm_"+side,label+"Arm"), lower = bone("lowerarm_"+side,label+"ForeArm");
+    const hand = bone("hand_"+side,label+"Hand");
+    if (upper && lower && hand) {
+      const joints = [upper, lower, hand];
+      const base = joints.map(joint=>joint.quaternion.clone());
+      const frames = Array.from({length:arc+1},(_,i)=>{
+        joints.forEach((joint,j)=>joint.quaternion.copy(base[j]));
+        upper.updateMatrixWorld(true);
+        const rotation = new T.Quaternion().setFromEuler(new T.Euler(
+          pivot.rotation.x, .42*(2*i/arc-1), pivot.rotation.z, pivot.rotation.order,
+        )).multiply(inverseRest);
+        const target = new T.Vector3(x*.29,1.124,.267).sub(pivot.position).applyQuaternion(rotation).add(pivot.position);
+        solve(upper,lower,hand,target,new T.Vector3(x*.5,-1,-.3));
+        hand.quaternion.copy(lower.getWorldQuaternion(new T.Quaternion()).invert())
+          .multiply(rotation).multiply(new T.Quaternion().setFromAxisAngle(up,-x*Math.PI/2));
+        return joints.map(joint=>joint.quaternion.clone());
+      });
+      steerPoses.push((index,alpha)=>joints.forEach((joint,j)=>
+        joint.quaternion.slerpQuaternions(frames[index][j],frames[index+1][j],alpha)));
+    }
     solve(bone("thigh_"+side,label+"UpLeg"),bone("calf_"+side,label+"Leg"),bone("foot_"+side,label+"Foot"),
-      new T.Vector3(x*.165,.29,.02),new T.Vector3(x*.4,0,1).addScaledVector(up,.05));
+      new T.Vector3(x*.228,.29,.02),new T.Vector3(x*.64,0,1).addScaledVector(up,.05));
   }
   // Bake one stabilising foot pose in rig space before the driver is attached
   // to the moving bike. Never add offsets to the running animation each frame.
   const thigh = bone("thigh_r", "RightUpLeg"), calf = bone("calf_r", "RightLeg"), foot = bone("foot_r", "RightFoot");
   if (!thigh || !calf || !foot) return () => {};
-  const thighRide = thigh.quaternion.clone(), calfRide = calf.quaternion.clone();
-  solve(thigh, calf, foot, new T.Vector3(-.29, .08, .045), new T.Vector3(-.4, .05, 1));
+  const thighRide = thigh.quaternion.clone(), calfRide = calf.quaternion.clone(), footRide = foot.quaternion.clone();
+  solve(thigh, calf, foot, new T.Vector3(-.211, .135, .005), new T.Vector3(-.4, .05, 1));
+  foot.quaternion.copy(calf.getWorldQuaternion(new T.Quaternion()).invert()).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.46));
+  const footDown = foot.quaternion.clone();
   const thighDown = thigh.quaternion.clone(), calfDown = calf.quaternion.clone();
   thigh.quaternion.copy(thighRide);
   calf.quaternion.copy(calfRide);
-  return (weight: number) => {
+  const update = (weight: number) => {
+    const frame = T.MathUtils.clamp((pivot.rotation.y/.42+1)*arc/2,0,arc);
+    const index = Math.min(arc-1, Math.floor(frame));
+    for (const pose of steerPoses) pose(index,frame-index);
+    foot.quaternion.slerpQuaternions(footRide, footDown, weight);
     thigh.quaternion.slerpQuaternions(thighRide, thighDown, weight);
     calf.quaternion.slerpQuaternions(calfRide, calfDown, weight);
   };
+  update(1);
+  return update;
 }
 
 export function mountChapterSuperCub(
@@ -106,6 +145,7 @@ export function mountChapterSuperCub(
   let front: T.Object3D|undefined, rear: T.Object3D|undefined, steer: T.Object3D|undefined;
   let driver: T.Object3D|undefined, chassis: T.Object3D|undefined, brake: T.MeshStandardMaterial|undefined;
   let head: T.Object3D|undefined, headNeutralYaw = 0;
+  let driverFace: ReturnType<typeof createMarketFace>, faceTime = 0;
   let setFoot: ((weight: number) => void) | undefined, footWeight = 0, failed = false;
   let parked: T.Object3D|undefined, standingDriver: T.Object3D|undefined;
   let phaseTime = 0, distance = 0, speed = 0, yaw = 0, pastYaw = 0;
@@ -143,9 +183,11 @@ export function mountChapterSuperCub(
       front = bike.getObjectByName("front_wheel_pivot");
       rear = bike.getObjectByName("rear_wheel_pivot");
       steer = bike.getObjectByName("steering_pivot");
-      const foot = poseDriver(person);
+      const foot = steer && poseDriver(person, steer);
       if (!front || !rear || !steer || !foot) { failed = true; disposeScene(bike); disposeScene(person); return; }
       setFoot = foot;
+      driverFace = createMarketFace(person,"driver");
+      footWeight = 1;
       const box = new T.Box3().setFromObject(bike, true);
       bike.position.y = -box.min.y;
       person.position.y += bike.position.y;
@@ -180,7 +222,7 @@ export function mountChapterSuperCub(
     if (brake) brake.emissiveIntensity = grounded || speed < lastSpeed - .01 ? 1.3 : .28;
     lastSpeed = speed;
     if (steer) steer.rotation.y = T.MathUtils.lerp(steer.rotation.y, T.MathUtils.clamp(steering, -.42, .42), .2);
-    if (chassis) chassis.rotation.z = T.MathUtils.lerp(chassis.rotation.z, -(steer?.rotation.y ?? 0) * .3, .2);
+    if (chassis) chassis.rotation.z = T.MathUtils.lerp(chassis.rotation.z, grounded ? 0 : -(steer?.rotation.y ?? 0) * .3, .2);
     footWeight = T.MathUtils.lerp(footWeight, grounded ? 1 : 0, .16);
     setFoot?.(footWeight);
   }, neighbor.update, preserveRestoredFeet);
@@ -249,6 +291,8 @@ export function mountChapterSuperCub(
       steer.rotation.y = T.MathUtils.damp(steer.rotation.y,steerTarget,7,step);
       chassis.rotation.z = T.MathUtils.damp(chassis.rotation.z, speed > .3 ? -steerTarget*.35 : 0,5,step);
     }
+    footWeight = T.MathUtils.damp(footWeight, speed < .32 ? 1 : 0, 11, step);
+    setFoot?.(footWeight);
     root.position.copy(point);
     root.rotation.y = yaw;
     right.set(tangent.z,0,-tangent.x).normalize();
@@ -296,6 +340,14 @@ export function mountChapterSuperCub(
         root.visible = true;
       }
       conversation.step(dt);
+      if (driverFace && root.visible) {
+        const current = home.dialogue ?? conversation.dialogue;
+        const clock = current ? lineVoiceClock(`street-line:${current.lineKey}`) : null;
+        headTarget.copy(world.feet);
+        headTarget.y += 1.58;
+        driverFace(dt,faceTime += dt,current?.currentVoiceId ?? null,clock,
+          current && !home.mounted ? headTarget : null);
+      }
       if (head?.parent) {
         let targetYaw = phase === "ride" ? (steer?.rotation.y ?? 0) * 0.55 : 0;
         if ((conversation.dialogue || (home.dialogue && !home.mounted)) && root.visible) {

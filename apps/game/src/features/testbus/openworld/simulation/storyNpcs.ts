@@ -1,4 +1,4 @@
-import { createMarketFace } from "./marketFace";
+import { createMarketFace, cubOfferBeat } from "./marketFace";
 import { landlordTrackId } from "./landlordVisemes";
 import { lineVoiceClock } from "../../../chapter1/device/lineVoice";
 import { mission03VoiceSeconds, superCubVoiceHoldSeconds } from "../../../chapter1/voice/mission02Voice";
@@ -454,7 +454,8 @@ export function createStoryNpcDirector(
         living,
         walkSpeed,
         realism,
-        marketFace: profile.id === "interviewee_q5" ? createMarketFace(obj,"coba") : undefined,
+        marketFace: profile.id === "interviewee_q5" ? createMarketFace(obj,"coba") :
+          profile.id === "unverified_driver" ? createMarketFace(obj,"driver") : undefined,
         mixer,
         approach,
         idleAction,
@@ -537,7 +538,8 @@ export function createStoryNpcDirector(
       let closestGreetingDistance = 7.2;
       for (const npc of spawned) {
         const isBa = npc.profile.id === "interviewee_q5";
-        const marketClock = isBa && activeDialogue ? lineVoiceClock(`street-line:${activeDialogue.lineKey}`) : null;
+        const isDriver = npc.profile.id === "unverified_driver";
+        const marketClock = activeDialogue && (isBa || (isDriver && activeDialogue.npcId === npc.profile.id)) ? lineVoiceClock(`street-line:${activeDialogue.lineKey}`) : null;
         const marketStep = isBa ? market.move(npc.root, dt, time, playerPos, line, playerOnFoot, marketClock) : null;
         if (marketStep?.call && !activeDialogue) {
           const voiceId = "m02.s01.coba.04";
@@ -668,8 +670,11 @@ export function createStoryNpcDirector(
         // the same skeleton, especially visible when the hero is on reduced LOD.
         // Keep ambient gaze and balance, but not the generic talking/listening
         // nod or arm oscillators when the market director owns her performance.
-        const directed = isBa && atMarket(phase);
+        const directed = (isBa && atMarket(phase)) || (isDriver && (isTalkingToPlayer || isBarkingNow));
+        const bark = isBarkingNow ? activeBark?.voiceId : null;
+        const faceClock = npc.marketFace && bark ? lineVoiceClock(`street-bark:${bark}`) : marketClock;
         if (!npc.courtyard) npc.realism.update({
+          leftArmCue: isDriver && directed ? cubOfferBeat(bark ?? line,faceClock) : 0,
           dt,
           time,
           playerPos,
@@ -710,9 +715,8 @@ export function createStoryNpcDirector(
         }
 
         if (npc.marketFace && dist < 12) {
-          const bark = isBarkingNow ? activeBark?.voiceId : null;
-          npc.marketFace(dt,time,line ?? bark ?? null,bark ? lineVoiceClock(`street-bark:${bark}`) : marketClock,
-            marketStep?.look ?? (directed ? playerPos : null));
+          npc.marketFace(dt,time,bark ?? line,faceClock,
+            marketStep?.look ?? (glancingAtBus ? busFocus : directed ? playerPos : null));
         }
         // Update hand prop AFTER realism raises the right forearm so clipboard/phone/helmet sits in hand!
         if (npc.handProp && npc.handBone) {

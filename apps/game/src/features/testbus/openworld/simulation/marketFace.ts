@@ -1,16 +1,18 @@
 import * as T from "three";
 import { mission02VoiceUrl } from "../../../chapter1/voice/mission02Voice";
 import type { lineVoiceClock } from "../../../chapter1/device/lineVoice";
+import { cubTracks } from "./cubTracks.generated";
 import { marketTracks } from "./marketTracks.generated";
 import { createSpeechPose, sampleSpeechPose } from "./visemeSampler";
 
 export type MarketClip = ReturnType<typeof lineVoiceClock>;
-type Role = "fish_vendor" | "delivery" | "coba";
+type Role = "fish_vendor" | "delivery" | "coba" | "driver";
 
 /** Per-scan calibration, measured on orthographic projections of the actual
  * GLB UVs in bind space. Scale converts local units into working millimetres;
  * the mouth centre is the origin. The eyes are not mirror-symmetric. */
 const scans = {
+  driver: { scale: 845, x: 0, y: 618, z: 112, eyes: [-30, 69, 29, 69], width: 32, bend: 5, offset: 1.18 },
   fish_vendor: { scale: 1350, x: -3, y: 1384, z: 114, eyes: [-28.5, 69, 30.5, 70], width: 23, bend: -2, offset: .41 },
   delivery: { scale: 860, x: 1.5, y: 653, z: 94, eyes: [-37, 70, 38.5, 68], width: 28, bend: 2, offset: 1.8 },
   coba: { scale: 790, x: -.5, y: 597, z: 77, eyes: [-35.5, 66, 32, 66], width: 31, bend: 5, offset: 2.63 },
@@ -19,11 +21,11 @@ const scans = {
 export function marketTake(role: Role, id: string | null, clock: MarketClip) {
   if (!id?.includes("." + role + ".") || !clock?.clipUrl) return;
   for (const lang of ["vi", "en"] as const) {
-    if (clock.clipUrl === mission02VoiceUrl(id, lang)) return marketTracks[lang + ":" + id];
+    if (clock.clipUrl === mission02VoiceUrl(id, lang)) return (role === "driver" ? cubTracks : marketTracks)[lang + ":" + id];
   }
 }
 
-// A compact bind-space facial rig for these three single-surface scans (no
+// A compact bind-space facial rig for these single-surface scans (no
 // jaw/eye bones). Apply before skinning so the jaw moves with the head. No
 // per-vertex CPU upload, cloned mesh or extra draw calls. The same uniforms
 // drive the oral aperture, lids and pupil direction on the albedo layer.
@@ -88,6 +90,24 @@ const shade = /* glsl */`
   }
 `;
 
+/** Clip-independent direction: no audio energy is ever routed into head motion. */
+export function cubExpression(id: string | null, speaking: boolean) {
+  const dispute = /\.(stop|walk|pay_extra|16|17|19|20|22|23|24|25)$/.test(id ?? "");
+  const invite = /\.(ambient|opening|board|01|02|18|21)$/.test(id ?? "");
+  if (!speaking) return { smile: dispute ? -.56 : -.13, brow: .14 };
+  if (dispute) return { smile: -.96, brow: -.85 };
+  return invite ? { smile: .63, brow: .61 } : { smile: .01, brow: .28 };
+}
+
+/** One invitation / fare beat on the free arm; no loop while waiting for Alex. */
+export function cubOfferBeat(id: string | null, clock: MarketClip) {
+  if (!clock || !marketTake("driver",id,clock)) return 0;
+  const invite = id === "m02.driver.ambient" || id === "m02.driver.opening";
+  if (!invite && id !== "m02.driver.ask_fare" && id !== "m02.driver.board") return 0;
+  const t = clock.time - (invite ? .26 : .08);
+  return (invite ? .72 : .46) * (T.MathUtils.smoothstep(t,0,.45) - T.MathUtils.smoothstep(t,.91,1.56));
+}
+
 export function createMarketFace(root: T.Object3D, role: Role) {
   const mesh = root.getObjectByProperty("isSkinnedMesh",true);
   if (!(mesh instanceof T.SkinnedMesh) || !(mesh.material instanceof T.MeshStandardMaterial)) return;
@@ -117,7 +137,7 @@ export function createMarketFace(root: T.Object3D, role: Role) {
   return (dt: number, t: number, id: string | null, clock: MarketClip, focus?: T.Vector3 | null) => {
     const take = marketTake(role,id,clock);
     sampleSpeechPose(take,clock?.time,pose);
-    const ease = 1 - Math.exp(-dt*30);
+    const ease = role === "driver" && !take ? 1 : 1 - Math.exp(-dt*30);
     speech.x += (pose.jawOpen*(1-pose.mouthClose)-speech.x)*ease;
     speech.y += (pose.mouthPucker + pose.mouthFunnel*.27 - speech.y)*ease;
     speech.z += (pose.mouthStretch-speech.z)*ease;
@@ -130,8 +150,9 @@ export function createMarketFace(root: T.Object3D, role: Role) {
     }
     const asking = role === "delivery" || id?.endsWith(".03") || id?.endsWith(".01");
     const warm = role === "coba" || id?.endsWith("fish_vendor.07");
-    mood.z = damp(mood.z,warm ? .62 : .04,5,dt);
-    mood.w = damp(mood.w,take && asking ? .82 : take ? -.25 : .12,6,dt);
+    const cub = role === "driver" ? cubExpression(id,!!take) : null;
+    mood.z = damp(mood.z,cub?.smile ?? (warm ? .62 : .04),5,dt);
+    mood.w = damp(mood.w,cub?.brow ?? (take && asking ? .82 : take ? -.25 : .12),6,dt);
     local.set(0,0,1);
     if (focus && head) head.worldToLocal(local.copy(focus));
     look.y = damp(look.y,clamp(7*Math.atan2(local.x,local.z),-3,3),14,dt);

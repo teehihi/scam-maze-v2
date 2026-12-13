@@ -41,6 +41,8 @@ export interface HumanRealismUpdate {
   hasActiveMixer?: boolean;
   /** Live speech syllable energy (0..1) synced with active dialogue reveal for lip-sync & hand beats. */
   speechIntensity?: number;
+  /** Isolated cue for a free left hand; never drives the head or jaw. */
+  leftArmCue?: number;
   /** True when the NPC holds a handheld prop (clipboard, phone, helmet) so right forearm raises naturally. */
   holdingProp?: boolean;
 }
@@ -326,6 +328,7 @@ export function createHumanRealismRig(
       rain = 0,
       hasActiveMixer = false,
       speechIntensity = 0,
+      leftArmCue = 0,
       holdingProp = false,
     }) {
       if (!hasSkeleton) return;
@@ -502,7 +505,7 @@ export function createHumanRealismRig(
 
       // Expressive chest-height conversational gesture posture when talking or listening
       const talkArmLiftR = activity === "talking" ? (0.34 + talkGestureR * 0.95) : activity === "listening" ? 0.14 : 0;
-      const talkArmLiftL = activity === "talking" ? (0.24 + talkGestureL * 0.85) : activity === "listening" ? 0.12 : 0;
+      const talkArmLiftL = activity === "talking" ? (0.24 + talkGestureL * 0.85) : activity === "listening" ? 0.12 : leftArmCue;
 
       const rightUpperPitch =
         (rainHunch * 0.35 + Math.max(talkArmLiftR, phoneRaise, propRaise) * 0.62 + defensiveLift * 0.55) * armScale;
