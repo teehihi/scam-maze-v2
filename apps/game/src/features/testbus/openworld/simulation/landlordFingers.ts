@@ -11,6 +11,9 @@ const cupOpen = [
 ];
 // Oppose the cup with the thumb base and distribute the closing bend over
 // the two shorter joints. Concentrating it in the base kinks the thumb web.
+// Bind-local right CMC opposition fitted to the far wall of the actual
+// tapered cup. The thumb stays beside the drink, not folded down or over it.
+const rightCupOpposition = new T.Quaternion(-.05794460,-.50654444,.38035289,.77161314).normalize();
 const cupClosed = [
   [.76,.49,.33], [.21218,.59792,.38905], [.29488,.70881,.37822],
   [.29625,.66941,.38496], [.17769,.58054,.34983],
@@ -95,9 +98,13 @@ export function landlordFingers(hand: T.Bone, side: "l" | "r", model?: T.Object3
       for (let i=0; i<digits.length; i++) {
         for (let j=0; j<3; j++) {
           const {bone,axis,rest}=digits[i][j];
-          const angle=T.MathUtils.lerp(cupOpen[i][j],cupClosed[i][j],grasp);
+          const angle=T.MathUtils.lerp(cupOpen[i][j],i===0 && side==="r" && j>0
+            ? (j===1 ? .20 : .19) : cupClosed[i][j],grasp);
           twist.setFromAxisAngle(axis,angle);
-          if(i===0&&j===0) twist.premultiply(cupTwist.setFromAxisAngle(thumbFold,T.MathUtils.lerp(.62,.65,grasp)));
+          if (i===0 && j===0) {
+            twist.premultiply(cupTwist.setFromAxisAngle(thumbFold,side==="r" ? .62 : T.MathUtils.lerp(.62,.65,grasp)));
+            if (side==="r") twist.slerp(rightCupOpposition,grasp);
+          }
           bone.quaternion.slerp(twist.premultiply(rest),open);
         }
       }

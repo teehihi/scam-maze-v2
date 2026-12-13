@@ -500,6 +500,10 @@ it("holds the cup clear of palm and forearm, targets the straw and returns to it
     expect(aboveDesk, `hand / desk at ${t}`).toBeGreaterThan(0);
     expect(ledgerGap, `hand / ledger at ${t}`).toBeGreaterThan(0);
     if (t>=1.16 && t<=4.64) {
+      const tipJoint = thumbChain[2].getWorldPosition(mid).applyMatrix4(inverse);
+      expect(tipJoint.y, "thumb lies beside the upper wall").toBeGreaterThan(.070);
+      expect(tipJoint.y, "thumb stays below the rim").toBeLessThan(.091);
+      expect(tipJoint.z, "thumb opposes the index across the cup").toBeLessThan(-.025);
       if(t<1.16+1/fps) wristInCup.copy(wrist);
       expect(wrist.distanceTo(wristInCup)).toBeLessThan(.0001);
       // Test direction in the bind-local hinge plane, not the absolute
@@ -507,8 +511,8 @@ it("holds the cup clear of palm and forearm, targets the straw and returns to it
       for (const [i, { bone, inwardAxis, inverseBind }] of thumbFlex.entries()) {
         jointDelta.copy(inverseBind).multiply(bone.quaternion);
         const bend = 2 * Math.atan2(imaginary.set(jointDelta.x, jointDelta.y, jointDelta.z).dot(inwardAxis), jointDelta.w);
-        expect(bend, `${bone.name} inward at ${t}`).toBeGreaterThan(i === 0 ? .35 : .22);
-        expect(bend, `${bone.name} hinge limit at ${t}`).toBeLessThan(i === 0 ? .62 : .46);
+        expect(bend, `${bone.name} inward at ${t}`).toBeGreaterThan(.14);
+        expect(bend, `${bone.name} hinge limit at ${t}`).toBeLessThan(i === 0 ? .45 : .34);
       }
       for(const [i,name] of gripRegions.entries()) {
         expect(digitClearance[i], `${name} grip at ${t}`).toBeLessThan(.001);
