@@ -3,7 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { CURB_HEIGHT } from "../simulation/boarding";
 import { disposeScene } from "../simulation/scene-kit";
-import { bindBinhTayTrading, isBinhTayTradingBay } from "./binhTayTrading";
+import { isBinhTayTradingBay } from "./binhTayTrading";
 import { BINH_TAY, BINH_TAY_WEST_SHUTTERS } from "./binhTaySite";
 import { fitRouteProp, ROUTE_PROP_URL, type RoutePropSlot } from "./saigonRouteProps";
 
@@ -32,33 +32,24 @@ export function installBinhTayShutters(hall: T.Group, scene: T.Group): boolean {
   const mesh = meshes[0], bound = new T.Box3().setFromObject(scene);
   const size = bound.getSize(new T.Vector3()), center = bound.getCenter(new T.Vector3());
   if (size.x < .1 || size.y < .1 || size.z < .01) return false;
+  // The GLB bakes guides and handle into one mesh. Keep it on static storage
+  // bays only; animated west bays own their physical tracks and curtain.
   const slots = binhTayRealShutterSlots();
-  const stops = new T.InstancedMesh(mesh.geometry, mesh.material, slots.length);
+  const storage = slots.filter(slot => slot.yaw !== Math.PI / 2 ||
+    !isBinhTayTradingBay(BINH_TAY_WEST_SHUTTERS.findIndex(z => z === slot.z)));
+  const stops = new T.InstancedMesh(mesh.geometry, mesh.material, storage.length);
   const pose = new T.Object3D(), matrix = new T.Matrix4();
   const modelMatrix = new T.Matrix4()
     .makeTranslation(-center.x, -bound.min.y, -bound.min.z).multiply(mesh.matrixWorld);
-  const setShutter = (i: number, slot: typeof slots[number], open: number) => {
-    const scale = 1 - open * .93;
-    pose.position.set(slot.x, slot.y + slot.height * (1 - scale), slot.z);
+  for (const [i, slot] of storage.entries()) {
+    pose.position.set(slot.x, slot.y, slot.z);
     pose.rotation.y = slot.yaw;
-    // Keep the original slat profile but nest the guides in the existing wall bays.
-    pose.scale.set(slot.width / size.x, slot.height * scale / size.y, .12 / size.z);
+    pose.scale.set(slot.width / size.x, slot.height / size.y, .12 / size.z);
     pose.updateMatrix();
     stops.setMatrixAt(i, matrix.copy(pose.matrix).multiply(modelMatrix));
-    stops.instanceMatrix.needsUpdate = true;
-  };
-  for (const [i, slot] of slots.entries()) {
-    setShutter(i, slot, 0);
     stops.setColorAt(i, new T.Color(slot.color));
   }
-  stops.computeBoundingSphere(); // Closed extents are conservative during the roll.
-  for (const [i, slot] of slots.entries()) {
-    const bay = i - 6;
-    if (!isBinhTayTradingBay(bay)) continue;
-    const blind = hall.getObjectByName(`BinhTay-trading-blind-${bay}`);
-    if (blind) blind.visible = false;
-    bindBinhTayTrading(hall, bay, open => setShutter(i, slot, open));
-  }
+  stops.computeBoundingSphere();
   stops.receiveShadow = true;
   stops.name = "BinhTay-real-shutters";
   const jambs = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1),

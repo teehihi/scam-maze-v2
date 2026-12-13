@@ -857,6 +857,7 @@ export class OpenWorldEngine {
       this.humanPresence,
       {cityExpansion, useApprovedSaigonMap:cityExpansion, deferOptionalLife, streetFleet: fleet},
     );
+    if (cityExpansion) this.atmosphere.setMarketRainRoofs(this.districts.choLon.rainRoofs);
     this.storyNpcs = createStoryNpcDirector(onAssetLoaded, this.humanPresence, {
       gateLayout: this.boardingHouse.entrance?.gate,
       storage: this.boardingHouse.storeroom,

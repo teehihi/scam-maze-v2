@@ -1,3 +1,4 @@
+import { binhTayRainRoofs, type MarketRainRoof } from "./binhTayRainShelter";
 // The Route 06 market block. Mission props and the transit handles keep their existing coordinates.
 import * as T from "three";
 import { CURB_HEIGHT, rect, type Solid } from "../simulation/boarding";
@@ -12,7 +13,8 @@ import { BINH_TAY_UMBRELLAS, BINH_TAY_UMBRELLA_FOOTPRINT } from "./binhTayUmbrel
 import { mountBinhTayForegroundMerch } from "./binhTayMerchandise";
 import { marketFixtureSolid, planBinhTayInterior } from "./binhTayInteriorFixtures";
 import { BINH_TAY_WEST_LIGHT_SPECS } from "./binhTayWestInfrastructure";
-import type { BinhTayLayout } from "./binhTayExpansionPlan";
+import { BINH_TAY_ANNEX_DATUM, type BinhTayLayout } from "./binhTayExpansionPlan";
+import { availableBinhTayMerchants } from "./binhTayMerchantRoster";
 import { binhTayVendorSlots } from "./binhTayVendorLayout";
 import { buildBinhTayExpansion } from "./binhTayExpansion";
 import { parkMarketBikes } from "./binhTayParkedBikes";
@@ -36,6 +38,7 @@ export interface ChoLonHandles {
   solids: Solid[];
   lightSpecs: PooledLightSpec[];
   setTradingHour(hour: number): void;
+  rainRoofs: MarketRainRoof[];
   updateAmbientMarket(time: number, x: number, z: number): void;
   /** Customer's side of Cô Ba's counter, aimed toward her; a story checkpoint. */
   cobaStall: { x: number; z: number; yaw: number };
@@ -61,6 +64,8 @@ export function buildChoLon(
   const rand = random(seed);
   const layout = typeof showExpansion === "object" ? showExpansion : undefined;
   const hall = buildBinhTayHall(chunk, solids, !!showExpansion);
+  const updateIndoorMerchants: Array<(hour:number,time:number,x:number,z:number)=>void> = [];
+  let updateAnnexDoors: ((hour:number,x:number,z:number)=>void) | undefined;
   let setAnnexPavingHour: ((hour:number)=>void) | undefined;
   let hourNow=10;
   let updateLiveFish: ((hour:number,time:number,x:number,z:number)=>void)|undefined;
@@ -73,12 +78,13 @@ export function buildChoLon(
     root.add(expansion);
     const annex = buildBinhTayExpansion(expansion, solids, hall.roofMaterial, hall.interiorFloorMaterial, layout);
     setAnnexPavingHour=annex.setPavingHour;
+    updateAnnexDoors=annex.updateAnnexTrading;
     // Shelves and wares are already batched by room. Cull each set cheaply
     // from the opposite side of the block without removing its counter.
     if (layout) {
       let section = 0;
       annex.wings.traverse(mesh => {
-        if (!(mesh instanceof T.Mesh) || mesh.material.name !== "BinhTay-annex-shared-stock-PBR") return;
+        if (!(mesh instanceof T.Mesh) || mesh.material.name !== "BinhTay-annex-shared-stock-PBR" || mesh.name.startsWith("BinhTay-stock-fallback-")) return;
         const sphere = mesh.geometry.boundingSphere as T.Sphere;
         mesh.visible = false;
         streamer.register({
@@ -95,6 +101,50 @@ export function buildChoLon(
       // the story counter, well outside its near-detail streaming radius.
       hydrate: layout ? hall.applyRoof : undefined,
     });
+    for (const [name,x,z] of [["south",-61,-49],["west",-65,-131]] as const) {
+      const slots=annex.realIndoorStock.filter(slot=>slot.id.includes("-"+name+"-"));
+      if(!slots.length) continue;
+      const real=new T.Group();
+      real.name="BinhTay-real-indoor-stock-"+name;
+      real.visible=false;expansion.add(real);
+      streamer.register({
+        id:"binh-tay-real-indoor-stock-"+name,name:"",district:"",
+        cx:x,cz:z,near:real,nearDist:67,lodDist:0,
+        hydrate: async signal=>{
+          const { mountRealIndoorStock }=await import("./binhTayRealIndoorStock");
+          await mountRealIndoorStock(real,slots,signal);
+        },
+      });
+    }
+    for (const { stall, art } of availableBinhTayMerchants(annex.rollingStalls?.stalls() ?? [])) {
+      const merchant = new T.Group();
+      merchant.name = `BinhTay-annex-${stall.id}`;
+      merchant.visible = false;
+      expansion.add(merchant);
+      streamer.register({
+        id: `binh-tay-merchant-${stall.id}`, name: "", district: "",
+        cx: stall.x, cz: stall.z, near: merchant, nearDist: 28, lodDist: 0, prefetchMargin: 6,
+        hydrate: async signal => {
+          const { mountBinhTayIndoorMerchant } = await import("./binhTayE07Merchant");
+          const tick = await mountBinhTayIndoorMerchant(merchant, stall, art, BINH_TAY_ANNEX_DATUM, signal);
+          if (tick) updateIndoorMerchants.push(tick);
+        },
+      });
+    }
+    if (annex.meatBays.length) {
+      const meat = new T.Group();
+      meat.name = "BinhTay-annex-meat-detail";
+      meat.visible = false;
+      expansion.add(meat);
+      streamer.register({
+        id: "binh-tay-annex-meat-counters", name: "Hàng thịt Bình Tây", district: "Quận 6",
+        cx: -32, cz: -68, near: meat, nearDist: 50, lodDist: 0,
+        hydrate: async signal => {
+          const { mountAnnexMeat } = await import("./binhTayAnnexMeat");
+          await mountAnnexMeat(meat, annex.meatBays, signal);
+        },
+      });
+    }
     const vendors=new T.Group();
     vendors.name="BinhTay-annex-vendor-detail";
     vendors.visible=false;
@@ -104,7 +154,7 @@ export function buildChoLon(
       cx:-46,cz:-73,near:vendors,nearDist:59,lodDist:0,
       hydrate:async signal=>{
         const {mountBinhTayVendorKit}=await import("./binhTayVendorKit");
-        await mountBinhTayVendorKit(vendors,signal,binhTayVendorSlots(layout?.southShift));
+        await mountBinhTayVendorKit(vendors,signal,binhTayVendorSlots(layout?.southShift, annex.meatBays.length > 0));
       },
     });
     // Keep one pair of workers in the live hall. The comparison rigs and
@@ -373,8 +423,9 @@ export function buildChoLon(
   lightSpecs.push(...lightSpecsLocal);
   return {
     root: chunk, solids, lightSpecs: lightSpecsLocal,
+    rainRoofs: binhTayRainRoofs(layout ?? (showExpansion === true ? true : undefined)),
     setTradingHour: hour=>{hourNow=hour;hall.setHour(hour);setAnnexPavingHour?.(hour);},
-    updateAmbientMarket: (time,x,z)=>{prepareFishWorkers?.(time,x,z);updateLiveFish?.(hourNow,time,x,z);updateFishWorker?.(hourNow,time,x,z);tickWorkingHall?.(hourNow,time,x,z);},
+    updateAmbientMarket: (time,x,z)=>{updateAnnexDoors?.(hourNow,x,z);for(const tick of updateIndoorMerchants)tick(hourNow,time,x,z);prepareFishWorkers?.(time,x,z);updateLiveFish?.(hourNow,time,x,z);updateFishWorker?.(hourNow,time,x,z);tickWorkingHall?.(hourNow,time,x,z);},
     cobaStall: { x: FRONT_X + 1.15, z: cobaZ, yaw: -Math.PI / 2 },
     receiptNail: { x: nailX, y: 1.6, z: nailZ },
     busStops: [

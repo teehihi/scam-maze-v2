@@ -758,6 +758,14 @@ export class AtmosphereSystem {
     }
   }
 
+  setCityRainCovers(covers: Parameters<RealisticRainSystem["setCityRainCovers"]>[0]) {
+    this.rainSystem.setCityRainCovers(covers);
+  }
+
+  setMarketRainRoofs(roofs: Parameters<RealisticRainSystem["setMarketRainRoofs"]>[0]) {
+    this.rainSystem.setMarketRainRoofs(roofs);
+  }
+
   setPrecipitationVisible(visible: boolean) {
     if (!visible) {
       this.rainSystem.setVisible(false);

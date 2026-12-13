@@ -1,3 +1,4 @@
+import { makeRollingShutter, rollingShutterFinish } from "./binhTayRollingShutter";
 import * as T from "three";
 import { CURB_HEIGHT, rect, type Solid } from "../simulation/boarding";
 import { batch, box, label, material, plane } from "../simulation/scene-kit";
@@ -52,8 +53,7 @@ export function buildBinhTayFacingAisle(hall:T.Group, solids:Solid[]) {
   const pipe=material(0x7a5148,.84);
   const tube=new T.MeshBasicMaterial({color:0xe7e5d9,toneMapped:false});
   const trim=material(0x535b54,.87,.30);
-  const plate=material(0x53594d,.77,.26);
-  const ribs=material(0x70786a,.83,.21);
+  const finish=rollingShutterFinish();
   const oxidized=createWorldFacadePBR("painted_plaster_wall","#667c76",.95,.42,.94);
   const oxidizedRib=material(0x7a8c82,.91,.18);
   const kick=material(0x64665a,.96);
@@ -65,12 +65,15 @@ export function buildBinhTayFacingAisle(hall:T.Group, solids:Solid[]) {
   box(fixed,[plan.front-.019,floor+2.82,middleZ],[.215,.214,length],frame,false);
   box(fixed,[plan.front-.105,floor+3.049,middleZ],[.085,.075,length],pipe,false);
   // A common fascia rhythm and posts on both ends keep the new row from looking like separate kiosks.
-  for(let i=0;i<=4;i++){
+  const jambWidth = (i: number) => i===0 || i===plan.bays.length ? .24 : .157;
+  for(let i=0;i<=plan.bays.length;i++){
     const z=plan.z0+i*plan.width;
     const inset=i===2?.22:i===3?.09:0;
     const frontX=plan.front+inset;
     box(fixed,[middleX+inset*.5,floor+1.41,z],[bounds-inset,2.82,.13],i===3?mint:plaster,false);
-    box(fixed,[frontX-.019,floor+1.36,z],[.18,2.72,i===0||i===4?.24:.157],frame,false);
+    // Carry each recessed jamb back to the common guide plane. This closes
+    // the sideways slit behind the produce stand without moving its partition.
+    box(fixed,[plan.front+inset*.5-.019,floor+1.36,z],[.18+inset,2.72,jambWidth(i)],frame,false);
     box(fixed,[frontX-.045,floor+.435,z],[.211,.87,i%2===0?.218:.188],i===2?mint:strip,false);
     box(fixed,[frontX-.043,floor+.072,z],[.216,.144,.237],soot,false);
     if(i===1||i===3)box(fixed,[frontX-.039,floor+1.70,z+.091],[.14,.86,.026],jamb,false);
@@ -102,20 +105,24 @@ export function buildBinhTayFacingAisle(hall:T.Group, solids:Solid[]) {
     });
     plane(fixed,[plan.front-.134,floor+f.y,z+(i===3?.19:0)],[f.width,f.h],sign,-Math.PI/2);
 
-    const cartGoods=new T.Group(), blind=new T.Group();
-    cartGoods.name=`BinhTay-facing-stock-${bay.code}`;
-    blind.name=`BinhTay-facing-blind-${bay.code}`;
-    moving.add(cartGoods,blind);
     const panel=bay.kind==="produce"?plan.front+.03:plan.front+.015;
-    blind.position.set(panel,floor+2.66,z);
-    const oxidizedBay=bay.kind==="store";
-    box(blind,[0,-1.33,0],[.09,2.66,2.62],oxidizedBay?oxidized:plate,false);
-    for(let r=0;r<23;r++){
-      const y=-.063-r*.114;
-      box(blind,[-.054,y,0],[.029,.025,2.61],r%5===0?trim:oxidizedBay?oxidizedRib:ribs,false);
-    }
-    if(oxidizedBay){
-      box(blind,[-.058,-2.572,0],[.021,.14,2.61],kick,false);
+    // Labels run in descending Z, while the posts were built in ascending Z.
+    const post = plan.bays.length-1-i;
+    const left = plan.z0+plan.width*post+jambWidth(post)/2;
+    const right = plan.z0+plan.width*(post+1)-jambWidth(post+1)/2;
+    const blindZ = (left+right)/2, span = right-left;
+    const blindName=`BinhTay-facing-blind-${bay.code}`;
+    if(bay.schedule===null) {
+      const blind=new T.Group();
+      blind.name=blindName;
+      moving.add(blind);
+      blind.position.set(panel,floor+2.66,blindZ);
+      box(blind,[0,-1.33,0],[.09,2.66,span],oxidized,false);
+      for(let r=0;r<23;r++){
+        const y=-.063-r*.114;
+        box(blind,[-.054,y,0],[.029,.025,span-.01],r%5===0?trim:oxidizedRib,false);
+      }
+      box(blind,[-.058,-2.572,0],[.021,.14,span-.01],kick,false);
       for(const u of [-1.18,1.18])box(blind,[-.069,-1.35,u],[.039,2.58,.043],jamb,false);
       box(blind,[-.077,-2.34,.40],[.032,.068,.23],trim,false);
       const wear=new T.Group();
@@ -126,12 +133,16 @@ export function buildBinhTayFacingAisle(hall:T.Group, solids:Solid[]) {
       }
       wear.add(marks.mesh(new T.MeshStandardMaterial({vertexColors:true,roughness:.95})));
       blind.add(wear);
-    }
-    batch(blind);
-    if(bay.schedule!==null) {
+      batch(blind);
+    } else {
+      const cartGoods=new T.Group();
+      cartGoods.name=`BinhTay-facing-stock-${bay.code}`;
+      const { mesh: blind, setDrop }=makeRollingShutter(span,2.66,new T.Color(0x657168),finish,i);
+      blind.name=blindName;
+      blind.position.set(panel,floor+2.66,blindZ);
+      blind.rotation.y=-Math.PI/2;
+      moving.add(cartGoods,blind);
       box(cartGoods,[plan.front+.22,floor+2.59,z],[.075,.039,2.03],tube,false);
-      const housing=box(fixed,[panel+.047,floor+2.606,z],[.177,.189,2.63],trim,false);
-      housing.receiveShadow=true;
       if (bay.kind === "shoes" || bay.kind === "dry") {
         const goods=buildBinhTayShopfrontStock(bay.kind,hall);
         goods.position.set(plan.front,floor,z);
@@ -156,9 +167,7 @@ export function buildBinhTayFacingAisle(hall:T.Group, solids:Solid[]) {
       }
       bindBinhTayTrading(hall,bay.schedule,open=>{
         cartGoods.visible=open>0;
-        blind.visible=open<.995;
-        blind.scale.y=1-open*.935;
-        blind.updateMatrix();
+        setDrop(2.66*(1-open*.935));
       });
     }
   }
