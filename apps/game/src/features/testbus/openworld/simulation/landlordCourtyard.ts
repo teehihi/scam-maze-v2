@@ -448,8 +448,8 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
       const drinking=coffee.update(dt,deskAction?.kind,deskAction?.seconds??0,engaged||speaking||handling>.02,sipMouth);
       const explaining = acting.arm * attention * (1-handling) * (1-drinking.reach);
       tapWrist.lerp(drinking.wrist, drinking.reach).addScaledVector(explainingOffset, explaining);
-      rightPalm.lerp(drinking.palm,drinking.reach).normalize();
-      rightReach.lerp(drinking.direction,drinking.reach).normalize();
+      rightPalm.lerp(drinking.palm,drinking.align).normalize();
+      rightReach.lerp(drinking.direction,drinking.align).normalize();
       rightPalm.lerp(explainingPalm, explaining*.8).normalize();
       rightReach.lerp(explainingReach, explaining*.9).normalize();
       if(keyReachWeight>0){
@@ -463,7 +463,7 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
       else {
         if(drinking.reach>0) {
           right.solve(tapWrist,rightPalm,rightReach,0,5,elbowBlend.copy(deskElbow).lerp(cupElbow,T.MathUtils.smoothstep(drinking.reach,0,.42)),1);
-          right.orientGrip(drinking.rotation,drinking.reach);
+          right.orientGrip(drinking.rotation,drinking.align);
         } else right.solve(tapWrist,rightPalm,rightReach,Math.max(handling, action.smoking),5,deskElbow,1-reaching);
         right.fingers?.apply(.20 * action.smoking, point, action.tap, (1 - point) * (1 - handling) * (1 - smoking)*(1-drinking.reach));
         if(drinking.open>0) right.fingers?.wrapCup(drinking.open,drinking.grip);

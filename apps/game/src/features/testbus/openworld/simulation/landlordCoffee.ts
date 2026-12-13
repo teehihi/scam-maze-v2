@@ -147,10 +147,10 @@ export function createLandlordCoffee(desk:T.Vector3, deskTop:number) {
   const tip=new T.Vector3(...LANDLORD_COFFEE.straw);
   const grip=new T.Vector3(...LANDLORD_COFFEE.grip);
   const sip=new T.Vector3(), turn=new T.Euler();
-  const pose={reach:0,open:0,grip:0,lift:0,rotation:new T.Quaternion(),wrist:new T.Vector3(),palm:new T.Vector3(),direction:new T.Vector3()};
+  const pose={reach:0,align:0,open:0,grip:0,lift:0,rotation:new T.Quaternion(),wrist:new T.Vector3(),palm:new T.Vector3(),direction:new T.Vector3()};
   let phase=0;
   function reset(){
-    phase=pose.reach=pose.open=pose.grip=pose.lift=0;
+    phase=pose.reach=pose.align=pose.open=pose.grip=pose.lift=0;
     cup.position.copy(home);
     cup.rotation.set(0,0,0);
   }
@@ -166,9 +166,13 @@ export function createLandlordCoffee(desk:T.Vector3, deskTop:number) {
         phase=Math.max(0,Math.min(phase,LANDLORD_COFFEE.duration-phase,2.34)-Math.max(0,dt)*2.4);
       }
       const t=Math.min(phase,LANDLORD_COFFEE.duration-phase);
-      pose.reach=ramp(t,.08,.72);
-      pose.open=ramp(t,.12,.52);
-      pose.grip=ramp(t,.79,1.11);
+      // First clear the desk, then turn the hand as a unit. Peak aperture
+      // precedes contact. Settle the full grasp on the table for 130 ms;
+      // this same interval on return lets the base land before release.
+      pose.reach=ramp(t,.08,.69);
+      pose.align=ramp(t,.19,.66);
+      pose.open=ramp(t,.19,.64);
+      pose.grip=ramp(t,.68,1.03);
       pose.lift=ramp(t,1.16,2.34);
       const lift=pose.lift;
       // Turn the hand inward, tilting the straw toward the lips only
@@ -185,10 +189,12 @@ export function createLandlordCoffee(desk:T.Vector3, deskTop:number) {
       pose.wrist.copy(grip).add(wristFromGrip).applyQuaternion(cup.quaternion).add(cup.position);
       // Thread the open hand in from the side. Clear both the tabletop
       // and the lid before the fingertips close, reversing on release.
-      const outside=1-ramp(t,.54,1.04);
-      pose.wrist.x-=.079*outside;
-      pose.wrist.y+=.036*outside;
-      pose.wrist.z+=.015*outside;
+      const approach=1-ramp(t,.42,.97);
+      // Start outside the cup on the grip's own lateral axis, not a
+      // diagonal sweep over its lid. Reach side-wall height first.
+      pose.wrist.x-=.062*approach+.087*(1-pose.reach);
+      pose.wrist.y+=.048*(1-pose.reach)+.024*(1-ramp(t,.44,.79));
+      pose.wrist.z+=.0125*approach;
       return pose;
     }
   };
