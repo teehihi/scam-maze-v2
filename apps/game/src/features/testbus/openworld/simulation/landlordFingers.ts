@@ -9,8 +9,10 @@ const ORDER: readonly Digit[] = ["thumb", "index", "middle", "ring", "pinky"];
 const cupOpen = [
   [1.08,.35,.15], [.03,.12,.10], [.04,.15,.13], [.05,.17,.13], [.06,.18,.14],
 ];
+// Oppose the cup with the thumb base and distribute the closing bend over
+// the two shorter joints. Concentrating it in the base kinks the thumb web.
 const cupClosed = [
-  [.89909,.34789,.14698], [.21218,.59792,.38905], [.29488,.70881,.37822],
+  [.76,.49,.33], [.21218,.59792,.38905], [.29488,.70881,.37822],
   [.29625,.66941,.38496], [.17769,.58054,.34983],
 ];
 
@@ -95,7 +97,7 @@ export function landlordFingers(hand: T.Bone, side: "l" | "r", model?: T.Object3
           const {bone,axis,rest}=digits[i][j];
           const angle=T.MathUtils.lerp(cupOpen[i][j],cupClosed[i][j],grasp);
           twist.setFromAxisAngle(axis,angle);
-          if(i===0&&j===0) twist.premultiply(cupTwist.setFromAxisAngle(thumbFold,T.MathUtils.lerp(.62,.44545,grasp)));
+          if(i===0&&j===0) twist.premultiply(cupTwist.setFromAxisAngle(thumbFold,T.MathUtils.lerp(.62,.65,grasp)));
           bone.quaternion.slerp(twist.premultiply(rest),open);
         }
       }

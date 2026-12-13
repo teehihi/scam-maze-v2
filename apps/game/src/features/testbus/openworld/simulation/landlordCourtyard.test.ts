@@ -434,6 +434,17 @@ function cupGap(point:T.Vector3) {
 it("holds the cup clear of palm and forearm, targets the straw and returns to its dock", async () => {
   const root = new T.Group(), model = await loadLandlord();
   root.add(model);
+  const thumbChain = [1, 2, 3].map(j => model.getObjectByName(`tuan_thumb_0${j}_r`)!);
+  const thumbFlex = thumbChain.slice(1).map((bone, i) => ({
+    bone,
+    inverseBind: bone.quaternion.clone().invert(),
+    inwardAxis: new T.Vector3().crossVectors(
+      (thumbChain[i + 2]?.position ?? bone.position).clone().normalize(),
+      new T.Vector3(-.21, -.73, -.64),
+    ).normalize(),
+  }));
+  const jointDelta = new T.Quaternion(), imaginary = new T.Vector3();
+
   const scene = createLandlordCourtyard(root, model)!;
   const cup = root.getObjectByName("Tuan_CaPheSuaDa")!;
   const phone = root.getObjectByName("Tuan_WhitePhone")!;
@@ -491,6 +502,14 @@ it("holds the cup clear of palm and forearm, targets the straw and returns to it
     if (t>=1.16 && t<=4.64) {
       if(t<1.16+1/fps) wristInCup.copy(wrist);
       expect(wrist.distanceTo(wristInCup)).toBeLessThan(.0001);
+      // Test direction in the bind-local hinge plane, not the absolute
+      // Euler angle (which can report a backwards curl for a mirrored rig).
+      for (const [i, { bone, inwardAxis, inverseBind }] of thumbFlex.entries()) {
+        jointDelta.copy(inverseBind).multiply(bone.quaternion);
+        const bend = 2 * Math.atan2(imaginary.set(jointDelta.x, jointDelta.y, jointDelta.z).dot(inwardAxis), jointDelta.w);
+        expect(bend, `${bone.name} inward at ${t}`).toBeGreaterThan(i === 0 ? .35 : .22);
+        expect(bend, `${bone.name} hinge limit at ${t}`).toBeLessThan(i === 0 ? .62 : .46);
+      }
       for(const [i,name] of gripRegions.entries()) {
         expect(digitClearance[i], `${name} grip at ${t}`).toBeLessThan(.001);
       }
