@@ -4,6 +4,7 @@ import {createRequire} from 'node:module';
 import {mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {workSurface,printWrap} from './rice_kitchen_finish.mjs';
+import {cookerSurfaces} from './rice_cooker_finish.mjs';
 import {weatherGrill,seasonPork,chops} from './rice_grill_finish.mjs';
 const req=createRequire(new URL('../../apps/game/package.json',import.meta.url));
 const {NodeIO}=req('@gltf-transform/core');
@@ -21,6 +22,7 @@ const stage=glb.getRoot().listScenes()[0];
 await workSurface(glb,sharp);
 await printWrap(glb,sharp,process.argv[3]??destination);
 await weatherGrill(glb,sharp);
+await cookerSurfaces(glb,sharp);
 // The four matte garnish colours should not cost four submissions. Convert
 // only the cart's small, untextured inserts; never merge moving utensil nodes.
 const structure=stage.listChildren().find(n=>n.getName()==='RiceKitchen').getMesh();
@@ -35,28 +37,25 @@ for(const part of inserts) {
 }
 structure.addPrimitive(joinPrimitives(inserts));
 for(const part of inserts) structure.removePrimitive(part);
-for (const [dish,x,z] of [['pork',.343,-.144],['braised',.616,-.144],['chicken',.343,.127],['egg',.616,.127],['setting',-.497,-.038]]) {
-  const rice=dish==='setting';
+for (const [dish,x,z] of [['pork',.343,-.144],['braised',.616,-.144],['chicken',.343,.127],['egg',.616,.127]]) {
   const source=await io.read(resolve(process.argv[3]??destination,dish+'.glb'));
   const scene=source.getRoot().listScenes()[0];
-  if(rice) for(const node of scene.listChildren()) if(!/^rice[1-6]$/.test(node.getName())) node.dispose();
   for(const m of source.getRoot().listMaterials()) m.setNormalTexture(null);
-  await source.transform(prune(),dequantize(),weld(),simplify({simplifier:MeshoptSimplifier,ratio:rice?.026:.103,error:.045}),join());
+  await source.transform(prune(),dequantize(),weld(),simplify({simplifier:MeshoptSimplifier,ratio:.103,error:.045}),join());
   for(const texture of source.getRoot().listTextures()) {
     const jpeg=await sharp(texture.getImage()).resize(192,192,{fit:'inside'}).jpeg({quality:83}).toBuffer();
     texture.setImage(jpeg).setMimeType('image/jpeg');
   }
-  const copies=rice?[[-.042,-.042,0,.07],[.042,-.042,0,.2],[-.045,.045,.003,-.22],[.045,.044,.003,.1],[0,0,.016,.52]]:
-    [[-.041,-.022,0,-.21],[.04,.025,.016,.2],[-.007,-.011,.039,-.82]];
+  const copies=[[-.041,-.022,0,-.21],[.04,.025,.016,.2],[-.007,-.011,.039,-.82]];
   // Three cuts of the same ingredient. 5 mm wire crown at about .796 m.
   if(dish==='pork') for (const [dx,dz,a] of chops) {
     copies.push([-1.067+dx-x,.012+dz-z,-.052,a]);
   }
   const originals=scene.listChildren();
   for(const [dx,dz,dh,yaw] of copies) {
-    const stack=source.createNode().setTranslation([x+dx,(rice?.994:.85)+dh,z+dz])
+    const stack=source.createNode().setTranslation([x+dx,.85+dh,z+dz])
        .setRotation([0,Math.sin(yaw/2),0,Math.cos(yaw/2)]);
-    const anchor=source.createNode().setTranslation([rice?.045:-.046,-.005,rice?-.004:-.018]);
+    const anchor=source.createNode().setTranslation([-.046,-.005,-.018]);
     for (const piece of originals) anchor.addChild(source.createNode().setMesh(piece.getMesh()).setMatrix(piece.getMatrix()));
     scene.addChild(stack.addChild(anchor));
   }
@@ -80,4 +79,10 @@ for (const [dish,x,z] of [['pork',.343,-.144],['braised',.616,-.144],['chicken',
   incoming.dispose();
 }
 await glb.transform(unpartition(),dedup(),prune(),meshopt({encoder:MeshoptEncoder,level:'medium',quantizePosition:15}));
+// Restore a physical edge pivot after meshopt recentres the cover.
+const lid=stage.listChildren().find(n=>n.getName()==='RiceLid');
+const pivot=[-.464,.53,.12];
+lid.setTranslation(lid.getTranslation().map((v,i)=>v-pivot[i]));
+stage.removeChild(lid);
+stage.addChild(glb.createNode('RiceLidPivot').setTranslation(pivot).addChild(lid));
 await io.write(resolve(destination,'kitchen.glb'),glb);

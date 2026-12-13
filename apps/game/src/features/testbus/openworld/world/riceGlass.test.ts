@@ -30,16 +30,26 @@ it('retains the surveyed footprint and opens either real pane without crossing t
   expect(bounds.max.x).toBeLessThan(.80);
   expect(Math.max(-bounds.min.z,bounds.max.z)).toBeLessThan(.34);
   expect(Math.abs(bounds.min.y)).toBeLessThan(.003);
-  // Probe only the fixed cabinet, not separately decoded rice stock or tools.
-  // The scoop needs an open well, with the lid parked below the work surface.
-  const cabinet = scene.getObjectByName('RiceKitchen')!;
-  function below(x:number,y:number,z:number) {
+  // All positions below are actual decoded locations, not Blender pivots.
+  for (const name of ['RiceCooker','RiceLiner','RiceLid','RiceCable','stock-setting','RicePaddle'])
+    expect(rig.root.getObjectByName(name)).toBeTruthy();
+  const pivot = scene.getObjectByName('RiceLidPivot')!;
+  expect(pivot.position.toArray()).toEqual([-.464,.53,.12]);
+  expect(scene.getObjectByName('RiceLid')!.parent).toBe(pivot);
+  function below(name:string,x:number,y:number,z:number) {
     const ray = new Raycaster(new Vector3(x,y,z),new Vector3(0,-1,0));
-    return ray.intersectObject(cabinet,true)[0].point.y;
+    return ray.intersectObject(scene.getObjectByName(name)!,true)[0].point.y;
   }
-  for (const offset of [-.024,.024]) expect(below(-.497+offset,1.26,-.042)).toBeCloseTo(.945,3);
-  expect(below(-.464,.74,-.041)).toBeCloseTo(.611,3);
-  expect(below(-.364,.74,-.041)).toBeGreaterThan(.55);
+  for (const offset of [-.024,.024]) {
+    expect(below('RiceLiner',-.497+offset,1.26,-.042)).toBeCloseTo(.945,3);
+    const surface = below('stock-setting',-.497+offset,1.26,-.042);
+    expect(surface).toBeGreaterThan(1.023);
+    expect(surface).toBeLessThan(1.047);
+  }
+  expect(below('RiceLid',-.464,.74,-.041)).toBeCloseTo(.606,3);
+  expect(below('RiceLid',-.364,.74,-.041)).toBeGreaterThan(.55);
+  expect(new Box3().setFromObject(pivot,true).max.y).toBeLessThan(.62);
+  expect(new Box3().setFromObject(scene.getObjectByName('RiceCable')!,true).max.y).toBeLessThan(.89);
   const leaf = scene.getObjectByName('RiceServiceLeaf')!;
   const parked = new Box3().setFromObject(leaf,true);
   expect(parked.min.x).toBeGreaterThan(.766);
