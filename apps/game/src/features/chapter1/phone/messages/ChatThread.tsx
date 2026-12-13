@@ -33,6 +33,9 @@ const WEEKDAY_KEYS = [
 export interface ChatThreadProps {
   item: DeviceItemView;
   textOnly?: boolean;
+  /** Player-initiated conversations have no opening bubble or HUD replies. */
+  outgoingFirst?: boolean;
+  composer?: ReactNode;
   attachment?: (lineKey: string) => ReactNode;
   onBack: () => void;
   onUseItem: (itemId: string, actionId: string) => void;
@@ -43,7 +46,7 @@ export interface ChatThreadProps {
 const startsTimeGroup = (minute: number, previous?: number) =>
   previous === undefined || weekdayOf(minute) !== weekdayOf(previous) || minute - previous >= 5;
 
-export function ChatThread({ textOnly, attachment, item, onBack, onUseItem, closeControl, replyHost }: ChatThreadProps) {
+export function ChatThread({ textOnly, outgoingFirst, composer, attachment, item, onBack, onUseItem, closeControl, replyHost }: ChatThreadProps) {
   const { t: translate } = useTranslation("chapter1");
   const t = translate as unknown as Tx;
   const locale = useGameLocale();
@@ -55,11 +58,11 @@ export function ChatThread({ textOnly, attachment, item, onBack, onUseItem, clos
   const draftInFlight = useRef(false);
   const [selected, setSelected] = useState<string | null>(null);
   const lines = draft ? item.conversation.slice(0, draft.before) : item.conversation;
-  const { shown, typing } = useTypingReveal(lines);
-  const bubbles = threadBubbles(item, shown);
+  const { shown, typing } = useTypingReveal(lines, outgoingFirst);
+  const bubbles = threadBubbles(item, shown, outgoingFirst);
   const settled = shown >= item.conversation.length;
   const replies = settled && !draft ? replyActions(item) : [];
-  const showComposer = draft !== null || item.actions.some((action) => action.speaks) || item.conversation.some((line) => line.speaker === "alex");
+  const showComposer = !outgoingFirst && (draft !== null || item.actions.some((action) => action.speaks) || item.conversation.some((line) => line.speaker === "alex"));
   const highlighted = replies.some((action) => action.id === selected && action.available) ? selected : replies.find((action) => action.available)?.id;
   const offer = messageOfferPage(item.id);
   const address = offer ? new URL(offer.url).hostname : null;
@@ -151,6 +154,7 @@ export function ChatThread({ textOnly, attachment, item, onBack, onUseItem, clos
           </span>
         </div>}
       </div>
+      {composer}
       {showComposer && (
         <div className="messages-composer-strip" aria-hidden="true" data-testid="chat-composer">
           <div className="messages-composer" data-filling={draft ? "true" : undefined}>

@@ -3,6 +3,17 @@ import * as T from "three";
 type Digit = "thumb" | "index" | "middle" | "ring" | "pinky";
 const ORDER: readonly Digit[] = ["thumb", "index", "middle", "ring", "pinky"];
 
+// Radians per phalanx, fitted against the tapered PET profile of the
+// courtyard iced coffee. The thumb abducts before the hand comes in;
+// an ordinary phone grip on this object pushes it right through the wall.
+const cupOpen = [
+  [1.08,.35,.15], [.03,.12,.10], [.04,.15,.13], [.05,.17,.13], [.06,.18,.14],
+];
+const cupClosed = [
+  [.89909,.34789,.14698], [.21218,.59792,.38905], [.29488,.70881,.37822],
+  [.29625,.66941,.38496], [.17769,.58054,.34983],
+];
+
 /** Optional anatomically separate digits on the courtyard model. Other NPCs
  * and fallback reference rigs stay completely unchanged. */
 export function landlordFingers(hand: T.Bone, side: "l" | "r", model?: T.Object3D) {
@@ -21,6 +32,7 @@ export function landlordFingers(hand: T.Bone, side: "l" | "r", model?: T.Object3
   const index = digits[1][2].bone;
   const tip = index.position.clone().normalize().multiplyScalar(.016);
   const twist = new T.Quaternion();
+  const cupTwist = new T.Quaternion();
   const thumbFold = new T.Vector3(0,-1,0);
   // Pad probes use the actual skinned distal index, in bone-local bind
   // space. No mesh rebuild, runtime scaling, or proxy fingertip length.
@@ -73,6 +85,18 @@ export function landlordFingers(hand: T.Bone, side: "l" | "r", model?: T.Object3
           if (side === "r" && i === 0 && j === 0) {
             bone.quaternion.multiply(twist.setFromAxisAngle(thumbFold, .13 * point));
           }
+        }
+      }
+      hand.updateWorldMatrix(false,true);
+    },
+    wrapCup(open: number, grasp: number) {
+      for (let i=0; i<digits.length; i++) {
+        for (let j=0; j<3; j++) {
+          const {bone,axis,rest}=digits[i][j];
+          const angle=T.MathUtils.lerp(cupOpen[i][j],cupClosed[i][j],grasp);
+          twist.setFromAxisAngle(axis,angle);
+          if(i===0&&j===0) twist.premultiply(cupTwist.setFromAxisAngle(thumbFold,T.MathUtils.lerp(.62,.44545,grasp)));
+          bone.quaternion.slerp(twist.premultiply(rest),open);
         }
       }
       hand.updateWorldMatrix(false,true);

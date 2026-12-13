@@ -37,6 +37,7 @@ async function start() {
 
   function stop() {
     ++playId;
+    stage.stopEffects();
     audio.pause();
     running = false;
     gap = 0;
@@ -155,7 +156,7 @@ async function start() {
     }
     const voice = sound && (inspect || (running && !gap && !audio.paused && !audio.seeking && audio.readyState>=2))
       ? take.track : undefined;
-    stage.draw({ mode:current,branch:branch.value as Branch,dt:dt||1/60,time:elapsed,seconds,
+    stage.draw({ running,mode:current,branch:branch.value as Branch,dt:dt||1/60,time:elapsed,seconds,
       voice,lips:input("lips").checked,cues:input("head").checked,
       hour:Number(select("hour").value),mood:expression.value as LandlordMood,
       gaze:Number(select("gaze").value),camera:camera.value });

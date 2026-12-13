@@ -17,8 +17,8 @@ export interface Bubble {
 }
 
 /** The opening message of the other side, then the lines of the actions that were done, in order. */
-export function threadBubbles(item: DeviceItemView, visibleLines: number = item.conversation.length): Bubble[] {
-  const bubbles: Bubble[] = [{ key: `${item.id}/opening`, side: "in", text: item.body, atMinute: item.arrivedAtMinute, lineKey: null }];
+export function threadBubbles(item: DeviceItemView, visibleLines: number = item.conversation.length, outgoingFirst = false): Bubble[] {
+  const bubbles: Bubble[] = outgoingFirst ? [] : [{ key: `${item.id}/opening`, side: "in", text: item.body, atMinute: item.arrivedAtMinute, lineKey: null }];
   item.conversation.slice(0, visibleLines).forEach((line) => {
     bubbles.push({ key: line.key, side: line.speaker === "alex" ? "out" : "in", text: line.text, atMinute: line.atMinute, lineKey: line.key, voiceId: line.voiceId });
   });

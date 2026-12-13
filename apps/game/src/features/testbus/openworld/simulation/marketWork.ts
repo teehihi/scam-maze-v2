@@ -16,7 +16,7 @@ const smooth = T.MathUtils.smootherstep;
 
 /** Reach to a hand-off in world space, bending the elbow down and outward.
  * Work on the sampled walk/idle pose and keep every segment's original length. */
-function reach(actor: T.Object3D, side: "r" | "l") {
+export function reach(actor: T.Object3D, side: "r" | "l") {
   const arm = actor.getObjectByName("upperarm_" + side);
   const fore = actor.getObjectByName("lowerarm_" + side);
   const hand = actor.getObjectByName("hand_" + side);

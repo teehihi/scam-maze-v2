@@ -6,7 +6,7 @@ import { batch, material, mesh, random, rounded } from "./scene-kit";
 export const LANDLORD_COFFEE = {
   socket: "hand_r", height: .109, radius: .038,
   straw: [.014, .188, -.034], grip: [0,.057,0],
-  desktopOffset: [.096,0,.008], duration: 5.8,
+  desktopOffset: [.099,0,-.020], duration: 5.8,
 } as const;
 
 function icedCoffee() {
@@ -95,68 +95,100 @@ function icedCoffee() {
 
 const ramp=T.MathUtils.smoothstep;
 
-// Cup-local wrist socket through pickup, the lift around the edge of the
-// plastic lid, and drinking. Sample the same path backwards on set-down.
-// Time (seconds), then wrist offsets from the grasp centre (metres).
-const gripKeys = [
-  [.65, -.113, -.005, -.072],
-  [.89, -.106, -.010, -.094],
-  [1.17, -.105, -.010, -.093],
-  [1.37, -.115, 0, -.089],
-  [1.50, -.116, .027, -.072],
-  [1.63, -.109, .018, -.058],
-  [1.75, -.109, .014, -.046],
-  [1.96, -.113, .013, -.025],
-  [2.14, -.132, .007, -.015],
-  [2.34, -.134, .007, -.014],
-] as const;
+/** The authored head helper is not the surface: Tuấn's skinned lip line
+ * moves relative to it when he bows his head. Bind a single barycentric
+ * socket to the front face at (x=0,y=1539mm), like landlordFace.ts. */
+export function createSipTarget(model:T.Object3D, head:T.Object3D) {
+  const face=model.getObjectByName("Mesh_0_1");
+  const fallback=(out:T.Vector3)=>head.localToWorld(out.set(0,.0085,.094));
+  if(!(face instanceof T.SkinnedMesh) || face.geometry.attributes.position.count!==19485) return fallback;
+  const p=face.geometry.attributes.position, index=face.geometry.index;
+  if(!index) return fallback;
+  const a=new T.Vector3(), b=new T.Vector3(), c=new T.Vector3(), weights=new T.Vector3();
+  const bind=(out:T.Vector3,i:number)=>out.set(p.getX(i)*875,p.getY(i)*875+875,0);
+  const lip=new T.Vector3(0,1539,0);
+  for(let i=0;i<index.count;i+=3){
+    const u=index.getX(i), v=index.getX(i+1), w=index.getX(i+2);
+    if(p.getZ(u)<.10 || Math.abs(p.getX(u))>.03 || Math.abs(p.getY(u)-.759)>.03) continue;
+    if(!T.Triangle.getBarycoord(lip,bind(a,u),bind(b,v),bind(c,w),weights) ||
+       weights.x<0 || weights.y<0 || weights.z<0) continue;
+    return (out:T.Vector3)=>{
+      head.updateWorldMatrix(true,false);
+      face.updateWorldMatrix(true,false);
+      face.getVertexPosition(u,a); face.getVertexPosition(v,b); face.getVertexPosition(w,c);
+      return out.copy(a).multiplyScalar(weights.x).addScaledVector(b,weights.y)
+        .addScaledVector(c,weights.z).applyMatrix4(face.matrixWorld);
+    };
+  }
+  return fallback;
+}
 
-/** One pose driver owns both the cup path and right-hand approach. Do not
- * parent the cup to the wrist after IK: that would reapply wrist rotation,
- * tilt the liquid and move the straw off its lip target. All values are local
- * to the seated actor; use the fixed fixture group while he is away. */
+
+// A rigid full-hand socket measured in the +10% hand bind frame. The
+// glass stays between the opposed thumb and four fingertips; while carried
+// it never slides relative to the palm. All dimensions are in actor metres.
+const graspFrame = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(
+  new T.Vector3(0,0,-1), new T.Vector3(-1,0,0), new T.Vector3(0,1,0),
+));
+const gripYaw = new T.Quaternion().setFromAxisAngle(T.Object3D.DEFAULT_UP,.20);
+const graspOrientation = gripYaw.clone()
+  .multiply(new T.Quaternion().setFromEuler(new T.Euler(-.08781,0,-.07411,"ZXY")))
+  .multiply(graspFrame);
+const wristFromGrip = new T.Vector3(-.04683,.04231-LANDLORD_COFFEE.grip[1],-.06846)
+  .applyQuaternion(gripYaw);
+
+/** Solve glass and hand from one shared transform rather than driving a
+ * second path through independent wrist keyframes. The mouth constraint
+ * follows the rotated straw, not the cup base. */
 export function createLandlordCoffee(desk:T.Vector3, deskTop:number) {
   const cup=icedCoffee();
   const home=new T.Vector3(...LANDLORD_COFFEE.desktopOffset).add(desk);
   home.y=deskTop;
   const tip=new T.Vector3(...LANDLORD_COFFEE.straw);
   const grip=new T.Vector3(...LANDLORD_COFFEE.grip);
-  const sip=new T.Vector3(), gripOffset=new T.Vector3();
-  const pose={reach:0,grip:0,lift:0,wrist:new T.Vector3(),palm:new T.Vector3(),direction:new T.Vector3()};
+  const sip=new T.Vector3(), turn=new T.Euler();
+  const pose={reach:0,open:0,grip:0,lift:0,rotation:new T.Quaternion(),wrist:new T.Vector3(),palm:new T.Vector3(),direction:new T.Vector3()};
   let phase=0;
   function reset(){
-    phase=pose.reach=pose.grip=pose.lift=0;
+    phase=pose.reach=pose.open=pose.grip=pose.lift=0;
     cup.position.copy(home);
     cup.rotation.set(0,0,0);
   }
   reset();
   return {cup,reset,
+    get returning(){return phase>0 && phase<LANDLORD_COFFEE.duration;},
     update(dt:number,kind:string|undefined,seconds:number,interrupted:boolean,mouth:T.Vector3){
       if(kind==="coffee" && !interrupted && Number.isFinite(seconds)){
         phase=T.MathUtils.clamp(seconds,0,LANDLORD_COFFEE.duration);
       } else if(phase>0) {
         // Finish an interrupted sip by reversing the pickup, never dropping
         // the cup instantly or keeping the right hand attached after release.
-        phase=Math.max(0,Math.min(phase,LANDLORD_COFFEE.duration-phase)-Math.max(0,dt)*2.8);
+        phase=Math.max(0,Math.min(phase,LANDLORD_COFFEE.duration-phase,2.34)-Math.max(0,dt)*2.4);
       }
       const t=Math.min(phase,LANDLORD_COFFEE.duration-phase);
-      pose.reach=ramp(t,.08,.87);
-      pose.grip=ramp(t,.76,1.13);
+      pose.reach=ramp(t,.08,.72);
+      pose.open=ramp(t,.12,.52);
+      pose.grip=ramp(t,.79,1.11);
       pose.lift=ramp(t,1.16,2.34);
       const lift=pose.lift;
-      sip.copy(mouth).sub(tip);
+      // Turn the hand inward, tilting the straw toward the lips only
+      // once the cup has cleared the tabletop.
+      cup.quaternion.setFromEuler(turn.set(-.26*lift,.64*lift,0,"ZXY"));
+      sip.copy(tip).applyQuaternion(cup.quaternion).negate().add(mouth);
       cup.position.copy(home).lerp(sip,lift);
-      // Lift clear of the front edge before bringing it toward his face.
       const arc=4*lift*(1-lift);
       cup.position.y+=.038*arc;
       cup.position.x-=.033*arc;
-      pose.direction.set(.17+.45*lift,.03+.47*lift,.96-.41*lift).normalize();
-      pose.palm.set(.97-.18*lift,-.05-.31*lift,-.23-.26*lift).normalize();
-      let i=1;
-      while (i<gripKeys.length-1 && t>gripKeys[i][0]) i++;
-      const a=gripKeys[i-1], b=gripKeys[i], p=ramp(t,a[0],b[0]);
-      gripOffset.set(a[1]+(b[1]-a[1])*p,a[2]+(b[2]-a[2])*p,a[3]+(b[3]-a[3])*p);
-      pose.wrist.copy(cup.position).add(grip).add(gripOffset);
+      pose.rotation.copy(cup.quaternion).multiply(graspOrientation);
+      pose.palm.set(0,-1,0).applyQuaternion(pose.rotation);
+      pose.direction.set(-1,0,0).applyQuaternion(pose.rotation);
+      pose.wrist.copy(grip).add(wristFromGrip).applyQuaternion(cup.quaternion).add(cup.position);
+      // Thread the open hand in from the side. Clear both the tabletop
+      // and the lid before the fingertips close, reversing on release.
+      const outside=1-ramp(t,.54,1.04);
+      pose.wrist.x-=.079*outside;
+      pose.wrist.y+=.036*outside;
+      pose.wrist.z+=.015*outside;
       return pose;
     }
   };

@@ -43,3 +43,16 @@ node scripts/check-tuan-lab-output.mjs dist
 The lab has a separate Vite HTML entry outside public assets, guarded by
 `import.meta.env.DEV`. The last command checks the actual production output,
 not just the build configuration. No production runtime flag or route enables it.
+
+### Iced coffee · seated take
+
+In **Chuyển động** select **Uống cà phê**. Watch the palm and opposed thumb
+close on the tapered wall, the tilted straw at 2.34–3.46 s, then the desk
+contact at 4.64 s before the fingers open. This lab take uses the existing
+CC0 `tea` and `swallow` cues (see `docs/assets/scene06-foley.md`), not
+narration. Pausing or seeking is silent. Scrub with the hands and eye-level
+cameras to check clearance; the lab does not simulate player interruption.
+
+The mesh sweep in `landlordCourtyard.test.ts` samples the shipped skinned
+actor at 60 Hz. Grip band, hand-to-table, ledger and cup constraints are
+geometric regressions, not substitutes for watching the animation.

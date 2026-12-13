@@ -5,7 +5,7 @@
 // The overlay holds no game state: it renders selector views and reports intent through callbacks.
 // What it does keep is where the player is in the UI: locked or not, the open app, and the open
 // item of each app, so leaving an app and coming back finds it as it was. Opening an app or
-// pressing Home never dispatches a game action; only opening an item does, as before.
+// pressing Home never sends a message. Opening Maskbook records that the listing was seen.
 // Escape is handled by the page through the overlay stack. Calls are shown on the 3D phone in
 // the world, not in this overlay.
 import React, { useEffect, useId, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
@@ -36,7 +36,8 @@ import { CallsApp, type CallsTab } from "./calls/CallsApp";
 import type { DeviceCallSettings } from "./calls/CallScreen";
 import { CALL_GLASS_BACKGROUND } from "./calls/callAppearance";
 import { PhoneReplyLayer } from "./messages/PhoneReplyLayer";
-import { RentalThread, rentalChat, type RentalProps } from "../room/RentalSearch";
+import { ComposeButton, NewRentalMessage } from "../room/RentalComposer";
+import { Maskbook, RentalThread, rentalChat, type RentalProps } from "../room/RentalSearch";
 import { MessagesHub } from "./messages/MessagesHub";
 import { PhoneAppTile } from "./PhoneAppIcon";
 import { CartBankApp, type CartBankContext } from "./CartBankApp";
@@ -215,7 +216,10 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     );
     return messages.filter((message) => !recordIds.has(message.id));
   }, [records.voicemail, records.summaries, messages]);
-  const unreadCount = otherMessages.filter((message) => message.unread).length + (device?.view.unread.messages ?? 0);
+  const sms = rental?.story.rentSms;
+  const canCompose = rental?.story.phase === "listing" && !!sms && !rental.story.rentReplies?.length;
+  const rentalItem = rental?.story.rentReplies?.length ? rentalChat(rental.story, rental.locale) : null;
+  const unreadCount = Number(sms?.unread != null) + otherMessages.filter((message) => message.unread).length + (device?.view.unread.messages ?? 0);
   const goHome = () => setRoute("home");
   /** Links and "open in" buttons of the phone's apps. UI navigation only: nothing here reaches the game. */
   const phoneNav: DesktopNav = {
@@ -239,7 +243,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   const appKey = routeApp(route);
   const title: string =
     rentalBank ? tx("phone.cartBank.title") : deviceApp !== null
-      ? tx(`device.apps.${deviceApp}`)
+      ? deviceApp === "maskbook" ? "Maskbook" : tx(`device.apps.${deviceApp}`)
       : route === "browser"
         ? tx("phone.routes.browser")
         : route === "cart-bank"
@@ -248,10 +252,14 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
         ? tx("room.records.tabs.voicemail")
         : tx(`phone.routes.${route}`);
 
-  const notifications = useMemo(
+  const baseNotifications = useMemo(
     () => buildNotifications({ records, messages: otherMessages, device: device?.view }),
     [records, otherMessages, device?.view],
   );
+  const notifications: PhoneNotification[] = rentalItem && !rentalItem.read ? [{
+    kind: "device", id: "device:messages:maskbook.renter", route: "messages", app: "messages", itemId: rentalItem.id,
+    title: rentalItem.conversation.at(-1)?.text ?? rentalItem.title, sender: rentalItem.title,
+  }, ...baseNotifications] : baseNotifications;
   const weekday = device ? tx(WEEKDAY_KEYS[clockAtMinute(device.view.calendar.now).isoWeekday - 1]) : null;
 
   const remember = (key: string, id: string | null) => setOpenItems((current) => ({ ...current, [key]: id }));
@@ -262,7 +270,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     setRoute(notification.route);
     if (notification.kind === "device") {
       remember(deviceKey(notification.app), notification.itemId);
-      device?.onOpenItem(notification.itemId);
+      if (notification.itemId !== "maskbook.renter") device?.onOpenItem(notification.itemId);
     } else if (notification.kind === "message") {
       remember(MESSAGE_KEY, notification.messageId);
       if (!notification.evidenceRecorded) onInspectEvidence(notification.evidenceId);
@@ -308,6 +316,11 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     }} />;
   } else if (route === "cart-bank" && cartBank) {
     content = <CartBankApp context={cartBank} />;
+  } else if (deviceApp === "maskbook" && rental) {
+    content = <Maskbook {...rental} phone />;
+  } else if (route === "messages" && rental && canCompose && openItems[deviceKey("messages")] === "maskbook.compose") {
+    content = <NewRentalMessage {...rental} close={<PhoneCloseButton onClose={onClose} />}
+      back={() => remember(deviceKey("messages"), null)} onSent={() => remember(deviceKey("messages"), "maskbook.renter")} />;
   } else if (route === "messages" && rental && (openItems[deviceKey("messages")] === "maskbook.renter" || rentalCall)) {
     content = <RentalThread {...rental} phone onCallActiveChange={onCallActiveChange} replyHost={replyHost} close={<PhoneCloseButton onClose={onClose} />}
       onOpenDepositBank={() => setRoute("device:bank/rent")}
@@ -315,16 +328,17 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   } else if (route === "messages") {
     content = (
       <MessagesHub
+        composeButton={canCompose && <ComposeButton locale={rental.locale} onClick={() => remember(deviceKey("messages"), "maskbook.compose")} />}
         replyHost={replyHost}
         closeControl={<PhoneCloseButton onClose={onClose} />}
         storyMessages={otherMessages}
         onInspectEvidence={onInspectEvidence}
         storyOpenId={openItems[MESSAGE_KEY] ?? null}
         onStoryOpen={(id) => remember(MESSAGE_KEY, id)}
-        chats={rental ? [rentalChat(rental.story, rental.locale), ...(device?.view.apps.messages ?? [])] : device?.view.apps.messages ?? []}
+        chats={rentalItem ? [rentalItem, ...(device?.view.apps.messages ?? [])] : device?.view.apps.messages ?? []}
         openChatId={openItems[deviceKey("messages")] ?? null}
         onOpenChat={(id) => remember(deviceKey("messages"), id)}
-        onOpenItem={(itemId) => device?.onOpenItem(itemId)}
+        onOpenItem={(itemId) => { if (itemId !== "maskbook.renter") device?.onOpenItem(itemId); }}
         onUseItem={(itemId, actionId) => device?.onUseItem(itemId, actionId)}
         onView={device?.onView}
       />
@@ -347,6 +361,8 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   } else if (route === "calls") {
     content = (
       <CallsApp
+        rental={rental}
+        onOpenRental={() => { remember(deviceKey("messages"), "maskbook.renter"); setRoute("messages"); }}
         view={device?.view}
         records={records}
         onDeviceAction={onDeviceAction}
@@ -380,8 +396,9 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   const theme = phoneThemeFor(appKey ?? "");
   // The phone's Mail, Bank, Files and Browser draw their own surface edge to edge and scroll inside.
   const messagesOpen = route === "messages" && !locked && !incomingCall;
+  const sharedCallScreen = !!incomingCall || (messagesOpen && rentalCall);
   const deviceCallOpen = (route === "calls" && !locked && !incomingCall && callScreenOpen) || (messagesOpen && rentalCall);
-  const fullBleed = route === "cart-bank" || rentalBank || deviceCallOpen || messagesOpen || (device !== undefined && mobile !== undefined && (route === "browser" || deviceApp === "mail" || deviceApp === "bank" || deviceApp === "files"));
+  const fullBleed = deviceApp === "maskbook" || route === "cart-bank" || rentalBank || deviceCallOpen || messagesOpen || (device !== undefined && mobile !== undefined && (route === "browser" || deviceApp === "mail" || deviceApp === "bank" || deviceApp === "files"));
   const phoneBackground = deviceCallOpen ? CALL_GLASS_BACKGROUND : messagesOpen ? "#000" : PHONE_COLORS.wallpaper;
   let screen: ReactNode;
   if (incomingCall) {
@@ -432,16 +449,17 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
           showVoicemail={!device || records.voicemail !== null || records.summaries.length > 0}
           showBrowser={device !== undefined && mobile !== undefined}
           showCartBank={cartBankAvailable && !deviceEntries.some((entry) => entry.app === "bank")}
-          extraApps={
-            device
+          extraApps={[
+            ...(rental ? [{ id: "maskbook", label: "Maskbook", badge: 0 }] : []),
+            ...(device
               ? deviceEntries.map((entry) => ({
                   id: entry.app,
                   label: entry.label,
                   // The pages of the web live in the mail data but are not messages.
                   badge: entry.app === "mail" ? device.view.apps.mail.filter((item) => item.tracksUnread && !item.read && !isWebPageItem(item)).length : entry.badge,
                 }))
-              : []
-          }
+              : []),
+          ]}
           onOpenExtra={(id) => setRoute(id === "bank" && cartBankAvailable ? "cart-bank" : `device:${id}`)}
           time={time}
           weekday={weekday}
@@ -502,7 +520,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
             data-phone-locked={locked ? "true" : "false"}
           >
             {/* The incoming call screen draws its own status bar and island. */}
-            {!incomingCall && <PhoneTopBar time={time} island />}
+            {!sharedCallScreen && <PhoneTopBar time={time} island />}
             <PhoneCloseHiddenContext.Provider value={true}>{screen}</PhoneCloseHiddenContext.Provider>
           </div>
         </PhoneScreenHost>
@@ -529,7 +547,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
         data-device-call-frame={deviceCallOpen && !onScreen ? "true" : undefined}
         data-phone-locked={locked ? "true" : "false"}
       >
-        {!incomingCall && <PhoneTopBar time={time} island={!onScreen} />}
+        {!sharedCallScreen && <PhoneTopBar time={time} island={!onScreen} />}
         {screen}
       </div>
     </ScreenSurface>

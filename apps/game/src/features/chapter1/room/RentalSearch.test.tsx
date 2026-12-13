@@ -1,13 +1,16 @@
+import { applyLocale } from "../../../i18n";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RentalThesis } from "./RentalThesis";
 import { DesktopNavProvider } from "./desktop/desktopNav";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { MainStory } from "../../../game/narrative/chapter1/mission03";
 import { meetingCall, RENT_GATE, RENT_MEETING_MINUTE, atMarketGate, progressRental } from "../../../game/narrative/chapter1/rentalMeeting";
 import { PhoneOverlay } from "../phone/PhoneOverlay";
 import { mission03V6Lines } from "../../../game/narrative/chapter1/mission03V6Lines";
-import { Maskbook, RentalThread, rentalChat, type RentalProps } from "./RentalSearch";
+import { useRentalDelivery } from "./RentalComposer";
+import { RENTAL_PHONE } from "../../../game/narrative/chapter1/rentalMeeting";
+import { RentalThread, rentalChat, type RentalProps } from "./RentalSearch";
 
 const base: MainStory = { phase: "listing", line: null, metres: 9, asked: [], notesCompiledAt: 1500, rentReplies: [] };
 const props: RentalProps = { story: base, send: () => undefined, locale: "vi", atGate: true, minute: RENT_MEETING_MINUTE, paused: false, sound: false };
@@ -77,28 +80,64 @@ describe("V6 Maskbook & Binh Tay", () => {
     expect(active).toHaveBeenLastCalledWith(false);
   });
 
-  it("waits for each text send, shows the second photo after the quoted price, and never plays text as voice", () => {
+  it("composes on the handset, persists unread replies while closed, and sends the second photo after the price", () => {
     vi.useFakeTimers();
+    const inbox: MainStory[] = [];
     function Host() {
       const [story, setStory] = useState(base);
-      return <Maskbook {...props} story={story} send={action => {
+      const [open, setOpen] = useState(true);
+      const [locked, setLocked] = useState(false);
+      const send = useCallback<RentalProps["send"]>(action => {
         if (action.type !== "STORY_RENT") throw Error("Unexpected action");
         const next = progressRental(story, action, 1501)!;
+        if (!next) throw Error(JSON.stringify(action));
+        inbox.push(next);
         setStory(next);
         return next;
-      }} />;
+      }, [story]);
+      useRentalDelivery(story.rentSms?.pending, true, send);
+      return open ? <PhoneOverlay rental={{ ...props, story, send, atGate: false }}
+        records={{ calls: [], summaries: [], voicemail: null, savedContact: null, deviceActions: [] }}
+        messages={[]} onInspectEvidence={vi.fn()} onDeviceAction={vi.fn()} onCallSavedContact={vi.fn()}
+        onClose={() => { setOpen(false); setLocked(true); }} startLocked={locked} />
+        : <button onClick={() => setOpen(true)}>Raise phone</button>;
     }
     render(<Host />);
+    fireEvent.click(screen.getByTestId("phone-app-maskbook"));
+    expect(screen.getByText(RENTAL_PHONE)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Phóng to ảnh phòng" }));
     expect(screen.queryByText("Đổi góc")).toBeNull();
     expect(screen.queryByAltText("Bếp và lối vào")).toBeNull();
     fireEvent.click(screen.getByText("Đóng ảnh"));
-    fireEvent.click(screen.getByText("Nhắn tin"));
-    expect(screen.queryByText("Còn em nha. Em tính ở mấy người?")).toBeNull();
+    fireEvent.click(screen.getByText("Sao chép số"));
+    expect(screen.queryByTestId("conversation-history")).toBeNull();
+    fireEvent.click(screen.getByTestId("phone-home-indicator"), { detail: 0 });
+    fireEvent.click(screen.getByRole("button", { name: "Messages" }));
+    expect(screen.queryByTestId("device-row-maskbook.renter")).toBeNull();
+    fireEvent.click(screen.getByText("Tin nhắn mới"));
+    fireEvent.change(screen.getByPlaceholderText("Số điện thoại"), { target: { value: "0000" } });
+    fireEvent.change(screen.getByLabelText("Nội dung tin nhắn"), { target: { value: "Test" } });
+    expect((screen.getByLabelText("Gửi") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByText(/Dán 0000/));
     for (const [index, text] of ["Anh ơi phòng này còn không anh?", "Dạ em ở một mình. Phòng trong hình là 1 triệu luôn hả anh?", "Mai em qua coi phòng được không anh?", "Dạ anh."].entries()) {
       fireEvent.click(screen.getByText(text));
-      act(() => vi.advanceTimersByTime(700));
-      act(() => vi.advanceTimersByTime(1700));
+      expect(screen.getByDisplayValue(text)).toBeTruthy();
+      expect(inbox.at(-1)?.rentReplies?.length).toBe(index);
+      if (!index) fireEvent.change(screen.getByLabelText("Nội dung tin nhắn"), { target: { value: "Anh ơi, còn phòng không?" } });
+      fireEvent.click(screen.getByLabelText("Gửi"));
+      expect(screen.queryByTestId("chat-opening")).toBeNull();
+      if (!index) {
+        expect(screen.queryByText("Còn em nha. Em tính ở mấy người?")).toBeNull();
+        fireEvent.click(screen.getByTestId("phone-close"));
+        act(() => vi.advanceTimersByTime(1700));
+        expect(inbox.at(-1)?.rentSms?.unread).toBe(0);
+        fireEvent.click(screen.getByText("Raise phone"));
+        fireEvent.click(screen.getByTestId("phone-notification-device:messages:maskbook.renter"));
+        expect(screen.getByText("Anh ơi, còn phòng không?")).toBeTruthy();
+        expect(screen.getByText("Còn em nha. Em tính ở mấy người?")).toBeTruthy();
+        expect(inbox.at(-1)?.rentSms?.unread).toBeUndefined();
+      }
+      act(() => vi.advanceTimersByTime(2500));
       expect(screen.queryByRole("img") !== null).toBe(index >= 1);
       if (index === 1) {
         fireEvent.click(screen.getByRole("button", { name: "Phóng to ảnh phòng" }));
@@ -109,6 +148,26 @@ describe("V6 Maskbook & Binh Tay", () => {
     }
     expect(screen.getByText(/Chợ Bình Tây · Thứ Năm/)).toBeTruthy();
     expect(document.querySelector(".messages-listen")).toBeNull();
+  });
+
+  it("requires a listing contact and supports manually typed numbers without an OS clipboard", () => {
+    const story = { ...base, rentSms: {} };
+    const send = vi.fn();
+    render(<PhoneOverlay rental={{ ...props, locale: "en", story, send }} initialRoute="messages"
+      records={{ calls: [], summaries: [], voicemail: null, savedContact: null, deviceActions: [] }}
+      messages={[]} onInspectEvidence={vi.fn()} onDeviceAction={vi.fn()} onCallSavedContact={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByText("New message"));
+    expect(screen.queryByText(/Paste/)).toBeNull();
+    fireEvent.change(screen.getByPlaceholderText("Phone number"), { target: { value: "0000-160-607" } });
+    fireEvent.change(screen.getByLabelText("Message text"), { target: { value: "Is the room still available?" } });
+    expect(send).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText("Send"));
+    expect(send).toHaveBeenCalledExactlyOnceWith({
+      type: "STORY_RENT", step: "sendSms", cursor: 0, recipient: RENTAL_PHONE, text: "Is the room still available?",
+    });
+    // The host did not accept this action. Keep the draft instead of faking a sent bubble.
+    expect(screen.getByDisplayValue("Is the room still available?")).toBeTruthy();
+    expect(screen.queryByTestId("conversation-line-maskbook.0.0")).toBeNull();
   });
 
   it("requires both a visit to the gate and Thursday 4 PM to unlock dialing", () => {
@@ -144,21 +203,23 @@ describe("V6 Maskbook & Binh Tay", () => {
     expect(send).toHaveBeenCalledExactlyOnceWith({ type: "STORY_RENT", step: "heard", cursor: 0 });
   });
 
-  it("requires confirmation, permits deferring and protects money owed for an unfinished meal", () => {
+  it("hands off to the existing bank and protects money owed for an unfinished meal", async () => {
+    applyLocale("vi");
     const send = vi.fn();
     const story: MainStory = { ...base, phase: "waiting", rentReplies: [1500,1501,1502,1503], deposit: { phase: "choose", requestAt: 2860 } };
-    const surface = (reserved: number) => <RentalThread {...props} story={story} phone back={vi.fn()} send={send} balance={2_010_000} reserved={reserved} />;
-    const { rerender } = render(surface(35000));
-    fireEvent.click(screen.getByText("Chuyển khoản"));
-    fireEvent.click(screen.getByText("Không đủ số dư khả dụng"));
+    const surface = (reserved: number) => <PhoneOverlay rental={{ ...props, story, send, balance: 2_010_000, reserved }}
+      initialRoute="messages" startLocked={false}
+      records={{ calls: [], summaries: [], voicemail: null, savedContact: null, deviceActions: [] }}
+      messages={[]} onInspectEvidence={vi.fn()} onDeviceAction={vi.fn()} onCallSavedContact={vi.fn()} onClose={vi.fn()} />;
+    const { rerender } = render(surface(35_000));
+    fireEvent.click(screen.getByRole("button", { name: /người cho thuê/i }));
+    fireEvent.click(await screen.findByRole("button", { name: "Mở Ngân hàng để chuyển khoản" }));
+    expect(screen.getByRole("alert").textContent).toContain("Không đủ số dư khả dụng");
+    expect((screen.getByRole("button", { name: "Xác nhận chuyển tiền" }) as HTMLButtonElement).disabled).toBe(true);
     expect(send).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText("Để sau"));
-    expect(send).toHaveBeenLastCalledWith({ type: "STORY_DEPOSIT", step: "defer" });
     rerender(surface(0));
-    fireEvent.click(screen.getByText("Chuyển khoản"));
-    expect(send).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByText("Xác nhận chuyển 2.000.000 ₫"));
-    expect(send).toHaveBeenLastCalledWith({ type: "STORY_DEPOSIT", step: "pay" });
+    expect((screen.getByRole("button", { name: "Xác nhận chuyển tiền" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("answers on the actual phone and opens the V6 renter scene instead of the generic contacts tab", () => {

@@ -68,11 +68,13 @@ export interface MainStory {
   phase: "interview" | "invitation" | "guide" | "fish" | "home" | "tuan" | "upstairs" | "room" | "listing" | "appointment" | "calling" | "waiting" | "backHome" | "returnTuan" | "returnUpstairs" | "deadline" | "leavingMarket" | "returning";
   riceTalk?: import("./riceVendor").RiceTalk;
   returnRide?: import("./returnRide").ReturnRide;
+  rentalCalls?: readonly import("./rentalCalls").RentalCallEntry[];
   notesCompiledAt?: number;
   rentReplies?: readonly number[];
   rentCallIndex?: number;
   waitStartedAt?: number;
   deposit?: import("./rentalDeposit").Deposit;
+  rentSms?: import("./rentalMeeting").RentSms;
   line: Mission03LineId | ReturnLineId | null;
   asked: readonly Topic[];
   choice?: typeof choices[number]["id"];

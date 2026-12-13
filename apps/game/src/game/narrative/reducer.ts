@@ -53,7 +53,8 @@ import {
   type PersistentFlagId,
   type ResourceId,
 } from "./resources";
-import { depositSteps, progressDeposit, rentalWaitMinutes, RENT_DEPOSIT } from "./chapter1/rentalDeposit";
+import { logCall, updateCall } from "./chapter1/rentalCalls";
+import { depositSteps, validDepositText, progressDeposit, rentalWaitMinutes, RENT_DEPOSIT } from "./chapter1/rentalDeposit";
 import { progressRental } from "./chapter1/rentalMeeting";
 import { QUOTED_FARE, DEMANDED_FARE, progressReturn } from "./chapter1/returnRide";
 import { legacyInterview, progressMainStory, startInterview, type MainStory } from "./chapter1/mission03";
@@ -253,9 +254,12 @@ export function isCoreAction(value: unknown): value is CoreAction {
     case "RICE_MEAL":
       return validRiceAction(value);
     case "STORY_DEPOSIT":
-      return isOneOf(depositSteps, value.step) && (value.step === "heard" ? isShortId(value.line) : value.line === undefined);
+      return isOneOf(depositSteps, value.step) && (value.step === "heard" ? isShortId(value.line) : value.line === undefined) &&
+        (value.text === undefined || ((value.step === "confirm" || value.step === "text") && validDepositText(value.text)));
     case "STORY_RENT":
-      return isOneOf(["notes", "reply", "dial", "heard"], value.step) &&
+      if (value.step === "sendSms" && (typeof value.recipient !== "string" || value.recipient.length > 24 ||
+          typeof value.text !== "string" || value.text.length > 240 || !value.text.trim())) return false;
+      return isOneOf(["notes", "reply", "dial", "heard", "viewListing", "copyNumber", "sendSms", "receiveSms", "readSms"], value.step) &&
         typeof value.cursor === "number" && Number.isInteger(value.cursor) && value.cursor >= 0 && value.cursor < 5;
     case "STORY_RETURN":
       if (value.step === "heard") return isShortId(value.line) && (value.reply === undefined || isShortId(value.reply));
@@ -1016,8 +1020,12 @@ function applyAction(state: ChapterState, action: Exclude<CoreAction, { type: "R
     case "STORY_RENT": {
       if (!state.story || state.status !== "playing" || state.call.current || state.conversation || state.resources.timeMinutes <= 0)
         return reject(REASONS.itemActionUnavailable);
-      const story = progressRental(state.story, action, elapsedMinutes(state, scenario));
+      const now = elapsedMinutes(state, scenario);
+      let story = progressRental(state.story, action, now);
       if (!story) return reject(REASONS.itemActionUnavailable);
+      if (action.step === "dial")
+        story = logCall({ ...story, rentCallIndex: state.story.rentCallIndex ?? 0 }, now, "outgoing", "dialing");
+      if (action.step === "heard") story = updateCall(story, story.phase === "calling" ? "connected" : "answered");
       let next = applyMainStory(state, story, scenario);
       if (action.step === "dial") next = applyEffect(next, { kind: "setLocation", placeId: "district5" }, scenario);
       return accept(next);

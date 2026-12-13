@@ -46,6 +46,7 @@ export interface DeliveryPose {
   lean: number;
   pitch: number;
   glance: number;
+  balance?: number;
   left: T.Vector3;
   right: T.Vector3;
   leftGrip: T.Quaternion;
@@ -170,7 +171,7 @@ function makeVendorTick(rig:Rig,station:Station) {
   const handRest=rig.left.hand.quaternion.clone(), parentQ=new T.Quaternion();
   rig.applyDelivery=(cue)=>{
     rig.holder.rotation.y=cue.yaw;
-    pose(rig.spine,spineRest,cue.lean,0,0);
+    pose(rig.spine,spineRest,cue.lean,0,cue.balance ?? 0);
     pose(rig.head,headRest,cue.pitch,cue.glance,0);
     rig.holder.updateWorldMatrix(true,true);
     left(cue.left,-1,cue.yaw);

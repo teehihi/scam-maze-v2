@@ -1,3 +1,4 @@
+import { NarrativeSubtitle } from "../../../components/ui/NarrativeSubtitle";
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -269,12 +270,12 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
   const eating = order?.served && !['loading','ready','unavailable','away'].includes(status);
   const complete = order?.bites === mouthfuls.length;
   return <div data-touch className="absolute inset-0 z-30 pointer-events-none text-sm text-white">
-    {line && <section role="status" className={'absolute left-1/2 w-[min(90%,34rem)] -translate-x-1/2 rounded-xl bg-black/85 p-3 text-center ' +
-      (showingMenu ? 'bottom-[3%]' : 'bottom-[13%]')}>
-      <strong className="text-amber-200">{line.includes('.alex.') ? 'Alex' : vi ? 'Chị bán cơm' : 'Rice vendor'}</strong>
-      {fallback && <small className="ml-2 text-white/70">{vi ? 'Chỉ phụ đề' : 'Subtitles only'}</small>}
-      <p className="mt-1 text-base leading-snug">{mission03V6Lines[line][lang]}</p>
-    </section>}
+    {line && <div className={'absolute inset-x-0 px-5 ' + (showingMenu ? 'bottom-[3%]' : 'bottom-[13%]')}>
+      <NarrativeSubtitle speaker={line.includes('.alex.') ? 'Alex' : vi ? 'Chị bán cơm' : 'Rice vendor'}
+        fallback={fallback ? (vi ? 'Chỉ phụ đề' : 'Subtitles only') : undefined}>
+        {mission03V6Lines[line][lang]}
+      </NarrativeSubtitle>
+    </div>}
     {(!line || showingMenu) && <section className={plate
       ? 'pointer-events-auto absolute bottom-[10%] left-[3%] max-w-[max(13rem,29vw)] rounded-xl border border-white/10 bg-black/75 px-3 py-2 shadow-lg'
       : 'pointer-events-auto absolute left-1/2 max-w-[94%] -translate-x-1/2 overflow-auto rounded-xl border border-white/10 bg-black/85 p-3 shadow-lg ' +

@@ -68,6 +68,14 @@ export function createLandlordArmPose(actor: T.Object3D, arm: Arm, side: "l" | "
   return {
     hand,
     restore,
+    // The two-bone solve already owns translation, pole and twist. A
+    // contact prop can additionally constrain the final hand orientation.
+    orientGrip(rotation: T.Quaternion, weight: number) {
+      actor.getWorldQuaternion(aq);
+      hand.parent!.getWorldQuaternion(iq).invert();
+      hand.quaternion.slerp(iq.multiply(aq).multiply(rotation),weight);
+      hand.updateWorldMatrix(false,true);
+    },
     /** Wrist/axis are actor-local. The elbow bends toward a downward pole,
      * retaining a comfortable flex range without clipping through the torso. */
     solve(target: T.Vector3, palmar: T.Vector3, knuckles?: T.Vector3, reach = 0, browseBend = 11, tablePole?: T.Vector3, tableSupport = 0) {

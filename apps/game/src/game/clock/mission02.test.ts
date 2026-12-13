@@ -496,7 +496,31 @@ describe("V4 interview-to-room checkpoints", () => {
     blocked(rent("notes", 0));
     for (let cursor = 0; cursor < 4; cursor++) {
       blocked(rent("reply", cursor + 1));
-      apply(rent("reply", cursor)); restore();
+      if (choice === "tonight") {
+        const message = { type: "STORY_RENT", step: "sendSms", cursor,
+          recipient: "0000160607", text: "Could I visit tomorrow?" } as const;
+        if (!cursor) {
+          blocked(message);
+          apply({ type: "STORY_RENT", step: "viewListing", cursor });
+          apply({ type: "STORY_RENT", step: "copyNumber", cursor }); restore();
+          expect(state.story?.rentSms?.copied).toBe(true);
+          blocked({ ...message, recipient: "0000" });
+          blocked({ ...message, text: "  " });
+        }
+        apply(message); restore(); blocked(message);
+        expect(state.story?.rentSms?.edits?.[cursor]).toBe(message.text);
+        if (cursor < 3) {
+          const receive = { type: "STORY_RENT", step: "receiveSms", cursor } as const;
+          const read = { type: "STORY_RENT", step: "readSms", cursor } as const;
+          const premature = { ...message, cursor: cursor + 1 };
+          blocked(read); blocked(premature);
+          apply(receive); restore(); blocked(receive); blocked(premature);
+          expect(state.story?.rentSms?.unread).toBe(cursor);
+          apply(read); restore(); blocked(read);
+        }
+      } else {
+        apply(rent("reply", cursor)); restore();
+      }
       blocked(rent("reply", cursor));
     }
     expect(state.story?.phase).toBe("appointment");

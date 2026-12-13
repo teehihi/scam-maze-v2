@@ -42,7 +42,7 @@ it("contacts the lips on a deterministic lift, grips before rising and releases 
         expect(coffee.cup.position.y).toBeGreaterThanOrEqual(deskTop);
       }
       if(t>2.34&&t<3.46){
-        expect(tip.clone().add(coffee.cup.position).distanceTo(lips)).toBeLessThan(1e-6);
+        expect(tip.clone().applyQuaternion(coffee.cup.quaternion).add(coffee.cup.position).distanceTo(lips)).toBeLessThan(1e-6);
       }
       expect(coffee.cup.position.distanceTo(prev)*fps).toBeLessThan(.66);
       expect(pose.direction.length()).toBeCloseTo(1);

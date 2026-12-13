@@ -56,7 +56,7 @@ function visit() {
   };
   const props = (locale: "en" | "vi" = "vi") => ({
     story: state.story!, minute: now(), locale, balance: state.resources.cash, reserved: 0, sound: false,
-    paused: true, atGate: true, send: (action: CoreAction) => {
+    paused: false, atGate: true, send: (action: CoreAction) => {
       if (action.type === "STORY_DEPOSIT" && action.step !== "dial" && depositExpired(state.story?.deposit, now())) return undefined;
       step(action);
       return state.story;
@@ -118,7 +118,10 @@ describe("S07: Messages and the fictional bank share a replayable decision", () 
     fireEvent.click(screen.getByText("20:00 · Gọi lại"));
     expect(v.story().deposit?.sequence).toBe("late");
     v.hear("late");
-    v.send("text");
+    rerender(v.phone());
+    fireEvent.click(screen.getByRole("button", { name: "Anh ơi, em vẫn đang đợi nè. Anh tới chưa anh?" }));
+    expect(v.story().deposit?.phase).toBe("checkMessage");
+    fireEvent.click(screen.getByRole("button", { name: "Gửi", exact: true }));
     v.restore();
     rerender(v.phone());
     await waitFor(() => expect(screen.getByText("Anh ơi, em vẫn đang đợi nè. Anh tới chưa anh?")).toBeTruthy());
@@ -193,7 +196,12 @@ describe("S07: Messages and the fictional bank share a replayable decision", () 
     rerender(v.phone());
     expect(screen.getByText("Chuyển tiền thành công")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Về Tin nhắn" }));
-    fireEvent.click(screen.getByText("Gửi xác nhận"));
+    fireEvent.click(screen.getByText("Soạn xác nhận"));
+    expect(v.story().deposit?.phase).toBe("receipt");
+    const draft = "Em đã chuyển khoản rồi, anh kiểm tra giúp em.";
+    fireEvent.change(screen.getByRole("textbox", { name: "Nội dung tin nhắn" }), { target: { value: draft } });
+    fireEvent.click(screen.getByRole("button", { name: "Gửi", exact: true }));
+    expect(v.story().deposit?.messageText).toBe(draft);
     rerender(v.phone());
     expect(screen.queryByText("Không gửi được")).toBeNull();
     fireEvent.click(screen.getByText("Gọi lại"));
@@ -206,7 +214,8 @@ describe("S07: Messages and the fictional bank share a replayable decision", () 
     render(v.display());
     const confirmation = screen.getByTestId("conversation-line-maskbook.confirm");
     expect(within(confirmation).getByText("Không gửi được")).toBeTruthy();
-    expect(rentalChat(v.story(), "vi")).toMatchObject({ read: true, tracksUnread: false });
+    expect(within(confirmation).getByText(draft)).toBeTruthy();
+    expect(rentalChat(v.story(), "vi")).toMatchObject({ read: true, tracksUnread: true });
     fireEvent.click(screen.getByText("Thử liên lạc lại"));
     expect(screen.getByText("Không gửi được tin nhắn.")).toBeTruthy();
     expect(v.bank().balance).toBe(v.balance - RENT_DEPOSIT);

@@ -863,7 +863,7 @@ export const MISSION_03_HOME: MissionDef = {
       id: "listing",
       when: [persistent("rentalNotesCompiled")],
       objective: "Find a room on Maskbook.",
-      steps: [{ id: "renter-message", label: "Open Maskbook and message the landlord.", target: "laptop", app: "housing" }],
+      steps: [{ id: "renter-message", label: "Find the number on Maskbook. Open Messages on your phone to write to the landlord.", target: "phone", app: "messages" }],
     },
     {
       id: "room",

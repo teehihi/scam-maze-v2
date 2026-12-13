@@ -2,6 +2,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { closestHand, wetStallWorker, type DeliveryPose } from "../world/binhTayFishWorker";
+import { createMarketFace, type MarketClip } from "./marketFace";
 import { CURB_HEIGHT } from "./boarding";
 import { BOX_HEIGHT, catchBox, coolerStack, deliverySlip, dressWetFloor } from "./fishDeliveryProps";
 import { streetClips, type StreetClips } from "./streetClips";
@@ -32,15 +33,15 @@ export function liftPose(t: number) {
     yaw, z, release, base,
     xBox: Math.sin(yaw) * reach,
     zBox: z + Math.cos(yaw) * reach,
-    lean: .50 - .26 * lifted + .55 * lower - .75 * release,
+    lean: (.59 + (.915 - base) * 1.87) * (1 - release),
     stride: smoothstep(t, .58, .88) * (1 - smoothstep(t, 2.05, 2.46)),
   };
 }
 
 export const FISH_PORTER_MODEL = "saigon/binh-tay/fixtures/fish-porter.optimized.glb";
-const FISH_PORTER_BONES = ["spine_02", "head", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"] as const;
+const FISH_PORTER_BONES = ["spine_01", "spine_02", "head", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"] as const;
 
-function bindPorter(actor: T.Group, body: T.Group, clips: StreetClips, crate: T.Object3D) {
+export function bindPorter(actor: T.Group, body: T.Group, clips: StreetClips, crate: T.Object3D) {
   const {idle:idleClip,walk:walkClip}=clips;
   const bounds = new T.Box3().setFromObject(body, true);
   if (bounds.isEmpty() || !idleClip || !walkClip || !FISH_PORTER_BONES.every(name => body.getObjectByName(name) instanceof T.Bone)) {
@@ -53,6 +54,8 @@ function bindPorter(actor: T.Group, body: T.Group, clips: StreetClips, crate: T.
   upgradeHumanMaterials(body);
   actor.add(body);
   attachHumanGroundShadow(actor, { sheltered: true });
+  const face = createMarketFace(body, "delivery");
+  const attention = new T.Vector3();
   const mixer = new T.AnimationMixer(body);
   const idle = mixer.clipAction(idleClip).play();
   const walk = mixer.clipAction(walkClip).play();
@@ -64,9 +67,17 @@ function bindPorter(actor: T.Group, body: T.Group, clips: StreetClips, crate: T.
   const left = hand("l"), right = hand("r");
   const grip = new T.Vector3(), free = new T.Vector3();
   const spineRest = spine.quaternion.clone(), headRest = head.quaternion.clone();
+  const lumbar = joint("spine_01"), lumbarRest = lumbar.quaternion.clone();
+  const palm = (side: number) => new T.Quaternion()
+    .setFromEuler(new T.Euler(.60, -side * Math.PI / 2, 0));
+  const grips = [
+    { side: -1, solve: right, wrist: joint("hand_r"), orientation: palm(-1) },
+    { side: 1, solve: left, wrist: joint("hand_l"), orientation: palm(1) },
+  ];
+  const parent = new T.Quaternion(), box = new T.Quaternion();
   let speak = 0, check = 0, returnToWork = 0;
   return {
-    update(dt: number, time: number, pose: ReturnType<typeof liftPose>, line: string, finished: boolean) {
+    update(dt: number, time: number, pose: ReturnType<typeof liftPose>, line: string, finished: boolean, clock: MarketClip) {
       speak = damp(speak, Number(line === "delivery.01"), 5, dt);
       check = damp(check, Number(line === "fish_vendor.05"), 3, dt);
       returnToWork = damp(returnToWork, Number(finished), 1.5, dt);
@@ -78,21 +89,42 @@ function bindPorter(actor: T.Group, body: T.Group, clips: StreetClips, crate: T.
       walk.setEffectiveWeight(stepping * .58);
       mixer.update(dt);
       spine.quaternion.copy(spineRest);
-      spine.rotateX(pose.lean + .015 * Math.sin(time * 2));
+      // Hinge at the waist before the chest. Bending only spine_02
+      // put the dropped cooler ~20 cm past the right wrist's reach.
+      const bend = pose.lean;
+      lumbar.quaternion.copy(lumbarRest);
+      lumbar.rotateX(bend);
+      spine.rotateX(.20 * (1-release) + .235 * release + .015 * Math.sin(time * 2));
       head.quaternion.copy(headRest);
-      head.rotateX(.12 - .45 * pose.lean + check * .33 + .064 * speak * Math.sin(time * 7));
+      spine.rotateZ(.14*(1-release)+.036*check-.052*speak);
+      head.rotateX(.12 + .26 * release - .55 * bend + check * .21 - .05 * speak);
       head.rotateY(.28 * release * (1 - speak) * (1 - returnToWork));
 
-      for (const side of [-1, 1]) {
+      if (release < .94 || check > .4) crate.localToWorld(attention.set(0,.25,0));
+      else attention.set(stall.x,stall.y+1.45,stall.z+.97);
+      face?.(dt,time,line ? deliveryPrefix+line : null,clock,attention);
+      crate.getWorldQuaternion(box);
+      for (const {side, wrist, solve, orientation} of grips) {
         const point = side === -1 ? speak : check * .52;
-        crate.localToWorld(grip.set(.305 * side, .173, -.038));
+        // Keep the gloved palms on the outer edge of the foam rim;
+        // the left glove moves in a few mm as that elbow extends.
+        const width = side === 1 ? .344 - .018 * (.915 - pose.base) : .350;
+        crate.localToWorld(grip.set(width * side, .274, -.167));
         actor.localToWorld(free.set(
           side * (.31 - .17 * point),
           .88 + .31 * point + .017 * Math.cos(time * 2),
           .075 + .30 * point,
         ));
-        const solve = side === 1 ? left : right;
-        solve(grip.lerp(free, release), -side, actor.rotation.y);
+        // Lift clear of the rim, then relax back beside the hips.
+        const clear = Math.sin(release * Math.PI);
+        grip.lerp(free, release);
+        grip.x += side * .045 * clear;
+        grip.y += .072 * clear;
+        solve(grip, -side, actor.rotation.y);
+        if (release < 1) {
+          wrist.parent!.getWorldQuaternion(parent).invert().multiply(box).multiply(orientation);
+          wrist.quaternion.slerp(parent, 1 - release);
+        }
       }
     },
     dispose() {
@@ -107,7 +139,7 @@ function bindPorter(actor: T.Group, body: T.Group, clips: StreetClips, crate: T.
 // below the clipboard with the fingers running along it, not through it.
 const slipGrip = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.PI / 2);
 export function setFishSlipGrip(board: T.Object3D, wrist: T.Vector3, orientation: T.Quaternion) {
-  board.localToWorld(wrist.set(.09, -.033, -.094));
+  board.localToWorld(wrist.set(.09, -.030, -.143));
   board.getWorldQuaternion(orientation).multiply(slipGrip);
 }
 
@@ -138,7 +170,15 @@ export function seatDeliveryNib(pen: T.Object3D, axis: T.Vector3, grip: T.Vector
 }
 const penUpAxis = new T.Vector3(0, 1, 0);
 
-function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>, presence?: HumanPresenceSystem) {
+// A streamed worker can outlive a delivery. Do not stack shader hooks if
+// a replay or a fresh director borrows the same live rig.
+const sellerFaces = new WeakMap<T.Group,ReturnType<typeof createMarketFace>>();
+function fishSellerFace(holder: T.Group) {
+  if (!sellerFaces.has(holder)) sellerFaces.set(holder,createMarketFace(holder,"fish_vendor"));
+  return sellerFaces.get(holder);
+}
+
+export function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>, presence?: HumanPresenceSystem) {
   const { board, pen, mark } = slip;
   board.visible = pen.visible = false;
   group.add(board, pen);
@@ -148,7 +188,9 @@ function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>, pre
   };
   let worker: ReturnType<typeof wetStallWorker>;
   let removeBody: (() => void) | undefined;
-  let inspecting = 0, writing = 0, pointing = 0;
+  let face: ReturnType<typeof createMarketFace>;
+  const attention = new T.Vector3();
+  let inspecting = 0, writing = 0, pointing = 0, countTime = 0;
   const spot = new T.Vector3(), target = new T.Vector3(), wrist = new T.Vector3(), detour = new T.Vector3();
   const penAxis = new T.Vector3(), penGrip = new T.Vector3();
   const penIdle = new T.Euler(0, 0, 0, "YXZ");
@@ -159,11 +201,12 @@ function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>, pre
     removeBody = undefined;
   };
   return {
-    update(dt: number, time: number, line: string, elapsed: number, done: boolean) {
+    update(dt: number, time: number, line: string, elapsed: number, done: boolean, clock: MarketClip = null, player?: T.Vector3, ba?: T.Vector3) {
       const rig = wetStallWorker(group);
       if (worker !== rig) {
         cleanup();
         worker = rig;
+        face = rig && fishSellerFace(rig.holder);
         if (rig) removeBody = presence?.register({
           id: "market_fish_vendor", object: rig.holder, radius: .30, canSidestep: false,
           label: { en: "Fish vendor", vi: "Bà bán cá" }, isConversing: () => true,
@@ -172,6 +215,7 @@ function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>, pre
       if (!worker || !line || done || !worker.holder.parent?.visible) {
         board.visible = pen.visible = false;
         if (worker?.delivery === cue) delete worker.delivery;
+        if (worker?.holder.visible) face?.(dt,time,null,null);
         return;
       }
       worker.delivery = cue;
@@ -179,38 +223,44 @@ function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>, pre
       const checking = line === "alex.02" || line === "fish_vendor.05";
       const record = line === "fish_vendor.06";
       const givingDirections = line === firstLine;
-      const speaking = line.startsWith("fish_vendor.");
       if ((record && elapsed > 1.25) || ["alex.03", "fish_vendor.07", "coba.03", "alex.04", "coba.04"].includes(line)) {
         mark.visible = true;
       }
       const facingBox = givingDirections || checking || record || line === "delivery.01";
       // The actor turns through the open north side, never through the scale.
-      cue.yaw = damp(cue.yaw, facingBox ? -3.57 : -4.97, 3.7, dt);
+      cue.yaw = damp(cue.yaw, facingBox ? -2.87 : -4.97, 3.7, dt);
       inspecting = damp(inspecting, Number(checking), 4, dt);
       writing = T.MathUtils.clamp(writing + dt * (record && elapsed < 1.75 ? 1.25 : -1.25), 0, 1);
-      pointing = damp(pointing, Number(givingDirections), 4, dt);
-      cue.lean = .06 + .40 * inspecting + .14 * writing + .016 * Math.cos(time * 2.4);
-      cue.pitch = .09 + .17 * inspecting + .34 * writing + (speaking ? .046 * Math.sin(time * 6) : 0);
-      cue.glance = .07 * Math.sin(time * 1.4) - .18 * pointing;
+      // Indicate once and retract before the porter leans in to set down the catch.
+      pointing = damp(pointing, givingDirections ? 1 - smoothstep(elapsed, .99, 1.62) : 0, 5, dt);
+      cue.lean = .06 + .235 * inspecting + .108 * writing + .016 * Math.cos(time * 2.4);
+      cue.pitch = .09 + .27 * inspecting + .32 * writing;
+      const explaining = line === "fish_vendor.04" || line === "fish_vendor.02";
+      const emphasis = explaining ? smoothstep(elapsed,.2,.67)-smoothstep(elapsed,1.12,1.87) : 0;
+      cue.glance = damp(cue.glance,.13 * inspecting - .18 * pointing + .12 * emphasis,5,dt);
+      cue.balance = .035 * inspecting - .026 * writing + .026 * emphasis;
       const c = Math.cos(cue.yaw), s = Math.sin(cue.yaw);
       const local = (out: T.Vector3, x: number, y: number, z: number) =>
         out.set(spot.x + c * x + s * z, spot.y + y, spot.z - s * x + c * z);
       board.visible = pen.visible = worker.holder.visible;
-      local(target, .115, 1.006 + .084 * writing - .034 * inspecting + .008 * Math.sin(time * 2), .30);
+      local(target, .115 + .03 * inspecting, 1.020 + .072 * writing + .008 * Math.sin(time * 2),
+        .32 + .042 * inspecting + .027 * writing);
       board.position.copy(group.worldToLocal(target));
       board.rotation.set(-.32 - .12 * writing, cue.yaw, 0, "YXZ");
       setFishSlipGrip(board, cue.left, cue.leftGrip);
 
       // With the pen still in her right hand she indicates the landing spot,
       // counts across the three fish, then ticks the deferred-transfer row.
-      local(cue.right, -.185, 1.003 + .03 * Math.cos(time * 3), .245);
-      cue.right.lerp(local(target, -.166, 1.125, .395), pointing);
-      const count = Math.sin(time * 2.25);
-      target.copy(stall);
-      target.x += .15 * count;
-      target.y += .918 + .030 * Math.cos(time * 4.5);
-      target.z += reach + .072;
-      cue.right.lerp(target, inspecting);
+      local(cue.right, -.185, 1.003 + .012 * Math.cos(time * 2), .245);
+      cue.right.lerp(local(target, -.166, 1.125, .389), pointing);
+      cue.right.lerp(local(target, -.274, line === "fish_vendor.02" ? 1.18 : 1.01, .321), emphasis);
+      // Count along the near rim on her *right*. A world-space target on
+      // the far side of the catch used to pull her arm through both the
+      // ledger and her apron, well beyond the length of the arm.
+      countTime = checking ? countTime + dt : 0;
+      const count = smoothstep(countTime, .6, 1.1) + smoothstep(countTime, 1.4, 1.85)
+        - 1.5 * smoothstep(countTime, 2.4, 3.3);
+      cue.right.lerp(local(target, -.19 + .049 * count, .988 + .036 * count, .405), inspecting);
       if (writing > 0) {
         // Go around the left edge before lifting the pen over the page.
         // Reverse the same path when she lowers the writing hand.
@@ -222,7 +272,7 @@ function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>, pre
           wrist.copy(detour).lerp(target.set(detour.x, .13, -.064), smoothstep(writing, .28, .58));
         } else {
           wrist.set(detour.x, .13, -.064).lerp(
-            target.set(-.119 + .025 * stroke, .076, -.064 + .008 * Math.sin(time * 11)),
+            target.set(-.119 + .025 * stroke, .076, -.064),
             smoothstep(writing, .58, 1),
           );
         }
@@ -230,6 +280,13 @@ function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>, pre
       }
       // Apply props and hands in the same frame, not on the 20 Hz ambient clock.
       worker.applyDelivery?.(cue);
+      if (writing > .2) board.getWorldPosition(attention);
+      else if (checking) attention.copy(cue.right);
+      else if (facingBox) attention.set(stall.x,stall.y+1.55,stall.z);
+      else if (ba && (line.startsWith("coba.") || line === "fish_vendor.02")) attention.copy(ba).y += 1.47;
+      else if (player) attention.copy(player);
+      else attention.copy(spot).y += 1.5;
+      face?.(dt,time,deliveryPrefix+line,clock,attention);
       // The pen should move with the fingers, not the IK target at her wrist.
       worker.right.hand.localToWorld(penGrip.set(.014, .067, -.018));
       group.worldToLocal(penGrip);
@@ -296,7 +353,7 @@ export function createFishDelivery(parent: T.Object3D, presence?: HumanPresenceS
 
   let time = 0, lift = 0, line = "", elapsed = 0;
   return {
-    update(dt: number, voiceId: string | null, finished: boolean, savedLine?: string | null) {
+    update(dt: number, voiceId: string | null, finished: boolean, savedLine?: string | null, clock: MarketClip = null, player?: T.Vector3, ba?: T.Vector3) {
       if (disposed || dt <= 0) return;
       time += dt;
       const active = voiceId?.startsWith(deliveryPrefix) ? voiceId.slice(deliveryPrefix.length) : "";
@@ -317,8 +374,8 @@ export function createFishDelivery(parent: T.Object3D, presence?: HumanPresenceS
       const pose = liftPose(lift);
       crate.position.set(pose.xBox, pose.base, pose.zBox);
       crate.rotation.y = pose.yaw;
-      if (actor.visible) porter?.update(dt, time, pose, active, finished);
-      seller.update(dt, time, active, elapsed, finished);
+      if (actor.visible) porter?.update(dt, time, pose, active, finished,clock);
+      seller.update(dt, time, active, elapsed, finished,clock,player,ba);
     },
     getFocus(voiceId: string, out: T.Vector3) {
       if (disposed || !voiceId.startsWith(deliveryPrefix) || voiceId.startsWith("m02.s02.coba.")) return false;

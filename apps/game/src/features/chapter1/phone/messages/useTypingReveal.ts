@@ -22,12 +22,12 @@ export interface TypingReveal {
   typing: boolean;
 }
 
-export function useTypingReveal(lines: ReadonlyArray<{ speaker: "alex" | "other"; text: string }>): TypingReveal {
+export function useTypingReveal(lines: ReadonlyArray<{ speaker: "alex" | "other"; text: string }>, alreadyDelivered = false): TypingReveal {
   const [shown, setShown] = useState(lines.length);
   const [typing, setTyping] = useState(false);
   const count = lines.length;
   useEffect(() => {
-    if (count < shown) {
+    if (alreadyDelivered || count < shown) {
       setShown(count);
       setTyping(false);
       return undefined;
@@ -49,6 +49,6 @@ export function useTypingReveal(lines: ReadonlyArray<{ speaker: "alex" | "other"
     return () => window.clearTimeout(id);
     // `lines` changes identity on every state change; its length and the shown count drive the reveal.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count, shown]);
-  return { shown: Math.min(shown, count), typing };
+  }, [count, shown, alreadyDelivered]);
+  return alreadyDelivered ? { shown: count, typing: false } : { shown: Math.min(shown, count), typing };
 }

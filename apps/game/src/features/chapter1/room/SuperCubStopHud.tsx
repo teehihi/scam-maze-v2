@@ -1,3 +1,4 @@
+import { NarrativeSubtitle } from "../../../components/ui/NarrativeSubtitle";
 import { useEffect, useState } from "react";
 import { ChoicePill } from "../../../components/ui/ChoicePill";
 import type { ActiveStoryNpcDialogue } from "../../testbus/openworld/simulation/storyNpcs";
@@ -56,10 +57,10 @@ export function SuperCubStopHud({ language, dialogue, onSelectReply, onClose, lo
         {dialogue.lastPlayerReply && <p className="mb-1 text-xs text-white/75">
           <span className="mr-2 font-semibold text-sky-200">Alex</span>{dialogue.lastPlayerReply[language]}
         </p>}
-        <p className="mb-1 text-[11px] font-bold uppercase tracking-widest text-lavender">{dialogue.turn.speaker[language]}{fallback && (vi ? " · Chỉ phụ đề" : " · Subtitles only")}</p>
-        <p role="status" data-testid="super-cub-direct-subtitle" className="text-pretty whitespace-normal text-base leading-snug text-white">
+        <NarrativeSubtitle speaker={dialogue.turn.speaker[language]} testId="super-cub-direct-subtitle"
+          fallback={fallback ? (vi ? "Chỉ phụ đề" : "Subtitles only") : undefined}>
           {dialogue.currentText[language]}
-        </p>
+        </NarrativeSubtitle>
         {dialogue.activeInsight && !dialogue.closing && <p className="mt-2 text-xs text-amber-100/85">
           {dialogue.activeInsight[language]}
         </p>}

@@ -1,3 +1,4 @@
+import { createMarketFace } from "./marketFace";
 import { landlordTrackId } from "./landlordVisemes";
 import { lineVoiceClock } from "../../../chapter1/device/lineVoice";
 import { mission03VoiceSeconds, superCubVoiceHoldSeconds } from "../../../chapter1/voice/mission02Voice";
@@ -136,6 +137,7 @@ interface SpawnedStoryNpc {
   baseYaw: number;
   eyeHeight: number;
   realism: HumanRealismRig;
+  marketFace?: ReturnType<typeof createMarketFace>;
   mixer?: T.AnimationMixer;
   /** Walks up to Alex and back (`worldAnchor.approach`): the pure behavior and its live state. */
   approach?: { config: ApproachConfig; state: ApproachState };
@@ -452,6 +454,7 @@ export function createStoryNpcDirector(
         living,
         walkSpeed,
         realism,
+        marketFace: profile.id === "interviewee_q5" ? createMarketFace(obj,"coba") : undefined,
         mixer,
         approach,
         idleAction,
@@ -534,7 +537,8 @@ export function createStoryNpcDirector(
       let closestGreetingDistance = 7.2;
       for (const npc of spawned) {
         const isBa = npc.profile.id === "interviewee_q5";
-        const marketStep = isBa ? market.move(npc.root, dt, time, playerPos, line, playerOnFoot) : null;
+        const marketClock = isBa && activeDialogue ? lineVoiceClock(`street-line:${activeDialogue.lineKey}`) : null;
+        const marketStep = isBa ? market.move(npc.root, dt, time, playerPos, line, playerOnFoot, marketClock) : null;
         if (marketStep?.call && !activeDialogue) {
           const voiceId = "m02.s01.coba.04";
           activeBark = { npcId: npc.profile.id, speaker: npc.profile.name, text: mission03Lines[voiceId], voiceId };
@@ -662,16 +666,19 @@ export function createStoryNpcDirector(
         // Tuấn has a dedicated motion and facial owner. The generic street
         // layer otherwise writes another speech-driven nod and jaw/blink on
         // the same skeleton, especially visible when the hero is on reduced LOD.
+        // Keep ambient gaze and balance, but not the generic talking/listening
+        // nod or arm oscillators when the market director owns her performance.
+        const directed = isBa && atMarket(phase);
         if (!npc.courtyard) npc.realism.update({
           dt,
           time,
           playerPos,
           focusPoint: marketStep?.look ?? (glancingAtBus ? busFocus : isTalkingToPlayer || isBarkingNow || facing || dist < 7.2 ? playerPos : null),
           moveSpeed: approachSpeed,
-          activity,
+          activity: directed ? "idle" : activity,
           rain,
           hasActiveMixer: Boolean(npc.mixer),
-          speechIntensity,
+          speechIntensity: directed ? 0 : speechIntensity,
           holdingProp: Boolean(npc.handProp),
         });
 
@@ -702,6 +709,11 @@ export function createStoryNpcDirector(
             (1 - Math.exp(-dt * (isTalkingToPlayer || isBa ? 6.8 : 3.2)));
         }
 
+        if (npc.marketFace && dist < 12) {
+          const bark = isBarkingNow ? activeBark?.voiceId : null;
+          npc.marketFace(dt,time,line ?? bark ?? null,bark ? lineVoiceClock(`street-bark:${bark}`) : marketClock,
+            marketStep?.look ?? (directed ? playerPos : null));
+        }
         // Update hand prop AFTER realism raises the right forearm so clipboard/phone/helmet sits in hand!
         if (npc.handProp && npc.handBone) {
           npc.root.updateMatrixWorld(true);

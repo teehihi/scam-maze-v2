@@ -391,7 +391,7 @@ export const LAST_SUBMISSION_NARRATIVE_VI: NarrativeOverlay = {
   "missions/m03.a-place-to-call-home/paths/upstairs/objective": "Lên phòng 6.07.",
   "missions/m03.a-place-to-call-home/paths/upstairs/steps/upstairs": "Lên phòng 6.07.",
   "missions/m03.a-place-to-call-home/paths/listing/objective": "Tìm phòng trọ trên Maskbook.",
-  "missions/m03.a-place-to-call-home/paths/listing/steps/renter-message": "Mở Maskbook và nhắn tin cho người cho thuê.",
+  "missions/m03.a-place-to-call-home/paths/listing/steps/renter-message": "Xem số trên Maskbook. Mở Tin nhắn trên điện thoại để liên hệ người cho thuê.",
   "missions/m03.a-place-to-call-home/paths/appointment/objective": "Chợ Bình Tây · Thứ Năm, 16:00",
   "missions/m03.a-place-to-call-home/paths/appointment/steps/renter-call": "Đến cổng chợ, mở Tin nhắn để gọi người cho thuê.",
   "missions/m03.a-place-to-call-home/paths/deposit/objective": "Phòng trọ ở Chợ Lớn",

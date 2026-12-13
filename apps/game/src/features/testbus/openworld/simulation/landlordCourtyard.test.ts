@@ -5,7 +5,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { STORY_NPC_MAP } from "../../../../game/narrative/chapter1/storyCast";
-import { LANDLORD_COFFEE } from "./landlordCoffee";
+import { LANDLORD_COFFEE, createSipTarget } from "./landlordCoffee";
 import { createLandlordCourtyard } from "./landlordCourtyard";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { createLandlordMobility } from "./landlordMobility";
@@ -408,50 +408,85 @@ it("holds the cup clear of palm and forearm, targets the straw and returns to it
   const cup = root.getObjectByName("Tuan_CaPheSuaDa")!;
   const phone = root.getObjectByName("Tuan_WhitePhone")!;
   const head = model.getObjectByName("head")!;
+  const target = createSipTarget(model,head);
   const home = cup.position.clone(), previous = home.clone();
   const point = new T.Vector3(), tip = new T.Vector3(), mouth = new T.Vector3();
   const glass = new T.Box3(new T.Vector3(-.040,0,-.040),new T.Vector3(.040,.190,.040));
-  const skins: { mesh: T.SkinnedMesh; hand: number[] }[] = [];
+  const skins: { mesh: T.SkinnedMesh; hand: number[]; region: number[] }[] = [];
+  const gripRegions = ["hand_r", "thumb", "index", "middle", "ring", "pinky"];
+  const desk = root.getObjectByName("Tuan_CourtyardDesk")!;
+  const right = model.getObjectByName("hand_r")!;
+  const prevWrist=new T.Vector3(), wrist=new T.Vector3(), inverse=new T.Matrix4();
+  const ledger=root.getObjectByName("Tuan_RentLedger")!;
+  ledger.updateWorldMatrix(true,false);
+  const toBook=ledger.matrixWorld.clone().invert();
+  const ledgerBounds=new T.Box3(new T.Vector3(-.153,-.018,-.104),new T.Vector3(.153,.009,.104));
+  const mid = new T.Vector3(), digitClearance=new Float64Array(gripRegions.length);
+  const wristInCup=new T.Vector3();
+  const fps=60;
   model.traverse(mesh => {
     if (!(mesh instanceof T.SkinnedMesh)) return;
     const {position,skinIndex,skinWeight}=mesh.geometry.attributes;
-    const hand: number[] = [];
+    const hand: number[] = [], region: number[] = [];
     for (let i=0;i<position.count;i++) {
       let best = 0;
       for (let j=1;j<4;j++) {
         if (skinWeight.getComponent(i,j)>skinWeight.getComponent(i,best)) best=j;
       }
       const bone = mesh.skeleton.bones[skinIndex.getComponent(i,best)].name;
-      if (/^(tuan_(thumb|index|middle|ring|pinky)|hand_|lowerarm_)/.test(bone)) hand.push(i);
+      if (/^(tuan_(thumb|index|middle|ring|pinky)|hand_|lowerarm_)/.test(bone)) {
+        hand.push(i);
+        region.push(bone.endsWith("_r") ? gripRegions.findIndex(k=>bone.includes(k)) : -1);
+      }
     }
-    if (hand.length) skins.push({mesh,hand});
+    if (hand.length) skins.push({mesh,hand,region});
   });
   expect(skins.length).toBeGreaterThan(0);
-  for (let frame = 0; frame <= Math.ceil(LANDLORD_COFFEE.duration*24); frame++) {
-    const t = frame/24;
-    scene.update(1/24,t,false,false,undefined,12,0,0,undefined,undefined,{ kind:"coffee", seconds:t });
+  for (let frame = 0; frame <= Math.ceil(LANDLORD_COFFEE.duration*fps); frame++) {
+    const t = frame/fps;
+    scene.update(1/fps,t,false,false,undefined,12,0,0,undefined,undefined,{ kind:"coffee", seconds:t });
     root.updateMatrixWorld(true);
-    expect(cup.position.distanceTo(previous)*24).toBeLessThan(.80);
+    expect(cup.position.distanceTo(previous)*fps).toBeLessThan(.80);
     previous.copy(cup.position);
     expect(cup.position.y).toBeGreaterThanOrEqual(home.y);
     expect(glass.distanceToPoint(cup.worldToLocal(phone.getWorldPosition(point)))).toBeGreaterThan(.090);
     if (t>=2.34 && t<=3.46) {
-      head.localToWorld(mouth.set(0,.0085,.094));
+      target(mouth);
       cup.localToWorld(tip.set(...LANDLORD_COFFEE.straw));
       expect(tip.distanceTo(mouth)).toBeLessThan(.001);
     }
-    let nearest=1;
-    for (const {mesh,hand} of skins) {
-      for (const i of hand) {
-        mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld).sub(cup.position);
+    let nearest=1, aboveDesk=1, ledgerGap=1;
+    inverse.copy(cup.matrixWorld).invert();
+    right.getWorldPosition(wrist);
+    if(frame) expect(prevWrist.distanceTo(wrist)*fps).toBeLessThan(.80);
+    prevWrist.copy(wrist);
+    wrist.applyMatrix4(inverse);
+    digitClearance.fill(1);
+    for (const {mesh,hand,region} of skins) {
+      for (let k=0; k<hand.length; k++) {
+        mesh.getVertexPosition(hand[k],point).applyMatrix4(mesh.matrixWorld);
+        mid.copy(point).sub(desk.position);
+        aboveDesk=Math.min(aboveDesk,Math.max(Math.abs(mid.z)-.30,Math.abs(mid.x)-.62,point.y-home.y));
+        ledgerGap=Math.min(ledgerGap,ledgerBounds.distanceToPoint(mid.copy(point).applyMatrix4(toBook)));
+        point.applyMatrix4(inverse);
         // Conservative tapered envelope including the narrower base and raised lip.
         const radius = point.y>.100 ? .0398 : .029+T.MathUtils.clamp((point.y-.002)*.0088/.099,0,.0088);
-        nearest = Math.min(nearest,Math.max(Math.hypot(point.x,point.z)-radius,-point.y,point.y-.109));
+        const gap=Math.max(Math.hypot(point.x,point.z)-radius,-point.y,point.y-.109);
+        nearest=Math.min(nearest,gap);
+        if(region[k]>=0) digitClearance[region[k]]=Math.min(digitClearance[region[k]],gap);
       }
     }
-    expect(nearest, `hand depth at ${t}`).toBeGreaterThan(-.002);
-    if (t>=1.16 && t<=4.64) expect(nearest,`grip at ${t}`).toBeLessThan(.007);
+    expect(nearest, `hand / cup at ${t}`).toBeGreaterThan(0);
+    expect(aboveDesk, `hand / desk at ${t}`).toBeGreaterThan(0);
+    expect(ledgerGap, `hand / ledger at ${t}`).toBeGreaterThan(0);
+    if (t>=1.16 && t<=4.64) {
+      if(t<1.16+1/fps) wristInCup.copy(wrist);
+      expect(wrist.distanceTo(wristInCup)).toBeLessThan(.0001);
+      for(const [i,name] of gripRegions.entries()) {
+        expect(digitClearance[i], `${name} grip at ${t}`).toBeLessThan(.001);
+      }
+    }
   }
   expect(cup.position).toEqual(home);
   scene.dispose();
-});
+},15000);

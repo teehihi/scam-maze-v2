@@ -1,4 +1,5 @@
 import * as T from "three";
+import { createCoffeeFoley } from "../features/testbus/openworld/simulation/landlordCoffeeFoley";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
@@ -29,6 +30,7 @@ export interface ActorFrame {
   mood: LandlordMood;
   gaze: number;
   camera: string;
+  running?: boolean;
 }
 
 export async function createActorLab(stage: HTMLElement) {
@@ -114,8 +116,10 @@ export async function createActorLab(stage: HTMLElement) {
     }
   }
 
+  const effects = createCoffeeFoley();
   const draw = (f: ActorFrame) => {
     const { mode, hour, time, seconds, dt } = f;
+    effects.sample(seconds,mode==="coffee" && f.running ? 1 : 0);
     const face = mode === "face", keys = mode === "keys";
     const standing = keys || mode === "listen" || (mode === "story" && byStore(f.branch));
     const talk = mode === "story" || mode === "listen";
@@ -161,6 +165,13 @@ export async function createActorLab(stage: HTMLElement) {
         actor.localToWorld(camera.position.set(.59,seated?1.23:1.29,.87));
         actor.localToWorld(focus.set(.015,seated ? .84 : .82,seated ? .29 : 0));
         camera.fov = seated ? 35 : 53;
+        if(mode==="coffee") {
+          // The phone camera is on the opposite side and cuts off the straw
+          // at the top of the lift. Keep the entire right-hand path in view.
+          actor.localToWorld(camera.position.set(-.50,1.10,.84));
+          actor.localToWorld(focus.set(-.08,.945,.326));
+          camera.fov=44;
+        }
       }
     }
     camera.lookAt(focus);
@@ -193,7 +204,8 @@ export async function createActorLab(stage: HTMLElement) {
     renderer.render(scene,camera);
   };
 
-  return { draw, dispose() {
+  return { draw, stopEffects:effects.stop, dispose() {
+    effects.dispose();
     resize.disconnect();
     manual.dispose(); removeBuds?.(); portraitBody.dispose();
     body.dispose(); court.dispose(); house.dispose(); env.dispose(); renderer.dispose();

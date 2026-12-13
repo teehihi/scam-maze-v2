@@ -4,9 +4,12 @@
 // The tab and the open contact are held by the overlay, so leaving the app and coming back finds
 // them as they were. A call in progress ends when the app is left.
 import React, { useLayoutEffect, useState } from "react";
-import { ArrowLeft, Phone } from "lucide-react";
+import { ArrowLeft, Phone, PhoneIncoming, PhoneOutgoing } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ClaimId, DeviceActionId } from "../../../../game/narrative/chapter1/ids";
+import { isRentalPhone, RENTAL_PHONE, RENT_MEETING_MINUTE } from "../../../../game/narrative/chapter1/rentalMeeting";
+import { depositExpired } from "../../../../game/narrative/chapter1/rentalDeposit";
+import type { RentalProps } from "../../room/RentalSearch";
 import type { DeviceItemView, DeviceView } from "../../../../game/narrative/device";
 import type { PhoneRecordsView } from "../../../../game/narrative/selectors";
 import { formatWhen, type Tx } from "../../device/deviceFormat";
@@ -25,6 +28,8 @@ const TABS: readonly CallsTab[] = ["recents", "contacts", "keypad"];
 export interface CallsAppProps {
   /** The shared device content; absent: only the call log. */
   view?: DeviceView;
+  rental?: RentalProps;
+  onOpenRental?: () => void;
   records: PhoneRecordsView;
   onDeviceAction: (id: DeviceActionId) => void;
   onCallSavedContact: (claimId: ClaimId) => void;
@@ -51,6 +56,8 @@ export interface CallsAppProps {
 
 export const CallsApp: React.FC<CallsAppProps> = ({
   view,
+  rental,
+  onOpenRental,
   records,
   onDeviceAction,
   onCallSavedContact,
@@ -92,7 +99,33 @@ export const CallsApp: React.FC<CallsAppProps> = ({
     setNotice(null);
     setCalling(item.id);
   };
+  const hasContact = Boolean(rental?.story.rentReplies?.length);
+  const vi = rental?.locale === "vi";
+  const renter = vi ? "Người cho thuê" : "Prospective landlord";
+  const recent = rental?.story.rentalCalls ?? [];
+  const historyLabels = vi
+    ? { missed: "Gọi nhỡ", declined: "Đã từ chối", cancelled: "Đã hủy", failed: "Không thể kết nối" }
+    : { missed: "Missed", declined: "Declined", cancelled: "Cancelled", failed: "Unable to connect" };
+  const callRenter = () => {
+    if (!rental || !hasContact || !onOpenRental || rental.paused) return;
+    const { story, send, atGate, minute } = rental;
+    const d = story.deposit;
+    const due = story.phase === "appointment" && atGate && minute >= RENT_MEETING_MINUTE;
+    const canRetry = story.phase === "waiting" && (d?.phase === "confirmSent" ||
+      d?.phase === "retry" || depositExpired(d, minute));
+    const next = due ? send({ type: "STORY_RENT", step: "dial", cursor: 0 })
+      : canRetry ? send({ type: "STORY_DEPOSIT", step: d?.phase === "retry" ? "retry" : "dial" })
+      : undefined;
+    if (next || story.phase === "calling" || d?.phase === "call") {
+      onOpenRental();
+    } else if (story.phase === "appointment") {
+      setNotice(vi ? "Gọi từ cổng chợ Bình Tây lúc 16:00 thứ Năm." : "Call at the Binh Tay gate on Thursday at 4 PM.");
+    } else {
+      setNotice(historyLabels.failed);
+    }
+  };
   const dial = () => {
+    if (hasContact && onOpenRental && isRentalPhone(dialed)) return callRenter();
     const match = findContactByNumber(contacts, dialed);
     if (match === null) {
       setNotice(t("phone.dialer.notInService"));
@@ -171,8 +204,27 @@ export const CallsApp: React.FC<CallsAppProps> = ({
         ))}
       </div>
       <div role="tabpanel" id="calls-panel" aria-labelledby={`calls-tab-${tab}`} className="space-y-4">
+        {notice && tab !== "keypad" && <p role="status" className="text-sm" style={{ color: PHONE_COLORS.notice }}>{notice}</p>}
         {tab === "recents" && (
           <>
+            {recent.length > 0 && <ul data-testid="rental-recents" className="space-y-1">
+              {recent.map(({ atMinute, direction, status }, i) => {
+                const incoming = direction === "incoming";
+                const Icon = incoming ? PhoneIncoming : PhoneOutgoing;
+                const caption = status === "answered" || status === "connected" || status === "dialing" || status === "connecting"
+                  ? (incoming ? (vi ? "Gọi đến" : "Incoming") : (vi ? "Gọi đi" : "Outgoing"))
+                  : historyLabels[status];
+                return <li key={recent.length - i}>
+                  <button type="button" onClick={callRenter} className="flex w-full items-center gap-2 rounded-xl p-2 text-left hover:bg-white/10">
+                    <Icon size={17} aria-hidden className="shrink-0 opacity-70" />
+                    <span className="min-w-0">
+                      <strong className={status === "missed" ? "text-rose-300" : ""}>{renter}</strong>
+                      <small className="block" style={{ color: PHONE_COLORS.textMuted }}>{caption} · {formatWhen(t, atMinute)}</small>
+                    </span>
+                  </button>
+                </li>;
+              })}
+            </ul>}
             {made.length > 0 && (
               <section aria-label={t("phone.dialer.madeHeading")} className="space-y-1.5" data-testid="calls-made">
                 <h3 className={UI.label}>{t("phone.dialer.madeHeading")}</h3>
@@ -202,7 +254,7 @@ export const CallsApp: React.FC<CallsAppProps> = ({
                 </ul>
               </section>
             )}
-            {made.length === 0 && records.calls.length === 0 && (
+            {recent.length === 0 && made.length === 0 && records.calls.length === 0 && (
               <p className="text-sm" style={{ color: PHONE_COLORS.textMuted }} data-testid="calls-empty">
                 {t("phone.dialer.recentsEmpty")}
               </p>
@@ -220,8 +272,15 @@ export const CallsApp: React.FC<CallsAppProps> = ({
             ) : null}
           </>
         )}
+        {tab === "contacts" && hasContact && onOpenRental &&
+          <button type="button" className="flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-black/30 p-2.5 text-left hover:bg-white/10"
+            data-testid="rental-contact" onClick={callRenter}>
+            <ChatAvatar name={renter} size={34} />
+            <span><strong className="text-sm">{renter}</strong><small className="block tabular-nums">{RENTAL_PHONE}</small></span>
+            <Phone aria-hidden className="ml-auto shrink-0" size={17} />
+          </button>}
         {tab === "contacts" &&
-          (contacts.length === 0 ? (
+          (contacts.length === 0 && !hasContact ? (
             <p className="text-sm" style={{ color: PHONE_COLORS.textMuted }}>
               {t("phone.dialer.contactsEmpty")}
             </p>

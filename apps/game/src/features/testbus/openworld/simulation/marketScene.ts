@@ -3,7 +3,8 @@ import type { MainStory } from "../../../../game/narrative/chapter1/mission03";
 import type { HumanPresenceSystem } from "./humanPresence";
 import { createFishDelivery } from "./fishDelivery";
 import { MARKET_GUIDE_LENGTH, createMarketGuide } from "./marketGuide";
-import { createMarketWork } from "./marketWork";
+import type { MarketClip } from "./marketFace";
+import { createMarketWork, reach } from "./marketWork";
 
 type MarketPhase = MainStory["phase"] | undefined;
 export function atMarket(phase: MarketPhase) {
@@ -17,7 +18,11 @@ export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem
   let lastPhase: MarketPhase;
   let savedLine: MainStory["line"] = null;
   let yielding = false;
-  const focus = new T.Vector3();
+  const focus = new T.Vector3(), gesture = new T.Vector3();
+  let ba: T.Group | undefined;
+  let show: ReturnType<typeof reach> | undefined;
+  let since = 0, previous: string | null = null;
+  let indicate = 0, wave = 0;
 
   return {
     guide: () => guide.current(),
@@ -40,7 +45,8 @@ export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem
       lastPhase = phase;
     },
     // Called before the mixer. All motion is the vendor's; Alex keeps full control.
-    move(root: T.Group, dt: number, time: number, player: T.Vector3, line: string | null, onFoot: boolean) {
+    move(root: T.Group, dt: number, time: number, player: T.Vector3, line: string | null, onFoot: boolean, clock: MarketClip = null) {
+      if (ba !== root) { ba = root; show = reach(root, "r"); }
       const phase = lastPhase;
       const dist = Math.hypot(root.position.x - player.x, root.position.z - player.z);
       if (atMarket(phase) && dist < 36 && phase !== "fish" && Math.hypot(player.x + 18.35, player.z + 130) < 41) work ??= createMarketWork(group, root, presence);
@@ -51,7 +57,7 @@ export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem
         fish.dispose();
         fish = undefined;
       }
-      if (fish && away < 40) fish.update(dt, line, !atMarket(phase), savedLine);
+      if (fish && away < 40) fish.update(dt, line, !atMarket(phase), savedLine, clock, player, root.position);
       if (work && (!phase || Math.hypot(player.x + 18.35, player.z + 130) > 43)) {
         work.dispose();
         work = undefined;
@@ -79,7 +85,7 @@ export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem
       } else if (phase === "fish") {
         const { x, z } = guide.current();
         root.position.set(x, root.position.y, z);
-        if (line && !line.includes(".alex.") && line !== "m02.s02.coba.04") {
+        if (line && !line.includes(".alex.") && line !== "m02.s02.coba.04" && line !== "m02.s02.coba.03") {
           look = focus.set(-47.52, 1.57, line.includes(".delivery.") ? -147.4 : -146.03);
           yaw = Math.atan2(look.x - x, look.z - z);
         }
@@ -88,6 +94,22 @@ export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem
     },
     // Reach targets and hand-offs override just the sampled arms for that frame.
     pose(dt: number, line: string | null, time: number, player: T.Vector3) {
+      if (lastPhase === "fish" && ba) {
+        // Her introduction, a brief palm toward Alex, and a separate farewell.
+        // Keep these actions out of the S00 customer hand-off and guide walk.
+        since = line === previous ? since + dt : 0;
+        previous = line;
+        const { smoothstep, damp } = T.MathUtils;
+        const envelope = smoothstep(since,.25,.61)-smoothstep(since,1.55,2.25);
+        indicate = damp(indicate,line === "m02.s02.coba.02" ? envelope : 0,10,dt);
+        wave = damp(wave,line === "m02.s02.coba.04" ? envelope : 0,10,dt);
+        if (indicate + wave > .002) {
+          const sweep = smoothstep(since,.72,1.04)-smoothstep(since,1.08,1.48);
+          ba.localToWorld(gesture.set(-.31-.072*sweep*wave,1.13+.26*wave,.35-.16*wave));
+          show?.(gesture,Math.min(1,indicate+wave));
+        }
+        return null;
+      }
       if (!work) return null;
       if (lastPhase === "interview" || lastPhase === "invitation") return work.updateStall(dt, line, time);
       if (lastPhase === "guide") yielding = work.updateCrossing(dt, guide.current(), player);

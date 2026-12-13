@@ -71,6 +71,13 @@ export function lineVoiceClock(key: string): Readonly<{ time: number; duration?:
   return { time: currentTime, clipUrl: active.clipUrl, duration: duration && Number.isFinite(duration) ? duration : undefined };
 }
 
+/** Change a live in-game receiver level without restarting its clip or affecting another speaker. */
+export function setLineVoiceGain(key: string, gain: number): void {
+  if (active?.key === key && active.audio && Number.isFinite(gain)) {
+    active.audio.volume = Math.min(1, Math.max(0, gain));
+  }
+}
+
 export function stopLineVoice(): void {
   const current = active;
   token += 1;

@@ -14,11 +14,21 @@ inspect its consequences. Optional noon and night overrides are for light
 comparisons; prefer **Story time** for gameplay gates and story scheduling.
 The optional browser FPS/p95 frame interval readout is not a CPU/GPU profiler.
 
+For Scenes 04–05, open Maskbook on Alex's phone, copy or note the fictional
+number, open Messages and compose a New Message. Selecting a suggested reply
+fills the editor; only **Send** commits it and starts the reply delay. The phone
+can be closed while waiting for a reply. At the agreed time, use the native
+phone dialer at the market gate; end the call or inspect its entry in Recents.
+The existing recordings play in order; gaps in the voice manifest are shown
+as subtitle-only. Save replay resumes the pending story line, not the partially
+played audio offset.
+
 For Scene 07, let the rental call finish and open the deposit request in
 Messages. Review the simulated beneficiary in Bank using the same review,
 authorization and receipt screens as the coffee stand. Cancel before final
 authorization to return to Messages without a debit. At 20:00 the request is
-no longer valid, including any authorization screen already open. No real
+no longer valid, including any authorization screen already open. The post-
+transfer or late follow-up is an editable message draft, not an automatic send. No real
 account, credentials or payment service is used.
 
 For Scene 06, the lighter [meal interaction lab](http://localhost:5174/chapter-meal-lab.html)

@@ -88,6 +88,7 @@ import { openCobaMarketConversation } from "./chapterMarketConversation";
 import { atMarketGate, RENT_GATE } from "../../../game/narrative/chapter1/rentalMeeting";
 import { depositDue, depositExpired } from "../../../game/narrative/chapter1/rentalDeposit";
 import { riceMenu } from "../../../game/narrative/chapter1/riceMeal";
+import { useRentalDelivery } from "./RentalComposer";
 import { Maskbook, rentalChat } from "./RentalSearch";
 import { RentalThesis } from "./RentalThesis";
 import { STORY_NPC_MAP, type StoryNpcRuntimeContext } from "../../../game/narrative/chapter1/storyCast";
@@ -122,6 +123,7 @@ import { FilesApp } from "./desktop/files/FilesApp";
 import { CalendarApp } from "./desktop/calendar/CalendarApp";
 import { DRAFT_TASK_ID, ThesisWindow } from "./desktop/thesis/ThesisWindow";
 import { DECLINE_ACTION } from "./incomingCall";
+import { streetBeat } from "./streetBeat";
 import { INCOMING_RING_TIMEOUT_MS, useIncomingCall } from "./useIncomingCall";
 import type { ThesisWritingHost } from "./desktop/thesis/writing/WritingMode";
 import type { WritingDraft } from "./desktop/thesis/writing/writingSprints";
@@ -1267,13 +1269,16 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
     return result.state.story;
   }, [store, saveNow, scenario]);
 
+  useRentalDelivery(narrativeState.story?.rentSms?.pending,
+    clockInGame && !callOpen && !narrativeState.conversation && !narrativeState.call.current, dispatchStory);
+  const rentalUnread = narrativeState.story?.rentSms?.unread;
   // Silence a missed ring without resolving the decision. A new attempt can arrive later.
   useEffect(() => {
     if (!rentalRinging) return;
-    const timer = window.setTimeout(() => {
-      if (!document.hidden) dispatchStory({ type: "STORY_DEPOSIT", step: "later" });
-    }, INCOMING_RING_TIMEOUT_MS);
-    return () => window.clearTimeout(timer);
+    const timer = streetBeat(INCOMING_RING_TIMEOUT_MS, false, () => {
+      dispatchStory({ type: "STORY_DEPOSIT", step: "missed" });
+    });
+    return () => timer.dispose();
   }, [dispatchStory, rentalRinging]);
 
   // An indoor render during checkpoint warm-up is not a return through the door.
@@ -1729,7 +1734,7 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
         return (
           <div key="phone" className={cartScannerActive ? "invisible pointer-events-none" : "contents"} inert={cartScannerActive}>
           <PhoneOverlay
-            rental={rental?.story.rentReplies?.length ? rental : undefined}
+            rental={rental}
             records={phoneRecords}
             messages={phoneMessages}
             onInspectEvidence={(evidenceId: EvidenceId) => dispatchVoid({ type: "INSPECT_EVIDENCE", evidenceId })}
@@ -1791,9 +1796,18 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   const showDogTask = outdoors && !clockPaused && Boolean(outsideDog?.marker || outsideDog?.result);
   const hudVisible = !introOpen && status === "playing" && !hideHud && (!laptopOpen || taskMode);
   const phoneUp = phoneCarried && isOpen(overlays, "phone");
+  const previousRentalUnread = useRef(rentalUnread);
+  useEffect(() => {
+    if (previousRentalUnread.current === rentalUnread) return;
+    previousRentalUnread.current = rentalUnread;
+    if (rentalUnread == null || phoneUp) return;
+    setArrival({ key: ++arrivalCounterRef.current, onPhone: true,
+      title: locale === "vi" ? "Người cho thuê" : "Prospective landlord" });
+  }, [rentalUnread, locale, phoneUp]);
+
   const receiptUp = cartReceipt && outdoors && !clockPaused && !callOpen && !cartScannerActive && !phoneUp;
   // Unread on the phone: messages and mail that track unread (the chip's badge).
-  const phoneUnread = phoneCarried ? phoneDevice.unread.messages + phoneDevice.unread.mail : 0;
+  const phoneUnread = phoneCarried ? phoneDevice.unread.messages + phoneDevice.unread.mail + Number(rentalUnread != null) : 0;
   // A call takes the phone: the held phone gives way to the call screen.
   useEffect(() => {
     if (callOpen && phoneCarried && isOpen(overlaysRef.current, "phone")) removeOverlay("phone");

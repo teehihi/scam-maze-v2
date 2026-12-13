@@ -141,7 +141,10 @@ export function sampleRiceService(t:number, table:ServingLocation) {
   const reach = gate(t,.37,.78,5.84,6.34);
   const atRice = gate(t,.55,.99,3.09,3.78);
   const atMain = gate(t,3.20,3.9,4.38,5.17);
-  const carrying = gate(t,5.28,5.79,putDown,putDown+.51);
+  // Wait until the tongs are parked. Both hands must already grip
+  // the rolled edge before the tray starts moving, and must follow it
+  // until it has had time to settle on the tabletop.
+  const carrying = gate(t,5.37,5.74,putDown+.07,putDown+.51);
   const offer = gate(t,putDown+.33,putDown+.8,returnAt-.39,returnAt+.03);
   root.y = .808 - .058*plateDown - .022*reach;
   root.z += .082*atRice-.071*atMain;
@@ -178,11 +181,19 @@ export function sampleRiceService(t:number, table:ServingLocation) {
       palm.lerp(work.plateRim,gate(t,0,.41,.99,1.31));
       palm.lerp(work.tongs.grip,gate(t,3.28,3.69,5.37,5.63));
     }
-    // Hold the two side lips; the dish is rotated for Alex before the lift.
-    const rim = v(sign*.147 + Math.sign(table.x)*.01,.011,-.066).applyAxisAngle(up,trayYaw-table.yaw+pi).add(trayPos);
+    // setting.glb is centred on the plate, not the tray: the rolled
+    // edges have a flat top at y=15mm, z=-159mm and +139mm. Resolve
+    // the serving side in tray space before following its actual turn.
+    const seatSide = Math.sign(table.x);
+    const rim = v(-seatSide*.066, .015, -.01 - seatSide*sign*.149)
+      .applyQuaternion(tray.quaternion).add(trayPos);
     palm.lerp(rim,carrying);
     if (sign===-1) palm.lerp(chest.clone().addScaledVector(forward,.404)
       .addScaledVector(up,-.323).addScaledVector(lateral,-.11),offer);
+    // Arc up to the lip after parking the tongs. Withdraw over the table,
+    // not down through it while receding towards the cart.
+    palm.y += .042*gate(t,5.37,5.55,5.57,5.74)
+      + .161*gate(t,putDown+.07,putDown+.37,putDown+.39,putDown+.73);
     const pole = lateral.clone().multiplyScalar(sign*.67).addScaledVector(up,-1).addScaledVector(forward,-.44);
     const arm = bend(shoulder,palm,pole,.291,.352);
     return {arm, leg, soleYaw:foot.heading};

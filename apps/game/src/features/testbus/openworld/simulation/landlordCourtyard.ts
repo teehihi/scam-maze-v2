@@ -9,7 +9,7 @@ import { createLandlordViseme, sampleLandlordViseme } from "./landlordVisemes";
 import { createLandlordBodyActing } from "./landlordConversation";
 import { landlordFingers } from "./landlordFingers";
 import { createLandlordAttention } from "./landlordAttention";
-import { createLandlordCoffee } from "./landlordCoffee";
+import { createLandlordCoffee, createSipTarget } from "./landlordCoffee";
 import { createLandlordEarbudGesture } from "./landlordEarbudGesture";
 import { landlordCallPose } from "./landlordCall";
 import { LANDLORD_KEY_FACING, landlordKeyBeat,type LandlordKeysVisual } from "./landlordKeys";
@@ -245,11 +245,14 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
   const rightIdlePalm = new T.Vector3(.46, -.73, .20).normalize();
   const rightIdleReach = new T.Vector3(.81, .12, .57).normalize();
   const rightPalm = new T.Vector3(), rightReach = new T.Vector3();
+  const elbowBlend=new T.Vector3();
+  const cupElbow = new T.Vector3(-.80,-1,.22);
   const deskElbow = new T.Vector3(-.30,-1,.54);
   const filterGrip = new T.Vector3(-.086, .005, .012);
   const smokeOut = new T.Vector3(-.56, -.08, .83).normalize();
   const smokePalmar = new T.Vector3(.90, -.11, -.41).normalize();
   const smokeReach = new T.Vector3(.61, .60, .41).normalize();
+  const sipTarget=createSipTarget(model,head);
   const sipMouth = new T.Vector3(), mouth = new T.Vector3(), touch = new T.Vector3(), fingerTip = new T.Vector3();
   const smokeGrip = new T.Vector3(.075, .025, .02);
   const wristWorld = new T.Vector3();
@@ -319,7 +322,7 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
     const call = landlordCallPose(deskAction?.kind,deskAction?.seconds,engaged||speaking);
     if(call.active)Object.assign(action,{tap:call.touch,smoking:0,phone:1,scroll:0,stroke:.5,cigarette:0});
     const sipping=deskAction?.kind==="coffee"&&!engaged&&!speaking;
-    if(sipping||keyBeat>0)Object.assign(action,{tap:0,smoking:0,phone:0,scroll:0,cigarette:0});
+    if(sipping||coffee.returning||keyBeat>0)Object.assign(action,{tap:0,smoking:0,phone:0,scroll:0,cigarette:0});
     const authoredHead = contextualHead(dt, engaged, speaking, voiceId, voiceTime);
     const acting = bodyActing(dt,engaged,speaking,voiceId,voiceTime);
     const pitch = ((readingLedger ? .61 : sipping ? .31 : .47) - (readingLedger?0:action.smoking) * .27) * (1 - attention)
@@ -429,8 +432,7 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
       }
       // Cup and straw targets live in the fixed fixture frame, so visible
       // furniture remains fixed while the actor leaves or returns.
-      head.localToWorld(sipMouth.set(0,.0085,.094));
-      root.worldToLocal(sipMouth);
+      if (sipping || coffee.returning) root.worldToLocal(sipTarget(sipMouth));
       const drinking=coffee.update(dt,deskAction?.kind,deskAction?.seconds??0,engaged||speaking||handling>.02,sipMouth);
       const explaining = acting.arm * attention * (1-handling) * (1-drinking.reach);
       tapWrist.lerp(drinking.wrist, drinking.reach).addScaledVector(explainingOffset, explaining);
@@ -447,8 +449,12 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
         right.fingers?.apply(.76*T.MathUtils.smoothstep(keyBeat,.47,.77),0,0);
       } else if (refit && refitEarbud) refitEarbud.apply(refit,tapWrist,rightPalm,rightReach,deskElbow);
       else {
-        right.solve(tapWrist, rightPalm, rightReach, Math.max(handling, action.smoking,drinking.reach*.48), 5, deskElbow, (1 - reaching)*(1-drinking.reach));
-        right.fingers?.apply(Math.max(.20 * action.smoking,.60*drinking.grip), point, action.tap, (1 - point) * (1 - handling) * (1 - smoking)*(1-drinking.reach));
+        if(drinking.reach>0) {
+          right.solve(tapWrist,rightPalm,rightReach,0,5,elbowBlend.copy(deskElbow).lerp(cupElbow,T.MathUtils.smoothstep(drinking.reach,0,.42)),1);
+          right.orientGrip(drinking.rotation,drinking.reach);
+        } else right.solve(tapWrist,rightPalm,rightReach,Math.max(handling, action.smoking),5,deskElbow,1-reaching);
+        right.fingers?.apply(.20 * action.smoking, point, action.tap, (1 - point) * (1 - handling) * (1 - smoking)*(1-drinking.reach));
+        if(drinking.open>0) right.fingers?.wrapCup(drinking.open,drinking.grip);
       }
       if (right.fingers && glass && point > .20 && handling < .02 && smoking < .02) {
         const activation=T.MathUtils.smoothstep(Math.max(action.tap, action.scroll), .16, .74) * T.MathUtils.smoothstep(point, .75, .94);
