@@ -146,3 +146,52 @@ it("keeps both porter gloves against the outside of the cooler during the lift a
   expect(hits).toBe(0);
   expect(worst).toBeLessThan(.012);
 },30_000);
+
+it("turns the porter's real head toward each speaker after he releases the crate", async () => {
+  vi.spyOn(GLTFLoader.prototype,"loadAsync").mockImplementation(parseRig);
+  const world = new T.Group(), hall = new T.Group(), stall = new T.Group();
+  world.add(hall,stall);
+  hall.position.copy(BINH_TAY_WORKING_HALL_OFFSET);
+  stall.position.set(-47.5,CURB_HEIGHT+.011,-147);
+  const tick = await loadBinhTayFishWorker(hall,new AbortController().signal);
+  const seller = directSeller(stall,{board:new T.Group(),pen:new T.Group(),mark:new T.Group()});
+  const actor = new T.Group(), crate = new T.Group();
+  stall.add(actor,crate);
+  const {scene,animations} = await parseRig("/assets/" + FISH_PORTER_MODEL);
+  const porter = bindPorter(actor,scene,await streetClips(FISH_PORTER_MODEL,scene,animations),crate);
+  const mesh = scene.getObjectByProperty("isSkinnedMesh",true) as T.SkinnedMesh;
+  const head = scene.getObjectByName("head") as T.Bone;
+  const bind = mesh.skeleton.boneInverses[mesh.skeleton.bones.indexOf(head)].clone().multiply(mesh.bindMatrix);
+  const alex = stall.localToWorld(new T.Vector3(1.5,1.50,1.30));
+  const ba = new T.Vector3(-46,CURB_HEIGHT,-144.42);
+  const pose = liftPose(4);
+  crate.position.set(pose.xBox,pose.base,pose.zBox);
+  const eyes = new T.Vector3(), forward = new T.Vector3(), target = new T.Vector3();
+  const matrix = new T.Matrix4(), previous = new T.Vector3();
+  let time = 0, peak = 0;
+  for (const line of ["coba.02","alex.01","fish_vendor.05","delivery.01","fish_vendor.06","alex.03"]) {
+    for (let frame=0; frame<60; frame++) {
+      time += 1/30;
+      tick?.(11.5,time,-31.92,-81.23);
+      seller.update(1/30,time,line,frame/30,false,null,alex,ba);
+      const vendor = seller.eyeTarget(target);
+      expect(vendor).toBeDefined();
+      porter.update(1/30,time,pose,line,false,null,alex,ba,vendor);
+      head.updateWorldMatrix(true,false);
+      matrix.multiplyMatrices(head.matrixWorld,bind);
+      forward.set(0,0,1).transformDirection(matrix);
+      if (previous.lengthSq()) peak = Math.max(peak,previous.angleTo(forward));
+      previous.copy(forward);
+    }
+    // Measure the actual face axis, not the requested target or head quaternion.
+    eyes.set(.002,.84,.10).applyMatrix4(matrix);
+    if (line.startsWith("alex.")) target.copy(alex);
+    if (line.startsWith("coba.")) target.copy(ba).y += 1.47;
+    if (line === "fish_vendor.05") crate.localToWorld(target.set(0,.25,0));
+    const degrees = T.MathUtils.radToDeg(forward.angleTo(target.sub(eyes)));
+    expect(degrees,line).toBeLessThan(line === "fish_vendor.05" ? 30 : 12);
+  }
+  expect(T.MathUtils.radToDeg(peak)).toBeLessThan(12);
+  seller.dispose();
+  porter.dispose();
+});

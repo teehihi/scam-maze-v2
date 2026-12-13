@@ -57,7 +57,6 @@ export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem
         fish.dispose();
         fish = undefined;
       }
-      if (fish && away < 40) fish.update(dt, line, !atMarket(phase), savedLine, clock, player, root.position);
       if (work && (!phase || Math.hypot(player.x + 18.35, player.z + 130) > 43)) {
         work.dispose();
         work = undefined;
@@ -90,6 +89,8 @@ export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem
           yaw = Math.atan2(look.x - x, look.z - z);
         }
       }
+      // On Continue, direct the listeners only after placing Ba at the restored stall.
+      if (fish && away < 40) fish.update(dt, line, !atMarket(phase), savedLine, clock, player, root.position);
       return { speed, call, yaw, look };
     },
     // Reach targets and hand-offs override just the sampled arms for that frame.

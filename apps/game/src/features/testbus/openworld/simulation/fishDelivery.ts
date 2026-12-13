@@ -76,9 +76,15 @@ export function bindPorter(actor: T.Group, body: T.Group, clips: StreetClips, cr
     { side: 1, solve: left, wrist: joint("hand_l"), orientation: palm(1) },
   ];
   const parent = new T.Quaternion(), box = new T.Quaternion();
+  // The scan faces +Z. Aim from the neck in the actor frame, then solve in
+  // the animated parent's space so idle spine motion cannot steer the eyes.
+  const direction = new T.Vector3(), neck = new T.Vector3();
+  const aimed = new T.Quaternion(), angles = new T.Euler(0, 0, 0, "YXZ");
+  let turn = 0, pitch = 0, engage = 0;
   let speak = 0, check = 0, returnToWork = 0;
   return {
-    update(dt: number, time: number, pose: ReturnType<typeof liftPose>, line: string, finished: boolean, clock: MarketClip) {
+    update(dt: number, time: number, pose: ReturnType<typeof liftPose>, line: string, finished: boolean, clock: MarketClip,
+      player?: T.Vector3, ba?: T.Vector3, sellerEyes?: T.Vector3) {
       speak = damp(speak, Number(line === "delivery.01"), 5, dt);
       check = damp(check, Number(line === "fish_vendor.05"), 3, dt);
       returnToWork = damp(returnToWork, Number(finished), 1.5, dt);
@@ -101,8 +107,35 @@ export function bindPorter(actor: T.Group, body: T.Group, clips: StreetClips, cr
       head.rotateX(.12 + .26 * release - .55 * bend + check * .21 - .05 * speak);
       head.rotateY(.28 * release * (1 - speak) * (1 - returnToWork));
 
-      if (release < .94 || check > .4) crate.localToWorld(attention.set(0,.25,0));
-      else attention.set(stall.x,stall.y+1.45,stall.z+.97);
+      // Track the load through release. Only once his hands are clear does
+      // he follow the interview, inspecting the catch during the stock check
+      // and addressing the seller directly for the payment exchange.
+      if (release < .94 || line === "fish_vendor.05" || finished) {
+        crate.localToWorld(attention.set(0,.25,0));
+      } else if (line.startsWith("alex.") && player) attention.copy(player);
+      else if (line.startsWith("coba.") && ba) attention.copy(ba).y += 1.47;
+      else if (sellerEyes) attention.copy(sellerEyes);
+      else {
+        attention.copy(actor.position).add(direction.set(-.02,1.44,.97));
+        actor.parent?.localToWorld(attention);
+      }
+
+      engage = damp(engage, line && !finished && release >= .94 ? 1 : 0, 7, dt);
+      if (engage > .001) {
+        head.getWorldPosition(neck);
+        actor.getWorldQuaternion(parent);
+        direction.copy(attention).sub(neck).applyQuaternion(parent.invert());
+        const { x, y, z } = direction;
+        // Eyes lead the slower neck turn. Clamp to the front hemisphere even
+        // if Alex steps behind him, and leave the last few degrees to the eyes.
+        const yaw = Math.atan2(x, Math.max(.12,z));
+        const tilt = Math.atan2(.09-y, Math.hypot(x,z));
+        turn = damp(turn,T.MathUtils.clamp(.84*yaw,-.81,.81),6,dt);
+        pitch = damp(pitch,T.MathUtils.clamp(.85*tilt,-.28,.63),6,dt);
+        aimed.setFromEuler(angles.set(pitch,turn,0,"YXZ")).premultiply(parent.invert());
+        aimed.premultiply(head.parent!.getWorldQuaternion(parent).invert());
+        head.quaternion.slerp(aimed,engage);
+      }
       face?.(dt,time,line ? deliveryPrefix+line : null,clock,attention);
       crate.getWorldQuaternion(box);
       for (const {side, wrist, solve, orientation} of grips) {
@@ -298,6 +331,12 @@ export function directSeller(group: T.Group, slip: ReturnType<typeof deliverySli
       }
       seatDeliveryNib(pen, penAxis, penGrip, target, writing, wrist);
     },
+    eyeTarget(out: T.Vector3) {
+      if (!worker?.holder.visible || !worker.holder.parent?.visible) return;
+      worker.head.getWorldPosition(out);
+      out.y += .085;
+      return out;
+    },
     visible: () => !!worker?.holder.visible && !!worker.holder.parent?.visible,
     dispose: cleanup,
   };
@@ -352,6 +391,7 @@ export function createFishDelivery(parent: T.Object3D, presence?: HumanPresenceS
     }
   }).catch(err => console.warn("Fish delivery trolley unavailable", err));
 
+  const sellerEyes = new T.Vector3();
   let time = 0, lift = 0, line = "", elapsed = 0;
   return {
     update(dt: number, voiceId: string | null, finished: boolean, savedLine?: string | null, clock: MarketClip = null, player?: T.Vector3, ba?: T.Vector3) {
@@ -375,8 +415,8 @@ export function createFishDelivery(parent: T.Object3D, presence?: HumanPresenceS
       const pose = liftPose(lift);
       crate.position.set(pose.xBox, pose.base, pose.zBox);
       crate.rotation.y = pose.yaw;
-      if (actor.visible) porter?.update(dt, time, pose, active, finished,clock);
       seller.update(dt, time, active, elapsed, finished,clock,player,ba);
+      if (actor.visible) porter?.update(dt,time,pose,active,finished,clock,player,ba,seller.eyeTarget(sellerEyes));
     },
     getFocus(voiceId: string, out: T.Vector3) {
       if (disposed || !voiceId.startsWith(deliveryPrefix) || voiceId.startsWith("m02.s02.coba.")) return false;
