@@ -94,7 +94,9 @@ function poseDriver(driver: T.Object3D) {
   };
 }
 
-export function mountChapterSuperCub(world: OpenWorldEngine, story: SuperCubStory, locale?: () => "vi" | "en") {
+export function mountChapterSuperCub(
+  world: OpenWorldEngine, story: SuperCubStory, locale?: () => "vi" | "en", preserveRestoredFeet = false,
+) {
   const root = new T.Group();
   root.name = "chapter1-super-cub-ride";
   root.visible = false;
@@ -181,7 +183,7 @@ export function mountChapterSuperCub(world: OpenWorldEngine, story: SuperCubStor
     if (chassis) chassis.rotation.z = T.MathUtils.lerp(chassis.rotation.z, -(steer?.rotation.y ?? 0) * .3, .2);
     footWeight = T.MathUtils.lerp(footWeight, grounded ? 1 : 0, .16);
     setFoot?.(footWeight);
-  }, neighbor.update);
+  }, neighbor.update, preserveRestoredFeet);
 
   function mayBoard(fromOffer = false) {
     return ready && phase === "idle" && world.playing && !world.onBus &&

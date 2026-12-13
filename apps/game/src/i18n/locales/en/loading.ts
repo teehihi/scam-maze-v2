@@ -89,6 +89,10 @@ const loading = {
       message:
         "Your saved progress is damaged or from an older version of the game. Return to the menu and start a new game.",
     },
+    "saved-position-blocked": {
+      title: "Could not return to your saved position",
+      message: "The game could not place Alex there. Your saved position is retained; try again or return to the main menu.",
+    },
     unknown: {
       title: "Something went wrong",
       message: "Loading failed for an unexpected reason. Try again.",

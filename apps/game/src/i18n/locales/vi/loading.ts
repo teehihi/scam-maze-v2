@@ -88,6 +88,10 @@ const loading: LocaleShape<typeof en> = {
       message:
         "Tiến trình đã lưu bị hỏng hoặc thuộc một phiên bản cũ của trò chơi. Hãy về menu chính và bắt đầu trò chơi mới.",
     },
+    "saved-position-blocked": {
+      title: "Chưa thể quay lại vị trí đã lưu",
+      message: "Game không đặt được Alex ở vị trí đó. Vị trí cũ vẫn được giữ. Bạn có thể thử lại hoặc về menu chính.",
+    },
     unknown: {
       title: "Đã xảy ra lỗi",
       message: "Tải không thành công vì một lý do không mong đợi. Hãy thử lại.",

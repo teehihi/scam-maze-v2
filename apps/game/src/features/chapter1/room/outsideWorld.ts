@@ -34,6 +34,7 @@ import type { DogEncounterHost, DogEncounterHud } from "./saigonDog/dogEncounter
 import { loadStreetFurniture } from "../../khupho/world/streetFurniture";
 import type { Engine as RoomEngine } from "../../roomv2/game/engine";
 import { waitForRoomPresentation } from "../../roomv2/game/roomEntryTimeout";
+import { AssetLoadError } from "../../../game/loading/loadingErrors";
 import { ROOM_ANCHOR } from "../../testbus/openworld/world/boardingHouse";
 import type { OpenWorldEngine, OpenWorldSnapshot } from "../../testbus/openworld/world/OpenWorldEngine";
 import type { TransitHost, TransitEvent } from "../../testbus/openworld/simulation/transit";
@@ -247,7 +248,7 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
     }
   }
   if (hooks.cubBridge) {
-    cub = mountChapterSuperCub(world, hooks.cubBridge.superCubHost, cartLocale);
+    cub = mountChapterSuperCub(world, hooks.cubBridge.superCubHost, cartLocale, Boolean(hooks.resumePose));
   }
   const stopBoards = ride ? mountChapterBusStopDisplays(world.outdoorRoot, () => ride!.getStopArrivals()) : null;
   const unbindTrafficClock = hooks.timeline ? bindChapterTrafficClock(world.traffic, hooks.timeline) : undefined;
@@ -555,7 +556,10 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       return null;
     }
     try {
-      if (room.finishCheckpointRestore(hooks.resumePose)) world.requestHudSnapshotOnNextFrame();
+      if (!room.finishCheckpointRestore(hooks.resumePose)) {
+        throw new AssetLoadError("saved-position-blocked", "The saved street position cannot be restored.");
+      }
+      world.requestHudSnapshotOnNextFrame();
       if (room.waitForCheckpointFrame)
         await waitForRoomPresentation(signal => room.waitForCheckpointFrame(signal), hooks.signal);
     } catch (error) {

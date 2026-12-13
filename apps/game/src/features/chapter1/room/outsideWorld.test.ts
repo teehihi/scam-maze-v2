@@ -391,9 +391,25 @@ describe("Chapter 1 embedded Saigon map", () => {
     handle?.dispose();
   });
 
-  it("allows slow terrain work, then releases a street renderer that cannot paint the restored camera", async () => {
+  it("preserves a blocked street checkpoint instead of publishing a fallback room", async () => {
     const fixture = makeRoom();
     fixture.room.finishCheckpointRestore.mockReturnValue(false);
+    const pose: NonNullable<OutsideWorldHooks["resumePose"]> = { position: [4, .16, -18], yaw: .8, placement: { version: 1, space: "saigon", pitch: -.21 } };
+    const pending = expect(fixture.attach({ onSnapshot: vi.fn(), resumePose: pose }))
+      .rejects.toMatchObject({ code: "saved-position-blocked" });
+    await vi.dynamicImportSettled();
+    await vi.advanceTimersByTimeAsync(10);
+    await pending;
+    expect(fixture.room.finishCheckpointRestore).toHaveBeenCalledExactlyOnceWith(pose);
+    expect(fixture.room.waitForCheckpointFrame).not.toHaveBeenCalled();
+    expect(mocks.requestHudSnapshot).not.toHaveBeenCalled();
+    expect(fixture.room.holdStreetCheckpoint).toHaveBeenCalledExactlyOnceWith(pose);
+    expect(mocks.disposeWorld).toHaveBeenCalledOnce();
+  });
+
+  it("allows slow terrain work, then releases a street renderer that cannot paint the restored camera", async () => {
+    const fixture = makeRoom();
+    fixture.room.finishCheckpointRestore.mockReturnValue(true);
     let terrainReady!: () => void;
     mocks.prepareCity.mockReturnValueOnce(new Promise<void>((resolve) => { terrainReady = resolve; }));
     fixture.room.waitForCheckpointFrame.mockReturnValue(new Promise<void>(() => {}));
@@ -407,7 +423,7 @@ describe("Chapter 1 embedded Saigon map", () => {
     terrainReady();
     await vi.advanceTimersByTimeAsync(0);
     expect(fixture.room.waitForCheckpointFrame).toHaveBeenCalledOnce();
-    expect(mocks.requestHudSnapshot).not.toHaveBeenCalled();
+    expect(mocks.requestHudSnapshot).toHaveBeenCalledOnce();
     await vi.advanceTimersByTimeAsync(ROOM_ENTRY_TIMEOUT_MS);
     await error;
     expect(fixture.room.waitForCheckpointFrame.mock.calls[0][0]?.aborted).toBe(true);

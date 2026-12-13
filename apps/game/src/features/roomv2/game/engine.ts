@@ -580,13 +580,18 @@ export class Engine implements RoomStoryCommands {
     this.checkpointRestorePending = false;
     this.checkpointPose = null;
     if (!isPlacedPlayerPose(pose) || this.disposed) return false;
+    const keepSavedPose = () => {
+      this.checkpointPose = pose;
+      this.checkpointRestorePending = true;
+      return false;
+    };
     const [x, y, z] = pose.position;
     if (pose.placement.space === 'room-607') {
-      if (y !== 0 || !this.roomCheckpointClear(x, z)) return false;
+      if (y !== 0 || !this.roomCheckpointClear(x, z)) return keepSavedPose();
       this.pos.set(x, STAND.y, z);
     } else {
       const feet = this.outside?.restoreCheckpoint?.(pose);
-      if (!feet) return false;
+      if (!feet) return keepSavedPose();
       this.outdoors = true;
       this.outDoorOpen = false;
       this.outDoorT = 0;

@@ -205,7 +205,10 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
       engine.applyChapterGraphics?.(graphicsPreference.current);
       bridge.commands = engine;
       if (outsidePose) engine.holdStreetCheckpoint?.(outsidePose);
-      else if (savedPose?.placement.space === "room-607") engine.finishCheckpointRestore?.(savedPose);
+      else if (savedPose?.placement.space === "room-607" && engine.finishCheckpointRestore?.(savedPose) === false) {
+        handleEntryError(new AssetLoadError("saved-position-blocked", "The saved room position cannot be restored."));
+        return;
+      }
       const publishReady = () => {
         if (engineRef.current !== engine || engine.disposed) return;
         setEngineReady(true);

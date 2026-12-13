@@ -69,6 +69,7 @@ function turn(r: ReturnRide, cash: number, lineKey: number, missing: boolean): A
 export function createChapterReturnRide(
   world: OpenWorldEngine, root: T.Group, host: ReturnHost, move: (motion: ReturnMotion) => void,
   neighbor?: (ride: ReturnRide, dt: number) => T.Vector3 | undefined,
+  preserveRestoredFeet = false,
 ) {
   let dialogue: ActiveStoryNpcDialogue | null = null;
   let lineKey = 3_000_000, shown = "";
@@ -198,10 +199,14 @@ export function createChapterReturnRide(
     if (!initialized) {
       if (story.phase !== "returning") return null;
       initialized = true;
-      // Continue resumes at the last physical road milestone, never at the old room.
+      // A moving ride restarts at its last road milestone. At a standing
+      // checkpoint the world has already validated and restored Alex's pose;
+      // only put the driver at the scripted curb, not the player.
       root.position.copy(inAlley ? DROP : PICKUP);
-      if (inAlley) world.feet.copy(DISEMBARK);
-      else if (r.scene !== "riding") world.feet.set(MARKET_SHOULDER.x, .16, MARKET_SHOULDER.z);
+      if (!preserveRestoredFeet && r.scene !== "riding") {
+        if (inAlley) world.feet.copy(DISEMBARK);
+        else world.feet.set(MARKET_SHOULDER.x, .16, MARKET_SHOULDER.z);
+      }
       approach = 1;
     }
     active = story.phase === "returning";

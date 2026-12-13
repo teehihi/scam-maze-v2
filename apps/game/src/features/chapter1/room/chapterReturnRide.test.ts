@@ -40,7 +40,7 @@ function run(extra: boolean, balance = 300_000, neighbor?: T.Vector3) {
     requestHudSnapshotOnNextFrame() {},
     traffic: { graph, signals: { getAxisState: () => ({ lamp }) }, vehicles: [] },
   } as unknown as OpenWorldEngine;
-  const create = () => createChapterReturnRide(world, root, host, () => {}, () => neighbor);
+  const create = (keepStandingFeet = false) => createChapterReturnRide(world, root, host, () => {}, () => neighbor, keepStandingFeet);
   let trip = create();
   const heard = new Set<string>(), voiced = new Set<string>();
   function tick(n = 1, dt = .05) {
@@ -82,14 +82,15 @@ function run(extra: boolean, balance = 300_000, neighbor?: T.Vector3) {
     }
     throw Error("Return trip stalled");
   }
-  function replay() {
+  function replay(restoredFeet?: T.Vector3) {
     state = (JSON.parse(JSON.stringify(actions)) as ReturnAction[]).reduce((s, a) => {
       const out = chapterReducer(s, a, scenario);
       expect(out.accepted).toBe(true);
       return out.state;
     }, origin);
-    world.feet.set(MARKET_SHOULDER.x, .16, MARKET_SHOULDER.z);
-    trip = create();
+    if (restoredFeet) world.feet.copy(restoredFeet);
+    else world.feet.set(MARKET_SHOULDER.x, .16, MARKET_SHOULDER.z);
+    trip = create(Boolean(restoredFeet));
   }
   return {
     root, world, heard, voiced, host, next, choose, tick, replay, get state() { return state; },
@@ -166,6 +167,25 @@ describe("Chapter 1 V6 · Super Cub at Bình Tây", () => {
     t.replay();
     expect(t.state.resources.cash).toBe(300_000 - fare);
     expect(t.state.story?.phase).toBe("backHome");
+  });
+
+  it("keeps the exact validated standing position on Continue at the market and after dismount", () => {
+    const t = run(false);
+    expect(t.next()).toEqual(["ask", "walk", "bus"]);
+    const market = new T.Vector3(MARKET_SHOULDER.x - .35, .182, MARKET_SHOULDER.z + .6);
+    t.replay(market);
+    expect(t.next()).toEqual(["ask", "walk", "bus"]);
+    expect(t.world.feet.toArray()).toEqual(market.toArray());
+    t.choose("ask"); t.next(); t.choose("board");
+    expect(t.next()).toEqual(["pay", "insist", "neighbor"]);
+    const alley = new T.Vector3(ALLEY_SHOULDER.x + .28, .165, ALLEY_SHOULDER.z - .56);
+    t.replay(alley);
+    expect(t.next()).toEqual(["pay", "insist", "neighbor"]);
+    expect(t.world.feet.toArray()).toEqual(alley.toArray());
+    expect(t.root.position.distanceTo(alley)).toBeGreaterThan(.5);
+    t.choose("insist"); t.next();
+    expect(t.state.resources.cash).toBe(260_000);
+    expect(t.state.device.ledger.filter(x => x.label === "return-ride")).toHaveLength(1);
   });
 
   it("does not drag Alex away from the neighbor to follow a vanished driver during his final thought", () => {
