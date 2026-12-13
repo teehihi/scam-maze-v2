@@ -11,8 +11,8 @@ import { cubCoarticulation } from "../../testbus/openworld/simulation/cubFace";
 import { cubTracks } from "../../testbus/openworld/simulation/cubTracks.generated";
 import { mission02VoiceUrl } from "../voice/mission02Voice";
 
-it("binds the 41 authentic takes only; Alex, missing English and ended playback are silent",()=>{
-  expect(Object.keys(cubTracks)).toHaveLength(41);
+it("binds the 67 authentic takes only; Alex, missing English and ended playback are silent",()=>{
+  expect(Object.keys(cubTracks)).toHaveLength(67);
   for(const [key,take] of Object.entries(cubTracks)) {
     const [locale,id] = key.split(":");
     const url=mission02VoiceUrl(id,locale==="vi"?"vi":"en")!;

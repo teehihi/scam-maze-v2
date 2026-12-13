@@ -1,7 +1,10 @@
 import { NarrativeSubtitle } from "../../../components/ui/NarrativeSubtitle";
+import { useReducedMotion } from "../../../components/ui/useReducedMotion";
 import { useEffect, useState } from "react";
 import { ChoicePill } from "../../../components/ui/ChoicePill";
 import type { ActiveStoryNpcDialogue } from "../../testbus/openworld/simulation/storyNpcs";
+import { useVoiceProgressiveSubtitle } from "../voice/useVoiceProgressiveSubtitle";
+import { mission03VoiceSeconds } from "../voice/mission02Voice";
 import { DRIVER_TAKE_RIDE } from "./chapterSuperCubDialogue";
 
 interface Props {
@@ -11,11 +14,19 @@ interface Props {
   onClose?: () => void;
   locked?: boolean;
   fallback?: boolean;
+  voiceEnabled?: boolean;
 }
 
-/** Direct roadside speech is one complete, unquoted subtitle, not a typed message. */
-export function SuperCubStopHud({ language, dialogue, onSelectReply, onClose, locked, fallback }: Props) {
+/** Keep one unquoted roadside subtitle, revealing only recorded English takes. */
+export function SuperCubStopHud({ language, dialogue, onSelectReply, onClose, locked, fallback, voiceEnabled = true }: Props) {
   const [index, setIndex] = useState(0);
+  const reducedMotion = useReducedMotion();
+  const subtitle = dialogue.currentText[language];
+  const recording = dialogue.currentVoiceId?.startsWith("m03.s09.driver.")
+    ? mission03VoiceSeconds(dialogue.currentVoiceId, "en") : null;
+  const progressive = language === "en" && voiceEnabled && !fallback && !reducedMotion && recording !== null;
+  const reveal = useVoiceProgressiveSubtitle(subtitle, `street-line:${dialogue.lineKey}`,
+    recording, progressive, !!fallback);
   const replies = dialogue.closing || locked ? [] : dialogue.turn.replies;
   const count = replies.length;
   const vi = language === "vi";
@@ -59,7 +70,10 @@ export function SuperCubStopHud({ language, dialogue, onSelectReply, onClose, lo
         </p>}
         <NarrativeSubtitle speaker={dialogue.turn.speaker[language]} testId="super-cub-direct-subtitle"
           fallback={fallback ? (vi ? "Chỉ phụ đề" : "Subtitles only") : undefined}>
-          {dialogue.currentText[language]}
+          {progressive ? <>
+            <span className="sr-only">{subtitle}</span>
+            <span aria-hidden="true">{reveal.shown}<span className="invisible">{subtitle.slice(reveal.shown.length)}</span></span>
+          </> : subtitle}
         </NarrativeSubtitle>
         {dialogue.activeInsight && !dialogue.closing && <p className="mt-2 text-xs text-amber-100/85">
           {dialogue.activeInsight[language]}

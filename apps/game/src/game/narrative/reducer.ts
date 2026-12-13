@@ -979,8 +979,10 @@ function applyAction(state: ChapterState, action: Exclude<CoreAction, { type: "R
       const order = state.riceMeal?.order;
       if (!state.story || state.status !== "playing" || state.call.current || state.conversation ||
           state.resources.timeMinutes <= 0 || (order && !order.paid)) return reject(REASONS.itemActionUnavailable);
+      // Keep the two wrong-stop outcomes distinct for the driver's follow-up delivery.
       const story = progressReturn(state.story, action, state.resources.cash, state.persistent.ridePaidOffPlatform,
-        state.device.items["ride.wrong-stop"]?.done.includes("pay-extra") ?? false);
+        state.device.items["ride.wrong-stop"]?.done.includes("pay-extra") ?? false,
+        state.device.items["ride.wrong-stop"]?.done.includes("walk") ?? false);
       if (!story) return reject(REASONS.itemActionUnavailable);
       let next = applyMainStory(state, story, scenario);
       if (action.step === "arrive") next = applyEffect(next, { kind: "setLocation", placeId: "district10" }, scenario);

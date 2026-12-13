@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PhoneCallScreen } from "../../call/PhoneCallScreen";
 import { NarrativeSubtitle } from "../../../../components/ui/NarrativeSubtitle";
+import { useReducedMotion } from "../../../../components/ui/useReducedMotion";
 import { mission03V6Lines } from "../../../../game/narrative/chapter1/mission03V6Lines";
 import { depositLine, depositSequences } from "../../../../game/narrative/chapter1/rentalDeposit";
 import { meetingCall, RENTAL_PHONE } from "../../../../game/narrative/chapter1/rentalMeeting";
@@ -11,6 +12,8 @@ import { useLineVoiceKey } from "../../device/useLineVoice";
 import type { RentalProps } from "../../room/RentalSearch";
 import { streetBeat } from "../../room/streetBeat";
 import { useV6Line } from "../../room/useV6Line";
+import { mission03VoiceSeconds } from "../../voice/mission02Voice";
+import { useVoiceProgressiveSubtitle } from "../../voice/useVoiceProgressiveSubtitle";
 import { useCallDuration } from "../../voice/useCallDuration";
 import { rentalTone } from "./rentalTone";
 import "./contactCall.css";
@@ -58,6 +61,11 @@ export function RentalCall({ story, send, locale, sound, gain = 1, paused, onCal
     if (!last || failed) heard();
     else setStage("ended");
   });
+  const reducedMotion = useReducedMotion();
+  const progressive = !!id && id.startsWith("m03.s05.alex.") && locale === "en" && level > 0 && !reducedMotion;
+  const subtitle = id ? mission03V6Lines[id][locale] : "";
+  const reveal = useVoiceProgressiveSubtitle(subtitle, id ? `v6:${id}` : "",
+    progressive ? mission03VoiceSeconds(id, "en") : null, progressive, fallback);
   // Speaker/mic controls are simulated output levels. They neither restart nor skip a cue.
   const playing = useLineVoiceKey();
   useLayoutEffect(() => {
@@ -93,7 +101,10 @@ export function RentalCall({ story, send, locale, sound, gain = 1, paused, onCal
   }, [stage, paused, level]);
 
   const caption = id && <NarrativeSubtitle speaker={name} fallback={fallback ? (vi ? "Chỉ phụ đề" : "Subtitles only") : undefined}>
-    {mission03V6Lines[id][locale]}
+    {progressive && !fallback ? <>
+      <span className="sr-only">{subtitle}</span>
+      <span aria-hidden="true">{reveal.shown}<span className="invisible">{subtitle.slice(reveal.shown.length)}</span></span>
+    </> : subtitle}
   </NarrativeSubtitle>;
   const hangUp = () => {
     if (send({ type: "STORY_DEPOSIT", step: "hangup" })) rentalTone("end", level);

@@ -501,7 +501,7 @@ export function OutsideHud({ state, suppressPrompt = false, paused = false, voic
       )}
       {/* Normal street conversations yield while the vendor is speaking. */}
       {!state.cart?.turn && ((isSuperCubStopDialogue(state.storyDialogue) || state.storyDialogue?.npcId === "unverified_driver") ? (
-        <SuperCubStopHud language={locale} dialogue={state.storyDialogue} locked={playback.locked} fallback={playback.fallback} onSelectReply={state.selectStoryReply} onClose={state.closeStoryDialogue} />
+        <SuperCubStopHud language={locale} dialogue={state.storyDialogue} locked={playback.locked} fallback={playback.fallback} voiceEnabled={voice?.soundEnabled ?? true} onSelectReply={state.selectStoryReply} onClose={state.closeStoryDialogue} />
       ) : state.storyDialogue && isChapterStreetPeer(state.storyDialogue.npcId) ? (
         <MinhChapterDialogue language={locale} dialogue={state.storyDialogue} onSelectReply={state.selectStoryReply} onClose={state.closeStoryDialogue} />
       ) : <CinemaNpcHud
@@ -513,6 +513,7 @@ export function OutsideHud({ state, suppressPrompt = false, paused = false, voic
         onCloseDialogue={state.closeStoryDialogue}
         choicesLocked={playback.locked}
         subtitleFallback={playback.fallback}
+        voiceEnabled={voice?.soundEnabled ?? true}
       />)}
     </div>
   );

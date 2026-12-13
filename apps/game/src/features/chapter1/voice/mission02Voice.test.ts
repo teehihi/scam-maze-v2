@@ -156,13 +156,14 @@ describe("V4 interview through the return upstairs", () => {
     }
   });
 
-  it("accounts for the latest 314 recordings without making missing clips requestable", () => {
+  it("accounts for the 362 recordings without making missing clips requestable", () => {
     expect(Object.keys(mission03V6Lines)).toHaveLength(184);
     const entries=Object.values(mission03V6Voice);
     expect(entries.filter(v=>v.vi !== undefined)).toHaveLength(181);
-    expect(entries.filter(v=>v.en !== undefined)).toHaveLength(133);
+    expect(entries.filter(v=>v.en !== undefined)).toHaveLength(181);
     expect(mission02VoiceUrl("m03.s03.alex.01","vi")).not.toBeNull();
-    expect(mission02VoiceUrl("m03.s03.alex.01","en",true)).toBeNull();
+    expect(mission02VoiceUrl("m03.s03.alex.01","en",true)).toContain("m03.s03.alex.01.mp3");
+    expect(mission02VoiceUrl("m03.s09.driver.26","en")).toContain("m03.s09.driver.26.mp3");
     expect(mission02VoiceUrl("m03.s05.renter.02","vi",true)).toBeNull();
     expect(mission02VoiceUrl("m03.s07.renter.02","en")).not.toBeNull();
   });

@@ -7,6 +7,9 @@ import type { ActiveStoryNpcDialogue, AmbientStreetBark } from "./simulation/sto
 import { ChoicePill } from "../../../components/ui/ChoicePill";
 import { playUiHoverSound } from "../../../components/ui/hoverSound";
 import type { CrowdReactionBark } from "./simulation/humanPresence";
+import { useReducedMotion } from "../../../components/ui/useReducedMotion";
+import { mission03VoiceSeconds } from "../../chapter1/voice/mission02Voice";
+import { useVoiceProgressiveSubtitle } from "../../chapter1/voice/useVoiceProgressiveSubtitle";
 
 export interface CinemaNpcHudProps {
   language: "vi" | "en";
@@ -17,6 +20,7 @@ export interface CinemaNpcHudProps {
   onCloseDialogue?: () => void;
   choicesLocked?: boolean;
   subtitleFallback?: boolean;
+  voiceEnabled?: boolean;
 }
 
 const FILM_SHADOW: React.CSSProperties = {
@@ -87,6 +91,7 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
   onCloseDialogue,
   choicesLocked = false,
   subtitleFallback = false,
+  voiceEnabled = true,
 }) => {
   const isVi = language === "vi";
   const spokenFull = dialogue
@@ -95,10 +100,17 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
       : dialogue.currentText.en
     : "";
   const activeIndexRef = useRef(0);
-  const { shown: revealedLine, done: lineDone, revealNow } = useCadenceReveal(
+  const cadence = useCadenceReveal(
     spokenFull,
     dialogue?.lineKey ?? 0,
   );
+  const reducedMotion = useReducedMotion();
+  const voiceId = dialogue?.currentVoiceId;
+  const alexRecording = dialogue?.scripted && language === "en" && voiceEnabled && !reducedMotion &&
+    /^(?:m02\.s0[012]|m03\.s03)\.alex\.\d{2}$/.test(voiceId ?? "");
+  const clockSubtitle = useVoiceProgressiveSubtitle(spokenFull, `street-line:${dialogue?.lineKey ?? 0}`,
+    alexRecording ? mission03VoiceSeconds(voiceId, "en") : null, !!alexRecording, subtitleFallback);
+  const { shown: revealedLine, done: lineDone, revealNow } = alexRecording ? clockSubtitle : cadence;
 
   // Highlighted reply: follows hover/focus and Up/Down. Number keys and Esc stay in useOutsideWorld.
   const [activeIndex, setActiveIndex] = useState(0);
@@ -325,7 +337,10 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
                 className="text-[16px] leading-relaxed font-normal text-white sm:text-[17.5px]"
                 style={FILM_SHADOW}
               >
-                “{dialogue.scripted ? spokenFull : revealedLine}”
+                “{alexRecording && !subtitleFallback ? <>
+                  <span className="sr-only">{spokenFull}</span>
+                  <span aria-hidden="true">{revealedLine}<span className="invisible">{spokenFull.slice(revealedLine.length)}</span></span>
+                </> : dialogue.scripted ? spokenFull : revealedLine}”
               </p>
 
               {dialogue.activeInsight && (

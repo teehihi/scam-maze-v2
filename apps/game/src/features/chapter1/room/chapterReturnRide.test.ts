@@ -11,7 +11,7 @@ import type { OpenWorldEngine } from "../../testbus/openworld/world/OpenWorldEng
 import { createChapterReturnRide, returnCheckpoint } from "./chapterReturnRide";
 
 const scenario = LAST_SUBMISSION_SCENARIO;
-function run(extra: boolean, balance = 300_000, neighbor?: T.Vector3) {
+function run(extra: boolean, balance = 300_000, neighbor?: T.Vector3, refused = false) {
   let state = chapterReducer(createInitialState(scenario), { type: "START_CHAPTER" }, scenario).state;
   state.story = { ...startInterview(), phase: "leavingMarket", line: null };
   state.device.location = "district5";
@@ -20,6 +20,7 @@ function run(extra: boolean, balance = 300_000, neighbor?: T.Vector3) {
     state.persistent.ridePaidOffPlatform = true;
     state.device.items["ride.wrong-stop"] = { arrivedAtMinute: 30, read: true, readAtMinute: 30, done: ["pay-extra"] };
   }
+  if (refused) state.device.items["ride.wrong-stop"] = { arrivedAtMinute: 30, read: true, readAtMinute: 30, done: ["walk"] };
   const origin = structuredClone(state);
   const actions: ReturnAction[] = [];
   const host = {
@@ -56,7 +57,7 @@ function run(extra: boolean, balance = 300_000, neighbor?: T.Vector3) {
       expect(d.currentText).toEqual(mission03V6Lines[id]);
       expect(d.currentVoiceId).toEqual(id);
       expect(mission02VoiceUrl(id, "vi")).toContain(id + ".mp3");
-      if (id.includes(".driver.")) expect(mission02VoiceUrl(id, "en")).toBeNull();
+      if (id.includes(".driver.")) expect(mission02VoiceUrl(id, "en")).toContain(id + ".mp3");
       voiced.add(id);
     }
     return d;
@@ -99,6 +100,18 @@ function run(extra: boolean, balance = 300_000, neighbor?: T.Vector3) {
 }
 
 describe("Chapter 1 V6 · Super Cub at Bình Tây", () => {
+  it("uses the alternate recorded question for the prior wrong-stop walk without repeating it", () => {
+    const t = run(false, 300_000, undefined, true);
+    expect(t.next()).toEqual(["continue", "walk"]);
+    expect(t.heard.has("m03.s09.driver.09")).toBe(true);
+    expect(t.heard.has("m03.s09.driver.05")).toBe(false);
+    t.choose("continue");
+    expect(t.next()).toEqual(["ask", "walk", "bus"]);
+    t.choose("ask");
+    expect(t.state.story?.returnRide?.index).toBe(1);
+    expect(returnLine(t.state.story!.returnRide!)).toBe("m03.s09.alex.05");
+  });
+
   it("reaches the exact final milestone even when (distance * 5) / 5 rounds up", () => {
     const distance = 244.464599835684;
     expect(distance * 5 / 5).toBeGreaterThan(distance);
