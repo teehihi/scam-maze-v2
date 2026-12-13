@@ -118,43 +118,57 @@ export function mountChapterSuperCub(world: OpenWorldEngine, story: SuperCubStor
   }, locale);
   const owned = new T.Group();
   root.add(owned);
-  void Promise.allSettled([loader.loadAsync(BIKE), loader.loadAsync(DRIVER)]).then((loaded) => {
-    const [bike, person] = loaded.map((result)=>result.status==="fulfilled" ? result.value.scene : undefined);
-    if (disposed || !bike || !person) {
-      failed = true;
-      if (bike) disposeScene(bike);
-      if (person) disposeScene(person);
-      return;
-    }
-    front = bike.getObjectByName("front_wheel_pivot");
-    rear = bike.getObjectByName("rear_wheel_pivot");
-    steer = bike.getObjectByName("steering_pivot");
-    const foot = poseDriver(person);
-    if (!front || !rear || !steer || !foot) { failed = true; disposeScene(bike); disposeScene(person); return; }
-    setFoot = foot;
-    const box = new T.Box3().setFromObject(bike, true);
-    bike.position.y = -box.min.y;
-    person.position.y += bike.position.y;
-    chassis = new T.Group();
-    chassis.add(bike, person);
-    owned.add(chassis);
-    driver = person;
-    head = person.getObjectByName("head") ?? person.getObjectByName("mixamorig:Head");
-    headNeutralYaw = head?.rotation.y ?? 0;
-    bike.getObjectByName("lamp_headlight")?.traverse((obj) => {
-      if (!(obj instanceof T.Mesh)) return;
-      for (const m of Array.isArray(obj.material) ? obj.material : [obj.material]) {
-        if (m instanceof T.MeshStandardMaterial) { m.emissive.set(0xffecce); m.emissiveIntensity = .65; }
+  let requested = false;
+  function prepareRideWhenRelevant() {
+    if (requested || disposed) return;
+    const state = story.returnState?.();
+    if (story.returnState && !state) return;
+    // The moving bike is hidden between the two rides. Keep the original
+    // pre-interview offer warm, and begin loading again at the market appointment,
+    // well before the return offer. A restored ride/drop loads at mount.
+    if (state?.persistent?.interviewCompleted && !story.pending() &&
+        state.story?.phase !== "appointment" && state.story?.phase !== "calling" &&
+        state.story?.phase !== "waiting" && state.story?.phase !== "leavingMarket" && state.story?.phase !== "returning") return;
+    requested = true;
+    void Promise.allSettled([loader.loadAsync(BIKE), loader.loadAsync(DRIVER)]).then((loaded) => {
+      const [bike, person] = loaded.map((result)=>result.status==="fulfilled" ? result.value.scene : undefined);
+      if (disposed || !bike || !person) {
+        failed = true;
+        if (bike) disposeScene(bike);
+        if (person) disposeScene(person);
+        return;
       }
+      front = bike.getObjectByName("front_wheel_pivot");
+      rear = bike.getObjectByName("rear_wheel_pivot");
+      steer = bike.getObjectByName("steering_pivot");
+      const foot = poseDriver(person);
+      if (!front || !rear || !steer || !foot) { failed = true; disposeScene(bike); disposeScene(person); return; }
+      setFoot = foot;
+      const box = new T.Box3().setFromObject(bike, true);
+      bike.position.y = -box.min.y;
+      person.position.y += bike.position.y;
+      chassis = new T.Group();
+      chassis.add(bike, person);
+      owned.add(chassis);
+      driver = person;
+      head = person.getObjectByName("head") ?? person.getObjectByName("mixamorig:Head");
+      headNeutralYaw = head?.rotation.y ?? 0;
+      bike.getObjectByName("lamp_headlight")?.traverse((obj) => {
+        if (!(obj instanceof T.Mesh)) return;
+        for (const m of Array.isArray(obj.material) ? obj.material : [obj.material]) {
+          if (m instanceof T.MeshStandardMaterial) { m.emissive.set(0xffecce); m.emissiveIntensity = .65; }
+        }
+      });
+      bike.getObjectByName("lamp_taillight")?.traverse((obj) => {
+        if (!(obj instanceof T.Mesh) || !(obj.material instanceof T.MeshStandardMaterial)) return;
+        brake = obj.material.clone();
+        brake.emissive.set(0xe11915);
+        obj.material = brake;
+      });
+      ready = true;
     });
-    bike.getObjectByName("lamp_taillight")?.traverse((obj) => {
-      if (!(obj instanceof T.Mesh) || !(obj.material instanceof T.MeshStandardMaterial)) return;
-      brake = obj.material.clone();
-      brake.emissive.set(0xe11915);
-      obj.material = brake;
-    });
-    ready = true;
-  });
+  }
+  prepareRideWhenRelevant();
 
   const neighbor = mountReturnNeighbor(world, loader, root);
   let lastSpeed = 0, checkedParking = false;
@@ -174,6 +188,7 @@ export function mountChapterSuperCub(world: OpenWorldEngine, story: SuperCubStor
       world.feet.y < .65 && world.feet.distanceTo(HOME) < (fromOffer ? 9.5 : 3.3) && story.canStart();
   }
   function step(dt: number, userYaw: number, userPitch: number) {
+    prepareRideWhenRelevant();
     if (phase === "idle") {
       const result = home.step(dt, userYaw, userPitch, ready, failed);
       if (home.active && !checkedParking) {

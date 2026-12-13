@@ -5,7 +5,8 @@ import type { ScreenCornersPx, ScreenDeviceId, TaskMarkerPlacement } from './scr
 
 // Chapter-only street handoff types. The standalone room does not inspect chapter state
 // or load narrative code; the host owns the reducer and accepts only typed ride events.
-export type RoomStreetSnapshot = Pick<import("../../../game/narrative/types").ChapterState, "story" | "resources" | "call" | "conversation">;
+export type RoomStreetSnapshot = Pick<import("../../../game/narrative/types").ChapterState, "story" | "resources" | "call" | "conversation"> &
+  { persistent?: Pick<import("../../../game/narrative/types").ChapterState["persistent"], "interviewCompleted"> };
 export type RoomReturnAction = import("../../../game/narrative/chapter1/returnRide").ReturnAction;
 
 /** Props a story host can listen to. Every other prop keeps the room's own behavior. */
