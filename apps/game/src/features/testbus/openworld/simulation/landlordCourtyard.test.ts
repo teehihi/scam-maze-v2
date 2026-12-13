@@ -12,6 +12,8 @@ import { createLandlordMobility } from "./landlordMobility";
 import { LANDLORD_KEY_FACING } from "./landlordKeys";
 import { LANDLORD_STOREROOM, mountLandlordStoreroom } from "../world/landlordStoreroom";
 
+import { readDrink, drinkClearance } from "../../../../test/landlordDrink";
+
 const anchor = STORY_NPC_MAP.landlord_q10.worldAnchor!;
 
 async function loadLandlord() {
@@ -368,8 +370,9 @@ it("keeps the parked coffee outside Tuấn’s actual skin while listening, answ
   const scene = createLandlordCourtyard(root, model)!;
   const alex = new T.Vector3(0, 1.55, 1.6);
   const cup = root.getObjectByName("Tuan_CaPheSuaDa")!;
+  cup.add(await readDrink());
   const home = cup.position.clone();
-  // Conservative bounds include the protruding straw, rim, lid and droplets.
+  // Conservative bounds include the protruding straw, rim and lid.
   // Bone/prop origins were clear even when the posed palm passed through the drink.
   const bounds = new T.Box3().setFromObject(cup, true).expandByScalar(.002);
   for (const name of ["Tuan_RentLedger", "Tuan_RoomKeys"]) {
@@ -425,12 +428,6 @@ function contactSkin(model: T.Object3D) {
   return { skins, gripRegions };
 }
 
-function cupGap(point:T.Vector3) {
-  // Conservative tapered envelope including the narrower base and raised lip.
-  const radius = point.y>.100 ? .0398 : .029+T.MathUtils.clamp((point.y-.002)*.0088/.099,0,.0088);
-  return Math.max(Math.hypot(point.x,point.z)-radius,-point.y,point.y-.109);
-}
-
 it("holds the cup clear of palm and forearm, targets the straw and returns to its dock", async () => {
   const root = new T.Group(), model = await loadLandlord();
   root.add(model);
@@ -454,6 +451,7 @@ it("holds the cup clear of palm and forearm, targets the straw and returns to it
   const point = new T.Vector3(), tip = new T.Vector3(), mouth = new T.Vector3();
   const glass = new T.Box3(new T.Vector3(-.040,0,-.040),new T.Vector3(.040,.190,.040));
   const { skins, gripRegions } = contactSkin(model);
+  const cupGap=await drinkClearance();
   const desk = root.getObjectByName("Tuan_CourtyardDesk")!;
   const right = model.getObjectByName("hand_r")!;
   const prevWrist=new T.Vector3(), wrist=new T.Vector3(), inverse=new T.Matrix4();
@@ -528,13 +526,14 @@ it.each([-1,1])("keeps the actual hands off the desk and out of the cup when Ale
   root.add(model);
   const scene = createLandlordCourtyard(root, model)!;
   const { skins } = contactSkin(model);
+  const cupGap=await drinkClearance();
   const alex = new T.Vector3(flank*1.3,1.55,.78);
   const cup = root.getObjectByName("Tuan_CaPheSuaDa")!;
   const desk = root.getObjectByName("Tuan_CourtyardDesk")!;
   const home = cup.position.clone();
   const inverse = new T.Matrix4(), point = new T.Vector3(), prev = new T.Vector3();
   const wrist = model.getObjectByName("hand_r")!, pos = new T.Vector3();
-  const straw = new T.Line3(new T.Vector3(0,.109,0),new T.Vector3(...LANDLORD_COFFEE.straw));
+  const straw = new T.Line3(new T.Vector3(...LANDLORD_COFFEE.straw).setY(0).setLength(.02925).setY(.131),new T.Vector3(...LANDLORD_COFFEE.straw));
   const nearest = new T.Vector3();
   const fps = 30;
   for (const [kind, arrival, end] of [
@@ -561,7 +560,7 @@ it.each([-1,1])("keeps the actual hands off the desk and out of the cup when Ale
           Math.abs(point.x-desk.position.x)-.62,point.y-home.y));
         point.applyMatrix4(inverse);
         gap=Math.min(gap,cupGap(point));
-        if (point.y>.105) strawGap=Math.min(strawGap,straw.closestPointToPoint(point,true,nearest).distanceTo(point)-.0028);
+        if (point.y>.13) strawGap=Math.min(strawGap,straw.closestPointToPoint(point,true,nearest).distanceTo(point)-.0021);
       }
       expect(gap,`${kind} cup at ${t}`).toBeGreaterThan(0);
       expect(aboveDesk,`${kind} desktop at ${t}`).toBeGreaterThan(0);

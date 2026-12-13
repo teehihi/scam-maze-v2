@@ -178,7 +178,7 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
   const workingEdge = desk.position.z - LANDLORD_DESK.depth * .5;
   const deskTop = desk.position.y + LANDLORD_DESK.height + desktopLift;
   const forearmDatum = deskTop - desktopLift*.72;
-  const coffee = createLandlordCoffee(desk.position,deskTop);
+  const coffee = createLandlordCoffee(desk.position,deskTop,loadAccessories);
   fixtures.add(coffee.cup);
   const head = bone("head"), neck = bone("neck_01"), chest = bone("spine_03");
   const cancelEarbuds = head && loadAccessories ? loadLandlordEarbuds(head, earbudAsset) : undefined;
@@ -321,7 +321,7 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
     const action = landlordRoutine(time, attention);
     const call = landlordCallPose(deskAction?.kind,deskAction?.seconds,engaged||speaking);
     if(call.active)Object.assign(action,{tap:call.touch,smoking:0,phone:1,scroll:0,stroke:.5,cigarette:0});
-    const sipping=deskAction?.kind==="coffee"&&!engaged&&!speaking;
+    const sipping=coffee.ready&&deskAction?.kind==="coffee"&&!engaged&&!speaking;
     if(sipping||coffee.returning||keyBeat>0)Object.assign(action,{tap:0,smoking:0,phone:0,scroll:0,cigarette:0});
     // A swipe can already be in progress when the glass docks. Let the
     // released hand ease back to the screen instead of snapping there.
@@ -445,7 +445,7 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
       // Cup and straw targets live in the fixed fixture frame, so visible
       // furniture remains fixed while the actor leaves or returns.
       if (sipping || coffee.returning) root.worldToLocal(sipTarget(sipMouth));
-      const drinking=coffee.update(dt,deskAction?.kind,deskAction?.seconds??0,engaged||speaking||handling>.02,sipMouth);
+      const drinking=coffee.update(dt,coffee.ready?deskAction?.kind:undefined,deskAction?.seconds??0,engaged||speaking||handling>.02,sipMouth);
       const explaining = acting.arm * attention * (1-handling) * (1-drinking.reach);
       tapWrist.lerp(drinking.wrist, drinking.reach).addScaledVector(explainingOffset, explaining);
       rightPalm.lerp(drinking.palm,drinking.align).normalize();
@@ -667,6 +667,7 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
     /** Localized action chosen by the same ray used to interact. */
     isOpen: (part: LandlordFurniturePart) => !!requests[part],
     dispose() {
+      coffee.dispose();
       face?.dispose();
       phoneScreen?.cancel();
       refitEarbud?.dispose();

@@ -1,15 +1,18 @@
 // @vitest-environment node
 import * as T from "three";
 import { expect, it } from "vitest";
-import { createLandlordCoffee,LANDLORD_COFFEE } from "./landlordCoffee";
+import { createLandlordCoffee, LANDLORD_COFFEE } from "./landlordCoffee";
 import { disposeScene } from "./scene-kit";
+
+import { readDrink } from "../../../../test/landlordDrink";
 
 const desk=new T.Vector3(-.22,0,.52),deskTop=.777;
 const lips=new T.Vector3(.004,1.179,.247);
 const TEND=LANDLORD_COFFEE.duration;
 
-it("fits the desktop beside the ledger and has a single right hand binding",()=>{
+it("fits the desktop beside the ledger and has a single right hand binding",async()=>{
   const {cup}=createLandlordCoffee(desk,deskTop);
+  cup.add(await readDrink());
   expect(cup.userData.binding.socket).toBe("hand_r");
   const b=new T.Box3().setFromObject(cup,true), size=b.getSize(new T.Vector3());
   expect(size.x).toBeCloseTo(.078,3);

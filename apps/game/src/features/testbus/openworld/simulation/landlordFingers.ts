@@ -3,7 +3,7 @@ import * as T from "three";
 type Digit = "thumb" | "index" | "middle" | "ring" | "pinky";
 const ORDER: readonly Digit[] = ["thumb", "index", "middle", "ring", "pinky"];
 
-// Radians per phalanx, fitted against the tapered PET profile of the
+// Radians per phalanx, fitted against the tapered grip profile of the
 // courtyard iced coffee. The thumb abducts before the hand comes in;
 // an ordinary phone grip on this object pushes it right through the wall.
 const cupOpen = [
