@@ -198,10 +198,17 @@ describe("useCheckpointSaver", () => {
     expect(send({...base, step:"serve"}).cue).toBe(offer[0]);
     send({...base, step:"pay"}, false);
     send({...base, step:"bite", bite:1}, false);
+    const pour = {...base, step:"sauce", ml:1, bites:0} as const;
+    send(pour,false); // not until the serving exchange is heard
     finish(offer);
+    expect(send(pour).sauceMl).toBe(1);
+    send(pour,false);
     expect(send({...base, step:"bite", bite:1}).bites).toBe(1);
+    send({...pour, ml:2},false); // stale contact against the previous mouthful
+    expect(send({...pour,ml:2,bites:1}).sauceByBite).toEqual([1,1,0,0,0,0]);
     expect(send({...base, step:"pay"}).paid).toBe(true);
-    send({...base, step:"order", dish, dialogue:true, id:2});
+    send({...pour,ml:3,bites:1},false);
+    expect(send({...base, step:"order", dish, dialogue:true, id:2}).sauceMl).toBeUndefined();
     send({...base, step:"heard", line:order[0]}, false);
   });
 

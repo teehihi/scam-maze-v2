@@ -3,21 +3,25 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Group, Vector3 } from 'three';
 import { createInitialState } from '../../../../game/narrative/reducer';
 import { createChapterStore } from '../../../../game/narrative/store';
-import { mouthfuls } from '../../../../game/narrative/chapter1/riceMeal';
+import { encodeProgress, restoreProgress } from '../../../../game/saves/chapterProgress';
+import { mouthfuls, sauceCapacity } from '../../../../game/narrative/chapter1/riceMeal';
 import { mountRiceService, type RiceStatus } from './riceService';
 
 // Exercise the service clock, chapter actions and camera exit independently of
 // network/texture decoding. The real GLB vertex and skin path is in riceHand.test.
 vi.mock('./riceVendor', () => ({createRiceVendor: () => ({ready:Promise.resolve(false),dispose() {}})}));
 vi.mock('./riceHand', () => ({loadRiceHand: async () => ({
-  arm:new Group(), drink() {}, animate() {}, dispose() {},
+  arm:new Group(), drink() {}, pour() {}, animate() {}, dispose() {},
 })}));
 vi.mock('./riceDish', () => ({makeRiceDish: () => {
   const plate = new Group(), glass = new Group();
   glass.name = 'traDa';
   plate.name = 'dish';
   glass.position.set(.107,.050375,-.108);
-  plate.add(glass);
+  const bowl=new Group();
+  bowl.name='nuocMam';
+  bowl.position.set(-.153,.01363,.026);
+  plate.add(glass,bowl);
   const portions = new Map(mouthfuls.flat().map(name=>[name,new Group()]));
   return {plate,portions,ready:Promise.resolve(true),dispose() {}};
 }}));
@@ -63,6 +67,65 @@ async function seated(served = true, seat: 1|2 = 1) {
 }
 
 describe('Scene 06: bites and free iced tea share one physical hand',() => {
+  it.each([1,2] as const)('keeps optional seasoning in the chapter replay for seat %d, even mid-pour',async seat=>{
+    const {service,store,status,plate,advance,pause,interrupt,walk} = await seated(true,seat);
+    const bowl=plate.getObjectByName('nuocMam')!;
+    const dock=bowl.position.clone();
+    const before=store.getState().resources;
+    const read=()=>store.getState().riceMeal!.order!;
+    function replay() {
+      const data=encodeProgress(store.getState(),null,'start');
+      const restored=restoreProgress(JSON.parse(JSON.stringify(data)));
+      if (!restored.ok) throw Error(restored.reason);
+      expect(restored.state.riceMeal).toEqual(store.getState().riceMeal);
+      expect(restored.state.resources).toEqual(store.getState().resources);
+      expect(restored.state.device.ledger).toEqual(store.getState().device.ledger);
+      return restored.state.riceMeal!.order!;
+    }
+    expect(replay().sauceMl).toBeUndefined();
+    expect(service.holdSauce()).toBe(true);
+    advance(16); service.releaseSauce(); advance(20);
+    expect(read().sauceMl).toBeUndefined();
+    expect(bowl.position.equals(dock)).toBe(true);
+    expect(service.holdSauce()).toBe(true);
+    advance(34);
+    const ml=replay().sauceMl!;
+    expect(ml).toBeGreaterThan(0);
+    expect(ml).toBeLessThan(sauceCapacity);
+    expect(service.pay()).toBe(false);
+    service.pressEat();
+    expect(service.pressTea()).toBe(false);
+    expect(service.holdSauce()).toBe(false);
+    expect(status()).toBe('pour');
+    expect(plate.getObjectByName('sauce-stream')!.visible).toBe(true);
+    pause(true); advance(150); pause(false);
+    expect(plate.getObjectByName('sauce-stream')!.visible).toBe(false);
+    advance(30);expect(read().sauceMl).toBe(ml);
+    expect(store.getState().resources).toEqual(before);
+    expect(status()).toBe('ready');
+    service.pressEat();
+    expect(service.holdSauce()).toBe(false);
+    advance(102);
+    expect(read().bites).toBe(1);
+    expect(service.holdSauce()).toBe(true);
+    advance(34); interrupt(true); advance(1);
+    expect(bowl.position.equals(dock)).toBe(true);
+    expect(read().sauceMl).toBeGreaterThan(ml);
+    interrupt(false);
+    expect(service.holdSauce()).toBe(true);
+    advance(150);
+    expect(status()).toBe('ready');
+    expect(service.holdSauce()).toBe(false);
+    expect(replay()).toMatchObject({bites:1,sauceMl:sauceCapacity,sauceByBite:[ml,sauceCapacity-ml,0,0,0,0]});
+    expect(plate.children.filter(c=>c.name==='nuocMam')).toHaveLength(1);
+    walk(); expect(status()).toBe('away');
+    expect(store.getState().device.ledger).toHaveLength(0);
+    service.pressEat();
+    expect(service.pay()).toBe(true);
+    expect(service.pay()).toBe(false);
+    expect(store.getState().device.ledger).toHaveLength(1);
+    service.dispose();
+  });
   it('locks E/G/B during the sip, keeps the bill untouched, then accepts one bite',async()=>{
     const {store,service,status,advance}=await seated();
     const before = store.getState();
