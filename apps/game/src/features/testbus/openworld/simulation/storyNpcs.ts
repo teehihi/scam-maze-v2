@@ -727,6 +727,7 @@ export function createStoryNpcDirector(
           npc.handProp.position.copy(_handPos);
         }
       }
+      market.shift(dt, time, playerPos);
       if (closestGreeting && !activeBark && !activeDialogue) {
         closestGreeting.greetedNearby = true;
         closestGreeting.lastBarkTime = time;

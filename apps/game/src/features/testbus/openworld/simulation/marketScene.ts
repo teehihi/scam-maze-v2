@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { MainStory } from "../../../../game/narrative/chapter1/mission03";
 import type { HumanPresenceSystem } from "./humanPresence";
+import { createFishSellerShift } from "./fishSellerShift";
 import { createFishDelivery } from "./fishDelivery";
 import { MARKET_GUIDE_LENGTH, createMarketGuide } from "./marketGuide";
 import type { MarketClip } from "./marketFace";
@@ -12,6 +13,7 @@ export function atMarket(phase: MarketPhase) {
 }
 
 export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem) {
+  const seller = createFishSellerShift(group, presence);
   let guide = createMarketGuide();
   let work: ReturnType<typeof createMarketWork> | undefined;
   let fish: ReturnType<typeof createFishDelivery> | undefined;
@@ -26,6 +28,7 @@ export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem
   let lastFishLine: string | null = null;
 
   return {
+    shift: seller.update,
     guide: () => guide.current(),
     // Restore only at scene construction, never feed rounded HUD/save samples
     // back into a live walk. A new session at home does not replay her return.
@@ -139,6 +142,7 @@ export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem
       return lastPhase === "fish" && fish?.getFocus(line, out);
     },
     dispose() {
+      seller.dispose();
       work?.dispose();
       fish?.dispose();
     },

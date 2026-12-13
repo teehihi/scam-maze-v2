@@ -1,4 +1,4 @@
-import { chapter1Names } from "../../../../game/narrative/chapter1/characterNames";
+import { fishSellerFace } from "./fishSellerShift";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -204,15 +204,7 @@ export function seatDeliveryNib(pen: T.Object3D, axis: T.Vector3, grip: T.Vector
 }
 const penUpAxis = new T.Vector3(0, 1, 0);
 
-// A streamed worker can outlive a delivery. Do not stack shader hooks if
-// a replay or a fresh director borrows the same live rig.
-const sellerFaces = new WeakMap<T.Group,ReturnType<typeof createMarketFace>>();
-function fishSellerFace(holder: T.Group) {
-  if (!sellerFaces.has(holder)) sellerFaces.set(holder,createMarketFace(holder,"fish_vendor"));
-  return sellerFaces.get(holder);
-}
-
-export function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>, presence?: HumanPresenceSystem) {
+export function directSeller(group: T.Group, slip: ReturnType<typeof deliverySlip>) {
   const { board, pen, mark } = slip;
   board.visible = pen.visible = false;
   group.add(board, pen);
@@ -221,7 +213,6 @@ export function directSeller(group: T.Group, slip: ReturnType<typeof deliverySli
     left: new T.Vector3(), right: new T.Vector3(), leftGrip: new T.Quaternion(),
   };
   let worker: ReturnType<typeof wetStallWorker>;
-  let removeBody: (() => void) | undefined;
   let face: ReturnType<typeof createMarketFace>;
   const attention = new T.Vector3();
   let inspecting = 0, writing = 0, pointing = 0, countTime = 0, turnSpeed = 0;
@@ -230,9 +221,7 @@ export function directSeller(group: T.Group, slip: ReturnType<typeof deliverySli
   const penIdle = new T.Euler(0, 0, 0, "YXZ");
   const cleanup = () => {
     if (worker?.delivery === cue) delete worker.delivery;
-    removeBody?.();
     worker = undefined;
-    removeBody = undefined;
   };
   return {
     update(dt: number, time: number, line: string, elapsed: number, done: boolean, clock: MarketClip = null, player?: T.Vector3, ba?: T.Vector3) {
@@ -241,15 +230,10 @@ export function directSeller(group: T.Group, slip: ReturnType<typeof deliverySli
         cleanup();
         worker = rig;
         face = rig && fishSellerFace(rig.holder);
-        if (rig) removeBody = presence?.register({
-          id: "market_fish_vendor", object: rig.holder, radius: .30, canSidestep: false,
-          label: chapter1Names.fishVendor, isConversing: () => true,
-        });
       }
       if (!worker || !line || done || !worker.holder.parent?.visible) {
         board.visible = pen.visible = false;
         if (worker?.delivery === cue) delete worker.delivery;
-        if (worker?.holder.visible) face?.(dt,time,null,null);
         return;
       }
       worker.delivery = cue;
@@ -371,7 +355,7 @@ export function createFishDelivery(parent: T.Object3D, presence?: HumanPresenceS
   boxes.position.z = reach;
   group.add(crate, boxes, actor);
   dressWetFloor(group);
-  const seller = directSeller(group, deliverySlip(), presence);
+  const seller = directSeller(group, deliverySlip());
   const removals: (() => void)[] = [];
   const register = (object: T.Object3D, radius: number) => {
     if (!presence) return;
