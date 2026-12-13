@@ -8,7 +8,7 @@ import {weatherGrill,seasonPork,chops} from './rice_grill_finish.mjs';
 const req=createRequire(new URL('../../apps/game/package.json',import.meta.url));
 const {NodeIO}=req('@gltf-transform/core');
 const {ALL_EXTENSIONS}=req('@gltf-transform/extensions');
-const {dedup,meshopt,prune,dequantize,simplify,weld,mergeDocuments,join,flatten,unpartition,transformPrimitive}=req('@gltf-transform/functions');
+const {dedup,meshopt,prune,dequantize,simplify,weld,mergeDocuments,join,joinPrimitives,flatten,unpartition,transformPrimitive}=req('@gltf-transform/functions');
 const {MeshoptDecoder,MeshoptEncoder,MeshoptSimplifier}=req('meshoptimizer');
 const sharp=req('sharp');
 const destination=resolve(import.meta.dirname,'../../apps/game/public/assets/chapter1/rice');
@@ -21,6 +21,20 @@ const stage=glb.getRoot().listScenes()[0];
 await workSurface(glb,sharp);
 await printWrap(glb,sharp,process.argv[3]??destination);
 await weatherGrill(glb,sharp);
+// The four matte garnish colours should not cost four submissions. Convert
+// only the cart's small, untextured inserts; never merge moving utensil nodes.
+const structure=stage.listChildren().find(n=>n.getName()==='RiceKitchen').getMesh();
+const inserts=structure.listPrimitives().filter(p=>['Pickled carrot','Melamine','Scallion','Scallion oil'].includes(p.getMaterial().getName()));
+const insertMaterial=glb.createMaterial('S06 garnish').setRoughnessFactor(.44).setMetallicFactor(0).setDoubleSided(true);
+for(const part of inserts) {
+  const rgb=part.getMaterial().getBaseColorFactor().slice(0,3);
+  const colors=new Float32Array(3*part.getAttribute('POSITION').getCount());
+  for(let i=0;i<colors.length;i+=3) colors.set(rgb,i);
+  part.setAttribute('COLOR_0',glb.createAccessor().setBuffer(glb.getRoot().listBuffers()[0]).setType('VEC3').setArray(colors));
+  part.setMaterial(insertMaterial);
+}
+structure.addPrimitive(joinPrimitives(inserts));
+for(const part of inserts) structure.removePrimitive(part);
 for (const [dish,x,z] of [['pork',.343,-.144],['braised',.616,-.144],['chicken',.343,.127],['egg',.616,.127],['setting',-.497,-.038]]) {
   const rice=dish==='setting';
   const source=await io.read(resolve(process.argv[3]??destination,dish+'.glb'));

@@ -97,5 +97,19 @@ No source imagery embedded. The four playable dishes and table remain separate.
 Run `riceGlass.test.ts` alongside the kitchen and tray tests. It checks the
 decoded fixture bounds, full travel and reset of both doors, and tool grip
 heights through prep for four dishes and two seats. It does not certify a
-merchant mesh or full-body collision. The packed kitchen is 893,108 bytes,
-47,563 triangles, 42 primitives (previously 876,424 / 50,260 / 37).
+merchant mesh or full-body collision. The packed kitchen is 893,808 bytes,
+49,601 triangles, 39 primitives (previously 893,108 / 47,563 / 42).
+
+## Lift-off cooker and steel finish
+
+The unbranded open cooker takes its separate steel lid, insulated handles,
+feet and aluminium liner cues from [Sharp's Vietnamese commercial cooker](https://vn.sharp/noi-com-dien/ksh-d77v);
+the appliance proportions are tailored to the existing game scoop arc. The lid
+is parked flat on a rack below the workstation, not connected to a fake hinge.
+The lid, rim, feet and switch are static equipment, not new player interactions.
+Two downward probes in `riceGlass.test.ts` test the open well against the
+shipped geometry; two more hit the lid grip and dome below the worktop.
+The cart shares colour and roughness maps between folded sheet and rolled
+steel, with separate fascia grain and scuff coordinates. Small garnish colours
+and indicator details share one vertex-coloured primitive. No playable meal
+asset or service animation changed.

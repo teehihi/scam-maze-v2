@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
-import { Box3 } from 'three';
+import { Box3, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { expect, it } from 'vitest';
@@ -14,6 +14,10 @@ it('retains the surveyed footprint and opens either real pane without crossing t
   const gltf = JSON.parse(bytes.toString('utf8',20,end));
   const vinyl = gltf.materials.find((m:{name:string}) => m.name==='Printed vinyl');
   expect(vinyl.pbrMetallicRoughness.baseColorTexture.index).toBeTypeOf('number');
+  const steel = gltf.materials.find((m:{name:string})=>m.name==='Folded steel').pbrMetallicRoughness;
+  const rim = gltf.materials.find((m:{name:string})=>m.name==='Rolled rim').pbrMetallicRoughness;
+  expect(steel.baseColorTexture.index).toBe(rim.baseColorTexture.index);
+  expect(steel.metallicRoughnessTexture.index).toBe(rim.metallicRoughnessTexture.index);
   // Read the shipping geometry without needing a browser image decoder.
   gltf.materials = gltf.materials.map(() => ({}));
   bytes.fill(32,20,end);
@@ -26,6 +30,16 @@ it('retains the surveyed footprint and opens either real pane without crossing t
   expect(bounds.max.x).toBeLessThan(.80);
   expect(Math.max(-bounds.min.z,bounds.max.z)).toBeLessThan(.34);
   expect(Math.abs(bounds.min.y)).toBeLessThan(.003);
+  // Probe only the fixed cabinet, not separately decoded rice stock or tools.
+  // The scoop needs an open well, with the lid parked below the work surface.
+  const cabinet = scene.getObjectByName('RiceKitchen')!;
+  function below(x:number,y:number,z:number) {
+    const ray = new Raycaster(new Vector3(x,y,z),new Vector3(0,-1,0));
+    return ray.intersectObject(cabinet,true)[0].point.y;
+  }
+  for (const offset of [-.024,.024]) expect(below(-.497+offset,1.26,-.042)).toBeCloseTo(.945,3);
+  expect(below(-.464,.74,-.041)).toBeCloseTo(.611,3);
+  expect(below(-.364,.74,-.041)).toBeGreaterThan(.55);
   const leaf = scene.getObjectByName('RiceServiceLeaf')!;
   const parked = new Box3().setFromObject(leaf,true);
   expect(parked.min.x).toBeGreaterThan(.766);

@@ -9,18 +9,21 @@ export async function workSurface(glb,sharp) {
   let seed=12345678;
   const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   async function bake(name,frame) {
-    const dim=frame?160:384;
+    const dim=frame?144:320;
     const prim=cart.listPrimitives().find(p=>p.getMaterial().getName()===name);
     const pos=prim.getAttribute('POSITION');
     const uv=new Float32Array(pos.getCount()*2);
     const pt=[];
     for(let i=0;i<pos.getCount();i++){
       const [x,y,z]=pos.getElement(i,pt);
-      uv[2*i]=clamp(.5+x/1.6);
+      // Run the grain along the long edge of each fascia rather than
+      // stretching a single texel across the short returns.
+      const belt=!frame && y>.65 && y<.818;
+      uv[2*i]=clamp(.5+(belt && Math.abs(x)>.754 && Math.abs(z)<.311 ? z : x)/1.6);
       // Reserve the centre third of the steel map for the full worktop, the
       // upper strip for metal edges. Aged rails receive unique wear.
       uv[2*i+1]=frame?clamp(1-y/1.62):
-        Math.abs(y-.837)<.005?(.5+z/1.6):clamp(.228-.122*y);
+        belt ? .75+(.82-y)*1.4 : Math.abs(y-.837)<.005?(.5+z/1.6):clamp(.228-.122*y);
     }
     prim.setAttribute('TEXCOORD_0',glb.createAccessor().setType('VEC2').setArray(uv).setBuffer(root.listBuffers()[0]));
     const mask=Buffer.alloc(dim*dim*3), color=Buffer.alloc(dim*dim*3);
@@ -44,6 +47,14 @@ export async function workSurface(glb,sharp) {
           tint=.92+.116*wash+.038*tiny+.075*edges-.14*falloff(h-.25,.1);
           wear=chip*.58;
           rough=.56+.12*wash+tiny*.045-.21*chip;
+        } else if(j/dim>.746) {
+          const y=.82-(j/dim-.75)/1.4;
+          const corner=falloff(Math.abs(x)-.74,.045);
+          const seam=falloff(y-.663,.012)+falloff(y-.806,.009);
+          const scuff=falloff(y-.73-.058*(x-.51),.0029)*falloff(x-.51,.091)
+                     +falloff(y-.704+.035*(x+.48),.003)*falloff(x+.48,.051);
+          tint=.923+.035*wash+.018*tiny+.10*brushed-.052*corner-.11*seam+.106*scuff;
+          rough=.72+.17*brushed+.041*tiny+.09*corner+.12*seam-.23*scuff;
         } else {
           const corner = (x0,z0) => Math.max(Math.abs(x-x0)-.112,Math.abs(z-z0)-.11);
           const edge=Math.max(Math.abs(x)-.783,Math.abs(z)-.328);
@@ -54,7 +65,7 @@ export async function workSurface(glb,sharp) {
           const rings=falloff(Math.hypot(x-.084,z+.132)-.063,.004)*(.46+wash);
           const soil=Math.max(falloff(edge,.023),falloff(pan,.03),falloff(pot-.17,.021),falloff(stacks-.076,.020));
           tint=.945+.046*wash+.052*tiny+.06*brushed-.24*soil-.060*rings;
-          rough=.49+.12*wash+.125*brushed+.045*tiny-.17*drag+.13*soil+.10*rings;
+          rough=.61+.09*wash+.148*brushed+.04*tiny-.12*drag+.13*soil+.10*rings;
         }
         for(const [n,v] of [r,g,b].entries())color[off+n]=clamp((1-wear)*v*tint+wear*(204-n*15),0,255);
         mask[off]=255;
@@ -64,13 +75,29 @@ export async function workSurface(glb,sharp) {
     }
     async function texture(bytes,tag){
       return glb.createTexture(name+' '+tag).setMimeType('image/jpeg').setImage(
-        await sharp(bytes,{raw:{width:dim,height:dim,channels:3}}).jpeg({quality:81,chromaSubsampling:'4:2:0'}).toBuffer());
+        await sharp(bytes,{raw:{width:dim,height:dim,channels:3}}).jpeg({quality:76,chromaSubsampling:'4:2:0'}).toBuffer());
     }
     material.setBaseColorFactor([1,1,1,1]).setBaseColorTexture(await texture(color,'work marks'));
     material.setRoughnessFactor(frame?.72:.60).setMetallicRoughnessTexture(await texture(mask,'satin wear'));
   }
   await bake('Oxidised aluminium',true);
   await bake('Rolled rim',false);
+  // Use the fascia atlas for the folded sheet, sliding pull rails and
+  // brushed stockpot instead of loading another texture or adding draws.
+  const satin=cart.listPrimitives().find(p=>p.getMaterial().getName()==='Rolled rim').getMaterial();
+  for(const node of root.listNodes()) for(const part of node.getMesh()?.listPrimitives()??[]) {
+    if(part.getMaterial().getName()!=='Folded steel') continue;
+    const mat=part.getMaterial();
+    mat.setBaseColorFactor([.81,.84,.83,1]).setBaseColorTexture(satin.getBaseColorTexture())
+      .setMetallicRoughnessTexture(satin.getMetallicRoughnessTexture()).setRoughnessFactor(.78);
+    const pos=part.getAttribute('POSITION'), uv=new Float32Array(2*pos.getCount());
+    for(let i=0;i<pos.getCount();i++) {
+      const [x,y,z]=pos.getElement(i,[]);
+      uv[2*i]=clamp(.5+(x+.36*z)/1.95);
+      uv[2*i+1]=.848+.09*clamp((y-.70)*2.5+z*.5,-1,1);
+    }
+    part.setAttribute('TEXCOORD_0',glb.createAccessor().setType('VEC2').setArray(uv).setBuffer(root.listBuffers()[0]));
+  }
 }
 
 // One printed atlas for all three sides. The short sides have their own

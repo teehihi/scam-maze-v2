@@ -31,8 +31,8 @@ def finish(name, color, rough=.48, metal=0, opacity=1):
 steel = finish('Folded steel', (180, 187, 186), .41, .66)
 bright = finish('Rolled rim', (212, 220, 217), .26, .68)
 dark = finish('Brushed shadows', (83, 95, 98), .51, .69)
-rubber = finish('Bakelite', (33, 40, 36), .62)
-enamel = finish('Green enamel', (22, 89, 79), .43, .12)
+rubber = finish('Phenolic and rubber', (35, 34, 33), .68)
+enamel = finish('Warm enamel', (211, 205, 189), .39, .09)
 plate = finish('Rice porcelain', (229, 224, 203), .30)
 trim = finish('Oxidised aluminium', (134, 114, 101), .44, .67)
 vinyl = finish('Printed vinyl', (255,255,255), .58)
@@ -40,8 +40,9 @@ tube = finish('Task strip',(255,251,236), .46)
 emitter=tube.node_tree.nodes.get('Principled BSDF')
 emitter.inputs['Emission Color'].default_value=(1,.96,.84,1)
 emitter.inputs['Emission Strength'].default_value=.89
-glass = finish('Sneeze shield', (187, 221, 213), .22, .02, .075)
+glass = finish('Sneeze shield', (187, 221, 213), .32, .02, .065)
 paddle = finish('Melamine', (240, 212, 148), .38)
+carrot=finish('Pickled carrot',(236,116,45),.47)
 parts = []
 
 
@@ -196,24 +197,57 @@ for x,z,count,r,h0 in [(-.57,-.06,10,.119,.194),(-.294,-.073,13,.119,.194),
         # Only the top dish exposes its well. Retain every visible rolled lip.
         profile=[(r*.64,h),(r*.96,h+.016),(r,h+.02),(r*.95,h+.022)]
         if i==count-1: profile.append((r*.56,h+.009))
-        lathe(x,z,profile,plate,18 if h0<.3 else 22,i==count-1 or i==0)
-    lathe(x,z,[(r*.9,h+.0205),(r*.87,h+.019)],enamel,22,False)
+        lathe(x,z,profile,plate,15 if h0<.3 else 22,i==count-1 or i==0)
+    lathe(x,z,[(r*.9,h+.0205),(r*.87,h+.019)],trim,22,False)
+# Lift-off restaurant cooker. Preserve the original pot centre and serving
+# height; the separate liner is open all the way down to the rice.
 x,z = -.497,-.038
-lathe(x,z,[(.161,.841),(.178,.854),(.18,.87),(.18,1.020),(.175,1.04)],enamel,36,False)
-lathe(x,z,[(.149,.941),(.149,.944)],steel,32)
-lathe(x,z,[(.178,1.023),(.187,1.027),(.189,1.05),(.161,1.053),(.156,1.04),(.148,.942)],bright,36,False)
-lathe(x,z,[(.18,.854),(.182,.862),(.18,.869)],rubber,36,False)
-for s in (-1,1):
-    section(x+s*.186,z,.997,.056,.113,.036,rubber,.017)
-section(x,z+.183,.941,.087,.014,.068,plate)
-section(x,z+.193,.943,.046,.014,.019,rubber,.004)
-# Cover kept upright at hinge; opening faces the cook and not the pavement.
-cx = -.492
-for radius,h,material in [(.188,.017,dark),(.17,.020,bright),(.118,.023,steel)]:
-    lid=lathe(0,0,[(radius,.017-h),(radius,h)],material,32)
-    lid.rotation_euler.x=pi/2-.18
-    lid.location=(cx,-.195,1.23)
-section(cx,.196,1.057,.101,.053,.023,rubber,.008)
+for sx in (-1,1):
+    for sz in (-1,1):
+        section(x+sx*.093,z+sz*.084,.85,.041,.036,.019,rubber,.009)
+lathe(x,z,[(.132,.857),(.153,.86),(.164,.868),(.167,.879),(.167,.883),
+           (.162,.886)],rubber,36)
+lathe(x,z,[(.16,.882),(.172,.887),(.176,.896),(.177,.91),(.177,1.008),
+           (.175,1.017),(.17,1.022)],enamel,44,False)
+lathe(x,z,[(.171,1.015),(.18,1.019),(.18,1.026),(.157,1.028)],rubber,40,False)
+lathe(x,z,[(.155,1.024),(.178,1.027),(.181,1.032),(.180,1.035),
+           (.159,1.035),(.153,1.032),(.149,1.025),(.145,.951),(.137,.944)],bright,44,False)
+lathe(x,z,[(.138,.942),(.138,.945)],steel,32)
+# Molded side bridges with real finger clearance under each grip.
+for side in (-1,1):
+    for d in (-.056,.056):
+        section(x+side*.18,z+d,.996,.047,.023,.027,rubber,.008)
+    loft([ring(x+side*.208,z,h,w,d,.011,3) for h,w,d in [
+        (.979,.019,.118),(.981,.032,.137),(.994,.035,.142),
+        (1.002,.028,.137),(1.004,.019,.124)]],rubber,True,True)
+# Raised metal bezel around a recessed switch, two lamps and a push tab.
+section(x,z+.174,.944,.108,.027,.083,enamel,.011)
+for dx in (-.049,.049):
+    bar(x+dx,z+.189,.944,.005,.006,.073,steel)
+for y in (.908,.980):
+    bar(x,z+.189,y,.102,.006,.005,steel)
+bar(x,z+.188,.944,.094,.003,.068,rubber)
+bar(x,z+.191,.941,.073,.004,.021,dark)
+bar(x,z+.194,.94,.046,.009,.012,rubber)
+section(x,z+.202,.936,.05,.018,.008,enamel,.004)
+for dx,mat in ((-.019,carrot),(.019,paddle)):
+    bar(x+dx,z+.190,.965,.013,.003,.006,mat)
+for i in range(5):
+    bar(x+(i-2)*.011,z+.19,.919,.007,.002,.002,steel)
+# Shallow removable lid on its own rack between stored bowls and worktop.
+# No standing disc or hinge behind the pot; the rear remains open to staff.
+for dx in (-.685,-.243):
+    bar(dx,.002,.515,.012,.488,.015,steel)
+    bar(dx,-.236,.65,.012,.012,.28,steel)
+    bar(dx,.242,.65,.012,.012,.28,steel)
+for dz in (-.178,.096):
+    bar(-.464,dz,.525,.454,.016,.009,bright)
+cx,cz=-.464,-.041
+lathe(cx,cz,[(.161,.532),(.176,.53),(.18,.533),(.18,.536),(.17,.538),
+             (.161,.538),(.155,.543),(.128,.557),(.086,.566),(.048,.569),
+             (.039,.567),(.004,.567)],steel,40)
+lathe(cx,cz,[(.024,.567),(.027,.571),(.024,.575),(.013,.578),(.014,.59),
+             (.027,.596),(.029,.603),(.027,.609),(.016,.611)],rubber,20)
 # Low charcoal stove. A ventilated charcoal bed and steel grate carrying the
 # real pork model beside the cabinet, clear of the glass shield and hot pot.
 iron = finish('Patinated iron',(59,55,50),.70,.42)
@@ -283,7 +317,6 @@ for i in range(6):
 for i in range(4):
     bar(-.124,.083+i*.033,1.297,.13,.004,.003,plate)
 rng=random.Random(71)
-carrot=finish('Pickled carrot',(236,116,45),.47)
 leaf=finish('Scallion',(89,141,49),.44)
 oil=finish('Scallion oil',(104,94,30),.23)
 for i,x in enumerate((.104,.332,.558)):
