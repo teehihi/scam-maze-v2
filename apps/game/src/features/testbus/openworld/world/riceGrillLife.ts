@@ -5,8 +5,8 @@ const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 const cutSites=[v(-1.171,.797,-.058),v(-1,.797,-.047),v(-1.078,.797,.094)];
 const TOOL_STROKE=v(0,-.64,.768).normalize();
 const travel = (n:number) => smooth((n-.29)/.50);
-const raw = (i:number) => v(-.77,.84,-.17+i*.089);
-const done = (i:number) => v(-.70,.84,.11+i*.077);
+const raw = (i:number) => v(-.945+(i-1)*.018,.799+i*.014,-.270+(i-1)*.014);
+const done = (i:number) => v(-1.189+(i-1)*.019,.799+i*.015,-.274-(i-1)*.014);
 function floatPose(g:T.BufferGeometry) {
   for(const key of ['position','normal'] as const){
     const a=g.getAttribute(key);
@@ -132,11 +132,11 @@ function separateGrill(source:T.Group){
 function tray(group:T.Group, x:number, z:number, w:number, d:number, cooked:boolean) {
   const steel=new T.MeshStandardMaterial({color:cooked?0x8e8a79:0x6b6e70,roughness:.45,metalness:.72});
   const bottom = new T.Mesh(new T.BoxGeometry(w,.006,d),steel);
-  bottom.position.set(x,.818,z);
+  bottom.position.set(x,.790,z);
   group.add(bottom);
   for(const dir of [-1,1])for(const edge of [0,1]){
     const rim=new T.Mesh(new T.BoxGeometry(edge?.014:w+.016,.032,edge?d+.016:.014),steel);
-    rim.position.set(x+dir*(edge?w/2:0),.832,z+dir*(edge?0:d/2));
+    rim.position.set(x+dir*(edge?w/2:0),.801,z+dir*(edge?0:d/2));
     rim.castShadow=true;rim.receiveShadow=true;
     group.add(rim);
   }
@@ -237,13 +237,25 @@ export function mountRiceGrillLife(root:T.Group,source:T.Group,tongs:T.Group) {
         serviceTongs.rotateZ(hand.turned*.35);
         serviceTongs.children.forEach((part,i)=>part.rotation.y=(i===0?-1:1)*(hand.clamped?.006:.11));
       } else {
-        serviceTongs.position.set(-.79,.846,.22);
-        serviceTongs.rotation.set(0,-1.24,-.07);
+        serviceTongs.position.set(-1.29,.831,-.307);
+        serviceTongs.rotation.set(0,Math.PI/2,-.04);
       }
     }
   };
 }
 function drawTrays(root:T.Group) {
-  tray(root,-.77,-.08,.147,.252,false);
-  tray(root,-.70,.195,.144,.257,true);
+  // Separate operator-side stainless holders. Both sit on the folded
+  // side flange hooked to the stove, clear of the metal grate itself.
+  const shelf=new T.Mesh(new T.BoxGeometry(.445,.014,.138),
+    new T.MeshStandardMaterial({color:0x77726a,metalness:.70,roughness:.51}));
+  shelf.position.set(-1.067,.775,-.263);shelf.castShadow=true;shelf.receiveShadow=true;
+  root.add(shelf);
+  for(const x of [-1.20,-.925]){
+    const hook=new T.Mesh(new T.BoxGeometry(.027,.061,.076),shelf.material);
+    hook.position.set(x,.754,-.217);
+    hook.rotation.x=-.23;
+    root.add(hook);
+  }
+  tray(root,-.945,-.275,.167,.103,false);
+  tray(root,-1.189,-.275,.17,.103,true);
 }

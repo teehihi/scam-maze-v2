@@ -63,10 +63,24 @@ export function mountRiceCanopy(root:T.Group){
   drape.add(...panels,cap);
   drape.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
   root.add(drape);
+  const ragGeo=panel(4,8);
+  const clothPos=ragGeo.getAttribute('position') as T.BufferAttribute;
+  for(let r=0;r<=4;r++)for(let c=0;c<=8;c++){
+    const x=c/8-.5,z=r/4-.5;
+    clothPos.setXYZ(r*9+c,x*.125,.006*Math.cos(c*2.3+r*.63)+.012*Math.abs(x),z*.083);
+  }
+  ragGeo.computeVertexNormals();
+  const rag=new T.Mesh(ragGeo,cloth(0x8d8172));
+  rag.name='used cotton counter rag';rag.visible=false;rag.castShadow=true;
+  root.add(rag);
   let last=-1,lastTarp=-1;
   const tip=(i:number,r:number,y:number)=>new T.Vector3(Math.cos(i*Math.PI/4)*r,y,Math.sin(i*Math.PI/4)*r);
   const dimensions=()=>[[-.274,-.255],[.748,-.255],[.748,.255],[-.274,.255]];
   return {
+    wipe(point?:T.Vector3){
+      rag.visible=!!point;
+      if(point)rag.position.copy(point);
+    },
     update(open:number,covered:number,time:number,wind:number,park=0){
       drape.position.z=-.56*park;
       const o=smooth(open),radius=.085+o*(span-.085);

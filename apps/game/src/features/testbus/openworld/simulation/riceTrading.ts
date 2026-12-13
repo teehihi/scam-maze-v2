@@ -7,6 +7,7 @@ export const smooth = (n:number) => {const q=clamp(n);return q*q*(3-2*q);};
 export type RiceWorkKind = 'load' | 'flip' | 'plate';
 export type ShiftPhase = 'preparing' | 'selling' | 'finishing' | 'packing' | 'closed';
 export type Cut = { slot:number; location:'raw'|'grate'|'cooked'|'sold'; a:number; b:number; turned:boolean };
+export type RiceChore = {kind:'check'|'wipe'|'prepare'; progress:number};
 export type RiceWork = {kind:RiceWorkKind; slot:number; progress:number};
 type Batch = {start:number; loads:number[]; turns:number[]; plates:number[]; sell:number[]};
 
@@ -16,7 +17,7 @@ function batches(day:number) {
   const cache=batchPlan.get(day);
   if(cache)return cache;
   const result:Batch[]=[];
-  for(let start=OPEN+.6, j=0;start<LAST_LOAD-14;j++){
+  for(let start=OPEN+.6, j=0;start<LAST_LOAD-1.12;j++){
     // Lunch has less idle time. Different gaps per batch, day and cut without
     // relying on client-specific random numbers or a restart-dependent seed.
     const seed=(day*19+j*17)%23;
@@ -34,7 +35,7 @@ function batches(day:number) {
 }
 const duration={load:.26,flip:.23,plate:.26} as const;
 export function sampleRiceTrading(hour:number, weekday=2): {
-  phase:ShiftPhase; heat:number; cover:number; tarp:number; park:number; work?:RiceWork; cuts:Cut[]; activity:number;
+  phase:ShiftPhase; heat:number; cover:number; tarp:number; park:number; work?:RiceWork; chore?:RiceChore; cuts:Cut[]; activity:number;
 } {
   const now=(Number.isFinite(hour)?hour:17)*60;
   const phase=now<OPEN_PREP||now>=CLOSED?'closed':now<OPEN?'preparing':now<LAST_LOAD?'selling':now<PACK?'finishing':'packing';
@@ -58,5 +59,11 @@ export function sampleRiceTrading(hour:number, weekday=2): {
     return {slot,a,b,turned:now>=flipped,location:now<onGrate?'raw':now<inTray?'grate':now<sold?'cooked':'sold'};
   });
   const activity=cuts.filter(c=>c.location==='grate').length;
-  return {phase,heat,cover,tarp,park,work,cuts,activity};
+  let chore:RiceChore|undefined;
+  if(!work&&phase==='selling'){
+    const cell=Math.floor(now*1.8), seed=(cell*17+weekday*7)%13;
+    const offset=now*1.8-cell-.18-(seed%4)*.06;
+    if(offset>=0&&offset<.44)chore={kind:activity&&seed%3===0?'check':seed%2===0?'prepare':'wipe',progress:offset/.44};
+  }
+  return {phase,heat,cover,tarp,park,work,chore,cuts,activity};
 }

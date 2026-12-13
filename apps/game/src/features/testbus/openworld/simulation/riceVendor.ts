@@ -35,7 +35,7 @@ export interface RiceMerchant {
   act(pose: RiceServicePose): void;
   say(cue: ReturnType<typeof speaker>): void;
   configure?(table:Object3D,dish:RiceDish):void;
-  ambient?(worldGrip:Vector3|undefined, focus:Vector3|undefined, seconds:number, dt:number, hands?:'right'|'left'|'push'): Vector3|undefined;
+  ambient?(worldGrip:Vector3|undefined, focus:Vector3|undefined, seconds:number, dt:number, hands?:'right'|'left'|'push', atGrill?:boolean): Vector3|undefined;
 }
 const staff = new WeakMap<Object3D,RiceMerchant>();
 export function prepareRiceMerchant(station:Pick<RiceVendorStation,'surface'|'table'|'dish'>){
@@ -49,7 +49,7 @@ export function bindRiceMerchant(surface:Object3D, merchant:RiceMerchant) {
   if (!kitchen || staff.has(surface)) throw Error('Rice kitchen missing or already staffed');
   staff.set(surface,merchant);
   kitchen.speech = (line,time,lang) => merchant.say(speaker(line,time,lang));
-  kitchen.ambient = (grip,focus,seconds,dt,hands) => merchant.ambient?.(grip,focus,seconds,dt,hands);
+  kitchen.ambient = (grip,focus,seconds,dt,hands,atGrill) => merchant.ambient?.(grip,focus,seconds,dt,hands,atGrill);
   return () => {
     if (staff.get(surface)!==merchant) return;
     staff.delete(surface);

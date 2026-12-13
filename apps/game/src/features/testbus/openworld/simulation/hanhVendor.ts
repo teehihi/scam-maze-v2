@@ -161,9 +161,10 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
       const delta=Math.min(Math.abs(t-1.72),Math.abs(t-5.012),Math.abs(t-8.27),Math.abs(t-12.08));
       weights[morph['Hanh.Blink.L']]=weights[morph['Hanh.Blink.R']]=Math.max(0,1-delta/.085)**2;
     },
-    ambient(grip, focus, seconds, dt, hands) {
+    ambient(grip, focus, seconds, dt, hands, atGrill) {
       if (!alive) return;
-      const target=grip && !hands ? 1.04 : 0;
+      const atStove=!!(grip&&!hands||atGrill);
+      const target=atStove ? 1.04 : 0;
       const direction=Math.sign(target-walk);
       const step=Math.min(Math.abs(target-walk),dt*.88);
       walk+=direction*step;
@@ -174,7 +175,7 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
       const tick=walking?6.77+(strideDistance%.72)/.72*1.02:0;
       const walkHeading=direction<0?0:Math.PI;
       const film=sampleRiceService(tick,{x:table.position.x,z:0,height,yaw:table.rotation.y,dish});
-      const stopHeading=grip&&!hands?-.13:0;
+      const stopHeading=atStove?-.13:0;
       const desired=walking?walkHeading:stopHeading;
       heading+=Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading))*Math.min(1,dt*7);
       driver.act(film);

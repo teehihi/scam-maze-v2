@@ -65,8 +65,9 @@ type Kitchen = NonNullable<ReturnType<typeof assembleKitchen>>;
 interface KitchenBinding {
   rig?: Kitchen;
   speech?: (line?: string, time?: number, lang?: 'vi'|'en') => void;
-  ambient?: (grip:Vector3|undefined,focus:Vector3|undefined,seconds:number,dt:number,hands?:'left'|'right'|'push') => Vector3|undefined;
+  ambient?: (grip:Vector3|undefined,focus:Vector3|undefined,seconds:number,dt:number,hands?:'left'|'right'|'push', atGrill?:boolean) => Vector3|undefined;
 }
+const OPEN_RESTOCK=406.2;
 const kitchens = new WeakMap<Object3D,KitchenBinding>();
 export const kitchenAt = (surface: Object3D) => kitchens.get(surface);
 
@@ -130,6 +131,8 @@ export function mountRiceKitchen(world: OpenWorldEngine, surface: Object3D, grou
   document.addEventListener('visibilitychange',onHide);
   let alive = true, loading = false, failed = false, release: (() => void) | undefined;
   let living=false, lifeGrill:ReturnType<typeof mountRiceGrillLife>|undefined, canopy:ReturnType<typeof mountRiceCanopy>|undefined;
+  let chorePaddle=false, tapping=false, pendingTap=false;
+  let contactSound:HTMLAudioElement|undefined;
   let visualHour=17, lastFrame=0, timeShown=0, backBy=0, priorPark=0, lastState:ReturnType<typeof sampleRiceTrading>|undefined;
   kitchens.set(surface, binding);
   const clear = () => hasKitchenClearance(rect, world.street.solids) &&
@@ -178,16 +181,17 @@ export function mountRiceKitchen(world: OpenWorldEngine, surface: Object3D, grou
       const rig=binding.rig;
       if(!rig||!lifeGrill||!canopy||!world.feet)return;
       const now=performance.now()*.001;
-      const dt=paused||!lastFrame?0:Math.min(.065,now-lastFrame);
+      const distance=Math.hypot(world.feet.x-rig.root.position.x,world.feet.z-rig.root.position.z);
+      if(!paused&&lastFrame&&now-lastFrame<(distance>14?.16:1/30))return;
+      const dt=paused||!lastFrame?0:Math.min(.090,now-lastFrame);
       lastFrame=now;
       timeShown+=dt;
       const weather=world.atmosphere?.state;
       const hour=weather?.timeOfDay??17;
-      const distance=Math.hypot(world.feet.x-rig.root.position.x,world.feet.z-rig.root.position.z);
       const staff=!!binding.ambient&&distance<14;
       const sample=sampleRiceTrading(hour,weekday);
       const live=!paused&&!reserved&&staff;
-      if(live&&sample.work)backBy=timeShown+1.30;
+      if(live&&(sample.work||sample.chore?.kind==='check'))backBy=timeShown+1.30;
       if(!paused){
         // While serving, keep the last visible food configuration. Cut
         // movement never runs over the same frame as the approved meal rig.
@@ -209,19 +213,22 @@ export function mountRiceKitchen(world: OpenWorldEngine, surface: Object3D, grou
         rig.tongs.position.z=-.219-.56*shift;
       }
       priorPark=shift;
-      rect.x0=slot.x-slot.maxWidth/2-.56*shift;
       const minute=hour*60;
       const stove=standby?0:closed?1:smooth((minute-1235)/.25);
-      const trays=standby?0:closed?1:Math.max(state.park,smooth((minute-1233)/.31));
+      const trays=standby?0:closed?1:state.phase==='preparing'?1-smooth((minute-OPEN_RESTOCK)/.29):Math.max(state.park,smooth((minute-1233)/.31));
+      rect.x0=slot.x-slot.maxWidth/2-.56*Math.max(shift,stove);
       lifeGrill.pack(stove,trays);
       const cover=canopy.update(standby?1:state.cover,standby?0:state.tarp,timeShown,weather?.windStrength??.2,shift);
       world.atmosphere?.setRiceRainCover?.(cover.radius?cover:undefined);
       let held:Vector3|undefined;
+      let paddleWork=false;
+      let wiping:Vector3|undefined;
       if(staff&&!serving){
         const goal=state.work&&live?grillGrip(state.work):undefined;
         let focus=goal?rig.root.localToWorld(goal.contact.clone()):rig.root.localToWorld(grillPivot.clone().set(-.34,.90,-.14));
         let grip=goal?rig.root.localToWorld(goal.grip.clone()):undefined;
         let hand:'left'|'right'|'push'|undefined;
+        let atGrill=false;
         if(reserved)focus=world.feet.clone().add(grillPivot.clone().set(0,1.5,0));
         if(live&&!goal&&!closed){
           const min=hour*60;
@@ -239,16 +246,45 @@ export function mountRiceKitchen(world: OpenWorldEngine, surface: Object3D, grou
             focus=rig.root.localToWorld(grillPivot.clone().set(.39-.51*tuck,1.35-.40*tuck,.17-.56*shift));
             grip=focus;
             hand='right';
-          }else if(!finishing&&state.phase==='selling'&&Math.floor(min*3)%41===0){
-            const f=(min*3)%1;
-            focus=rig.root.localToWorld(grillPivot.clone().set(-.49+.18*Math.sin(Math.PI*f),1.024,-.056));
-            grip=focus;
-            hand='right';
+          }else if(finishing&&minute>=1237&&minute<1237.33){
+            const t=smooth((minute-1237)/.33);
+            focus=rig.root.localToWorld(grillPivot.clone().set(.01+.58*t,.851,-.235));
+            grip=focus.clone().add(grillPivot.clone().set(-.016,.036,0));
+            hand='left';
+            wiping=focus.clone();
+          }else if(state.chore){
+            const fraction=state.chore.progress;
+            const reach=smooth(fraction*4)*(1-smooth((fraction-.76)/.24));
+            if(state.chore.kind==='check'){
+              atGrill=true;
+              focus=rig.root.localToWorld(grillPivot.clone());
+            }else if(state.chore.kind==='prepare'){
+              const blade=grillPivot.clone().set(-.497+.222*smooth((fraction-.48)/.33),1.003+.096*reach,-.045);
+              grip=rig.root.localToWorld(blade.clone().add(grillPivot.clone().set(0,.043,-.135)));
+              focus=rig.root.localToWorld(blade);
+              hand='right';
+              paddleWork=true;
+            }else{
+              focus=rig.root.localToWorld(grillPivot.clone().set(-.10+.41*fraction,.858,-.18));
+              grip=focus.clone().add(grillPivot.clone().set(-.016,.036,0));
+              hand='left';
+              wiping=focus.clone();
+            }
           }
         }
-        const palm=binding.ambient?.(grip,focus,timeShown,dt,hand);
+        const palm=binding.ambient?.(grip,focus,timeShown,dt,hand,atGrill);
         if(palm&&goal)held=rig.root.worldToLocal(palm);
+        if(palm&&paddleWork){
+          rig.paddle.position.copy(rig.root.worldToLocal(palm));
+          rig.paddle.rotation.set(.34-.61*(state.chore?.progress??0),0,.10);
+        }
       }
+      canopy.wipe(wiping?rig.root.worldToLocal(wiping):undefined);
+      if(chorePaddle&&!paddleWork&&!serving)rig.park();
+      chorePaddle=paddleWork;
+      const contact=!!held&&!!state.work&&state.work.progress>=.78;
+      if(contact&&!tapping)pendingTap=true;
+      tapping=contact;
       lifeGrill.update(state,timeShown,distance,weather?.windStrength??.2,weather?.nightFactor??0,live,held);
     },
     setSpeech(line?: string, time?: number, lang?: 'vi'|'en', sfx=0) {
@@ -258,6 +294,15 @@ export function mountRiceKitchen(world: OpenWorldEngine, surface: Object3D, grou
       if (!cart || !world.feet || sfx<=0 || document.hidden || !world.outdoorRoot.visible) return grill.set(0);
       const d = Math.hypot(world.feet.x-cart.x-.012,world.feet.z-cart.z-1.067,world.feet.y-ground);
       const gain=grillGain(d,world.atmosphere?.state.timeOfDay,sfx,!!line);
+      if(pendingTap){
+        pendingTap=false;
+        if(gain>.014&&typeof Audio!=='undefined'){
+          contactSound??=new Audio(import.meta.env.BASE_URL+'audio/chapter1/rice/grill-contact.mp3');
+          contactSound.volume=Math.min(1,gain*.72);
+          contactSound.currentTime=0;
+          void contactSound.play().catch(()=>{});
+        }
+      }
       grill.set(living ? gain*(lastState?.heat??0)*(.24+(lastState?.activity??0)*.24) : gain);
     },
     dispose() {
@@ -267,6 +312,8 @@ export function mountRiceKitchen(world: OpenWorldEngine, surface: Object3D, grou
       kitchens.delete(surface);
       document.removeEventListener('visibilitychange',onHide);
       grill.dispose();
+      contactSound?.pause();
+      contactSound?.removeAttribute('src');
       if(living)world.atmosphere?.setRiceRainCover?.(undefined);
       release?.();
       if (binding.rig) {
