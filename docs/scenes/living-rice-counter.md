@@ -1,0 +1,23 @@
+# S06 / Bình Tây: Chị Hạnh's living rice counter
+
+Branch: `feat/v2-living-street-food-vendor` (SCAMMAZE V2 only).
+Base: `fbc99a94` (#24: A6 frontage, native HUD and casual voice).
+
+## Design inputs
+
+- [Bếp than trước quán cơm tấm, Hoàng Diệu/Đoàn Văn Bơ](https://thanhnien.vn/com-tam-nuong-suon-tren-lau-1-giua-sai-gon-ngon-binh-dan-khach-an-gan-100kg-suon-ngay-1851432222.htm): open, shallow steel firebox and grill, charcoal under the meat, short distance between working and holding stations.
+- [Cơm Tấm Ba Ghiền, grill photography](https://migrationology.com/com-tam-ba-ghien/): irregular glazed meat, dark contact edges and hot translucent smoke. [Night pavement stall footage](https://www.youtube.com/watch?v=xAgZ_99ZsGs) supports waist-height work and the small-scale street setup. Neither source is a game texture or audio file.
+- [Cơm tấm Bà Ròm](https://thanhnien.vn/com-tam-ba-rom-32-nam-khien-bao-thuc-khach-sai-gon-me-man-1851250898.htm) for low inset steel holding trays distinct from the grilling surface.
+- The canopy takes its compact octagonal silhouette from vendor-grade steel-frame fabric shade rather than an enlarged handheld umbrella. All cloth geometry and weathering are original; the original cart, food catalogue, staff likeness, voices and service assets are retained.
+
+## Runtime wiring
+
+`RiceCounter` attaches this to the existing S06 table and prepared kitchen, within the original outdoor stream radius. The collision remains on the A6 apron. No new global preload, clock, save schema or order action. Ambient state is a pure reconstruction of weekday and the existing fractional Chapter 1 minute. Each deterministic batch has three identities, raw/cooking/turned/cooked/sold locations, independent doneness for each side, tray removal and a different gap before restocking. Unseen demand removes pieces from the finished tray; it is not represented by an actual queue of customers yet.
+
+The authored meat and grill geometry are separated from the baked cart per primitive without replacing the cart. Side heat changes glaze and char in a shader; the socket that moves the tongs carries the same cut. One pooled depth-tested smoke draw, no new smoke texture. Existing recorded grill sound is gated by time, activity and player distance. The octagonal rain cover plugs into the existing streak, mist and splash passes, not a parallel weather system. The stove separates for cooling/stowing; the closed cart remains present and receives a fitted cover. Dining still uses the approved table, equipment and service motion, and a mission reservation can still serve Alex outside public hours.
+
+## Review / open acceptance
+
+- Dev-only: `/chapter-meal-lab.html?trade=1&lite=1&shade=1&fps`. A review-only `reviewRiceShift(minuteOfDay, view, rain)` samples the real vendor code at a marked time (views: `wide`, `grill`, `cook`). Ordinary `?start=serve` uses the existing meal entry. This lab is not a Chapter 1 playthrough.
+- Foot planting, hand pose around the tongs, closing prop contact, and complete outside-market traffic/collision still need wider gameplay review. Cloth follow-through is an authored deformation, not cloth simulation. Existing ambient audio is reused; clips captured through canvas are silent.
+- Simulated customers, separate look poses for their interactions, kitchen-specific foley, subtle heat distortion and complete hand-by-hand inventory/tarp handling are not yet acceptance-complete. Do not treat the draft as final or treat shader/geometry tests as visual approval.

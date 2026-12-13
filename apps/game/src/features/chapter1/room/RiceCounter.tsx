@@ -1,3 +1,5 @@
+import { publicRiceHours, sampleRiceTrading } from '../../testbus/openworld/simulation/riceTrading';
+import { simulatedClock } from '../../../game/narrative/resources';
 import { STREET_ACTION, StreetActionPrompt } from "../../testbus/openworld/StreetHudElements";
 import { chapter1Names } from "../../../game/narrative/chapter1/characterNames";
 import { NarrativeSubtitle } from "../../../components/ui/NarrativeSubtitle";
@@ -60,6 +62,7 @@ function mountCounter(world: OpenWorldEngine, source: T.Group) {
   surface.position.set(site.x, top + .001, site.z);
   world.outdoorRoot.add(root, surface);
   const kitchen = mountRiceKitchen(world, surface, site.y);
+  kitchen.enableLiving();
   return { surface, kitchen, dispose() {
     kitchen.dispose();
     release();
@@ -78,14 +81,15 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
   const met = useChapterState(store, s => !!s.riceMeal?.metVendor);
   const [declined,setDeclined] = useState(false);
   const [menu,setMenu] = useState(false);
+  const menuRef=useRef(menu); menuRef.current=menu;
   const [near,setNear] = useState(false);
   const [staffNearby,setStaffNearby] = useState(false);
+  const [trading,setTrading] = useState(true);
   const isPaused = useRef(paused);
   isPaused.current = paused;
   const order = useChapterState(store,s=>s.riceMeal?.order);
   const awaitingTalk = useChapterState(store, s=>atRiceConversation(s.story));
   const waitingForViewing = useChapterState(store,s=>s.story?.phase === "waiting");
-  const hasSeatedOrder = !!order?.seat && !order.paid;
   const atTalk = awaitingTalk && (!order || order.paid);
   const blockingDevice = useChapterState(store,s=>!!s.call.current || s.phone.open ||
     s.story?.deposit?.phase === 'call');
@@ -163,10 +167,18 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     if (!siteView) return;
     const refresh = () => {
       if (isPaused.current) return;
-      setStaffNearby(previous => within(previous ? 13 : 10));
-      const clear = within(4.3) && !blocked();
-      const available = clear && inReach();
-      setEarshot(clear);
+      const state=store.getState();
+      const story=state.story?.phase==='waiting'||atRiceConversation(state.story);
+      const catering=!!state.riceMeal?.order&&!state.riceMeal.order.paid;
+      const hour=world.atmosphere?.state.timeOfDay??17;
+      const open=publicRiceHours(hour)||story||catering;
+      setTrading(open);
+      const working=sampleRiceTrading(hour).phase!=='closed'||story||catering;
+      setStaffNearby(previous => working&&within(previous ? 16 : 14));
+      const clear = open && within(4.3) && !blocked();
+      const busy = !catering && !story && siteView.kitchen.merchantBusy();
+      const available = clear && inReach() && !busy;
+      setEarshot(clear && !busy);
       setNear(available);
       if (!available) {
         setMenu(false);
@@ -178,6 +190,11 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     let raf = 0;
     const speak = () => {
       const { line, time, lang } = speaker();
+      const current=store.getState(), order=current.riceMeal?.order;
+      const waiting=current.story?.phase==='waiting'||atRiceConversation(current.story);
+      const serving=!!order?.seat&&!order.paid;
+      const reserve=!!line||menuRef.current||!!order&&!order.paid||waiting&&inReach();
+      siteView.kitchen.work(simulatedClock(current.resources.timeMinutes).isoWeekday,reserve,serving,isPaused.current||document.hidden);
       siteView.kitchen.setSpeech(line, time, lang, isPaused.current || document.hidden ? 0 : local.current.sfxGain);
       raf = requestAnimationFrame(speak);
     };
@@ -185,10 +202,10 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     return () => { window.clearInterval(timer); cancelAnimationFrame(raf); };
   }, [world, siteView, bridge, store]);
 
-  // The stall has a merchant before the player orders. Release her idle
-  // binding before the seated order becomes the sole owner of the actor.
+  // One streamed actor for routine and service. The seated order takes over
+  // the existing binding without disposing the model or restarting its face.
   useEffect(() => {
-    if (!siteView || !staffNearby || hasSeatedOrder) return;
+    if (!siteView || !staffNearby) return;
     const scope = new AbortController();
     let active: {dispose(): void} | null = null;
     const table = new T.Group();
@@ -203,7 +220,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
       if (!scope.signal.aborted) console.warn('Could not place the rice merchant at her stall',error);
     });
     return () => { scope.abort(); active?.dispose(); };
-  }, [siteView, staffNearby, hasSeatedOrder]);
+  }, [siteView, staffNearby]);
 
   // Do not rebuild visual state on every accepted bite; the driver owns the current animation.
   useEffect(() => {
@@ -281,7 +298,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     };
   }, []);
   const cash = useChapterState(store, s=>s.resources.cash);
-  if (!audible || paused || blockingDevice) return null;
+  if (!trading || !audible || paused || blockingDevice) return null;
   if (atTalk) return <RiceVendorTalk store={store} locale={lang} gain={voiceGain}
     available={() => {
       if (inReach() && !blocked()) return true;

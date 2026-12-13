@@ -45,7 +45,7 @@ it("shares shelter state across streaks, ground splashes and low mist", () => {
   expect(masked).toHaveLength(3);
   for (const mat of masked) {
     expect(mat.vertexShader).toContain("vMarketRainWorld = ");
-    expect(mat.fragmentShader).toContain("if (underMarketCover(vMarketRainWorld) || underCityCover(vMarketRainWorld)) discard;");
+    expect(mat.fragmentShader).toContain("if (underMarketCover(vMarketRainWorld) || underCityCover(vMarketRainWorld) || underRiceCanopy(vMarketRainWorld)) discard;");
     expect(mat.uniforms.uMarketRoofCount.value).toBe(roofs.length);
     expect(mat.uniforms.uMarketRoofEaves.value[0]).toBeCloseTo(roofs[0].eave);
   }

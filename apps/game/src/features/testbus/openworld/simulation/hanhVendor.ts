@@ -81,16 +81,23 @@ function support(actor:Object3D, hand:Bone, sign:number, seat:number, pose:RiceS
 // Bind before creating the vendor controller. The same controller owns order
 // time, pause, handoff and return; the service has no second ticker.
 export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"|"dish">, actor: Object3D, cache: ReturnType<typeof readHanhStudy>) {
-  const {surface,table,dish} = station;
+  const {surface} = station;
+  let {table,dish}=station;
   const kitchen = kitchenAt(surface)?.rig;
   if (!kitchen || actor.parent) throw Error('Expected a mounted kitchen and unattached actor');
   const height = surface.position.y-kitchen.root.position.y;
-  const east = table.position.x > 0;
+  let east = table.position.x > 0;
   const {data,header:{clips,frames,fps,stride,bones}} = cache;
-  const clip = clips.indexOf(dish+(east?'.east':'.west'));
-  if (clip<0 || Math.abs(height-.737)>.015 || Math.abs(table.position.z)>.0001 ||
-      Math.abs(table.position.x-(east ? .110 : -.176))>.0001 ||
-      Math.abs(table.rotation.y-(east?1:-1)*Math.PI/2)>.0001) throw Error('Not a surveyed Hạnh seat');
+  let clip=-1;
+  const configure=(nextTable:Object3D,nextDish:RiceVendorStation['dish'])=>{
+    const nextEast=nextTable.position.x>0;
+    const nextClip=clips.indexOf(nextDish+(nextEast?'.east':'.west'));
+    if(nextClip<0||Math.abs(height-.737)>.015||Math.abs(nextTable.position.z)>.0001||
+      Math.abs(nextTable.position.x-(nextEast?.110:-.176))>.0001||
+      Math.abs(nextTable.rotation.y-(nextEast?1:-1)*Math.PI/2)>.0001)throw Error('Not a surveyed Hạnh seat');
+    table=nextTable;dish=nextDish;east=nextEast;clip=nextClip;
+  };
+  configure(table,dish);
   const skins: SkinnedMesh[] = [];
   actor.traverse(node=>{if (node instanceof SkinnedMesh) skins.push(node)});
   const mesh = skins[0];
@@ -105,10 +112,34 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
   if (!morph || !weights || ['Hanh.JawOpen','Hanh.Blink.L','Hanh.Blink.R'].some(k=>morph[k]===undefined))
     throw Error('Hạnh face controls absent');
   const q = new Quaternion();
+  const gaze = new Quaternion(), turnAxis=new Vector3(), toFocus=new Vector3(), headWorld=new Vector3();
+  let walk = 0, strideDistance=0, heading=0, reach=0, pushing=0;
+  const parkedGrip=new Vector3();
+  const arm = (end:Bone, goal:Vector3, side:number) => {
+    const fore=end.parent as Bone, upper=fore.parent as Bone;
+    const shoulder=upper.getWorldPosition(new Vector3()), elbow=fore.getWorldPosition(new Vector3());
+    const wrist=end.getWorldPosition(new Vector3()), a=shoulder.distanceTo(elbow), b=elbow.distanceTo(wrist);
+    const axis=goal.clone().sub(shoulder);
+    const raw=axis.length();
+    if(raw<.001)return;
+    const d=Math.max(Math.abs(a-b)+.001,Math.min(a+b-.002,raw));
+    axis.multiplyScalar(1/raw);
+    const mid=(a*a-b*b+d*d)/(2*d);
+    const pole=new Vector3(.24,-.86,side*.66).applyQuaternion(actor.quaternion);
+    pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+    const hinge=shoulder.clone().addScaledVector(axis,mid).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-mid*mid)));
+    aim(upper,q.setFromUnitVectors(elbow.clone().sub(shoulder).normalize(),hinge.clone().sub(shoulder).normalize()));
+    fore.getWorldPosition(elbow);
+    const actual=end.getWorldPosition(wrist).sub(elbow).normalize();
+    aim(fore,q.setFromUnitVectors(actual,goal.clone().sub(hinge).normalize()));
+  };
   let alive = true;
   const driver: RiceMerchant = {
+    configure,
     act(pose) {
       if (!alive) return;
+      actor.position.set(0,-height,0);
+      actor.rotation.y=0;
       const sample = Math.max(0,Math.min(backAtCart,pose.serviceTime))*fps;
       const i = Math.min(frames-2,Math.floor(sample));
       // Last authored interval can be shorter than 1/fps.
@@ -129,6 +160,86 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
       const t=pose.serviceTime;
       const delta=Math.min(Math.abs(t-1.72),Math.abs(t-5.012),Math.abs(t-8.27),Math.abs(t-12.08));
       weights[morph['Hanh.Blink.L']]=weights[morph['Hanh.Blink.R']]=Math.max(0,1-delta/.085)**2;
+    },
+    ambient(grip, focus, seconds, dt, hands) {
+      if (!alive) return;
+      const target=grip && !hands ? 1.04 : 0;
+      const direction=Math.sign(target-walk);
+      const step=Math.min(Math.abs(target-walk),dt*.88);
+      walk+=direction*step;
+      strideDistance+=step;
+      const walking=step>.0001 && Math.abs(target-walk)>.045;
+      // Reuse the approved walk cycles, but remove their displacement before
+      // staging the steps on the narrow operator-side strip behind the cart.
+      const tick=walking?6.77+(strideDistance%.72)/.72*1.02:0;
+      const walkHeading=direction<0?0:Math.PI;
+      const film=sampleRiceService(tick,{x:table.position.x,z:0,height,yaw:table.rotation.y,dish});
+      const stopHeading=grip&&!hands?-.13:0;
+      const desired=walking?walkHeading:stopHeading;
+      heading+=Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading))*Math.min(1,dt*7);
+      driver.act(film);
+      if(walking) {
+        actor.rotation.y=heading;
+        const neutral=new Vector3(film.root.x,0,film.root.z).applyAxisAngle(Y,heading);
+        actor.position.x=-neutral.x-.012;
+        actor.position.z=2.05+walk-neutral.z;
+      } else {
+        actor.rotation.y=heading*.20;
+        actor.position.z=walk;
+      }
+      pushing+=(Number(!!grip&&hands==='push')-pushing)*Math.min(1,dt*4);
+      if(grip&&hands==='push')parkedGrip.copy(grip);
+      if(pushing>.008){
+        const local=surface.worldToLocal(parkedGrip.clone());
+        actor.position.x+=(local.x+.45-actor.position.x)*pushing;
+        // Baked rest faces the cabinet across +X; pushing from street-side
+        // reverses the stance and follows the cart's wallward handle.
+        actor.rotation.y+=Math.PI*pushing;
+        actor.position.z+=(local.z+2.05-actor.position.z)*pushing;
+      }
+      actor.updateWorldMatrix(true,true);
+      const head=joints[bones.indexOf('head')];
+      if(focus&&head){
+        head.getWorldPosition(headWorld);
+        toFocus.copy(focus).sub(headWorld).normalize();
+        const forward=new Vector3(1,-.10,0).applyAxisAngle(Y,heading*.20).normalize();
+        turnAxis.crossVectors(forward,toFocus);
+        if(turnAxis.lengthSq()>.0001)aim(head,gaze.setFromAxisAngle(turnAxis.normalize(),Math.min(.52,forward.angleTo(toFocus)*.69)));
+      }
+      let contact:Vector3|undefined;
+      const canReach=!!grip&&!walking&&Math.abs(walk-target)<.18;
+      reach+=(Number(canReach)-reach)*Math.min(1,dt*10);
+      if(grip&&canReach){
+        const motion=1-Math.pow(1-reach,2);
+        // The authored kitchen take grips the tongs with her left hand.
+        for(const suffix of hands==='push'?['.L','.R']:[hands==='right'?'.R':'.L']){
+        const hand=joints[bones.indexOf('hand'+suffix)];
+        const knuckle=joints[bones.indexOf('middle1'+suffix)];
+        if(hand&&knuckle) {
+          const sample=3.89*fps, index=Math.floor(sample);
+          const base=(clip*frames+index)*stride;
+          for(const [i,name] of bones.entries()){
+            if(!name.endsWith(suffix)||! /^(hand|thumb|index|middle|ring|little)/.test(name))continue;
+            joints[i].quaternion.slerp(q.fromArray(data,base+3+i*4),motion);
+          }
+          const centre=()=>{
+            const wrist=hand.getWorldPosition(new Vector3());
+            return wrist.lerp(knuckle.getWorldPosition(new Vector3()),.56);
+          };
+          const goal=grip.clone();
+          if(hands==='push')goal.z+=suffix==='.L'?.17:-.17;
+          const desiredGrip=centre().lerp(goal,motion);
+          for(let i=0;i<2;i++){
+            const wrist=hand.getWorldPosition(new Vector3());
+            arm(hand,desiredGrip.clone().sub(centre().sub(wrist)),suffix==='.L'?1:-1);
+          }
+          contact=centre();
+        }
+        }
+      }
+      const blink=Math.max(0,1-Math.abs(seconds%5.62-2.3)/.085)**2;
+      weights[morph['Hanh.Blink.L']]=weights[morph['Hanh.Blink.R']]=blink;
+      return contact;
     },
     say({face,line}) {
       if (!alive) return;
