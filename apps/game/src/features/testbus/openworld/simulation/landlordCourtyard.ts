@@ -258,7 +258,7 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
   const wristWorld = new T.Vector3();
   const e = new T.Euler();
   const trackAttention = createLandlordAttention();
-  let bearing = 0;
+  let bearing = 0, resumeBrowse = 1;
   const holdKey = new T.Vector3(), keySocket = new T.Vector3(), keyDelta = new T.Vector3();
   const keyPalm = new T.Vector3(.75,-.26,-.61).normalize();
   const keyReach = new T.Vector3(.48,.12,.87).normalize();
@@ -323,6 +323,11 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
     if(call.active)Object.assign(action,{tap:call.touch,smoking:0,phone:1,scroll:0,stroke:.5,cigarette:0});
     const sipping=deskAction?.kind==="coffee"&&!engaged&&!speaking;
     if(sipping||coffee.returning||keyBeat>0)Object.assign(action,{tap:0,smoking:0,phone:0,scroll:0,cigarette:0});
+    // A swipe can already be in progress when the glass docks. Let the
+    // released hand ease back to the screen instead of snapping there.
+    resumeBrowse = sipping || coffee.returning ? 0 : Math.min(1,resumeBrowse+dt/.65);
+    const freeHand = T.MathUtils.smoothstep(resumeBrowse,0,1);
+    action.phone *= freeHand;
     const authoredHead = contextualHead(dt, engaged, speaking, voiceId, voiceTime);
     const acting = bodyActing(dt,engaged,speaking,voiceId,voiceTime);
     const pitch = ((readingLedger ? .61 : sipping ? .31 : .47) - (readingLedger?0:action.smoking) * .27) * (1 - attention)
@@ -340,10 +345,15 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
     const movingPart = movingDoor > movingDrawer ? door : drawer;
     const motionLean = handling * (movingPart === door ? .26 : .12);
     const breath = (1 - attention) * (Math.sin(time * 1.60) * .010 + Math.sin(time * .53) * .004);
-    lean?.(.195 + .019 * (1 - attention) + breath*.24, 0);
-    turn?.((.141 + breath) * (1 - attention) + motionLean, yaw * .20 - .12 * handling + breath * .32, .028 * acting.stance);
-    incline?.(pitch * .32, yaw * .26);
-    look?.(pitch * .68, yaw * .54);
+    // Pulling the shoulders upright to look at Alex puts the glass outside
+    // the reachable IK arc on one flank. Keep seated support, shifting the
+    // acknowledgement to neck/head while the right hand owns a prop.
+    const torso = attention * .12 * (1-call.reach) * freeHand;
+    lean?.(.214 - .019*torso + breath*.24, 0);
+    turn?.((.141 + breath)*(1-torso) + motionLean, bearing * torso * .20 -.12 * handling + breath * .32, .003 * acting.stance);
+    const neckTurn = yaw + .20 * bearing * (attention - torso);
+    incline?.(pitch * .32, neckTurn * .26);
+    look?.(pitch * .68, neckTurn * .54);
 
     let screenSlide: number | null = null;
     let screenTap: { x: number; y: number } | null = null;
@@ -353,7 +363,7 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
       const browseWave = .5 + .5 * Math.sin(time * 1.15);
       const point = call.active ? call.reach * (1-handling) : T.MathUtils.smoothstep(browseWave, .29, .75) * (1 - attention) * Number(!readingLedger)
         * action.phone * (1 - handling);
-      left.solve(wrist.set(.109 + lateralSeat, (raised ? deskTop+.042 : deskTop+.059) - attention * .017, workingEdge + (raised ? .199 : .229) + shown.offsetZ), leftPalm, leftReach);
+      left.solve(wrist.set(.109 + lateralSeat, (raised ? deskTop+.042 : deskTop+.059) - attention * .010 * (1-call.reach), workingEdge + (raised ? .199 : .229) + shown.offsetZ), leftPalm, leftReach);
       left.fingers?.apply(readingLedger ? .35 : .96, 0, 0);
       // Socket translation is authored in model metres; keep grip offsets
       // invariant when the existing actor height normalization is applied.
@@ -424,11 +434,13 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
       root.worldToLocal(grasp);
       tapWrist.lerp(grasp, handling * .81);
       if(readingLedger && handling<.1){
-        ledger.localToWorld(ledgerAt.set(.070*Math.cos(Math.PI*bookTurn),.058+Math.sin(Math.PI*bookTurn)*.068,-.067));
+        ledger.localToWorld(ledgerAt.set(.070*Math.cos(Math.PI*bookTurn),.085+Math.sin(Math.PI*bookTurn)*.068,-.067));
         root.worldToLocal(ledgerAt);
         const reach=T.MathUtils.smoothstep(deskAction.seconds,1.96,2.52) *
           (1-T.MathUtils.smoothstep(deskAction.seconds,3.84,4.52));
         tapWrist.lerp(ledgerAt,reach*.67);
+        // Arc over the near desk edge on entry and withdrawal.
+        tapWrist.y+=.004 + .022 * 4 * reach * (1-reach);
       }
       // Cup and straw targets live in the fixed fixture frame, so visible
       // furniture remains fixed while the actor leaves or returns.
@@ -535,6 +547,7 @@ export function createLandlordCourtyard(root: T.Group, model: T.Object3D, loadAc
     updateSkinLight(night,rain);
     previousAway=mode;
     coffee.reset();
+    resumeBrowse = 1;
     refitEarbud?.reset();
     page.visible=false;
     cigarette.visible=false;
