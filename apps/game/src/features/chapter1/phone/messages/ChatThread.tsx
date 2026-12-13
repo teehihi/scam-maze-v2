@@ -83,6 +83,19 @@ export function ChatThread({ textOnly, outgoingFirst, composer, attachment, item
     if (follow.current && list) list.scrollTop = list.scrollHeight;
   }, [bubbles.length, typing, replies.length, others.length]);
 
+  // A pending SMS can become a taller reply editor without adding a bubble.
+  // Follow the smaller viewport only when the reader was already at the end.
+  const hasComposer = Boolean(composer);
+  useLayoutEffect(() => {
+    const list = history.current;
+    if (!list || !hasComposer || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (follow.current) list.scrollTop = list.scrollHeight;
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [hasComposer]);
+
   useEffect(() => {
     if (!draft) return;
     const timer = window.setTimeout(() => {

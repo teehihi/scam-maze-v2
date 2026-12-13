@@ -121,7 +121,7 @@ describe("S07: Messages and the fictional bank share a replayable decision", () 
     rerender(v.phone());
     fireEvent.click(screen.getByRole("button", { name: "Anh ơi, em vẫn đang đợi nè. Anh tới chưa anh?" }));
     expect(v.story().deposit?.phase).toBe("checkMessage");
-    fireEvent.click(screen.getByRole("button", { name: "Gửi", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
     v.restore();
     rerender(v.phone());
     await waitFor(() => expect(screen.getByText("Anh ơi, em vẫn đang đợi nè. Anh tới chưa anh?")).toBeTruthy());
@@ -200,7 +200,7 @@ describe("S07: Messages and the fictional bank share a replayable decision", () 
     expect(v.story().deposit?.phase).toBe("receipt");
     const draft = "Em đã chuyển khoản rồi, anh kiểm tra giúp em.";
     fireEvent.change(screen.getByRole("textbox", { name: "Nội dung tin nhắn" }), { target: { value: draft } });
-    fireEvent.click(screen.getByRole("button", { name: "Gửi", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
     expect(v.story().deposit?.messageText).toBe(draft);
     rerender(v.phone());
     expect(screen.queryByText("Không gửi được")).toBeNull();

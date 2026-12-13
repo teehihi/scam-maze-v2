@@ -17,6 +17,35 @@ const props: RentalProps = { story: base, send: () => undefined, locale: "vi", a
 
 afterEach(() => { vi.useRealTimers(); });
 describe("V6 Maskbook & Binh Tay", () => {
+  it("keeps the latest SMS visible when the reply editor grows unless reading older messages", () => {
+    let resize!: () => void;
+    const disconnect = vi.fn();
+    vi.stubGlobal("ResizeObserver", class {
+      private callback: () => void;
+      constructor(callback: () => void) { this.callback = callback; }
+      observe(target: Element) {
+        if (target.matches(".messages-history")) resize = this.callback;
+      }
+      disconnect = disconnect;
+    });
+    try {
+      const story: MainStory = { ...base, rentReplies: [1500], rentSms: {} };
+      const view = render(<RentalThread {...props} story={story} phone back={vi.fn()} />);
+      const list = screen.getByTestId("conversation-history");
+      Object.defineProperties(list, { scrollHeight: { value: 500 }, clientHeight: { value: 200 } });
+      list.scrollTop = 240;
+      resize();
+      expect(list.scrollTop).toBe(500); // jsdom does not clamp to the maximum.
+      list.scrollTop = 80;
+      fireEvent.scroll(list);
+      resize();
+      expect(list.scrollTop).toBe(80);
+      view.unmount();
+      expect(disconnect).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   it.each(["keyboard", "notes"])("compiles the V6 note only once (%s), then opens the actual Maskbook app", path => {
     const openApp = vi.fn();
     const command = vi.fn();
