@@ -1,3 +1,4 @@
+import { insideReflection, renderPlanarPass } from "../../../citymap/saigonPlanarPass";
 import { ROAD_MIRROR_BOULEVARD_GROUP, SURVEY_ROAD_MIRROR, roadMirrorEnabled, selectRoadMirror, type RoadMirrorRegion } from "./saigonRoadMirrors";
 import { SunShadowFrame, SUN_SHADOW_SETBACK } from "./sunShadowFrame";
 import type { SaigonStreetEffects } from "../../../citymap/saigonRenderBudget";
@@ -386,7 +387,7 @@ export class AtmosphereSystem {
     this.wetReflector.onBeforeRender = (...args) => {
       const [renderer, , camera] = args;
       // A canal/pool/other auxiliary camera may sample the last result, never launch another render.
-      if (camera !== this.roadMirrorCamera || !this.roadMirrorRegion) return;
+      if (insideReflection(renderer) || camera !== this.roadMirrorCamera || !this.roadMirrorRegion) return;
       const pilot = this.roadMirrorRegion.pilot === true;
       const stride = Math.max(this.streetEffects?.reflectionFrameStride ?? (this.software ? 6 : 3), pilot ? 6 : 0);
       if (this.reflFrame++ % stride !== 0) return;
@@ -411,13 +412,10 @@ export class AtmosphereSystem {
       }
       if (pilot && generatedDistrict) hide(generatedDistrict);
 
-      const shadows = renderer.shadowMap;
-      const oldShadowDirty = shadows.needsUpdate;
       try {
-        shadows.needsUpdate = false;
-        origBeforeRender(...args);
+        renderPlanarPass(renderer, camera, "road", () => origBeforeRender(...args));
       } finally {
-        shadows.needsUpdate = oldShadowDirty;
+        this.wetReflector.visible = true;
         for (const o of hidden) o.visible = true;
         hidden.length = 0;
       }

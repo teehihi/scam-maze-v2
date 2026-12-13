@@ -1,3 +1,4 @@
+import { insideReflection, renderPlanarPass } from "./saigonPlanarPass";
 import * as T from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { initialWaterAir, setWaterAir, WATER_IMPACTS, type WaterWeather } from "../testbus/openworld/world/waterWeather";
@@ -233,7 +234,7 @@ export function mountThiNgheWater(
   mesh.onBeforeRender = (renderer, scene, camera, geometry, _material, group) => {
     // Rain/pool mirrors may see the canal too. Those cameras can sample the
     // current texture, but must never launch or invalidate another scene render.
-    if (primaryView && camera !== primaryView) return;
+    if (insideReflection(renderer) || (primaryView && camera !== primaryView)) return;
     const perspective = camera as T.PerspectiveCamera;
     eye.setFromMatrixPosition(camera.matrixWorld);
     if (failed || !canReflect?.() || !perspective.isPerspectiveCamera || !canalReflectionInRange(bounds,eye)) {
@@ -270,14 +271,13 @@ export function mountThiNgheWater(
     // Lazily allocate only after the canal has entered the player's frustum at High.
     mirror ??= new Reflector(mesh.geometry,{textureWidth:512,textureHeight:288,multisample:0,clipBias:.001});
     mirror.matrixWorld.copy(mesh.matrixWorld);
-    const oldTarget=renderer.getRenderTarget(), oldFace=renderer.getActiveCubeFace(), oldMip=renderer.getActiveMipmapLevel();
-    const oldShadowAuto=renderer.shadowMap.autoUpdate, oldShadowDirty=renderer.shadowMap.needsUpdate;
-    const oldXr=renderer.xr.enabled, oldVisibility=mesh.visible;
+    const oldVisibility=mesh.visible;
     try {
       mesh.visible=false; // Avoid recursion; buildings and skinned pedestrians stay visible.
-      renderer.shadowMap.needsUpdate=false;
-      const mirrorMaterial = mirror.material as T.ShaderMaterial;
-      mirror.onBeforeRender(renderer,scene,camera,geometry,mirrorMaterial,group);
+      const current = mirror;
+      const mirrorMaterial = current.material as T.ShaderMaterial;
+      renderPlanarPass(renderer, camera, "canal", () =>
+        current.onBeforeRender(renderer,scene,camera,geometry,mirrorMaterial,group));
       uniforms.reflectionMap.value=mirror.getRenderTarget().texture;
       uniforms.reflectionMatrix.value.copy(mirrorMaterial.uniforms.textureMatrix.value);
       uniforms.reflectionReady.value=1;
@@ -295,11 +295,6 @@ export function mountThiNgheWater(
       console.warn("[saigon] Canal reflection skipped",error);
     } finally {
       mesh.visible=oldVisibility;
-      renderer.xr.enabled=oldXr;
-      renderer.shadowMap.autoUpdate=oldShadowAuto;
-      renderer.shadowMap.needsUpdate=oldShadowDirty;
-      renderer.setRenderTarget(oldTarget,oldFace,oldMip);
-      if(perspective.viewport) renderer.state.viewport(perspective.viewport);
     }
   };
   return {

@@ -1,3 +1,4 @@
+import { insideReflection, renderPlanarPass } from "./saigonPlanarPass";
 import * as T from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import type { CityRect } from "./cityGen";
@@ -82,11 +83,12 @@ export function mountPoolBankReflection(parent: T.Object3D, bounds: CityRect, su
     bank.environmentIntensity = scene.environmentIntensity;
     const oldAlpha=renderer.getClearAlpha();
     renderer.getClearColor(clear);
-    const oldTarget=renderer.getRenderTarget(), oldXr=renderer.xr.enabled, oldShadow=renderer.shadowMap.autoUpdate;
+    const current = reflector;
     const mirrorMaterial = reflector.material as T.ShaderMaterial;
     try {
       renderer.setClearColor(0x000000,0);
-      reflector.onBeforeRender(renderer,bank,camera,reflector.geometry,mirrorMaterial,null as never);
+      renderPlanarPass(renderer, camera, "pool", () =>
+        current.onBeforeRender(renderer,bank,camera,current.geometry,mirrorMaterial,null as never));
       const textureMatrix=mirrorMaterial.uniforms.textureMatrix.value as T.Matrix4;
       // Reflector's matrix includes its local transformation; water vertices are in world space.
       input.poolReflectionVP.value.multiplyMatrices(textureMatrix, worldToMirror.copy(reflector.matrixWorld).invert());
@@ -95,13 +97,13 @@ export function mountPoolBankReflection(parent: T.Object3D, bounds: CityRect, su
       projectionX=camera.projectionMatrix.elements[0];lastCapture=now;
     } finally {
       renderer.setClearColor(clear,oldAlpha);
-      if(renderer.getRenderTarget()!==oldTarget)renderer.setRenderTarget(oldTarget);
-      renderer.xr.enabled=oldXr;renderer.shadowMap.autoUpdate=oldShadow;
+      current.visible=true;
     }
   }
 
   function apply(mesh: Surface, daylight:()=>boolean) {
     mesh.onBeforeRender=(r,s,c)=>{
+      if (insideReflection(r)) return;
       const eligible=daylight() && isPoolReflectionView(bounds,where.setFromMatrixPosition(c.matrixWorld),surfaceY);
       if(eligible) frame(r,s,c,true);
       mesh.material.uniforms.poolReflectionReady.value=eligible && captured ? 1 : 0;
@@ -111,6 +113,7 @@ export function mountPoolBankReflection(parent: T.Object3D, bounds: CityRect, su
   return {input,apply,dispose(){
     if(disposed)return;
     disposed=true;reflector?.geometry.dispose();reflector?.dispose();
+    input.poolReflectionMap.value=null;
     borrowed.clear();bank.clear();
   }};
 }
