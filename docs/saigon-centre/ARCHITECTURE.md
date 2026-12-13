@@ -26,3 +26,21 @@ Plantec lists 11,084 m² of site and a 7,900 m² extension footprint. The operat
 ## Period
 
 The architectural target is the atrium before March 2026. Current visitor plan geometry establishes spatial neighbours and suggests dimensions. It cannot establish historical tenants, decoration or exact construction heights. Verify openings and shop types against earlier imagery. Use fictional brands in the game.
+
+## Fitted section
+
+The local datum is world (509.5, −33). Calibrate each map to the common escalators and lift lobbies. The diagonally cut Lê Lợi edge leaves a forecourt on the rectangular game site. Z dimensions are about 83% of their survey projection. The basements are cropped at the service side. Heights are working estimates from doors, riser pitch and floor-to-floor overlap. The site has not been resurveyed with laser measurements.
+
+| Floor | Finish elevation, m | Slab outline, m² | After voids, m² | Main use |
+| --- | ---: | ---: | ---: | --- |
+| B2 | −9.08 | 8,641 | 8,612 | Market, counters and dining |
+| B1 | −4.28 | 8,641 | 8,524 | Beauty, accessories and footwear |
+| L1 | 0.72 | 7,828 | 7,754 | Luxury frontage and perfume hall |
+| L2 | 6.52 | 8,604 | 8,024 | Fashion and timepieces |
+| L3 | 11.72 | 8,604 | 8,024 | Sport, home and children |
+| L4 | 16.92 | 7,334 | 6,799 | Flagship, garden, books and electronics |
+| L5 | 22.12 | 6,618 | 6,083 | Restaurants |
+
+The reconstructed ground footprint is 7,827.70 m². The upper podium projects over the drop-off. The sum of outlines is 56,270.59 m², or 53,819.21 m² after permanent openings. This last figure still includes cores, service space, partitions, circulation and the garden. It is not a lettable area. It falls below the operator's opening-era retail figure even before those deductions. A larger real site would be needed to match the full uncompressed plans. Preserve the four approved streets.
+
+The sloped side of the four upper slab cuts is a shared edge. The light well stops on L1 as shown by the plan layers. Four sets of paired powered stairs connect B2–B1 in the market, B2–L5 in the department wing, L1–L3 in the west gallery and L1–L5 along the atrium. The L4 department connection inside the anchor is inferred. The two Zone A and B cars share the game's passenger lift state machine and floor selector. Horizontal steps at both ends transition into a constant-speed incline. Travel in the controller is measured along that path. Moving equipment and its thresholds are excluded from stable save poses.

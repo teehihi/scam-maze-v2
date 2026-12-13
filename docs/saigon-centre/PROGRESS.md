@@ -11,3 +11,10 @@ Work in progress on `teehihi/scam-maze-v2`, branch `feat/v2-saigon-centre-recons
 - Acquired official design imagery, the opening release, seven public floor plan layers and frame samples from the walks. See REFERENCES.md for dates and limitations.
 
 Neither reproduction quality nor gameplay acceptance has been signed off.
+
+## 13 December 2026 — spatial plan, network and motion
+
+- Found that the lane solver skipped the edited three-point exterior section of st-x-452. Added a two-point traffic chord within 0.35 m of the middle vertex and inside both end caps. The three control points remain intact in the editor and map geometry.
+- Mounted protected plan and tower overlays in both editor views, filtered obsolete point handles in the parcel and added the podium to the shared map tiles. Corrected a 3D focus that landed on the roof when selecting the new landmark.
+- Fitted the slabs, five street portals, atrium, shafts and powered stairs. Shared lift behaviour with the residences. Motion tests run independently of WebGL. Rendering and first-person verification are separate work.
+- Applied the compatibility-tier texture budget to character sources and large street material sets. Hardware visual comparison and whole-world retest are pending.

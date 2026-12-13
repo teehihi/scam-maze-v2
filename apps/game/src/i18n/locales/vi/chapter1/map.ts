@@ -4,6 +4,7 @@ export default {
       boarding: "Khu trọ 59",
       residence: "Chung cư Sông Xanh",
       market: "Chợ Bình Tây",
+      saigonCentre: "Saigon Centre",
       landmark: "Khu Landmark 81",
       showroom: "Showroom VinFast",
     },

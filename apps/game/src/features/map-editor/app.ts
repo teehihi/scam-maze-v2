@@ -1,5 +1,7 @@
 import { withNativePropHandles } from './nativeProps';
 import { approvedCityPlan, approvedEditorDraft } from '../citymap/approvedCity';
+import { CENTRE_PLACE, centreFeatures, keepOutsideCentre } from '../citymap/saigonCentre/map';
+import { hasCentreBoundary } from '../citymap/saigonCentre/site';
 import { crossingPreview, RAMP_COLOR, type CrossingPreview } from './crossingPreview';
 import { bindTrackpadZoom } from './trackpadZoom';
 import { crosswalkStripes, MIN_CROSSWALK_LENGTH } from './crosswalk';
@@ -267,6 +269,14 @@ function updatePrepared(){
  if(!editor)return;
  raw=decorateGameHouses(editor.features,gameHouseLooks); byId=new Map(raw.map(f=>[f.id,f]));
  active=decorateGameHouses(editor.effectiveFeatures(),gameHouseLooks);
+ places=places.filter(p=>p.featureId!==CENTRE_PLACE.featureId);
+ if(hasCentreBoundary(id=>byId.get(id))){
+   const fixed=centreFeatures();
+   raw=[...raw.filter(keepOutsideCentre),...fixed];
+   active=[...active.filter(keepOutsideCentre),...fixed];
+   byId=new Map(raw.map(f=>[f.id,f]));
+   places.push(CENTRE_PLACE);
+ }
  placementCandidates=active.filter(f=>['building','road','sidewalk','protected','water'].includes(f.kind)&&f.geometry!=='point').map(feature=>({feature,bb:bbox(feature)}));
  lastPlacement=undefined;
  const preview=crossingPreview(active);

@@ -1,4 +1,4 @@
-import type { CityRect } from '../cityGen';
+import type { CityRect, CityStreet } from '../cityGen';
 import type { Feature, Point } from '../../map-editor/types';
 
 // The difference between the centreline ring and *all* overlapping pavement
@@ -21,6 +21,17 @@ export function insideCentreLot(x: number, z: number) {
 
 export function intersectsCentreLot(r: CityRect) {
   return r.x1 > CENTRE_LOT.x0 && r.x0 < CENTRE_LOT.x1 && r.z1 > CENTRE_LOT.z0 && r.z0 < CENTRE_LOT.z1;
+}
+
+// The three-point remnant bends by less than a degree. The two-point lane
+// solver can use its chord, with a small inset to keep both samples on the
+// oblique end caps. The original centreline and pavement remain untouched.
+export function retainedApproach(st:CityStreet):CityStreet {
+  if (st.id!=='st-x-452' || st.points.length!==3) return st;
+  const [[x,z],[a,b],[u,v]]=st.points;
+  const length=Math.hypot(u-x,v-z), dx=(u-x)/length, dz=(v-z)/length;
+  if (length<45 || Math.max(z,b,v)>=CENTRE_LOT.z0 || Math.abs((a-x)*dz-(b-z)*dx)>.35) return st;
+  return {...st,points:[[x+dx*.16,z+dz*.16],[u-dx*.16,v-dz*.16]]};
 }
 
 // Do not reserve space in the seed generator. Changing its RNG sequence would

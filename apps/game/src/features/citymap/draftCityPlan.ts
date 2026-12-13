@@ -7,7 +7,8 @@ import type { City, CityBuilding, CityRect, CityStreet } from './cityGen';
 import { rasterize } from './cityGen';
 import { buildUrbanStreetPlan } from './cityUrbanNetwork';
 import { REAL_WORLD_RECTS } from './realWorldFootprint';
-import { hasCentreBoundary, insideCentreLot } from './saigonCentre/site';
+import { CENTRE_LOT, hasCentreBoundary, insideCentreLot } from './saigonCentre/site';
+import { onCentreGround } from './saigonCentre/map';
 
 export type DraftEdit = { id:string; before?:Feature; after?:Feature };
 export type DraftCityPlan = {
@@ -82,6 +83,15 @@ export function withDraftCity(city:City,plan:DraftCityPlan){
  // occupancy include the retired road and the buildings removed in this edit.
  const urbanRoadPlan = city.urbanRoadPlan && buildUrbanStreetPlan(streets,{frame:city.frame,authored:REAL_WORLD_RECTS});
  const walk = city.walk && rasterize({...city, buildings}, city.walk.step);
+ if (walk && saigonCentre) {
+   // Pedestrian routes outdoors must stop at the actual façade. Shoppers
+   // move on the separate seven-level circulation graph.
+   const {frame}=city, {step,nx,nz,cells}=walk;
+   const i0=Math.max(0,Math.floor((CENTRE_LOT.x0-frame.x0)/step)), i1=Math.min(nx,Math.ceil((CENTRE_LOT.x1-frame.x0)/step));
+   const j0=Math.max(0,Math.floor((CENTRE_LOT.z0-frame.z0)/step)), j1=Math.min(nz,Math.ceil((CENTRE_LOT.z1-frame.z0)/step));
+   for(let j=j0;j<j1;j++) for(let i=i0;i<i1;i++)
+     if(onCentreGround(frame.x0+(i+.5)*step,frame.z0+(j+.5)*step))cells[j*nx+i]=1;
+ }
  return {city:{...city,buildings,streets,walk,urbanRoadPlan,saigonCentre,
     props:saigonCentre ? city.props.filter(outside) : city.props,
     pois:saigonCentre ? city.pois.filter(outside) : city.pois,

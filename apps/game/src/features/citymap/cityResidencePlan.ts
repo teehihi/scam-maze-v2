@@ -42,22 +42,27 @@ export function residenceDeckOutsideShaft(x:number,z:number,width:number,depth:n
 }
 
 /** Time-based door travel and cab position. The same machine drives geometry, player and prompts. */
-export class ResidenceLift {
+export type LiftLanding = { id: number; label: string; y: number };
+export class PassengerLift<L extends LiftLanding> {
   mode: LiftState = "closed";
-  floor: Level = RESIDENCE_LEVELS[0];
-  y: number = this.floor.y;
+  floor: L;
+  y: number;
   door = 0;
   rider = false;
-  private dest: Level = this.floor;
-  private fromY = this.y;
+  private dest: L;
+  private fromY: number;
   private duration = 1;
   private t = 0;
   private openTime = 0;
 
-  get destination():Level { return this.dest; }
+  constructor(initial: L) {
+    this.floor=this.dest=initial;
+    this.y=this.fromY=initial.y;
+  }
+  get destination():L { return this.dest; }
   get waitingForDestination():boolean { return this.mode === "travel" && this.t === 1; }
 
-  request(level:Level, board:boolean): boolean {
+  request(level:L, board:boolean): boolean {
     if (this.mode === "travel" || this.mode === "closing" || (board && (this.mode !== "open" || this.door < .95))) return false;
     if (board && level.id === this.floor.id) {
       this.openTime=0;
@@ -103,6 +108,10 @@ export class ResidenceLift {
       if (this.t===1 && destinationReady) { this.floor=this.dest; this.y=this.dest.y; this.mode="opening"; }
     }
   }
+}
+
+export class ResidenceLift extends PassengerLift<Level> {
+  constructor() { super(RESIDENCE_LEVELS[0]); }
 }
 
 const LOBBY = [

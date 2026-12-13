@@ -1,4 +1,5 @@
 import { joinMarketWestRoad,marketWestMouth } from './cityMarketWestLinks';
+import { onCentreGround } from './saigonCentre/map';
 import { planBinhTayRearAisle } from "./cityBinhTayRearAisle";
 import { planBenSongConnector } from "./cityBenSongConnector";
 import { planLttLandmarkBypass } from "./cityLttLandmarkBypass";
@@ -3054,6 +3055,7 @@ const indexCache = new WeakMap<City, { solid: RectIndex; water: RectIndex; deck:
 
 /** Điểm có đi được không: trong khung, không phải nước, không nằm trong toà nhà (trừ công viên/sân). */
 export function isWalkable(city: City, x: number, z: number): boolean {
+  if (city.saigonCentre && onCentreGround(x,z)) return false;
   const f = city.frame;
   if (x < f.x0 || x > f.x1 || z < f.z0 || z > f.z1) return false;
   let cache = indexCache.get(city);

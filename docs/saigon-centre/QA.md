@@ -6,9 +6,19 @@ Measured on clean main `fbc99a94cdda1156252861261834654ec89c2810` before mall in
 
 Measure production and development separately. Retain failed runs. Keep repeat count, browser flags and viewport fixed between matched runs. No hardware GPU has been measured.
 
+## Layout and circulation checkpoint
+
+Tested through the private editor's /map-editor.html entry in a clean Chromium profile. Located Saigon Centre by name, switched from 2D to 3D, clicked Export JSON, compared all 327,022 bytes with the supplied file, imported that file, saved locally and reloaded. Both searches found the protected site. SHA-256 and 858 operations matched. The first 3D capture showed only the selected roof. The revised camera includes the full tower. These two views document the editor geometry.
+
+[2D parcel](evidence/editor-plan.png) · [3D overview](evidence/editor-overview.png)
+
+The integration test assembles the native street, districts and boarding house before applying the owner delta. It found no intersecting generated buildings, native solids, old POIs, generated props, street furniture, shade trees, bins, vehicle centrelines, crosswalks or pedestrian waypoints in the surveyed area. Pavement was also sampled every 0.5 m. All 11 original Bus 06 edges remain. The tested traffic graph had 214 edges and the exterior pedestrian plan had 186 spawns. This check covers spatial data. Inspect rendered paint and async assets separately.
+
+The targeted 72-test run included the map snapshot, traffic, pedestrians, image headers, radar, lift selector, 26 powered stair directions and the two car controllers. It exercised entry, movement through every floor height and an unavailable destination. Test failures during development exposed a skipped road section and a test that measured a chord instead of distance along the tread path. Both were corrected.
+
 ## Acceptance still open
 
-- Source export round trip, native props, pavement subtraction, traffic and pedestrian graph, visible and physical site clearance.
+- Inspect native props, painted roads, lamp posts, collision and physical site clearance after streamed assets finish loading.
 - Real game entry through /saigon and Chapter 1, outdoor save and return, bus, phone, missions, minimap and city view.
 - Every public floor and every vertical transition. Check the atrium at several eye heights, movement and doors, storefronts, collision, atmosphere and sound.
 - Cold entry, approach, crossing a door, floor and store transitions, exit, revisit and resume. Report times, resident detail, memory and renderer counters.
