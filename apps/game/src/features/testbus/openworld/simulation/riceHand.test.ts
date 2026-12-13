@@ -80,8 +80,9 @@ describe('S06 physical meal rig', () => {
       const stream=dish.plate.getObjectByName('sauce-stream')!;
       if (t===pourStart && ml<20) {
         expect(stream.visible).toBe(true);
-        expect(stream.position.x).toBeCloseTo(dish.portions.get('rice1')!.position.x,5);
-        expect(stream.position.z).toBeCloseTo(dish.portions.get('rice1')!.position.z,5);
+        const ray=new T.Raycaster(stream.position,new T.Vector3(0,-1,0),0,stream.scale.y/2);
+        dish.plate.updateMatrixWorld(true);
+        expect(ray.intersectObjects(mouthfuls.map(([name])=>dish.portions.get(name)!)).length).toBeGreaterThan(0);
         const rim=new T.Vector3(-.032,.01237,0).applyQuaternion(bowl.quaternion).add(bowl.position);
         expect(stream.position.clone().add(new T.Vector3(0,stream.scale.y/2,0)).distanceTo(rim)).toBeLessThan(.0001);
       } else expect(stream.visible).toBe(false);
@@ -92,6 +93,90 @@ describe('S06 physical meal rig', () => {
     expect(worst.plate).toBeGreaterThan(.018);
     expect(worst.soup??Infinity).toBeGreaterThan(.045);
     hand.dispose(); dish.dispose(); disposeScene(dish.plate); disposeScene(source);
+  },12000);
+
+  it('sweeps the remaining rice only, keeping the stream over food at every bite count',async()=>{
+    const dish=makeRiceDish('pork',name=>disk(RICE_MODELS+name+'.glb'));
+    expect(await dish.ready).toBe(true);
+    const order={id:1,dish:'pork',served:true,bites:0,paid:false,seat:1} as const;
+    const motion=sauceMotion(dish.plate,dish.portions,order)!;
+    const stream=dish.plate.getObjectByName('sauce-stream')!;
+    const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0));
+    dish.plate.updateMatrixWorld(true);
+    const source=await disk(ARMS_MODEL_PATH);
+    let skin!: T.SkinnedMesh<T.BufferGeometry,T.MeshStandardMaterial>;
+    source.traverse(node=>{if(node instanceof T.SkinnedMesh)skin=node;});
+    const hand=rigRiceHand(skin);
+    const joint=(name:string)=>hand.arm.skeleton.bones.find(b=>b.name.startsWith('DEF-'+name+'R_'))!;
+    const wrist=joint('hand'),elbow=joint('forearm'),middle=joint('f_middle01');
+    const a=new T.Vector3(),b=a.clone(),c=a.clone(), grip=a.clone(), rest=a.clone();
+    for(let bites=0;bites<mouthfuls.length;bites++){
+      const remaining=mouthfuls.slice(bites).map(([name])=>dish.portions.get(name)!);
+      const touched=new Set<string>();
+      const last=new T.Vector3();
+      for(let frame=0;frame<100;frame++){
+        const ml=Math.floor(frame/5);
+        motion.sample(pourStart,{...order,bites,sauceMl:ml},true,frame/5-ml);
+        hand.pour(motion.bowl,0);
+        hand.arm.updateMatrixWorld(true);
+        wrist.getWorldPosition(a);
+        elbow.getWorldPosition(b).sub(a).negate();
+        middle.getWorldPosition(c).sub(a);
+        expect(b.length()).toBeCloseTo(.2495,3);
+        expect(T.MathUtils.radToDeg(b.angleTo(c))).toBeLessThan(36);
+        motion.bowl.updateMatrixWorld(true);
+        motion.bowl.worldToLocal(grip.copy(a));
+        if(!frame&&!bites)rest.copy(grip);
+        expect(grip.distanceTo(rest)).toBeLessThan(.0001);
+        ray.ray.origin.copy(stream.position);
+        ray.far=stream.scale.y/2;
+        const hit=ray.intersectObjects(remaining)[0];
+        expect(hit,'drip over rice at bite '+bites+', frame '+frame).toBeDefined();
+        touched.add(hit.object.parent!.parent!.name);
+        if(frame)expect(last.distanceTo(stream.position)).toBeLessThan(.003);
+        last.copy(stream.position);
+      }
+      expect([...touched].sort()).toEqual(remaining.map(n=>n.name));
+    }
+    hand.dispose(); disposeScene(source); dish.dispose(); disposeScene(dish.plate);
+  },12000);
+
+  it('replays soft wet tracks after partial and full pours, including a bite in between',async()=>{
+    const order={id:1,dish:'pork',served:true,bites:0,paid:false,seat:1} as const;
+    const load=async()=>{
+      const meal=makeRiceDish('pork',name=>disk(RICE_MODELS+name+'.glb'));
+      expect(await meal.ready).toBe(true);
+      return meal;
+    };
+    const snapshot=(meal:Awaited<ReturnType<typeof load>>)=>mouthfuls.map(([name])=>{
+      const rice=meal.portions.get(name)!;
+      const colours:number[]=[];
+      rice.traverse(o=>{
+        if(o instanceof T.Mesh)colours.push(...o.geometry.attributes.color.array);
+      });
+      return Buffer.from(colours);
+    });
+    const dish=await load();
+    const dry=snapshot(dish);
+    const motion=sauceMotion(dish.plate,dish.portions,order)!;
+    const amounts=[0,0,0,0,0,0];
+    for(let ml=1;ml<=20;ml++){
+      const bites=ml<=3?0:1;
+      amounts[bites]++;
+      const now={...order,bites,sauceMl:ml,sauceByBite:amounts};
+      motion.sample(pourStart,now,true);
+      if(ml!==3&&ml!==20)continue;
+      const wet=snapshot(dish);
+      if(ml===3){
+        expect(wet[0].equals(dry[0])).toBe(false);
+        expect(wet[5].equals(dry[5])).toBe(true);
+      }else expect(wet.every((x,i)=>!x.equals(dry[i]))).toBe(true);
+      const replay=await load();
+      sauceMotion(replay.plate,replay.portions,now);
+      expect(snapshot(replay).every((x,i)=>x.equals(wet[i]))).toBe(true);
+      replay.dispose(); disposeScene(replay.plate);
+    }
+    dish.dispose(); disposeScene(dish.plate);
   },12000);
 
   it('clears both 36 cm trays on the unchanged surface and keeps the server path open', async () => {

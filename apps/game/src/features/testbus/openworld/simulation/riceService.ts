@@ -119,7 +119,7 @@ export function mountRiceService(input: ServiceInput) {
       action.time-=dt;
       if (action.time<=0) return finishSauce();
     }
-    hand.pour(sauce.bowl, sauce.sample(action.time,current,action.held && action.time===pourStart));
+    hand.pour(sauce.bowl, sauce.sample(action.time,current,action.held && action.time===pourStart,action.flow/pourTick));
   }
   function finishTea() {
     if (drinking === undefined) return;

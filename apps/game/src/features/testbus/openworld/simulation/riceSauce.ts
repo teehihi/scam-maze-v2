@@ -68,6 +68,77 @@ function liquidSurface(bowl: T.Object3D) {
   };
 }
 
+// Plate-local millimetres, +Z towards Alex. The rice mound is a 2 × 3
+// grid of removable patches (rice_counter.py). Cut the route back at each
+// bite instead of sending the stream across exposed porcelain. Each route
+// begins on the first uneaten patch, then rounds the bends between rows.
+const sweep = [
+  [[-68,33],[-45,36],[-19,32],[-16,8],[-41,6],[-74,2],[-69,-21],[-43,-30],[-19,-24]],
+  [[-35,34],[-18,29],[-16,8],[-41,6],[-74,2],[-69,-21],[-43,-30],[-19,-24]],
+  [[-72,7],[-45,5],[-17,7],[-19,-20],[-42,-30],[-67,-22]],
+  [[-32,8],[-17,4],[-20,-20],[-42,-30],[-67,-22]],
+  [[-70,-20],[-55,-29],[-39,-31],[-18,-19]],
+  [[-35,-20],[-32,-31],[-25,-29],[-18,-20]],
+].map(path=>new T.CatmullRomCurve3(path.map(([x,z])=>new T.Vector3(x*.001,.016,z*.001))));
+
+// Paint a soft footprint directly into the authored grain and mound colours.
+// No projected decal, per-frame texture uploads or global change to the dish.
+// The spoon reuses the same geometry, taking its share of the seasoning with it.
+function seasonRice(portions:Map<string,T.Object3D>,order:RiceOrder) {
+  const grains:{bite:number; colour:T.BufferAttribute; points:Float32Array}[]=[];
+  const p=new T.Vector3(), q=new T.Vector3();
+  mouthfuls.forEach(([name],bite)=>{
+    const socket=portions.get(name)!;
+    socket.traverse(node=>{
+      if (!(node instanceof T.Mesh) || !['Tam','Glaze'].includes(node.material.name)) return;
+      const pos=node.geometry.attributes.position, colour=node.geometry.attributes.color;
+      const points=new Float32Array(pos.count*3);
+      const local=new T.Matrix4();
+      for(let parent:T.Object3D|null=node;parent && parent!==socket.parent;parent=parent.parent) {
+        parent.updateMatrix();
+        local.premultiply(parent.matrix);
+      }
+      for(let i=0;i<pos.count;i++){
+        p.fromBufferAttribute(pos,i).applyMatrix4(local).toArray(points,3*i);
+      }
+      grains.push({bite,colour,points});
+    });
+  });
+  function drop(bites:number,ml:number) {
+    sweep[bites].getPointAt((ml-1)/sauceCapacity,p);
+    sweep[bites].getPointAt(ml/sauceCapacity,q);
+    const dx=q.x-p.x,dz=q.z-p.z, inv=1/(dx*dx+dz*dz);
+    for (const {bite,colour,points} of grains) {
+      if (bite<bites) continue;
+      let touched=false;
+      for (let i=0;i<colour.count;i++) {
+        const x=points[3*i]-p.x,z=points[3*i+2]-p.z;
+        const t=T.MathUtils.clamp((x*dx+z*dz)*inv,0,1);
+        const r2=(x-t*dx)**2+(z-t*dz)**2;
+        if (r2>=.0009) continue;
+        const k=(1-smooth(r2,0,.0009))*smooth(points[3*i+1],.009,.027);
+        if(k===0) continue;
+        // Saturate towards amber rather than repeatedly darkening to black.
+        const a=colour.getX(i), b=colour.getY(i), c=colour.getZ(i);
+        colour.setXYZ(i,a,b-k*.31*Math.max(0,b-a*.58),c-k*.38*Math.max(0,c-a*.23));
+        touched=true;
+      }
+      if(touched) colour.needsUpdate=true;
+    }
+  }
+  let applied=order.sauceMl??0;
+  order.sauceByBite?.forEach((amount,bites)=>{
+    for(let ml=1;ml<=amount;ml++) drop(bites,ml);
+  });
+  return (current:RiceOrder)=>{
+    const total=current.sauceMl??0;
+    while(applied<total){
+      applied++;
+      drop(current.bites,(current.sauceByBite?.[current.bites]??total)-(total-applied));
+    }
+  };
+}
+
 export function sauceMotion(plate:T.Object3D, portions:Map<string,T.Object3D>, order:RiceOrder) {
   const bowl = plate.getObjectByName('nuocMam');
   if (!bowl) return;
@@ -96,39 +167,22 @@ export function sauceMotion(plate:T.Object3D, portions:Map<string,T.Object3D>, o
   stream.name='sauce-stream';
   stream.visible=false;
   plate.add(stream);
-  // The material is shared across the six mouthfuls in setting.glb. Isolate
-  // only the rice grains so the damp tint leaves with the bite, never the plate.
-  const stains=mouthfuls.map(([name])=>{
-    const dyes: {mat:T.MeshStandardMaterial; color:T.Color; rough:number}[]=[];
-    portions.get(name)?.traverse(node=>{
-      if (!(node instanceof T.Mesh) || !(node.material instanceof T.MeshStandardMaterial) || node.material.name!=='Tam') return;
-      const mat = node.material = node.material.clone();
-      dyes.push({mat,color:mat.color.clone(),rough:mat.roughness});
-    });
-    return dyes;
-  });
-  const tint=new T.Color(1,.70,.36);
-  function wet(i:number, ml:number) {
-    const k=1-Math.exp(-ml*.20);
-    for (const {mat,color,rough} of stains[i]) {
-      mat.color.copy(color).lerp(tint,k*.75);
-      mat.roughness=T.MathUtils.lerp(rough,.29,k);
-    }
-  }
-  order.sauceByBite?.forEach((ml,i)=>wet(i,ml));
+  const stain = seasonRice(portions,order);
+  let end = 0;
   fluid(order.sauceMl??0,0);
   const z=new T.Vector3(0,0,1), lip=new T.Vector3(), target=new T.Vector3();
   return {
     bowl,
     stop() { stream.visible=false; },
-    sample(time:number, current:RiceOrder, pouring:boolean) {
+    sample(time:number, current:RiceOrder, pouring:boolean, fraction=0) {
       const withdraw=1-smooth(time,0,.51), raise=smooth(time,.54,.96);
       const move=smooth(time,.71,1.14), ml=current.sauceMl??0;
-      const tip=(.2015+.59*Math.pow(ml/sauceCapacity,1.5))*smooth(time,.94,pourStart);
-      const [name] = mouthfuls[current.bites];
-      const rice=portions.get(name)!;
-      target.copy(rice.position);
-      target.y+=.006;
+      // Sub-ml progress moves the hand smoothly; only committed ml stain
+      // the rice. On release keep the same horizontal endpoint until docked.
+      if (pouring || time===pourStart || move===0)
+        end=Math.min(sauceCapacity,(current.sauceByBite?.[current.bites]??ml)+fraction);
+      const tip=(.2015+.59*Math.pow(Math.min(sauceCapacity,ml+fraction)/sauceCapacity,1.5))*smooth(time,.94,pourStart);
+      sweep[current.bites].getPointAt(end/sauceCapacity,target);
       // Rotate about the low edge, keeping the stream over the next rice portion.
       bowl.quaternion.setFromAxisAngle(z,tip);
       lip.set(-.032,.01237,0).applyAxisAngle(z,tip);
@@ -138,7 +192,7 @@ export function sauceMotion(plate:T.Object3D, portions:Map<string,T.Object3D>, o
       bowl.position.y+=.092*raise-lip.y+.01237;
       lifted.value=smooth(raise,0,.32);
       fluid(ml,tip);
-      wet(current.bites,current.sauceByBite?.[current.bites]??0);
+      stain(current);
       stream.visible=pouring && ml<sauceCapacity;
       if (stream.visible) {
         lip.add(bowl.position);
