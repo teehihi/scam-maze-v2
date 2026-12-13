@@ -1,5 +1,5 @@
 # Chapter 1 · Realism & Gameplay Polish
-Status: 13 December 2026, 23:50 ICT. This is a handoff, not a release declaration.
+Status: 14 December 2026, 00:08 ICT. This is a handoff, not a release declaration.
 
 - Repository: `teehihi/scam-maze-v2`; [draft PR #21](https://github.com/teehihi/scam-maze-v2/pull/21), branch `feat/v2-mission03-main-story`.
 - Verified PR head before this cycle: [a46055d](https://github.com/teehihi/scam-maze-v2/pull/21/commits/a46055d76415e3a201288a6e1deb83c6a30c4632).
@@ -24,3 +24,11 @@ Rechecked the shipped manifest and files for all 184 spoken V6 IDs against both 
 
 - Phone integration regression: 223 tests passed. The latest native handset fixture with Minh and Anh Duy had identical UI outside the caller image/name/number region, including the same controls and one Dynamic Island. This is not a continuous Chapter 1 run.
 - Verified V2 milestones: 3f1a5a9 coffee reach, 247fdbb supplied inox cooker, 95b6405 first optional pour, 6273305 thumb correction, 9746ca9 full rice sweep. All remained on draft PR #21; no merge or deployment.
+
+## Capture handoff, 14 December
+
+- Tuấn: retain the approved sipping grip, use a gently opened opposition-pose on the side approach, settle on the desk before lift and after set-down, then release; the cup and hand maintain one transform during the sip. This prioritizes whole-cycle visual review over broad test counts. Experiments in [human side grasp](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0127983) inform the opposing-thumb geometry; the gameplay socket remains the actual Tuấn rig.
+- Market: Cô Ba and Cô Sáu now react separately to the active line. Cô Sáu keeps the ledger pose across gaps, looks at the actual speaker and breaks gaze to inspect the stock or write. The porter maintains the earlier contextual gaze. The source atlas blemishes and final close-up performance are still open.
+- Mounted Super Cub: skull/brim/strap follow the mounted head rather than torso weights. Standing-driver shading remains unchanged. This does not replace the underlying stylized scan or add new recordings.
+- Hạnh: merged body/digit grip and local mouth/blink study exists as authoring work. Official texture and final in-game asset/voice binding are still outstanding. Do not ship an inspection GLB.
+- Media: compare real in-game performance and show two angles across Tuấn's entire coffee cycle. Actor Lab and market-hall fixture recordings are not a Chapter 1 playthrough and are not final delivery on their own.
