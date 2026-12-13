@@ -1,3 +1,4 @@
+import { STREET_ACTION, StreetActionPrompt } from "../../testbus/openworld/StreetHudElements";
 import { chapter1Names } from "../../../game/narrative/chapter1/characterNames";
 import { NarrativeSubtitle } from "../../../components/ui/NarrativeSubtitle";
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -7,7 +8,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { ChapterStore } from '../../../game/narrative/store';
 import { atRiceConversation } from '../../../game/narrative/chapter1/riceVendor';
 import { RiceVendorTalk } from './RiceVendorTalk';
-import { mouthfuls, sauceCapacity, riceMenu, type RiceDish } from '../../../game/narrative/chapter1/riceMeal';
+import { casualRiceReply, mouthfuls, sauceCapacity, riceMenu, type RiceDish } from '../../../game/narrative/chapter1/riceMeal';
 import { mission03V6Lines, type Mission03V6LineId } from '../../../game/narrative/chapter1/mission03V6Lines';
 import { lineVoiceClock } from '../device/lineVoice';
 import { useV6Line } from './useV6Line';
@@ -28,6 +29,7 @@ const callout = 'm03.s06.rice_vendor.01';
 const invitation = 'm03.s06.rice_vendor.02';
 const menuLine = 'm03.s06.rice_vendor.03';
 const dishes = Object.keys(riceMenu) as RiceDish[];
+const controlClass = 'flex min-h-9 items-center gap-2.5 rounded-md px-2 text-left enabled:hover:bg-lavender/10 focus-visible:outline focus-visible:outline-lavender disabled:opacity-50';
 
 interface Props {
   store: ChapterStore;
@@ -236,7 +238,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
         setMenu(!skip);
       } else if (menu) {
         const dish = dishes.find((_,i)=>code === 'Digit'+(i+1));
-        if (dish && store.dispatch({type:'RICE_MEAL',step:'order',dish,id:(current?.id ?? 0)+1,dialogue:true}).accepted) {
+        if (dish && store.dispatch({type:'RICE_MEAL',step:'order',dish,id:(current?.id ?? 0)+1,dialogue:true,...(!waitingForViewing ? { casual:true } : {})}).accepted) {
           setMenu(false);
         }
       }
@@ -254,7 +256,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     if (atTalk || !near || blockingDevice || blocked() || !inReach() ||
         event.altKey || event.metaKey || event.ctrlKey ||
         !(event.code === 'KeyE' ||
-          (event.code === 'KeyX' && !menu && !declined && !order) ||
+          (event.code === 'KeyX' && waitingForViewing && !menu && !declined && !order) ||
           (event.code === 'KeyB' && order?.served && !order.paid) ||
           (event.code === 'KeyH' && order?.served && !order.paid) ||
           (event.code === 'KeyG' && order?.seat && !order.paid) ||
@@ -290,9 +292,9 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     }} />;
   const money = (price:number) => price.toLocaleString(vi?'vi-VN':'en-US')+'₫';
   const button = (code:string,label:string,disabled=false) =>
-    <button key={code} type="button" className="flex min-h-10 items-center gap-2 rounded-md px-2 text-left hover:bg-white/10 disabled:opacity-50"
+    <button key={code} type="button" className={controlClass}
       disabled={!!line || disabled} onClick={()=>choose(code)}>
-      <kbd className="rounded border border-white/40 px-1.5 font-semibold text-amber-200">{code.replace(/Key|Digit/,'')}</kbd>{label}
+      <kbd aria-hidden="true" className={STREET_ACTION.keycap}>{code.replace(/Key|Digit/,'')}</kbd><span>{label}</span>
     </button>;
   const captions: Record<RiceStatus, string> = vi ? {
     pour:'Thả để dừng chế nước mắm', redock:'Đặt chén xuống',
@@ -309,25 +311,31 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
   const showingMenu = line === menuLine && menu;
   const eating = order?.served && !['loading','ready','unavailable','away'].includes(status);
   const complete = order?.bites === mouthfuls.length;
-  return <div data-touch className="absolute inset-0 z-30 pointer-events-none text-sm text-white">
+  if (!line && !menu && !plate && !waitingForViewing) return (
+    <div data-touch className="pointer-events-none absolute inset-0 z-30">
+      <StreetActionPrompt prompt={vi ? '[E] Xem thực đơn · Quán cơm' : '[E] View menu · Rice stall'}
+        onActivate={() => choose('KeyE')} />
+    </div>
+  );
+  return <div data-touch className="absolute inset-0 z-30 pointer-events-none text-sm text-[#f3efe4]">
     {line && <div className={'absolute inset-x-0 px-5 ' + (showingMenu ? 'bottom-[3%]' : 'bottom-[13%]')}>
       <NarrativeSubtitle speaker={line.includes('.alex.') ? 'Alex' : chapter1Names.riceVendor[lang]}
         fallback={fallback ? (vi ? 'Chỉ phụ đề' : 'Subtitles only') : undefined}>
-        {mission03V6Lines[line][lang]}
+        {line === casualRiceReply.id ? casualRiceReply[lang] : mission03V6Lines[line][lang]}
       </NarrativeSubtitle>
     </div>}
-    {(!line || showingMenu) && <section className={plate
-      ? 'pointer-events-auto absolute bottom-[4%] left-[2%] max-w-[min(96vw,15rem)] [@media(max-width:1050px)]:flex [@media(max-width:1050px)]:max-w-[96vw] [@media(max-width:1050px)]:flex-wrap [@media(max-width:1050px)]:items-center [@media(max-width:1050px)]:text-xs rounded-xl border border-white/10 bg-black/75 px-3 py-2 shadow-lg'
-      : 'pointer-events-auto absolute left-1/2 max-w-[94%] -translate-x-1/2 overflow-auto rounded-xl border border-white/10 bg-black/85 p-3 shadow-lg ' +
-        (showingMenu ? 'bottom-[26%] max-h-[60%]' : 'bottom-[12%] max-h-[74%]')}>
+    {(!line || showingMenu) && <section className={`${STREET_ACTION.panel} ` + (plate
+      ? 'pointer-events-auto absolute bottom-[10%] left-[2%] max-w-[min(96vw,15rem)] [@media(max-width:1050px)]:flex [@media(max-width:1050px)]:max-w-[96vw] [@media(max-width:1050px)]:flex-wrap [@media(max-width:1050px)]:items-center [@media(max-width:1050px)]:text-xs px-2 py-1.5'
+      : 'pointer-events-auto absolute left-1/2 max-w-[94%] -translate-x-1/2 overflow-auto p-3 ' +
+        (showingMenu ? 'bottom-[26%] max-h-[60%]' : 'bottom-[12%] max-h-[74%]')) + ' ' + STREET_ACTION.label}>
       {!plate ? <>
         {menu && <div className="grid w-[min(87vw,29rem)] grid-cols-2 gap-2">
           {dishes.map((id,i) =>
             <button type="button" key={id} disabled={!!line || cash<riceMenu[id].price} onClick={()=>choose('Digit'+(i+1))}
               className={'overflow-hidden rounded-lg bg-white/10 pb-2 text-left enabled:hover:bg-white/20 '+(cash<riceMenu[id].price?'opacity-50':'')}>
               <img src={RICE_MODELS + id + '.webp'} alt="" className="mb-2 h-[min(16vh,7rem)] w-full object-contain" />
-              <span className="block px-2"><kbd className="mr-2 text-amber-200">{i+1}</kbd>{riceMenu[id][lang]}</span>
-              <strong className="block px-2 text-amber-100">{money(riceMenu[id].price)}</strong>
+              <span className="block px-2"><kbd aria-hidden="true" className={`mr-2 ${STREET_ACTION.keycap}`}>{i+1}</kbd>{riceMenu[id][lang]}</span>
+              <strong className="block px-2 text-lilac">{money(riceMenu[id].price)}</strong>
             </button>)}
         </div>}
         {!line && <div className="flex flex-wrap gap-x-3">
@@ -335,10 +343,10 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
           {!menu && !declined && !order && button('KeyX',vi?'Không mua':'No thanks')}
         </div>}
       </> : <>
-        <strong className="block px-2 text-amber-100 [@media(max-width:1050px)]:hidden">{riceMenu[order.dish][lang]}</strong>
+        <strong className="block px-2 text-lilac [@media(max-width:1050px)]:hidden">{riceMenu[order.dish][lang]}</strong>
         {!order.seat ? button('KeyE',vi?'Chọn chỗ này':'Choose this place') : <>
           {order.served && <div className="mx-2 my-2 flex gap-1 [@media(max-width:1050px)]:basis-full" aria-label={order.bites + '/' + mouthfuls.length}>
-            {mouthfuls.map(([part],i) => <i key={part} className={'h-1 grow rounded ' + (i<order.bites?'bg-white/20':'bg-amber-200')}/>)}
+            {mouthfuls.map(([part],i) => <i key={part} className={'h-1 grow rounded ' + (i<order.bites?'bg-white/20':'bg-lavender')}/>)}
           </div>}
           {status === 'sip' && !order.served ? <p className="px-2 py-2">{captions.waiting}</p>
             : status === 'sip' ? button('KeyE', complete ? (vi ? 'Đã ăn xong' : 'Meal finished') : captions.ready, true)
@@ -350,7 +358,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
             {button('KeyG', status === 'sip' ? captions.sip : vi?'Uống trà đá':'Drink iced tea', status !== 'ready' && status !== 'waiting')}
           </div>}
           {order.served && !complete && ['ready','pour','redock'].includes(status) &&
-            <button type="button" className="flex min-h-10 touch-none select-none items-center gap-2 rounded-md px-2 text-left hover:bg-white/10 disabled:opacity-50"
+            <button type="button" className={`${controlClass} touch-none select-none`}
               disabled={(order.sauceMl??0)>=sauceCapacity && status==='ready'}
               onPointerDown={e=>{
                 if (e.button!==0 || !e.isPrimary || status!=='ready') return;
@@ -362,7 +370,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
               onPointerCancel={()=>driver.current?.releaseSauce()}
               onPointerUp={()=>driver.current?.releaseSauce()}
               onContextMenu={e=>e.preventDefault()}>
-              <kbd className="rounded border border-white/40 px-1.5 font-semibold text-amber-200">H</kbd>
+              <kbd aria-hidden="true" className={STREET_ACTION.keycap}>H</kbd>
               <span>{vi?'Giữ để chế nước mắm':'Hold to pour fish sauce'} · <span className="whitespace-nowrap">{sauceCapacity-(order.sauceMl??0)} ml</span></span>
             </button>}
           {order.served && button('KeyB',(vi?'Thanh toán · ':'Pay · ')+money(riceMenu[order.dish].price),

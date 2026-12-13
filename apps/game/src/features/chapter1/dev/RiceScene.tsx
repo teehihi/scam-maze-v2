@@ -1,3 +1,4 @@
+import { riceCounterSite } from "../room/riceCounterSite";
 // Isolated development host. This is the shipped React dining interaction, not
 // camera playback or a parallel simulated dinner. No production slot is opened.
 import { createRoot } from 'react-dom/client';
@@ -53,7 +54,7 @@ function tableHost(canvas: HTMLCanvasElement, output: HTMLElement, walking: () =
   scene.environmentIntensity = .36;
   env.dispose();
   generator.dispose();
-  const ground = .182, x = -18.61, z = -132.5;
+  const { y: ground, x, z } = riceCounterSite;
   const keylight = new T.DirectionalLight(0xffebd7, 1.85);
   keylight.position.set(x - 1.5, 5.5, z - 1.3);
   keylight.target.position.set(x, ground, z);

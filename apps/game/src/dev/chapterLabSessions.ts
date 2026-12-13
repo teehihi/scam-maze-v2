@@ -1,3 +1,4 @@
+import { riceCounterSite } from "../features/chapter1/room/riceCounterSite";
 import { chapter1Names } from "../game/narrative/chapter1/characterNames";
 import type { ChapterSession } from "../game/chapters/chapterSession";
 import { LAST_SUBMISSION_SCENARIO as scenario } from "../game/narrative/chapter1/lastSubmission";
@@ -38,7 +39,7 @@ export type LabOptions = {
 const courtyard = makePlayerPlacement({ x: 18.5, y: .16, z: -9.7 }, "saigon", 0, 0);
 const market = makePlayerPlacement({ x: -17.35, y: .18, z: -129 }, "saigon", .7, 0);
 const gate = makePlayerPlacement({ x: -18.15, y: .18, z: -139.0 }, "saigon", .4, 0);
-const diner = makePlayerPlacement({ x: -17.6, y: .182, z: -132.5 }, "saigon", Math.PI / 2, -.12);
+const diner = makePlayerPlacement({ x: riceCounterSite.x + 1.01, y: riceCounterSite.y, z: riceCounterSite.z }, "saigon", Math.PI / 2, -.12);
 const road = makePlayerPlacement({ ...MARKET_SHOULDER, y:.16 }, "saigon", -1.2, 0);
 const fish = makePlayerPlacement({ x: -45.6, y: .18, z: -143 }, "saigon", .1, 0);
 const topicTurns = [
