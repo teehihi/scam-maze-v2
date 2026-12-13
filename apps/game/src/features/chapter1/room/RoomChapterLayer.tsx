@@ -1,3 +1,4 @@
+import { riceCounterSite } from "./riceCounterSite";
 import { chapter1Names } from "../../../game/narrative/chapter1/characterNames";
 import { cueDeadlineDesk, referralDraft } from "./deadlineReply";
 import { MARKET_SHOULDER } from "../../../game/narrative/chapter1/returnRide";
@@ -1142,7 +1143,7 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
       return { ...outsideRadar, questPin: { ...RENT_GATE, label: locale === "vi" ? "Chợ Bình Tây" : "Binh Tay Market" } };
     }
     if (currentStep?.id === "by-diner") {
-      return { ...outsideRadar, questPin: { x: -18.61, z: -132.5, label: locale === "vi" ? "Quán cơm" : "Rice stall" } };
+      return { ...outsideRadar, questPin: { x: riceCounterSite.x, z: riceCounterSite.z, label: locale === "vi" ? "Quán cơm" : "Rice stall" } };
     }
     if (currentStep?.id === "leave-market") {
       return { ...outsideRadar, questPin: { ...MARKET_SHOULDER, label: locale === "vi" ? "Rời chợ" : "Leave the market" } };

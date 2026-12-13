@@ -3,20 +3,22 @@ import { describe, expect, it, vi } from 'vitest';
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { activeSaigonMap } from '../../../citymap/draftCityView';
 import { BINH_TAY } from './binhTaySite';
+import { buildChoLon } from './choLon';
+import { riceCounterSite as diner } from '../../../chapter1/room/riceCounterSite';
 import { BINH_TAY_APPROACH_PROPS, fitsApprovedSidewalk, routePropFootprint } from './saigonNeighborhoodProps';
 import { grillGain, hasKitchenClearance, kitchenAt, kitchenSlot, mountRiceKitchen } from './riceKitchen';
 import type { OpenWorldEngine } from './OpenWorldEngine';
 
-const slot = kitchenSlot(-18.61,-132.5);
+const slot = kitchenSlot(diner.x,diner.z);
 const rect = routePropFootprint(slot);
 
 function setup() {
   const surface = new Group();
-  surface.position.set(-18.61,.918,-132.5);
+  surface.position.set(diner.x,.918,diner.z);
   const root = new Group();
   root.add(surface);
   const release = vi.fn(), add = vi.fn(() => release);
-  const world = { street: { solids: [] }, districts: { solids: [] }, feet: new Vector3(-17,0,-133),
+  const world = { street: { solids: [] }, districts: { solids: [] }, feet: new Vector3(diner.x+1.61,0,diner.z-.5),
     outdoorRoot: root, addStreetFixtureCollider: add } as unknown as OpenWorldEngine;
   const source = new Group();
   const material = new MeshStandardMaterial(), geo = new BoxGeometry(.3,.4,.1);
@@ -32,12 +34,20 @@ function setup() {
 }
 
 describe('Bình Tây public-side rice kitchen', () => {
-  it('uses approved pavement, preserving shutter access, gate throats and over four metres of public aisle', () => {
-    expect(fitsApprovedSidewalk(slot,activeSaigonMap(''))).toBe(true);
-    expect(rect.x0 - BINH_TAY.x1).toBeGreaterThan(1.3);
-    expect(-12.56 - rect.x1).toBeGreaterThan(4);
-    for(const z of [BINH_TAY.entry,...BINH_TAY.sideEntrances]) expect(rect.z0>z+.9 || rect.z1<z-.9).toBe(true);
-    expect(hasKitchenClearance(rect,BINH_TAY_APPROACH_PROPS.map(routePropFootprint))).toBe(true);
+  it('keeps the cart and tables on approved pavement but off the paths to A3–A5 and the three gates', () => {
+    const market = buildChoLon(new Group(), { register() {} } as unknown as Parameters<typeof buildChoLon>[1], [], [],
+      undefined, undefined, true, true);
+    const occupied = [...market.solids, ...BINH_TAY_APPROACH_PROPS.map(routePropFootprint)];
+    for (const prop of [diner, slot]) {
+      const footprint = routePropFootprint(prop);
+      expect(fitsApprovedSidewalk(prop,activeSaigonMap(''))).toBe(true);
+      expect(footprint.x0 - BINH_TAY.x1).toBeGreaterThan(2);
+      expect(-12.56 - footprint.x1).toBeGreaterThan(3);
+      for (const [z, half] of [[-145,1.5],[-136,2.46],[-130,1.72],[-125.60,1.3],[-121.55,1.3],[-113,1.59]]) {
+        expect(footprint.z0>z+half+.2 || footprint.z1<z-half-.2).toBe(true);
+      }
+      expect(hasKitchenClearance(footprint,occupied)).toBe(true);
+    }
     expect(hasKitchenClearance(rect,[rect])).toBe(false);
   });
   it('ships separate cutlery sockets and the same four foods as the V6 menu in a single offline LOD', () => {

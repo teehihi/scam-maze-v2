@@ -1,6 +1,6 @@
-/** Fixed Bình Tây curbside diner. Only rendering is proximity-gated. */
+/** Fixed curbside diner on the street side near A6, behind a clear storefront walkway. */
 export const riceCounterSite = {
-  id: 'mission03-rice-counter', kind: 'lunch-table', x: -18.61, y: .182, z: -132.5,
+  id: 'mission03-rice-counter', kind: 'lunch-table', x: -16.85, y: .182, z: -118.65,
   yaw: Math.PI / 2, maxScale: .92, maxWidth: 1.44, maxDepth: 1.74, maxHeight: 1.01,
 } as const;
 

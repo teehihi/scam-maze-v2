@@ -11,6 +11,7 @@
 // missing recording never blocks the scene and never falls back to another line's audio.
 import type { GameLocale } from "@scammaze/shared-types";
 import { MISSION02_VOICE_BASE } from "../../../config/assetPaths";
+import { casualRiceReply } from "../../../game/narrative/chapter1/riceMeal";
 import { mission03V6Voice } from "./mission03V6Voice.generated";
 
 export function mission03VoiceSeconds(voiceId: string | null | undefined, locale: GameLocale): number | null {
@@ -26,6 +27,9 @@ export function mission03VoiceSeconds(voiceId: string | null | undefined, locale
 export const MISSION02_VOICE_STEMS: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.keys(mission03V6Voice).filter((id) =>
     mission03V6Voice[id].en !== undefined && mission03V6Voice[id].vi !== undefined).map((id) => [id, id])),
+
+  // Ambient dining: answer only, cut from the actor's existing S06 take.
+  [casualRiceReply.id]: casualRiceReply.id,
 
   // --- Street driver at the Bus 06 stop -------------------------------------------------------
   "m02.driver.ambient": "driver.ambient.0",

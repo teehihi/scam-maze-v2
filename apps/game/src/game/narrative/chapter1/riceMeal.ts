@@ -12,10 +12,13 @@ export const mouthfuls = [
   ['rice1', 'main1'], ['rice2', 'greens1'], ['rice3', 'main2'],
   ['rice4', 'greens2'], ['rice5', 'main3'], ['rice6', 'main4'],
 ] as const;
+// This everyday exchange is outside the prescribed V6 scene.
+export const casualRiceReply = { id: 'street.rice.alex.yes', vi: 'Dạ.', en: 'Yes.' } as const;
 const orderReplies = ['m03.s06.rice_vendor.04', 'm03.s06.alex.05', 'm03.s06.rice_vendor.05'] as const;
+const casualOrderReplies = [orderReplies[0], casualRiceReply.id, orderReplies[2]] as const;
 const serveReplies = ['m03.s06.rice_vendor.06', 'm03.s06.rice_vendor.07'] as const;
-type RiceCue = typeof riceMenu[RiceDish]['line'] | typeof orderReplies[number] | typeof serveReplies[number];
-const heardLines = new Set<string>([...Object.values(riceMenu).map(item => item.line), ...orderReplies, ...serveReplies]);
+type RiceCue = typeof riceMenu[RiceDish]['line'] | typeof orderReplies[number] | typeof casualRiceReply.id | typeof serveReplies[number];
+const heardLines = new Set<string>([...Object.values(riceMenu).map(item => item.line), ...orderReplies, casualRiceReply.id, ...serveReplies]);
 
 // One discrete unit per ml. A save mid-pour replays the last delivered drop,
 // not the pickup animation. Legacy orders have a full bowl and no damp rice.
@@ -31,6 +34,8 @@ export interface RiceOrder {
   sauceByBite?: readonly number[];
   /** Undefined on legacy orders; null once the current original exchange finishes. */
   cue?: RiceCue | null;
+  /** An order placed outside the scripted viewing; persisted for deterministic dialogue replay. */
+  casual?: true;
 }
 export interface RiceMeal {
   metVendor: true;
@@ -40,7 +45,7 @@ export interface RiceMeal {
 }
 export type RiceAction = { type: 'RICE_MEAL' } & (
   | { step: 'greet' }
-  | { step: 'order'; dish: RiceDish; id: number; dialogue?: true }
+  | { step: 'order'; dish: RiceDish; id: number; dialogue?: true; casual?: true }
   | { step: 'heard'; id: number; line: string }
   | { step: 'sit'; id: number; seat: number }
   | { step: 'serve' | 'pay'; id: number }
@@ -57,7 +62,8 @@ export function validRiceAction(value: Record<string, unknown>): boolean {
   if (!positive(value.id)) return false;
   switch (value.step) {
     case 'order': return typeof value.dish === 'string' && Object.hasOwn(riceMenu, value.dish) &&
-      (value.dialogue === undefined || value.dialogue === true);
+      (value.dialogue === undefined || value.dialogue === true) &&
+      (value.casual === undefined || (value.casual === true && value.dialogue === true));
     case 'heard': return typeof value.line === 'string' && heardLines.has(value.line);
     case 'sit': return positive(value.seat) && value.seat <= 4;
     case 'serve':
@@ -78,13 +84,14 @@ export function progressRiceMeal(meal: RiceMeal | undefined, action: RiceAction,
     return { ...meal, metVendor: true, order: {
       id: action.id, dish: action.dish, seat: null, served: false, bites: 0, paid: false,
       ...(action.dialogue ? { cue: riceMenu[action.dish].line } : {}),
+      ...(action.casual ? { casual: true as const } : {}),
     } };
   }
   if (!order || order.paid || order.id !== action.id) return null;
   const update = (change: Partial<RiceOrder>): RiceMeal => ({ ...meal, metVendor: true, order: { ...order, ...change } });
   if (action.step === 'heard') {
     if (!order.cue || order.cue !== action.line) return null;
-    const sequence: readonly RiceCue[] = order.served ? serveReplies : [riceMenu[order.dish].line, ...orderReplies];
+    const sequence: readonly RiceCue[] = order.served ? serveReplies : [riceMenu[order.dish].line, ...(order.casual ? casualOrderReplies : orderReplies)];
     const index = sequence.indexOf(order.cue);
     return index < 0 ? null : update({ cue: sequence[index + 1] ?? null });
   }

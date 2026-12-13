@@ -3,16 +3,17 @@ import { useEffect, useRef, useState } from "react";
 import { mission03V6Lines, type Mission03V6LineId } from "../../../game/narrative/chapter1/mission03V6Lines";
 import { lineVoiceKey, playLineVoice, stopLineVoice } from "../device/lineVoice";
 import { mission02VoiceUrl } from "../voice/mission02Voice";
+import { casualRiceReply } from "../../../game/narrative/chapter1/riceMeal";
 import { streetBeat, STREET_BEAT_MS, subtitleReadMs } from "./streetBeat";
 
 /** One recorded screenplay line. The checkpoint owns the current ID, not a wall-clock offset.
  * Returning to a scene or switching locale restarts the same line, never an earlier choice. */
-export function useV6Line(
-  id: Mission03V6LineId | undefined,
+export function useV6Line<T extends Mission03V6LineId | typeof casualRiceReply.id>(
+  id: T | undefined,
   locale: GameLocale,
   gain: number,
   paused: boolean,
-  heard: (id: Mission03V6LineId) => void,
+  heard: (id: T) => void,
 ) {
   const callback = useRef(heard);
   callback.current = heard;
@@ -26,7 +27,7 @@ export function useV6Line(
     if (!id) return;
     const ctrl = new AbortController();
     const key = "v6:" + id;
-    const text = mission03V6Lines[id][locale];
+    const text = id === casualRiceReply.id ? casualRiceReply[locale] : mission03V6Lines[id as Mission03V6LineId][locale];
     const advance = (silent: boolean) => {
       if (ctrl.signal.aborted || beat.current) return;
       setFallback(silent);

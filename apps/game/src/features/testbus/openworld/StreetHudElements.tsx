@@ -49,8 +49,16 @@ export function parseStreetPrompt(raw: string): ParsedPrompt {
   return { key, primary, secondary };
 }
 
+export const STREET_ACTION = {
+  panel: "rounded-md border border-white/15 bg-[#100f18]/72 shadow-[0_8px_28px_rgba(0,0,0,0.55)] backdrop-blur-md",
+  keycap: "inline-flex min-w-[1.5rem] items-center justify-center rounded-[4px] border border-lavender/60 bg-lavender/15 px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none text-lilac shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]",
+  label: "font-menu text-[15px] font-semibold tracking-[0.04em] text-[#f3efe4]",
+} as const;
+
 export interface StreetActionPromptProps {
   prompt: string;
+  /** Optional direct action for mouse and touch; engine prompts remain passive. */
+  onActivate?: () => void;
   /** Optional override for vertical offset (Tailwind bottom class). */
   bottomClass?: string;
 }
@@ -58,25 +66,29 @@ export interface StreetActionPromptProps {
 export const StreetActionPrompt: React.FC<StreetActionPromptProps> = ({
   prompt,
   bottomClass = "bottom-[19%]",
+  onActivate,
 }) => {
   const { key, primary, secondary } = parseStreetPrompt(prompt);
+  const Surface = onActivate ? "button" : "div";
   return (
     <div
       data-testid="street-action-prompt"
       className={`pointer-events-none absolute left-1/2 -translate-x-1/2 ${bottomClass} flex flex-col items-center`}
     >
-      <div className="flex items-center gap-2.5 rounded-md border border-white/15 bg-[#100f18]/72 px-3.5 py-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.55)] backdrop-blur-md">
+      <Surface type={onActivate ? "button" : undefined} onClick={onActivate}
+        aria-label={onActivate ? [primary, secondary].filter(Boolean).join(" · ") : undefined}
+        className={`flex items-center gap-2.5 px-3.5 py-1.5 text-left ${STREET_ACTION.panel} ${onActivate ? "pointer-events-auto hover:bg-[#242035] focus-visible:outline focus-visible:outline-lavender" : ""}`}>
         {key && (
           <kbd
             aria-hidden="true"
-            className="inline-flex min-w-[1.5rem] items-center justify-center rounded-[4px] border border-lavender/60 bg-lavender/15 px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none text-lilac shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+            className={STREET_ACTION.keycap}
           >
             {key}
           </kbd>
         )}
         <div className="flex flex-col leading-tight">
           <span
-            className="font-menu text-[15px] font-semibold tracking-[0.04em] text-[#f3efe4]"
+            className={STREET_ACTION.label}
             style={FILM_SHADOW}
           >
             {primary}
@@ -87,7 +99,7 @@ export const StreetActionPrompt: React.FC<StreetActionPromptProps> = ({
             </span>
           )}
         </div>
-      </div>
+      </Surface>
     </div>
   );
 };
