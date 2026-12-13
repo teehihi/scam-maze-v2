@@ -91,7 +91,7 @@ import { BITEXCO_POS, buildSaigonDistricts, LANDMARK81_POS, type SaigonDistricts
 import { WorldStreamer, type StreamingStats } from "./WorldStreamer";
 import { AtmosphereSystem, type AtmosphereState, type WeatherPreset } from "./AtmosphereSystem";
 import { freezeStaticMatrices, mergeStaticMeshesByMaterial } from "./meshBatcher";
-import { onPbrTextureLoaded, SAIGON_SHADER_UNIFORMS } from "./pbrTextures";
+import { onPbrTextureLoaded, SAIGON_SHADER_UNIFORMS, useSmallStreetPhotos } from "./pbrTextures";
 
 export type LandmarkWaypoint = "room" | "balcony" | "hem" | "bus" | "bitexco" | "landmark81";
 
@@ -770,6 +770,7 @@ export class OpenWorldEngine {
     const staggerPreview = !external && cityExpansion && this.software && startMode === "after-world-ready";
     const deferOptionalLife = external?.roomFirst || external?.deferDistrictLife || staggerPreview;
     const lowTextures = this.cityRenderBudget === "compatibility" && requestedQuality !== "medium" && requestedQuality !== "high";
+    if (this.software && cityExpansion && lowTextures) this.unsubPbrWarmup = useSmallStreetPhotos();
     this.deferUnseenSkyline = (!!external || staggerPreview) && lowTextures;
     const fleet = this.software && deferOptionalLife ? createStreetFleet(lowTextures) : undefined;
     this.streetFleet = fleet;
@@ -845,6 +846,7 @@ export class OpenWorldEngine {
       this.traffic,
       this.humanPresence,
       (x,z) => this.cityPedestrianGround?.(x,z),
+      lowTextures,
     );
 
     if (phaseStart !== undefined) {
@@ -871,7 +873,7 @@ export class OpenWorldEngine {
         state: () => this.boardingHouse.gate.operatorState(this.feet),
         command: (command) => this.boardingHouse.gate.setOperatorCommand(command),
       },
-    });
+    }, lowTextures);
     this.exteriorGroup.add(this.storyNpcs.group);
     this.outdoorLightSpecs = [...this.boardingHouse.lightSpecs, ...this.districts.lightSpecs];
 

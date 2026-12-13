@@ -44,7 +44,7 @@ import { initialApproachState, stepApproach, type ApproachConfig, type ApproachS
 /** Seconds into the driver's goodbye line when he glances at the arriving bus, and when he looks back at Alex. */
 export const BUS_GLANCE_WINDOW: readonly [number, number] = [0.6, 2.1];
 
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+import { fleetTextureLOD } from "./streetFleetTexture";
 
 export interface ActiveStoryNpcDialogue {
   /** Scripted turns use E to continue and only show choices at decision points. */
@@ -286,7 +286,10 @@ export function createStoryNpcDirector(
   onAssetLoaded?: (obj: T.Object3D) => void,
   humanPresence?: HumanPresenceSystem,
   lodging?: { gateLayout?:BoardingGateLayout; gate?:LandlordGatePort; storage?:LandlordStoragePort; solidsGround?:readonly Solid[] },
+  lowTextures = false,
 ): StoryNpcDirector {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  if (lowTextures) loader.register(fleetTextureLOD);
   const group = new T.Group();
   group.name = "SaigonStoryNPCs";
 

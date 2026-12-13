@@ -23,3 +23,7 @@ The targeted 72-test run included the map snapshot, traffic, pedestrians, image 
 - Every public floor and every vertical transition. Check the atrium at several eye heights, movement and doors, storefronts, collision, atmosphere and sound.
 - Cold entry, approach, crossing a door, floor and store transitions, exit, revisit and resume. Report times, resident detail, memory and renderer counters.
 - Compare dated views and temporal motion with the walkthroughs. Record remaining errors before further production passes.
+
+## Cleared parcel in the full world
+
+After the compatibility-tier source changes, production /saigon ran to the [Lê Lợi viewpoint](evidence/cleared-ground.jpg) at (406, −34), yaw −1.57, pitch 0.08, clear weather at 13h. The pink public paving survives. No old houses, lamps, asphalt, markings or trees are visible across the cleared foreground. The browser signalled the player at 15.7 seconds. The [second sample](evidence/cleared-ground.json) reported 317 draws, 412,345 triangles, 195 geometries, 132 textures and 542.2 ms per frame (1.84 FPS). This is a single engine reading on a software rasterizer, before rendering the podium. Total Chromium RSS peaked at 2,625,240 KiB in one-second samples. A failed resource request appeared early in the log. Investigate URLs in the next run. Startup times between dev and production cannot be compared directly.

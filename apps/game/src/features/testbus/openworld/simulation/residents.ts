@@ -16,7 +16,7 @@ import {
 } from "./scene-kit";
 import { type BusRouteController } from "./transit";
 import type { SaigonTrafficManager, SmartPedestrianAgent } from "../traffic";
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+import { fleetTextureLOD } from "./streetFleetTexture";
 const names = [
   "npc-alice",
   "npc-alan",
@@ -61,7 +61,10 @@ export function castStreet(
   trafficMgr?: SaigonTrafficManager,
   humanPresence?: HumanPresenceSystem,
   pedestrianGround?: (x: number, z: number) => number | undefined,
+  lowTextures = false,
 ) {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  if (lowTextures) loader.register(fleetTextureLOD);
   let disposed = false;
   const details: Awaited<ReturnType<typeof actorDetail>>[] = [];
   const groundShadows: ReturnType<typeof attachHumanGroundShadow>[] = [];

@@ -17,6 +17,13 @@ interface CachedBaseTex {
 const baseCache = new Map<string, CachedBaseTex>();
 const texCache = new Map<string, T.Texture>();
 const textureLoadedListeners: ((tex: T.Texture) => void)[] = [];
+let smallSourceUsers = 0;
+/** Decode large ground and wall sets at the same tier as embedded GLBs. */
+export function useSmallStreetPhotos(): () => void {
+  smallSourceUsers++;
+  let live=true;
+  return () => { if (live) smallSourceUsers--; live=false; };
+}
 
 /** Subscribe to newly loaded photographic textures so OpenWorldEngine can gently pre-upload them to VRAM (1/frame). */
 export function onPbrTextureLoaded(cb: (tex: T.Texture) => void): () => void {
@@ -39,11 +46,13 @@ function loadPhotoTex(
   repeatX = 1,
   repeatY = 1,
 ): T.Texture {
-  const key = `${relPath}|${srgb ? 1 : 0}|${repeatX}|${repeatY}`;
+  const small = smallSourceUsers>0 && typeof createImageBitmap === "function"
+    && /^(q1|survey)\/.*\.webp$/.test(relPath);
+  const baseKey = `${relPath}|${srgb ? 1 : 0}|${small?512:0}`;
+  const key = `${baseKey}|${repeatX}|${repeatY}`;
   const cached = texCache.get(key);
   if (cached) return cached;
 
-  const baseKey = `${relPath}|${srgb ? 1 : 0}`;
   let entry = baseCache.get(baseKey);
   if (!entry) {
     const newEntry: CachedBaseTex = {
@@ -52,7 +61,7 @@ function loadPhotoTex(
       clones: [],
     };
     const srcUrl = `/assets/testbus/ow/images/${relPath}`;
-    const base = loader.load(srcUrl, (loadedTex) => {
+    const ready = (loadedTex:T.Texture) => {
       newEntry.loaded = true;
       loadedTex.needsUpdate = true;
       for (const cb of textureLoadedListeners) cb(loadedTex);
@@ -62,7 +71,18 @@ function loadPhotoTex(
         c.needsUpdate = true;
         for (const cb of textureLoadedListeners) cb(c);
       }
-    });
+    };
+    const base = small ? new T.Texture() : loader.load(srcUrl,ready);
+    if (small) {
+      // ImageBitmaps need orientation and colour conversion at decode time.
+      // A repeat variant shares the very same source as the original.
+      new T.ImageBitmapLoader().setOptions({
+        imageOrientation:"flipY",premultiplyAlpha:"none",colorSpaceConversion:"none",
+        resizeWidth:512,resizeQuality:"high",
+      }).load(srcUrl,bitmap=>{base.image=bitmap;ready(base);},undefined,()=>{
+        loader.load(srcUrl,tex=>{base.image=tex.image;ready(base);});
+      });
+    }
     // `Texture.image` stays null until the async decode lands, so the texture cannot otherwise say
     // which file it is. Anything auditing materials (asset verification, the QA rasteriser) needs
     // this, and a texture that cannot name its own source is not auditable.

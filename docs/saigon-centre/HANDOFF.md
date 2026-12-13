@@ -8,3 +8,5 @@
 - Run `pnpm install --frozen-lockfile`, then `pnpm dev:game`. Use the local /saigon entry and normal Chapter 1. The editor uses a separate Vite configuration. Generate its local snapshot with `SCAMMAZE_MAP_EDITOR_WRITE=1 pnpm --filter @scammaze/game exec vitest run src/features/map-editor/snapshot.test.ts`. Use the normal editor without an existing saved draft to check the new default.
 - Run `pnpm --filter @scammaze/game exec vitest run src/features/citymap/saigonCentre --maxWorkers=1`, then the wider map and chapter suites, type checks and `pnpm build`.
 - See PROGRESS.md and QA.md for current status. Work exclusively on the feature branch. No merge, deployment, paid service or change to the competition project is authorized.
+
+- Verified spatial plan, editor and motion checkpoint `d16a8d323e4ca015443a3c954ca67952f6e90bd2`. See the pre-construction production screenshot in QA.md.
