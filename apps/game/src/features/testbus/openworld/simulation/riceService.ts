@@ -140,8 +140,28 @@ export function mountRiceService(input: ServiceInput) {
     hand.drink(glass, tea(drinking, mouth));
   }
   plate.visible = false;
-  const vendor = createRiceVendor({ surface, table, handoff, plate, side, portions, dish: order.dish });
-  void Promise.all([dish.ready, vendor.ready]).then(([loaded, hasVendor]) => {
+  const station = { surface, table, handoff, plate, side, portions, dish: order.dish };
+  const subject = new AbortController();
+  let vendor: ReturnType<typeof createRiceVendor> | undefined;
+  let staff: {dispose():void} | null = null;
+  const prepareVendor = async () => {
+    if (!served) {
+      try {
+        const {loadHanhVendor} = await import('./hanhVendor');
+        if (!disposed) {
+          const loaded = await loadHanhVendor(station,subject.signal);
+          if (disposed) loaded?.dispose();
+          else staff = loaded;
+        }
+      } catch (error) {
+        if (!disposed) console.warn('Could not prepare the S06 rice vendor',error);
+      }
+    }
+    if (disposed) return false;
+    vendor = createRiceVendor(station);
+    return vendor.ready;
+  };
+  void Promise.all([dish.ready, prepareVendor()]).then(([loaded, hasVendor]) => {
     if (disposed) return;
     actor = hasVendor;
     initialized = loaded;
@@ -205,7 +225,7 @@ export function mountRiceService(input: ServiceInput) {
         elapsed += prep;
         let aligned = false;
         if (actor) {
-          aligned = vendor.update(prep, 'serving', line, time, lang);
+          aligned = vendor?.update(prep, 'serving', line, time, lang) ?? false;
         } else {
           // Missing server art cannot block a paid order. Keep a single tray;
           // no stand-in NPC and no second dish when loading a saved order.
@@ -222,7 +242,7 @@ export function mountRiceService(input: ServiceInput) {
         }
         notify();
       } else if (initialized) {
-        if (actor) vendor.update(dt, 'served', line, time, lang);
+        if (actor) vendor?.update(dt, 'served', line, time, lang);
         service.update(dt, interrupted);
       }
       if (offerPending && !interrupted && !line && drinking === undefined) {
@@ -268,7 +288,9 @@ export function mountRiceService(input: ServiceInput) {
       cancelAnimationFrame(raf);
       detach();
       effects.dispose();
-      vendor.dispose();
+      subject.abort();
+      vendor?.dispose();
+      staff?.dispose();
       hand?.dispose();
       utensil.dispose();
       dish.dispose();
