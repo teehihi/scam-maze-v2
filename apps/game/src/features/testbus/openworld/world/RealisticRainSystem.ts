@@ -1,4 +1,5 @@
 import type { VendorCanopyRainCover } from "./binhTayRainShelter";
+import { IMPACT_SPAN, RainImpacts } from "./rainImpacts";
 import { setGroundShelter } from "./groundShelter";
 import { RainRunoff, eaveOutlets, streetRainRoofs } from "./rainRunoff";
 import { windField } from "./windField";
@@ -23,7 +24,8 @@ export class RealisticRainSystem {
   private root = new T.Group();
   private streaks: KhuphoRain;
   private readonly windVec = new T.Vector2();
-  private splashMesh: T.Mesh;
+  readonly impacts: RainImpacts;
+  private splashMesh: T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial>;
   private splashMat: T.ShaderMaterial;
   private mistMesh: T.Mesh;
   private mistMat: T.ShaderMaterial;
@@ -75,18 +77,9 @@ export class RealisticRainSystem {
     splashGeo.attributes.uv = baseQuad.attributes.uv;
     splashGeo.instanceCount = splashCount;
 
-    const spOffsets = new Float32Array(splashCount * 3);
-    const spSeeds = new Float32Array(splashCount * 2);
-    const spArea = 26.0;
-    for (let i = 0; i < splashCount; i++) {
-      spOffsets[i * 3] = rand() * spArea;
-      spOffsets[i * 3 + 1] = rand() * spArea;
-      spOffsets[i * 3 + 2] = 2.6 + rand() * 2.4; // crisp rapid splash lifetime (~0.25-0.38s!)
-      spSeeds[i * 2] = rand();
-      spSeeds[i * 2 + 1] = rand();
-    }
-    splashGeo.setAttribute("aSpOff", new T.InstancedBufferAttribute(spOffsets, 3));
-    splashGeo.setAttribute("aSpSeed", new T.InstancedBufferAttribute(spSeeds, 2));
+    this.impacts = new RainImpacts(splashCount, rand);
+    splashGeo.setAttribute("aSpOff", this.impacts.point);
+    splashGeo.setAttribute("aSpSeed", this.impacts.seed);
     splashGeo.boundingSphere = new T.Sphere(new T.Vector3(), 10000);
 
     this.splashMat = new T.ShaderMaterial({
@@ -99,10 +92,10 @@ export class RealisticRainSystem {
         uCamPos: { value: new T.Vector3() },
         uRain: { value: 0.4 },
         uNight: { value: 0.9 },
-        uArea: { value: spArea },
+        uArea: { value: IMPACT_SPAN },
       },
       vertexShader: /* glsl */ `
-        attribute vec3 aSpOff;
+        attribute vec4 aSpOff;
         attribute vec2 aSpSeed;
 
         uniform float uTime, uRain, uArea;
@@ -114,7 +107,7 @@ export class RealisticRainSystem {
 
         void main() {
           vUv = uv;
-          if (aSpSeed.y > uRain * 1.05) {
+          if (aSpOff.w < -900. || aSpSeed.y > uRain * 1.05) {
             gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
             vAlpha = 0.0;
             vLife = 1.0;
@@ -123,21 +116,9 @@ export class RealisticRainSystem {
 
           float cycle = uTime * aSpOff.z + aSpSeed.x * 19.3;
           float life = fract(cycle);
-          float id = floor(cycle);
           vLife = life;
-
-          vec2 jitter = vec2(
-            fract(sin(id * 127.1 + aSpSeed.x * 311.7) * 43758.5453),
-            fract(sin(id * 269.5 + aSpSeed.y * 183.3) * 43758.5453)
-          ) * uArea;
-
-          vec2 origin = uCamPos.xz - vec2(uArea * 0.5);
-          vec2 xz = origin + mod(aSpOff.xy + jitter - origin, uArea);
-
-
-          float groundY = (xz.x >= 0.0 || xz.x <= -12.8) ? 0.172 : 0.022;
-          // Realistic micro-scale splash (4cm -> 8.5cm) as vertical camera-facing mist crown!
-          vec3 center = vec3(xz.x, groundY + 0.022 + life * 0.032, xz.y);
+          vec2 xz = aSpOff.xy;
+          vec3 center = vec3(xz.x, aSpOff.w + .025 + life * .032, xz.y);
           vec3 toCam = normalize(cameraPosition - center);
           vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), toCam));
           float w = 0.045 + life * 0.055;
@@ -351,6 +332,7 @@ export class RealisticRainSystem {
     if (!active) return;
     this.streaks.update(elapsed, camPos, rainIntensity, this.windVec, nightFactor, lightningFlash, this.drift);
 
+    this.splashMesh.geometry.instanceCount = this.impacts.move(elapsed, x, z, rainIntensity);
     this.splashMat.uniforms.uTime.value = elapsed;
     this.splashMat.uniforms.uCamPos.value.copy(camPos);
     this.splashMat.uniforms.uRain.value = rainIntensity;
@@ -362,6 +344,21 @@ export class RealisticRainSystem {
       this.mistMat.uniforms.uRain.value = rainIntensity;
       this.mistMat.uniforms.uNight.value = nightFactor;
     }
+  }
+
+  covered(x: number, y: number, z: number) {
+    return this.cityCover?.sheltered(x, y, z) ?? false;
+  }
+
+  diagnostics() {
+    const active = this.root.visible;
+    return {
+      shelter: this.shelter, canopies: this.canopies.length, marketRoofs: this.markets.length,
+      field: this.cityCover?.bounds.toArray(),
+      streaks: active && this.streaks.object.visible ? this.streaks.object.geometry.drawRange.count / 2 : 0,
+      outlets: active && this.runoff.object.visible ? this.runoff.object.geometry.drawRange.count / 12 : 0,
+      mist: active && this.mistMesh.visible, splashes: active && this.splashMesh.visible ? this.splashMesh.geometry.instanceCount : 0,
+    };
   }
 
   setVisible(visible: boolean) {

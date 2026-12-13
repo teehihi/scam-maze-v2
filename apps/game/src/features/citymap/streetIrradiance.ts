@@ -118,10 +118,12 @@ export class StreetIrradiance {
 
   receive(material: Material) {
     const previous = material.onBeforeCompile;
-    const key = material.customProgramCacheKey();
+    const previousKey = material.customProgramCacheKey;
+    const key = previousKey.call(material);
     material.customProgramCacheKey = () => key + "-street-sky-v1";
     material.onBeforeCompile = (shader, renderer) => {
       previous.call(material, shader, renderer);
+      if (shader.uniforms.uStreetIrradiance) return;
       shader.uniforms.uStreetIrradiance = { value: this.texture };
       shader.uniforms.uStreetDomain = { value: this.bounds };
       shader.vertexShader = "varying vec3 vStreetPoint;\n" + shader.vertexShader.replace("#include <project_vertex>", `
@@ -149,6 +151,12 @@ export class StreetIrradiance {
           reflectedLight.indirectSpecular *= 1.-occ.y;
         }
       `);
+    };
+    material.needsUpdate = true;
+    return () => {
+      material.onBeforeCompile = previous;
+      material.customProgramCacheKey = previousKey;
+      material.needsUpdate = true;
     };
   }
 }

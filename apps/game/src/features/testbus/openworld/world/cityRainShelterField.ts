@@ -2,13 +2,40 @@ import * as T from "three";
 import type { CityRect } from "../../../citymap/cityGen";
 
 export type FlatRainCover = CityRect & { roofY: number };
+/** Store the local box on the surviving parent. Static batching replaces the
+ * individual meshes, sometimes combining dozens of awnings in one draw. */
+export function retainRainRoof(mesh: T.Mesh) {
+  const parent = mesh.parent;
+  if (!parent) return;
+  mesh.updateMatrix();
+  if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+  const box = mesh.geometry.boundingBox;
+  if (box && !box.isEmpty()) {
+    const covers: T.Box3[] = parent.userData.saigonRoofs ??= [];
+    covers.push(box.clone().applyMatrix4(mesh.matrix));
+  }
+}
+
 /** Native roofs that survive authored placement may opt in using rendered bounds. */
-export function collectNativeRainCovers(roots: readonly T.Object3D[]): FlatRainCover[] {
+export function collectNativeRainCovers(roots: readonly T.Object3D[], receivers?: Set<T.Material>): FlatRainCover[] {
   const items: FlatRainCover[] = [];
   const bounds = new T.Box3();
   for (const root of roots) {
     root.updateWorldMatrix(true, false);
     root.traverse(o => {
+      if (receivers && o instanceof T.Mesh) {
+        const add = (m: T.Material) => { if (m.userData.saigonGround) receivers.add(m); };
+        if (Array.isArray(o.material)) o.material.forEach(add);
+        else add(o.material);
+      }
+      const roofs: T.Box3[] | undefined = o.userData.saigonRoofs;
+      if (roofs) {
+        o.updateWorldMatrix(true, false);
+        for (const roof of roofs) {
+          bounds.copy(roof).applyMatrix4(o.matrixWorld);
+          items.push({x0:bounds.min.x,x1:bounds.max.x,z0:bounds.min.z,z1:bounds.max.z,roofY:bounds.min.y});
+        }
+      }
       if (o.userData.saigonRainRoof !== true) return;
       o.updateWorldMatrix(true, false);
       bounds.setFromObject(o);

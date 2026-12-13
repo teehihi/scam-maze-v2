@@ -7,7 +7,8 @@ function pixel(sky: StreetIrradiance, x: number, z: number) {
   const i = Math.floor((x - sky.bounds.x) * sky.bounds.z * width);
   const j = Math.floor((z - sky.bounds.y) * sky.bounds.z * width);
   const k = 2 * (i + j * width);
-  return { shade: data[k], contact: data[k + 1] };
+  const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+  return { shade: bytes[k], contact: bytes[k + 1] };
 }
 
 const footprint = { x0: -2, x1: 2, z0: -1, z1: 1 };

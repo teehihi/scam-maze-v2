@@ -5,7 +5,7 @@ import { createBoardingPropLoader } from "../simulation/boardingProps";
 import { approvedBinhTayLayout } from "./binhTayExpansionPlan";
 import { activeSaigonMap, showBinhTayAnnexTest } from "../../../citymap/draftCityView";
 import { binhTayAnnexWalkY } from "./binhTayExpansionPlan";
-import { lttEastJunctionHeightFraction, lttMidblockHeightFraction } from "../simulation/lttMidblockCrossing";
+import { LTT_EAST_LANDING, LTT_EAST_ZEBRAS, lttEastJunctionHeightFraction, lttMidblockHeightFraction } from "../simulation/lttMidblockCrossing";
 import { createStaticSolidResolver, resolveSolids, type StaticSolidResolver } from "./staticSolidCollision";
 import { readSaigonPreference, resolveSaigonRenderBudget, resolveSaigonStreetEffects, isSaigonSoftwareContext, saigonDpr, type SaigonQualityPreference, type SaigonRenderBudget } from "../../../citymap/saigonRenderBudget";
 import { atThdMouth, inThdLink } from "./tranHungDaoLink";
@@ -323,6 +323,7 @@ export class OpenWorldEngine {
   public traffic: SaigonTrafficManager;
   public streamer: WorldStreamer;
   public atmosphere: AtmosphereSystem;
+  rainOnOpenWater?: (x: number, z: number) => boolean;
   /**
    * THÀNH PHỐ THỦ TỤC quanh map chuẩn — do `/saigon` (xem `citymap/SaigonEnginePage.tsx`) giao vào
    * sau khi cấy `cityGen`/`cityMesh` vào scene này.
@@ -860,8 +861,18 @@ export class OpenWorldEngine {
       onAssetLoaded,
       this.traffic,
       this.humanPresence,
-      {cityExpansion, useApprovedSaigonMap:cityExpansion, deferOptionalLife, streetFleet: fleet},
+      {cityExpansion, useApprovedSaigonMap:cityExpansion, deferOptionalLife, streetFleet: fleet,
+        rainCover: (x,y,z) => this.atmosphere.isCovered(x,y,z)},
     );
+    this.atmosphere.setImpactFloor((x, z) => {
+      if (this.rainOnOpenWater?.(x, z)) return null;
+      // The original player floor simplifies entire city blocks to the curb.
+      // Wheels and drops must stay down on the actual carriageway.
+      if (LTT_EAST_ZEBRAS.some(row => x >= 0 && x <= row.endX &&
+          Math.abs(z - row.z) < LTT_EAST_LANDING.roadHalfWidth)) return 0;
+      if (x > 50 && x < 62 && z > -236 && z < -65.6) return 0;
+      return this.getFloorHeight(x, z, 0);
+    });
     if (cityExpansion) this.atmosphere.setMarketRainRoofs(this.districts.choLon.rainRoofs);
     this.storyNpcs = createStoryNpcDirector(onAssetLoaded, this.humanPresence, {
       gateLayout: this.boardingHouse.entrance?.gate,
@@ -1944,6 +1955,12 @@ export class OpenWorldEngine {
     this.canalReflectionsHigh = requested==="high" && budget==="standard";
     this.atmosphere.setStreetEffects(resolveSaigonStreetEffects(requested,budget));
     // The room host owns canvas size and renderer flags in embedded mode.
+  }
+
+  presentationPasses() {
+    if (this.external) return ["chapter-backdrop"];
+    return this.composer?.passes.filter(p => p.enabled).map(p =>
+      p === this.postPass ? "output" : p === this.bloomPass ? "bloom" : "scene") ?? ["direct"];
   }
 
   public setWeather(w: WeatherPreset) {

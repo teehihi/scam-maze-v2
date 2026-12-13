@@ -1,3 +1,4 @@
+import { inspectAt, inspectionQuery, readEnvironment, type EnvironmentInspection } from "./saigonEnvironmentDebug";
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
 import type * as THREE from "three";
@@ -169,10 +170,6 @@ export function SaigonEnginePage({ onBackToMenu }: { onBackToMenu?: () => void }
         const engineStart = perf?.now();
         engine = new OpenWorldEngine(el, undefined, undefined, qs.get("city")!=="0", perf, "after-world-ready");
         if (engineStart !== undefined) perf!.recordStage("OpenWorldEngine constructor (total)",engineStart);
-        if (debugEnabled && qs.get("weather") === "clear") {
-          engine.atmosphere.autoWeather = false;
-          engine.atmosphere.setWeather("clear", { immediate: true });
-        }
         if (cancelled) {
           engine.dispose();
           return;
@@ -211,13 +208,7 @@ export function SaigonEnginePage({ onBackToMenu }: { onBackToMenu?: () => void }
         const benchmarks = (debugEnabled || perf) && layer.surface ? cityCameraCheckpoints(city, layer.surface) : [];
         const checkpoint = debugEnabled ? benchmarks.find(({ id }) => id === qs.get("checkpoint")) : undefined;
         const debugTeleport = debugEnabled ? qs.get("t") : null;
-        if (debugEnabled && (qs.has("hour") || checkpoint?.hour !== undefined)) {
-          const hour = qs.has("hour") ? Number(qs.get("hour")) : checkpoint?.hour;
-          if (hour !== undefined && Number.isFinite(hour) && hour >= 0 && hour < 24) {
-            engine.setAutoCycle(false);
-            engine.setTimeOfDay(hour);
-          }
-        }
+        if (debugEnabled) inspectAt(engine, inspectionQuery(qs, checkpoint?.hour));
         const audit = debugEnabled ? layer.surface?.audit() : undefined;
         if (audit && layer.surface && qs.has("overlay") && qs.get("overlay") !== "urban") {
           const graph = engine.traffic.graph;
@@ -258,6 +249,11 @@ export function SaigonEnginePage({ onBackToMenu }: { onBackToMenu?: () => void }
           blockedRoadSamples: audit?.blocked.length ?? 0,
           surfaceAudit: audit,
           cameraCheckpoints: benchmarks,
+          ...(debugEnabled && {
+            setEnvironment: (options: EnvironmentInspection) => engine && inspectAt(engine, options),
+            getEnvironment: () => engine && readEnvironment(engine),
+            getStreamingPerf: expansion.getStreamingPerf,
+          }),
           ...(debugEnabled && "houseAssetState" in layer ? { houseAssetState: layer.houseAssetState } : {}),
           getResidenceStreamStats: expansion.getResidenceStreamStats,
           getRenderStats: () => ({

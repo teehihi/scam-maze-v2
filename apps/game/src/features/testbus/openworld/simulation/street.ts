@@ -1,3 +1,4 @@
+import { retainRainRoof } from "../world/cityRainShelterField";
 import { windVertex, windField } from "../world/windField";
 import type { StreetFleet } from "./streetFleet";
 import { nativeSidewalkRemainder } from "../../../citymap/nativeSidewalkRemainder";
@@ -346,6 +347,8 @@ export function buildStreet(
   const decal=(key:string)=>new T.MeshStandardMaterial({map:driveTexture(loader,key),transparent:true,depthWrite:false,roughness:.94});
   const busBay=decal('bay-map'),zebra=decal('crossing-map'),scraps=decal('street-scraps');
 
+  for (const m of [asphalt, finishes.apron, zebra, busBay, white, tactile, concrete, pale])
+    m.userData.saigonGround = true;
   plane(environment, [-WIDTH / 2, -0.001, CENTRE], [WIDTH + 0.02, ROAD_LENGTH], asphalt, 0, X_ANGLE);
   // Keep both continuous sidewalks, but cut out the registered midblock
   // crossing landing so a ramp can replace the raised slabs (not overlay them).
@@ -690,8 +693,11 @@ export function buildStreet(
     curb.add(approvedLip);
   }
 
+  const streetCrowns: { x: number; z: number; height: number; rx: number; rz: number }[] = [];
+  const streetBuildings: (Solid & { heightM: number })[] = [];
   function tree(g: T.Group, x: number, z: number, s: number) {
     if(midblockRamps)x=lttMidblockTreeX(x,z,WIDTH);
+    if (g.parent) streetCrowns.push({ x, z, height: 4.65*s, rx: 3.25*s, rz: 3.25*s });
     box(g, [x, 0.165, z], [1.12, 0.02, 1.15], earth, false).receiveShadow = true;
     const split=broadleafMarketPilot && g.parent===environment && isMarketBroadleaf(x,z) && nativeBroadleaf.length<HOA_HUNG_TREE_LIMIT;
     const visual=split ? (g.userData.broadleafFallback ??= new T.Group()) as T.Group : g;
@@ -744,6 +750,7 @@ export function buildStreet(
     const slot = opts.missionHouses && parent.parent && nativeMissionLots.length < 1 && sign !== 0 && sign !== 1 && sign !== 4
       ? planNativeMarketHouse(z, side, footprint, height) : undefined;
     const draftPlot=opts.useApprovedSaigonMap ? findDraftNativePlot(footprint) : undefined;
+    if (parent.parent && !draftPlot) streetBuildings.push({ ...footprint, heightM: height });
     if (slot||draftPlot) {
       const near = new T.Group(), far = new T.Group();
       near.name = `${slot?.building.id??draftPlot!.id}:near-original`;
@@ -766,7 +773,7 @@ export function buildStreet(
       const awning = box(g, [face(0.69), 2.91, z], [1.25, 0.073, w + 0.07], sign%3===1?cloth:canopies[sign % 4]);
       awning.rotation.z = side * 0.12;
       // Do not leave a phantom roof over a lot later replaced by an optional GLB.
-      if (!slot && !draftPlot) awning.userData.saigonRainRoof = true;
+      if (!slot && !draftPlot) retainRainRoof(awning);
       box(g, [face(1.25), 2.79, z], [0.08, 0.175, w + 0.07], canopies[sign % 4]);
       for (const k of [-1, 1]) rod(g, [face(0.11), 2.56, z + k * w * 0.40], [face(1.20), 2.83, z + k * w * 0.40], 0.027, darkMetal);
     }
@@ -1235,6 +1242,7 @@ export function buildStreet(
     }
   }
   return {
+    streetCrowns, streetBuildings,
     draftSignIds, draftSignsReady,
     solids,
     // Bake the seed against the original authored footprints so the setback cannot reseed other parcels.

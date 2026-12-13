@@ -1,3 +1,4 @@
+import { retainRainRoof } from "./cityRainShelterField";
 import { setWaterAir, type WaterWeather } from "./waterWeather";
 import type { StreetFleet } from "../simulation/streetFleet";
 import { registerSaigonStreetPeople } from "./saigonStreetPeople";
@@ -122,7 +123,7 @@ export interface SaigonDistricts {
     sunDir?: T.Vector3,
     fogColor?: T.Color,
     fogDensity?: number,
-    weather?: WaterWeather,
+    weather?: WaterWeather & { waterFilm?: number; puddles?: number },
   ) => void;
   update: (dt: number, time: number, playerX: number, playerZ: number, groundLight?: HumanGroundLight) => void;
   dispose: () => void;
@@ -219,6 +220,7 @@ export interface SaigonDistrictsOptions {
    * giữa phố, nên `realWorld.ts` tắt nó đi. Mặc định `true` để `/testbus` giữ nguyên như cũ.
    */
   horizon?: boolean;
+  rainCover?: (x: number, y: number, z: number) => boolean;
   /** The Saigon expansion owns the asphalt beside Pechonimex. Standalone TestBus keeps its original pavement. */
   cityExpansion?: boolean;
   useApprovedSaigonMap?: boolean;
@@ -258,7 +260,7 @@ export function buildSaigonDistricts(
   const taillightMats: T.MeshStandardMaterial[] = [];
   const trafficSignalMats: { r: T.MeshStandardMaterial; y: T.MeshStandardMaterial; g: T.MeshStandardMaterial }[] = [];
   const windUniforms = { uTime: { value: 0 }, uWind: { value: 0.5 } };
-  let envWetness = 0.86;
+  let envFilm = .53, envPools = .2;
   let envRain = 0.36;
   const animMixers: T.AnimationMixer[] = [];
   // Solids of the bikes of the roadside rescue (see loadLongQ9Repair). They are shared by reference with the engine, which copies
@@ -309,6 +311,7 @@ export function buildSaigonDistricts(
   // =========================================================================
   const roadMat = createSaigonAsphaltPBR(2, 18, !software);
   const plazaMat = createGranitePlazaPBR(16);
+  roadMat.userData.saigonGround = plazaMat.userData.saigonGround = true;
   const { reflectingPool: waterMat, landmark: landmarkWaterMat } = createSaigonRiverWaterMaterials();
   const tinRoofMat = createCorrugatedTinPBR("#3c515c", "#6c3f28", 2, 2);
   // District 1 walls use real CC0 plaster / concrete scans with world-space UVs (no more stretched slabs).
@@ -589,12 +592,12 @@ export function buildSaigonDistricts(
       const canDepth = 2.1;
       if (canopySide === "+z" || canopySide === "-z") {
         const s = canopySide === "+z" ? 1 : -1;
-        box(nearParent, [x, 4.15, z + s * (pd * 0.5 + canDepth * 0.48)], [Math.min(w * 0.56, 8.0), 0.18, canDepth], bronzeMetal, false).userData.saigonRainRoof = true;
+        retainRainRoof(box(nearParent, [x, 4.15, z + s * (pd * 0.5 + canDepth * 0.48)], [Math.min(w * 0.56, 8.0), 0.18, canDepth], bronzeMetal, false));
         box(nearParent, [x, 4.02, z + s * (pd * 0.5 + canDepth * 0.45)], [Math.min(w * 0.52, 7.6), 0.05, canDepth * 0.85], warmSoffitMat, false);
         plane(nearParent, [x, 5.25, z + s * (pd * 0.5 + 0.06)], [Math.min(w * 0.58, 6.2), signHeight(retailMat, Math.min(w * 0.58, 6.2), 1.35)], retailMat, s > 0 ? 0 : Math.PI);
       } else {
         const s = canopySide === "+x" ? 1 : -1;
-        box(nearParent, [x + s * (pw * 0.5 + canDepth * 0.48), 4.15, z], [canDepth, 0.18, Math.min(d * 0.56, 8.0)], bronzeMetal, false).userData.saigonRainRoof = true;
+        retainRainRoof(box(nearParent, [x + s * (pw * 0.5 + canDepth * 0.48), 4.15, z], [canDepth, 0.18, Math.min(d * 0.56, 8.0)], bronzeMetal, false));
         box(nearParent, [x + s * (pw * 0.5 + canDepth * 0.45), 4.02, z], [canDepth * 0.85, 0.05, Math.min(d * 0.52, 7.6)], warmSoffitMat, false);
         plane(nearParent, [x + s * (pw * 0.5 + 0.06), 5.25, z], [Math.min(d * 0.58, 6.2), signHeight(retailMat, Math.min(d * 0.58, 6.2), 1.35)], retailMat, s > 0 ? Math.PI / 2 : -Math.PI / 2);
       }
@@ -2501,7 +2504,7 @@ export function buildSaigonDistricts(
   for (const spec of choLon.lightSpecs) districtLights.push({ spec, max: spec.intensity });
 
   // Phase 3: 1-Draw-Call Wet-Road Tire Spray Mist System for ALL moving Saigon traffic!
-  const tireSpray = createWetTireSpraySystem(dynamicRoot, 32);
+  const tireSpray = createWetTireSpraySystem(dynamicRoot, 32, options.rainCover);
 
   // Batch static district meshes across all 6 chunks down to minimal GPU draw calls!
   for (const ch of [chunkNorthView, chunkEastBlvd, chunkEastBlvdLod, chunkBitexco, chunkLandmark, chunkHorizon, choLon.root]) {
@@ -2641,9 +2644,10 @@ export function buildSaigonDistricts(
       sunDir?: T.Vector3,
       fogColor?: T.Color,
       fogDensity = 0.0024,
-      weather?: WaterWeather,
+      weather?: WaterWeather & { waterFilm?: number; puddles?: number },
     ) {
-      envWetness = wetness;
+      envFilm = weather?.waterFilm ?? wetness;
+      envPools = weather?.puddles ?? wetness;
       envRain = rainIntensity;
       specialtyRetail.coffee?.setEnvironment(nightFactor, wetness, rainIntensity);
       const lit = T.MathUtils.smoothstep(nightFactor, 0.12, 0.72);
@@ -2804,7 +2808,7 @@ export function buildSaigonDistricts(
           const dz = c.vehRoot.position.z - playerZ;
           c.root.visible = dx * dx + dz * dz < crewRangeSq;
         }
-        tireSpray.updateFromAgents(trafficMgr.vehicles, envWetness, envRain, time);
+        tireSpray.updateFromAgents(trafficMgr.vehicles, envFilm, envPools, time);
         return;
       }
 
@@ -2876,7 +2880,7 @@ export function buildSaigonDistricts(
       }
 
       // Update GTA 6 Wet-Road Tire Spray Mist behind all moving vehicles!
-      tireSpray.update(boulevardVehicles, envWetness, envRain, time);
+      tireSpray.update(boulevardVehicles, envFilm, envPools, time);
     },
     dispose() {
       streetPeople?.dispose();

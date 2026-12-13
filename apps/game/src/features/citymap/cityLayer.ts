@@ -111,6 +111,11 @@ export interface CityLayerOptions {
   software?: boolean;
   shadowMapsEnabled?: () => boolean;
   nearbyRoofs?: CityMesh["pedestrianAwnings"];
+  nativeShade?: {
+    buildings: readonly (CityRect & { heightM: number })[];
+    crowns: StreetIrradiance["crowns"];
+    receivers: Set<THREE.Material>;
+  };
   /** Chia ô để cull theo khung nhìn (mỗi ô một lệnh vẽ). */
   chunkMeters?: number;
   /** Outdoor parent used by OpenWorldEngine so the whole city is hidden while Room 6.07 is sealed. */
@@ -215,7 +220,12 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
     furnitureExclusions:[...authoredFurnitureExclusions,...streetscape.solids,
       ...streetscape.bins.map(bin=>bin.bounds),...streetscape.batterySites.map(site=>boundsAt(site.x,site.z,.95))],
   });
-  const skyAccess = new StreetIrradiance(city.buildings, [...meshData.pedestrianAwnings, ...opts.nearbyRoofs ?? []]);
+  const skyAccess = new StreetIrradiance(
+    [...city.buildings, ...(opts.nativeShade?.buildings ?? [])],
+    [...meshData.pedestrianAwnings, ...(opts.nearbyRoofs ?? [])],
+  );
+  if (opts.nativeShade && SOFT_GL) skyAccess.crowns.push(...opts.nativeShade.crowns);
+  const restoreReceivers = Array.from(opts.nativeShade?.receivers ?? [], m => skyAccess.receive(m));
   const root = new THREE.Group();
   root.name = "saigon-procedural-city";
   (opts.parent ?? scene).add(root);
@@ -502,7 +512,10 @@ if(abs(vMarketSurface.z-2.)<.5) {
   ground.position.y = -0.12;
   ground.receiveShadow = !SOFT_GL;
   skyAccess.receive(ground.material);
-  ground.material.addEventListener("dispose", () => skyAccess.texture.dispose());
+  ground.material.addEventListener("dispose", () => {
+    for (const restore of restoreReceivers) restore();
+    skyAccess.texture.dispose();
+  });
   root.add(ground);
   if(hasMarketCourt){
     const standalone=scene.getObjectByName("BinhTay-annex-court-pavers");

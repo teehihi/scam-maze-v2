@@ -212,6 +212,8 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = fal
   const steel = material(0x4a5050, 0.43, 0.5);
   const stepBorder = material(0x74685a, 0.86);
 
+  for (const m of [terrazzo, plaza, skyCourtPaving, stepBorder]) m.userData.saigonGround = true;
+
   const slab = (xa: number, xb: number, za: number, zb: number, y: number, mat: T.Material, repeat: number) => {
     const geometry = new T.PlaneGeometry(xb - xa, zb - za);
     geometry.rotateX(-Math.PI / 2);

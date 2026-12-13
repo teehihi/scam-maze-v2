@@ -4,6 +4,8 @@
  * utility transformer boxes, public bins, sidewalk "cà phê bệt" plastic tables & stools) in ~8 GPU draw calls!
  */
 import * as T from "three";
+import { EAST_DRAINS, SOUTH_DRAINS, tireWater } from "./roadDrainage";
+import { windField } from "./windField";
 import { atThdMouth, THD_LINK_Z, THD_LINK_HALF, THD_LINK_WALK } from "./tranHungDaoLink";
 import { CURB_HEIGHT, rect, type Solid } from "../simulation/boarding";
 import { registerRoutePropSwap, type RoutePropSlot } from "./saigonRouteProps";
@@ -124,13 +126,13 @@ export function buildSaigonStreetProps(parent: T.Group, solids: Solid[], thdLink
   const arrows: T.Matrix4[] = [];
 
   // 1. Storm-drain curb grates along Đường 3/2, Điện Biên Phủ, Hải Triều & Park Entrance!
-  for (const x of [14, 26, 38, 72, 88, 104, 118]) {
+  for (const x of EAST_DRAINS) {
     pushMatrix(drains, x, 0.015, -70.35, 0.78, 0.03, 0.42, 0);
     pushMatrix(drains, x, 0.015, -81.65, 0.78, 0.03, 0.42, 0);
     pushMatrix(drains, x, 0.015, -141.35, 0.78, 0.03, 0.42, 0);
     pushMatrix(drains, x, 0.015, -152.65, 0.78, 0.03, 0.42, 0);
   }
-  for (const z of [-94, -112, -130, -166, -190, -214]) {
+  for (const z of SOUTH_DRAINS) {
     if(!thdLink || !atThdMouth(z,.39))pushMatrix(drains, 50.35, 0.015, z, 0.42, 0.03, 0.78, 0);
     pushMatrix(drains, 61.65, 0.015, z, 0.42, 0.03, 0.78, 0);
   }
@@ -268,130 +270,91 @@ export function buildSaigonStreetProps(parent: T.Group, solids: Solid[], thdLink
   commitInstances(parent, arrowGeo, arrowMat, arrows, false);
 }
 
-// =============================================================================
-// GTA 6 WET-ROAD TIRE SPRAY MIST SYSTEM (1 DRAW CALL FOR ALL BOULEVARD TRAFFIC!)
-// =============================================================================
-export interface TireSprayHandle {
-  mesh: T.InstancedMesh;
-  update: (
-    vehicles: { group: T.Group; axis: "x" | "z"; dir: number; curSpeed: number }[],
-    wetness: number,
-    rainIntensity: number,
-    time: number,
-  ) => void;
-  updateFromAgents: (
-    agents: readonly { x: number; z: number; yaw: number; speed: number; halfWidth: number; halfLength: number; lodTier: number }[],
-    wetness: number,
-    rainIntensity: number,
-    time: number,
-  ) => void;
-  dispose: () => void;
-}
-
-export function createWetTireSpraySystem(parent: T.Group, maxVehicles = 24): TireSprayHandle {
-  const puffsPerVehicle = 2;
-  const total = maxVehicles * puffsPerVehicle;
-  const geo = new T.PlaneGeometry(1.5, 0.95);
+/** Reuse one instanced draw for both traffic systems. Each rear wheel samples
+ * its own depression, so only one side needs to hit a puddle. */
+type SprayAgent = {
+  x: number; z: number; yaw: number; speed: number; halfWidth: number; halfLength: number; lodTier: number;
+  rig?: { root: T.Object3D } | null;
+};
+type BoulevardCar = { group: T.Group; axis: "x" | "z"; dir: number; curSpeed: number };
+export function createWetTireSpraySystem(parent: T.Group, maxVehicles = 24,
+    covered?: (x: number, y: number, z: number) => boolean) {
+  const total = maxVehicles * 2;
+  const geo = new T.PlaneGeometry(1.5, .95);
+  const opacity = new T.InstancedBufferAttribute(new Float32Array(total), 1);
+  opacity.setUsage(T.DynamicDrawUsage);
+  geo.setAttribute("sprayPower", opacity);
   const mat = new T.MeshBasicMaterial({
-    map: createSoftSprayTexture(),
-    transparent: true,
-    opacity: 0.0,
-    depthWrite: false,
-    side: T.DoubleSide,
+    map: createSoftSprayTexture(), transparent: true, depthWrite: false,
+    side: T.DoubleSide, forceSinglePass: true,
   });
+  mat.onBeforeCompile = shader => {
+    shader.vertexShader = "attribute float sprayPower; varying float vSpray;\n" + shader.vertexShader
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\n vSpray = sprayPower;");
+    shader.fragmentShader = "varying float vSpray;\n" + shader.fragmentShader
+      .replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.a *= vSpray;");
+  };
   const mesh = new T.InstancedMesh(geo, mat, total);
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  mesh.name = "saigon-tire-spray";
   mesh.frustumCulled = false;
   mesh.renderOrder = 3;
-  // Park all unused puffs cleanly out of view
-  for (let i = 0; i < total; i++) {
-    _m4.makeScale(0, 0, 0);
-    mesh.setMatrixAt(i, _m4);
-  }
-  mesh.instanceMatrix.needsUpdate = true;
+  mesh.visible = false;
   parent.add(mesh);
-
+  let idx = 0;
+  function wheels(x: number, y: number, z: number, yaw: number, speed: number, halfLength: number, halfWidth: number,
+      time: number, id: number, film: number, pools: number) {
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const wind = windField.value;
+    for (let wheel = 0; wheel < 2 && idx < total; wheel++) {
+      const side = (wheel ? 1 : -1) * Math.min(.75, halfWidth * .65);
+      const wx = x - fx * halfLength * .73 - fz * side;
+      const wz = z - fz * halfLength * .73 + fx * side;
+      const water = tireWater(wx, wz, speed, film, pools, covered?.(wx, y + .03, wz) ?? false, Math.abs(y) > .05);
+      if (water < .006) continue;
+      const phase = (time * 2.4 + id * .73 + wheel * .5) % 1;
+      const trail = .18 + phase * Math.min(speed, 11) * .33;
+      const drift = wind.z * phase * phase * .5;
+      const rise = .12 + (.55 + water) * phase * (1 - phase);
+      const size = (.5 + phase * 1.05) * (.32 + .91 * Math.sqrt(water));
+      _vPos.set(wx - fx * trail + wind.x * drift, y + rise, wz - fz * trail + wind.y * drift);
+      _q.setFromAxisAngle(_up, yaw + Math.PI / 2 + (wheel ? -.27 : .27));
+      _vScale.set(size, size * .64, size);
+      _m4.compose(_vPos, _q, _vScale);
+      mesh.setMatrixAt(idx, _m4);
+      opacity.setX(idx++, Math.sqrt(water) * Math.sin(phase * Math.PI) * .59);
+    }
+  }
+  function finish() {
+    mesh.count = idx;
+    mesh.visible = idx > 0;
+    if (idx) mesh.instanceMatrix.needsUpdate = opacity.needsUpdate = true;
+  }
   return {
     mesh,
-    update(vehicles, wetness, rainIntensity, time) {
-      const sprayStrength = Math.max(0, (wetness - 0.35) * 0.8 + rainIntensity * 0.65);
-      mat.opacity = Math.min(0.42, sprayStrength * 0.45);
-      const visible = sprayStrength > 0.05;
-      mesh.visible = visible;
-      if (!visible) return;
-
-      let idx = 0;
-      for (let i = 0; i < vehicles.length && idx + 1 < total; i++) {
+    update(vehicles: readonly BoulevardCar[], film: number, pools: number, time: number) {
+      idx = 0;
+      if (film > .025) for (let i = 0; i < vehicles.length && idx < total; i++) {
         const v = vehicles[i];
-        if (!v.group.visible || v.curSpeed < 1.2) {
-          _m4.makeScale(0, 0, 0);
-          mesh.setMatrixAt(idx++, _m4);
-          mesh.setMatrixAt(idx++, _m4);
-          continue;
-        }
-        const speedNorm = Math.min(1.2, v.curSpeed / 7.0);
-        const px = v.group.position.x;
-        const pz = v.group.position.z;
-        const ry = v.axis === "x" ? 0 : Math.PI / 2;
-        for (let p = 0; p < puffsPerVehicle; p++) {
-          const phase = ((time * 2.4 + i * 0.73 + p * 0.5) % 1.0);
-          const trail = 1.65 + phase * 2.4;
-          const lateral = (p === 0 ? -0.52 : 0.52);
-          const wx = v.axis === "x" ? px - v.dir * trail : px + lateral;
-          const wz = v.axis === "z" ? pz - v.dir * trail : pz + lateral;
-          const wy = 0.28 + phase * 0.45;
-          const sc = (0.55 + phase * 1.15) * speedNorm;
-          _vPos.set(wx, wy, wz);
-          _q.setFromAxisAngle(_up, ry + (p === 0 ? 0.18 : -0.18));
-          _vScale.set(sc, sc * 0.8, sc);
-          _m4.compose(_vPos, _q, _vScale);
-          mesh.setMatrixAt(idx++, _m4);
-        }
+        if (!v.group.visible || v.curSpeed < 1.3) continue;
+        const p = v.group.position;
+        const yaw = v.axis === "x" ? v.dir * Math.PI / 2 : v.dir > 0 ? 0 : Math.PI;
+        wheels(p.x, p.y, p.z, yaw, v.curSpeed, 2.1, .8, time, i, film, pools);
       }
-      while (idx < total) {
-        _m4.makeScale(0, 0, 0);
-        mesh.setMatrixAt(idx++, _m4);
-      }
-      mesh.instanceMatrix.needsUpdate = true;
+      finish();
     },
-    updateFromAgents(agents, wetness, rainIntensity, time) {
-      const sprayStrength = Math.max(0, (wetness - 0.32) * 0.85 + rainIntensity * 0.65);
-      mat.opacity = Math.min(0.42, sprayStrength * 0.45);
-      const visible = sprayStrength > 0.05;
-      mesh.visible = visible;
-      if (!visible) return;
-
-      let idx = 0;
-      for (let i = 0; i < agents.length && idx + 1 < total; i++) {
-        const v = agents[i];
-        if (v.lodTier === 2 || v.speed < 1.3) continue;
-        const speedNorm = Math.min(1.25, v.speed / 7.5);
-        const fx = Math.sin(v.yaw);
-        const fz = Math.cos(v.yaw);
-        const rx = -fz;
-        const rz = fx;
-        const latOff = Math.min(0.75, v.halfWidth * 0.65);
-        for (let p = 0; p < puffsPerVehicle; p++) {
-          const phase = (time * 2.4 + i * 0.73 + p * 0.5) % 1.0;
-          const trail = v.halfLength + 0.4 + phase * 2.3;
-          const side = p === 0 ? -latOff : latOff;
-          const wx = v.x - fx * trail + rx * side;
-          const wz = v.z - fz * trail + rz * side;
-          const wy = 0.25 + phase * 0.42;
-          const sc = (0.48 + phase * 1.1) * speedNorm;
-          _vPos.set(wx, wy, wz);
-          _q.setFromAxisAngle(_up, v.yaw + Math.PI / 2 + (p === 0 ? 0.18 : -0.18));
-          _vScale.set(sc, sc * 0.8, sc);
-          _m4.compose(_vPos, _q, _vScale);
-          mesh.setMatrixAt(idx++, _m4);
-        }
+    updateFromAgents(agents: readonly SprayAgent[], film: number, pools: number, time: number) {
+      idx = 0;
+      if (film > .025) for (let i = 0; i < agents.length && idx < total; i++) {
+        const v = agents[i], root = v.rig?.root;
+        if (!root?.visible || v.lodTier === 2 || v.speed < 1.3) continue;
+        wheels(v.x, root.position.y, v.z, v.yaw, v.speed, v.halfLength, v.halfWidth, time, i, film, pools);
       }
-      while (idx < total) {
-        _m4.makeScale(0, 0, 0);
-        mesh.setMatrixAt(idx++, _m4);
-      }
-      mesh.instanceMatrix.needsUpdate = true;
+      finish();
     },
     dispose() {
+      mesh.removeFromParent();
+      mesh.dispose();
       geo.dispose();
       mat.map?.dispose();
       mat.dispose();

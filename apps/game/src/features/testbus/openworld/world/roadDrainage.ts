@@ -106,3 +106,11 @@ export const roadRippleGLSL = /* glsl */ `
     return radial / max(d,.012) * crest * fade;
   }
 `;
+
+/** Liquid picked up at a rear contact patch. Damp pores alone cannot spray. */
+export function tireWater(x: number, z: number, speed: number, film: number, pools: number,
+    sheltered: boolean, graded: boolean) {
+  if (sheltered || film <= .025 || speed <= 1.3) return 0;
+  const depth = graded ? 0 : roadPuddleDepth(x, z, Math.min(pools, film)) * smooth(film, 0, .12);
+  return smooth(speed, 1.3, 8) * (.40 * film + .60 * depth);
+}

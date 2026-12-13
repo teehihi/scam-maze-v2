@@ -685,6 +685,22 @@ export class AtmosphereSystem {
     }
   }
 
+  diagnostics() {
+    return {
+      state: { ...this.state }, automatic: this.autoWeather, effects: this.streetEffects?.tier,
+      precipitation: this.rainSystem.diagnostics(),
+      roadMirror: this.wetReflector.visible ? this.roadMirrorRegion?.id : null,
+    };
+  }
+
+  setImpactFloor(floor: RealisticRainSystem["impacts"]["floor"]) {
+    this.rainSystem.impacts.floor = floor;
+  }
+
+  isCovered(x: number, y: number, z: number) {
+    return this.rainSystem.covered(x, y, z);
+  }
+
   get rainShelter() { return this.rainSystem.shelter; }
 
   setCityRainCovers(covers: Parameters<RealisticRainSystem["setCityRainCovers"]>[0]) {

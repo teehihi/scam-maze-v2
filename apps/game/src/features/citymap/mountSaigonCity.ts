@@ -1,3 +1,4 @@
+import { poolSpanAt } from "./cityResidencePoolShape";
 import { applyDraftCrossings, nativeLttCrossings } from "./draftCrossings";
 import { crossingGeometry } from "../map-editor/crosswalk";
 import { mountDraftProps } from "./mountDraftProps";
@@ -125,6 +126,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
   const previousSolids = engine.citySolids;
   const previousStructure = engine.cityStructure;
   const previousDisplaySeatAt = engine.cityDisplaySeatAt;
+  const previousOpenWater = engine.rainOnOpenWater;
   const previousCityPedestrianGround=engine.cityPedestrianGround;
   let residence: ReturnType<typeof mountCityResidence> | undefined;
   let cancelResidenceBuild: (()=>void) | undefined;
@@ -183,10 +185,11 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
   let thiNgheBridge: ReturnType<typeof mountThiNgheBridgeAsset>;
   let stopDraftReview:(()=>void)|undefined;
   function dispose() {
-    stopDraftReview?.();
-    engine.atmosphere.setCityRainCovers([]);
     if (cancelled) return;
     cancelled = true;
+    stopDraftReview?.();
+    engine.rainOnOpenWater = previousOpenWater;
+    engine.atmosphere.setCityRainCovers([]);
     if(lttWestMouthOpen)engine.districts.setLttRiversideWestMouth?.(false);
     ambientQueue?.dispose();
     stopBuildingAssets?.();
@@ -282,14 +285,19 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     const authoredTrafficEdges = options.recoverAuthoredTraffic ? [...engine.traffic.graph.edges.keys()] : undefined;
     let plannedExtension:ReturnType<typeof extendTrafficGraph>|undefined;
     const protectedJunctions=new Set([D32_PED_CROSSING_ID]);
+    const receivers = new Set<THREE.Material>();
     const nearbyRoofs = [
-      ...collectNativeRainCovers(nativeRoots),
+      ...collectNativeRainCovers(nativeRoots, receivers),
       ...CITY_LOCAL_SOCIAL_SITES.map(({ roof }) => ({...roof, roofY: 2.63})),
     ];
     const layer = cityEnabled
       ? addCityLayer(engine.scene, city, {
           software,
-          nearbyRoofs,
+          nearbyRoofs: [
+            ...nearbyRoofs,
+            ...engine.districts.choLon.rainRoofs.map(r => ({...r, roofY: r.eave})),
+          ],
+          nativeShade: { buildings: engine.street.streetBuildings, crowns: engine.street.streetCrowns, receivers },
           shadowMapsEnabled: () => engine.renderer.shadowMap.enabled,
           chunkMeters: resolveCityChunkMeters(options.chunkMeters),
           parent: root,
@@ -435,6 +443,17 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     const benSongOpen=cityEnabled&&!!layer.surface&&hasBenSongConnector(city.streets);
     engine.districts.setBenSongSouthMouth?.(benSongOpen);
     const bridgeGrade=cityEnabled && !!layer.surface && hasThiNgheGrade(city);
+    if (cityEnabled) {
+      const pools = city.apartmentClearance ? [RESIDENCE_POOL.main, RESIDENCE_POOL.kids] : [];
+      engine.rainOnOpenWater = (x, z) => {
+        for (const p of pools) if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) {
+          const [west, east] = poolSpanAt(p, z);
+          if (x > west && x < east) return true;
+        }
+        return city.water.some(w => x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1)
+          && !city.decks.some(d => x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1);
+      };
+    }
     if(bridgeGrade)restoreBridgeVehicleFloor=engine.traffic.installVisualRoadFloor(thiNgheVehicleFloor);
     const npcBridgeGround=bridgeGrade&&layer.surface ? ((surface)=>(x:number,z:number)=>
       thiNgheWalkerFloor(surface,x,z,undefined,false))(layer.surface) : undefined;
