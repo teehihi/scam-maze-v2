@@ -1,3 +1,4 @@
+import { chapter1Names } from "./characterNames";
 import { mission03V6Lines, type Mission03V6LineId } from "./mission03V6Lines";
 import { mission03Lines, type Mission03LineId } from "./mission03Lines";
 import type { LocalizedPair, StoryNpcDialogueTurn, StoryNpcReplyOption } from "./storyCast";
@@ -165,7 +166,7 @@ const speakers: Record<string, LocalizedPair> = {
   alex: { en: "Alex", vi: "Alex" },
   coba: { en: "Auntie Ba", vi: "Cô Ba" },
   delivery: { en: "Delivery worker", vi: "Người giao hàng" },
-  fish_vendor: { en: "Fish vendor", vi: "Bà bán cá" },
+  fish_vendor: chapter1Names.fishVendor,
   landlord: { en: "Tuan", vi: "Anh Tuấn" },
 };
 

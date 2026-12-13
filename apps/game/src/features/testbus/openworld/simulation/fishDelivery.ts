@@ -1,3 +1,4 @@
+import { chapter1Names } from "../../../../game/narrative/chapter1/characterNames";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -209,7 +210,7 @@ export function directSeller(group: T.Group, slip: ReturnType<typeof deliverySli
         face = rig && fishSellerFace(rig.holder);
         if (rig) removeBody = presence?.register({
           id: "market_fish_vendor", object: rig.holder, radius: .30, canSidestep: false,
-          label: { en: "Fish vendor", vi: "Bà bán cá" }, isConversing: () => true,
+          label: chapter1Names.fishVendor, isConversing: () => true,
         });
       }
       if (!worker || !line || done || !worker.holder.parent?.visible) {

@@ -1,3 +1,4 @@
+import { chapter1Names } from "../../../game/narrative/chapter1/characterNames";
 // Phone overlay: the responsive phone frame, the lock screen, the home screen and the app router
 // (Requirements 5.5, 13.6). Below 640 CSS pixels the frame fills the viewport width; at 640 px and
 // wider it is a phone frame at most 380 px wide (Tailwind `sm` breakpoint = 640 px). On the 3D phone
@@ -304,7 +305,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
       onTransfer: () => !unavailable && !done &&
         send({ type: "STORY_DEPOSIT", step: "pay" })?.deposit?.paidAt != null,
     }} message={{
-      recipient: vi ? "Người cho thuê" : "Prospective landlord",
+      recipient: chapter1Names.renter[locale],
       bank: vi ? "Ngân hàng mô phỏng" : "Simulated bank", account: RENT_DEPOSIT_ACCOUNT,
       balance, reserved, unavailable,
       onReturnToMessages: (completed) => {

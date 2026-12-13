@@ -1,3 +1,4 @@
+import { chapter1Names } from "../../../game/narrative/chapter1/characterNames";
 import { useEffect, type ReactNode } from "react";
 import { ArrowLeft, CalendarDays, CircleAlert, Copy, Phone } from "lucide-react";
 import { RentalCall } from "../phone/calls/RentalCall";
@@ -38,7 +39,7 @@ export function rentalChat(story: MainStory, locale: GameLocale): DeviceItemView
   if (d?.messageAt != null) extra.push({ key: "maskbook.confirm", speaker: "alex", atMinute: d.messageAt,
     text: d.messageText ?? depositMessage(locale, d.paidAt != null) });
   return {
-    id: "maskbook.renter", app: "messages", title: locale === "vi" ? "Người cho thuê" : "Prospective landlord",
+    id: "maskbook.renter", app: "messages", title: chapter1Names.renter[locale],
     from: null, detail: RENTAL_PHONE, body: locale === "vi" ? "Nhà trọ sinh viên – Chợ Lớn · 1.000.000đ/tháng" : "Student rooms for rent — Cho Lon · VND 1,000,000/month",
     folder: null, arrivedAtMinute: sent[0] ?? story.notesCompiledAt ?? 0, read: sms?.unread == null, tracksUnread: true,
     startsAtMinute: null, endsAtMinute: null, amount: null, figures: null,
@@ -62,7 +63,7 @@ function Appointment({locale, phone, atGate, minute, send}: RentalProps & { phon
   const when = vi ? "Chợ Bình Tây · Thứ Năm 16:00" : "Binh Tay Market · Thu 4 PM";
   if (ready) return <button type="button" className="flex shrink-0 items-center justify-center gap-2 bg-emerald-700 p-3 text-sm font-medium"
     onClick={() => send({ type: "STORY_RENT", step: "dial", cursor: 0 })}>
-    <Phone size={16} aria-hidden />{vi ? "Gọi người cho thuê" : "Call landlord"}
+    <Phone size={16} aria-hidden />{vi ? "Gọi anh Duy" : "Call Duy"}
   </button>;
   return <footer className="shrink-0 bg-slate-900 p-2 text-center text-sm">
     <strong className="flex items-center justify-center gap-2"><CalendarDays size={16} aria-hidden />{when}</strong>
@@ -101,7 +102,7 @@ export function RentalThread(props: CallProps & { back: () => void; phone?: bool
     <ChatThread item={rentalChat(story, locale)} onBack={props.back} closeControl={props.close} replyHost={expanded ? null : props.replyHost}
       textOnly outgoingFirst composer={phone && composer} attachment={key => key === "maskbook.1.1" ? photo : key === "maskbook.deposit" && phone ? (
         <div className="mt-2 space-y-1">
-          <p className="text-xs">{locale === "vi" ? "Người cho thuê · Ngân hàng mô phỏng" : "Prospective landlord · Simulated bank"}</p>
+          <p className="text-xs">{locale === "vi" ? "Ngân hàng mô phỏng" : "Simulated bank"}</p>
           <p className="text-xs tabular-nums">{RENT_DEPOSIT_ACCOUNT}</p>
           {props.onOpenDepositBank && (d?.paidAt != null || depositCanOpenBank(d, props.minute)) &&
             <button type="button" className="messages-inline-link" onClick={props.onOpenDepositBank}>
@@ -139,7 +140,7 @@ export function Maskbook(props: RentalProps & { phone?: boolean }) {
             <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-blue-100 font-bold text-blue-800">CL</span>
             <div>
               <strong>{vi ? "Nhà trọ sinh viên – Chợ Lớn" : "Student rooms for rent — Cho Lon"}</strong>
-              <p className="mt-1 text-xs text-slate-600">{vi ? "Người cho thuê · Chợ Lớn" : "Prospective landlord · Cho Lon"}</p>
+              <p className="mt-1 text-xs text-slate-600">{chapter1Names.renter[props.locale]} · {vi ? "Cho thuê phòng ở Chợ Lớn" : "Rooms for rent in Chợ Lớn"}</p>
             </div>
           </div>
           <p className="my-3 px-4 leading-relaxed">{vi ? "Phòng mới dọn, sạch sẽ, có máy lạnh, WC riêng, giờ giấc tự do. Ưu tiên sinh viên, người đi làm. Còn vài phòng, ai cần thì inbox mình nha." : "Newly cleaned, air conditioning, private bathroom, no curfew. Students and working tenants welcome. A few rooms left; message me if interested."}</p>

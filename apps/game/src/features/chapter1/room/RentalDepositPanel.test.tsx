@@ -22,7 +22,7 @@ import { applyLocale } from "../../../i18n";
 
 const noOp = () => undefined;
 const records = { calls: [], voicemail: null, summaries: [], savedContact: null, deviceActions: [] };
-const openRentalThread = () => fireEvent.click(screen.getByRole("button", { name: /người cho thuê/i }));
+const openRentalThread = () => fireEvent.click(screen.getByRole("button", { name: /anh duy/i }));
 const openBankFromMessage = async () => fireEvent.click(await screen.findByRole("button", { name: "Mở Ngân hàng để chuyển khoản" }));
 const beginOtp = () => fireEvent.click(screen.getByRole("button", { name: "Xác nhận chuyển tiền" }));
 const fillOtp = () => fireEvent.click(screen.getByRole("button", { name: /Tự động điền/ }));

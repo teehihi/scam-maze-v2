@@ -1,3 +1,4 @@
+import { chapter1Names } from "../../../game/narrative/chapter1/characterNames";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUp, ClipboardPaste, SquarePen } from "lucide-react";
 import { isRentalPhone, RENTAL_PHONE, rentalLines } from "../../../game/narrative/chapter1/rentalMeeting";
@@ -89,7 +90,7 @@ export function NewRentalMessage(props: ComposeProps & { back: () => void; close
     </label>
     <div className="min-h-0 flex-1 overflow-y-auto p-3 text-sm" data-touch>
       <p role="status" className={correct ? "text-[#60b5ff]" : "text-zinc-400"}>
-        {correct ? (vi ? "Người cho thuê" : "Prospective landlord")
+        {correct ? chapter1Names.renter[props.locale]
           : (vi ? "Nhập số trong bài đăng trên Maskbook." : "Enter the number from the Maskbook post.")}
       </p>
       {copied && !correct && <button type="button" className="mt-2 flex flex-wrap items-center gap-1 rounded-xl bg-zinc-800 px-2 py-2"

@@ -1,3 +1,4 @@
+import { chapter1Names } from "../../../game/narrative/chapter1/characterNames";
 import { NarrativeSubtitle } from "../../../components/ui/NarrativeSubtitle";
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import * as T from 'three';
@@ -271,7 +272,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
   const complete = order?.bites === mouthfuls.length;
   return <div data-touch className="absolute inset-0 z-30 pointer-events-none text-sm text-white">
     {line && <div className={'absolute inset-x-0 px-5 ' + (showingMenu ? 'bottom-[3%]' : 'bottom-[13%]')}>
-      <NarrativeSubtitle speaker={line.includes('.alex.') ? 'Alex' : vi ? 'Chị bán cơm' : 'Rice vendor'}
+      <NarrativeSubtitle speaker={line.includes('.alex.') ? 'Alex' : chapter1Names.riceVendor[lang]}
         fallback={fallback ? (vi ? 'Chỉ phụ đề' : 'Subtitles only') : undefined}>
         {mission03V6Lines[line][lang]}
       </NarrativeSubtitle>

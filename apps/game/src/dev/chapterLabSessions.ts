@@ -1,3 +1,4 @@
+import { chapter1Names } from "../game/narrative/chapter1/characterNames";
 import type { ChapterSession } from "../game/chapters/chapterSession";
 import { LAST_SUBMISSION_SCENARIO as scenario } from "../game/narrative/chapter1/lastSubmission";
 import { MISSION_02_CONFIG } from "../game/narrative/chapter1/mission02";
@@ -20,7 +21,7 @@ export const labScenes = [
   ["05", "Hẹn ở cổng chợ", "Market-gate appointment"],
   ["06", "Quầy cơm · Ăn từng muỗng", "Rice counter · One bite at a time"],
   ["07", "Cuộc gọi đòi cọc", "Deposit call"],
-  ["08", "Sau cuộc gọi · Chị bán cơm", "After the call · Rice vendor"],
+  ["08", "Sau cuộc gọi · " + chapter1Names.riceVendor.vi, "After the call · " + chapter1Names.riceVendor.en],
   ["09", "Gặp lại ông xe ôm", "Meeting the driver again"],
   ["10", "Về trọ · Gặp Tuấn", "Back home · Tuan"],
   ["11", "Tin nhắn trước deadline", "Message before the deadline"],

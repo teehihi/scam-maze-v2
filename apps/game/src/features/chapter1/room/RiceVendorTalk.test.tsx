@@ -25,6 +25,7 @@ describe("V6 rice counter after the missed viewing", () => {
     const store = atTable(2840);
     const turn = () => store.getState().story?.riceTalk;
     const first = render(<RiceVendorTalk store={store} locale="vi" gain={0} available={available} />);
+    expect(screen.getByText("Chị Hạnh")).toBeTruthy();
     expect(screen.getByText(mission03V6Lines["m03.s08.rice_vendor.02"].vi)).toBeTruthy();
     fireEvent.keyDown(window, { code: "Digit1" });
     expect(turn()?.reply).toBeUndefined();

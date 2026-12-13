@@ -1,3 +1,4 @@
+import { chapter1Names } from "../../../game/narrative/chapter1/characterNames";
 import { ChoicePill } from "../../../components/ui/ChoicePill";
 import { NarrativeSubtitle } from "../../../components/ui/NarrativeSubtitle";
 import type { GameLocale } from "@scammaze/shared-types";
@@ -44,7 +45,7 @@ export function RiceVendorTalk({ store, locale, gain, available }: Props) {
     return () => window.removeEventListener("keydown", onKey, true);
   });
   if (!talk || (!id && !answerable)) return null;
-  const speaker = id?.includes(".alex.") ? "Alex" : vi ? "Chị bán cơm" : "Rice vendor";
+  const speaker = id?.includes(".alex.") ? "Alex" : chapter1Names.riceVendor[locale];
   const option = (key: number, reply: RiceReply, label: string) =>
     <li><ChoicePill keyHint={String(key)} selected={highlighted === reply}
       onPointerEnter={() => setHighlighted(reply)} onFocus={() => setHighlighted(reply)} onClick={() => answer(reply)}>

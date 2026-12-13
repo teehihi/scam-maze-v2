@@ -1,3 +1,4 @@
+import { chapter1Names } from "../../../../game/narrative/chapter1/characterNames";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PhoneCallScreen } from "../../call/PhoneCallScreen";
@@ -47,7 +48,7 @@ export function RentalCall({ story, send, locale, sound, gain = 1, paused, onCal
   const active = stage === "connected" || stage === "failed";
   const id = active ? cue : undefined;
   const alex = cue.includes(".alex.");
-  const label = vi ? "Người cho thuê" : "Prospective landlord";
+  const label = chapter1Names.renter[locale];
   const name = alex ? "Alex" : cue.includes(".operator.") ? (vi ? "Tổng đài" : "Operator") : label;
   const heard = () => send(depositId
     ? { type: "STORY_DEPOSIT", step: "heard", line: depositId }

@@ -112,6 +112,7 @@ it("records missed/declined calls separately and waits until the next callback a
   const answered = render(<v.Device />);
   expect(screen.getAllByTestId("dynamic-island")).toHaveLength(1);
   expect(screen.getByTestId("incoming-call-screen")).toBeTruthy();
+  expect(screen.getByTestId("incoming-call-name").textContent).toBe("Anh Duy");
   click("incoming-call-accept");
   expect(screen.getAllByTestId("dynamic-island")).toHaveLength(1);
   expect(screen.getByTestId("call-screen")).toBeTruthy();

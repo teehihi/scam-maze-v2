@@ -1,3 +1,4 @@
+import { chapter1Names } from "../../../../game/narrative/chapter1/characterNames";
 // The Calls app: Recents (the calls you made and the call log), Contacts and a Keypad, and the call
 // screen. Opening the app, switching tabs and looking at a contact change nothing in the game;
 // the game state changes when a call connects and when Alex takes a turn in it.
@@ -101,7 +102,7 @@ export const CallsApp: React.FC<CallsAppProps> = ({
   };
   const hasContact = Boolean(rental?.story.rentReplies?.length);
   const vi = rental?.locale === "vi";
-  const renter = vi ? "Người cho thuê" : "Prospective landlord";
+  const renter = chapter1Names.renter[rental?.locale ?? "en"];
   const recent = rental?.story.rentalCalls ?? [];
   const historyLabels = vi
     ? { missed: "Gọi nhỡ", declined: "Đã từ chối", cancelled: "Đã hủy", failed: "Không thể kết nối" }

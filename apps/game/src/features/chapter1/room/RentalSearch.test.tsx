@@ -210,7 +210,7 @@ describe("V6 Maskbook & Binh Tay", () => {
     fireEvent.click(screen.getByText(/Chợ Bình Tây · Thứ Năm/));
     expect(send).not.toHaveBeenCalled();
     rerender(screenAt(RENT_MEETING_MINUTE, RENT_GATE.x));
-    fireEvent.click(screen.getByText("Gọi người cho thuê"));
+    fireEvent.click(screen.getByText("Gọi anh Duy"));
     expect(send).toHaveBeenCalledWith({ type: "STORY_RENT", step: "dial", cursor: 0 });
   });
 
@@ -241,7 +241,7 @@ describe("V6 Maskbook & Binh Tay", () => {
       records={{ calls: [], summaries: [], voicemail: null, savedContact: null, deviceActions: [] }}
       messages={[]} onInspectEvidence={vi.fn()} onDeviceAction={vi.fn()} onCallSavedContact={vi.fn()} onClose={vi.fn()} />;
     const { rerender } = render(surface(35_000));
-    fireEvent.click(screen.getByRole("button", { name: /người cho thuê/i }));
+    fireEvent.click(screen.getByRole("button", { name: /anh duy/i }));
     fireEvent.click(await screen.findByRole("button", { name: "Mở Ngân hàng để chuyển khoản" }));
     expect(screen.getByRole("alert").textContent).toContain("Không đủ số dư khả dụng");
     expect((screen.getByRole("button", { name: "Xác nhận chuyển tiền" }) as HTMLButtonElement).disabled).toBe(true);

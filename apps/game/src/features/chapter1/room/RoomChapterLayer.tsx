@@ -1,3 +1,4 @@
+import { chapter1Names } from "../../../game/narrative/chapter1/characterNames";
 import { cueDeadlineDesk, referralDraft } from "./deadlineReply";
 import { MARKET_SHOULDER } from "../../../game/narrative/chapter1/returnRide";
 import { CART_PRICE } from "../../../game/narrative/streetCartLedger";
@@ -1802,7 +1803,7 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
     previousRentalUnread.current = rentalUnread;
     if (rentalUnread == null || phoneUp) return;
     setArrival({ key: ++arrivalCounterRef.current, onPhone: true,
-      title: locale === "vi" ? "Người cho thuê" : "Prospective landlord" });
+      title: chapter1Names.renter[locale] });
   }, [rentalUnread, locale, phoneUp]);
 
   const receiptUp = cartReceipt && outdoors && !clockPaused && !callOpen && !cartScannerActive && !phoneUp;
