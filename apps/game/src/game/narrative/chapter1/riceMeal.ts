@@ -1,4 +1,4 @@
-// Mission 03, scene 06. The diner is optional and remains open after the rendezvous.
+// The public diner accepts orders outside the Mission 03 rendezvous as well.
 // Replay persists discrete actions only. Animation frames, wall time and audio are never saved.
 export const riceMenu = {
   pork: { vi: 'Cơm sườn nướng', en: 'Grilled pork chop with rice', price: 35000, line: 'm03.s06.alex.01' },
@@ -34,6 +34,7 @@ export interface RiceOrder {
 }
 export interface RiceMeal {
   metVendor: true;
+  /** Alex ate here while waiting for the viewing, for the S08 opening line only. */
   ateHere?: true;
   order?: RiceOrder;
 }
@@ -69,7 +70,7 @@ export function validRiceAction(value: Record<string, unknown>): boolean {
 }
 
 // Order IDs and bite ordinals disarm repeated or delayed callbacks, including across visits.
-export function progressRiceMeal(meal: RiceMeal | undefined, action: RiceAction, cash: number): RiceMeal | null {
+export function progressRiceMeal(meal: RiceMeal | undefined, action: RiceAction, cash: number, waitingForViewing: boolean): RiceMeal | null {
   const order = meal?.order;
   if (action.step === 'greet') return meal ? null : { metVendor: true };
   if (action.step === 'order') {
@@ -100,7 +101,7 @@ export function progressRiceMeal(meal: RiceMeal | undefined, action: RiceAction,
       return update({ sauceMl: action.ml, sauceByBite: portions });
     }
     case 'bite': return order.served && action.bite === order.bites + 1 && action.bite <= mouthfuls.length
-      ? { ...update({ bites: action.bite }), ateHere: true } : null;
+      ? { ...update({ bites: action.bite }), ...(waitingForViewing ? { ateHere: true } : {}) } : null;
     // The player may pay for an unfinished meal. No automatic payment on a call or departure.
     case 'pay': return order.served && cash >= riceMenu[order.dish].price ? update({ paid: true }) : null;
   }

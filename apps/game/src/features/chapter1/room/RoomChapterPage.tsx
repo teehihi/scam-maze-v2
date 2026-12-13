@@ -10,6 +10,7 @@
  * (Escape, settings, return to menu), which it skips while a chapter overlay is open.
  */
 import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { nearRiceCounter } from "./riceCounterSite";
 import { ChapterTimeline } from "../world/chapterTimeline";
 import { useTranslation } from "react-i18next";
 import { prefetchStreetStarter } from "../../../game/loading/gameAssetCache";
@@ -423,8 +424,7 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
       )}
 
       {playing && outside.outdoors && outside.mealWorld && mealStore && outside.radar &&
-        (storyContext?.story?.phase === "waiting" || mealStore.getState().riceMeal) &&
-        Math.hypot(outside.radar.position.x + 18.61, outside.radar.position.z + 132.5) < 28 && (
+        nearRiceCounter(outside.radar.position) && (
           <Suspense fallback={null}>
             <RiceCounter world={outside.mealWorld} store={mealStore} bridge={bridge} vi={settings.language === "vi"}
               voiceGain={settings.soundEnabled ? settings.voiceVolume : 0}

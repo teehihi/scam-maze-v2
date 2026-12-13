@@ -960,7 +960,7 @@ function applyAction(state: ChapterState, action: Exclude<CoreAction, { type: "R
     case "RICE_MEAL": {
       if (state.story?.phase === "waiting" && state.story.riceTalk) return reject(REASONS.itemActionUnavailable);
       if (state.status !== "playing" || (state.call.current && action.step !== "serve")) return reject(REASONS.itemActionUnavailable);
-      const riceMeal = progressRiceMeal(state.riceMeal, action, state.resources.cash);
+      const riceMeal = progressRiceMeal(state.riceMeal, action, state.resources.cash, state.story?.phase === "waiting");
       if (!riceMeal) return reject(REASONS.itemActionUnavailable);
       const next = { ...state, riceMeal };
       if (action.step === "pay" && riceMeal.order) {
