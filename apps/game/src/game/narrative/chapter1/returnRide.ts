@@ -34,6 +34,8 @@ export interface ReturnRide {
   index: number;
   overcharged: boolean;
   tookRide: boolean;
+  /** Alex refused the extra fare at yesterday's wrong stop and walked instead. */
+  refusedExtra?: boolean;
   route?: "cub" | "walk" | "bus";
   resolution?: Resolution;
   farePaid?: number;
@@ -45,7 +47,11 @@ export type ReturnAction =
   | { type: "STORY_RETURN"; step: "pass"; leg: number }
   | { type: "STORY_RETURN"; step: "heard"; line: string; reply?: string };
 
-export const returnLine = (r: ReturnRide): Line | undefined => lines[r.scene][r.index];
+export const returnLine = (r: ReturnRide): Line | undefined => {
+  const line = lines[r.scene][r.index];
+  // The same question has two recorded deliveries for the two wrong-stop outcomes.
+  return r.scene === "repeat" && line === "m03.s09.driver.05" && r.refusedExtra ? "m03.s09.driver.09" : line;
+};
 type Pair = { en: string; vi: string };
 // V6 explicitly requests no references to a *repeat* scam on the first incident.
 // These are subtitle-only: never play a recording that contradicts the player's history.
@@ -60,7 +66,7 @@ export function returnSpeech(r: ReturnRide) {
   if (!line) return null;
   const alternate = line === "m03.s09.driver.07" && r.tookRide
     ? { en: "Hey, I gave you a ride yesterday! Back this way again?", vi: "Ơ, chú hôm qua đi xe anh đây mà! Hôm nay lại sang bên này à?" }
-    : !r.overcharged && firstIncident[line];
+    : !r.overcharged && !r.refusedExtra && firstIncident[line];
   return { line, voice: alternate ? null : line, text: alternate || mission03V6Lines[line] };
 }
 
@@ -87,12 +93,12 @@ export function returnChoices(r: ReturnRide, cash: number): Choice[] {
   }
 }
 
-export function progressReturn(story: MainStory, action: ReturnAction, cash: number, tookRide: boolean, overcharged: boolean): MainStory | null {
+export function progressReturn(story: MainStory, action: ReturnAction, cash: number, tookRide: boolean, overcharged: boolean, refusedExtra = false): MainStory | null {
   const r = story.returnRide;
   if (action.step === "meet") {
     if (story.phase !== "leavingMarket" || r) return null;
     return { ...story, phase: "returning", line: null,
-      returnRide: { scene: overcharged ? "repeat" : "first", index: 0, leg: 0, tookRide, overcharged } };
+      returnRide: { scene: overcharged || refusedExtra ? "repeat" : "first", index: 0, leg: 0, tookRide, overcharged, refusedExtra } };
   }
   if (!r || story.phase !== "returning") return null;
   const advance = (scene: Scene, patch?: Partial<ReturnRide>): MainStory => ({
@@ -113,7 +119,8 @@ export function progressReturn(story: MainStory, action: ReturnAction, cash: num
       case "continue": return advance("silence");
       case "walk":
       case "bus": return advance("declined", { route: reply });
-      case "ask": return advance("offer");
+      // Both wrong-stop paths already asked about yesterday's destination in line 05 or 09.
+      case "ask": return advance("offer", { index: r.overcharged || r.refusedExtra ? 1 : 0 });
       case "board": return advance("riding", { route: "cub" });
       default: return advance(reply, { resolution: reply });
     }
