@@ -63,8 +63,8 @@ export function mountRiceCanopy(root:T.Group){
     umbrella.add(...frame);return frame;
   });
   const drape=new T.Group();drape.name='Hanh fitted cart cover';
-  const panels=Array.from({length:4},()=>new T.Mesh(panel(9,14),cloth(0x3b554c,true)));
-  const cap=new T.Mesh(panel(8,12),cloth(0x3f574d,true));
+  const panels=Array.from({length:4},()=>new T.Mesh(panel(9,14),cloth(0x587066,true)));
+  const cap=new T.Mesh(panel(8,12),cloth(0x67766c,true));
   drape.add(...panels,cap);
   drape.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
   root.add(drape);
@@ -131,18 +131,21 @@ export function mountRiceCanopy(root:T.Group){
           const p=m.geometry.getAttribute('position') as T.BufferAttribute;
           for(let r=0;r<=9;r++)for(let c=0;c<=14;c++){
             const u=c/14,h=r/9;
-            const rip=(.008+.023*h)*Math.sin(i*5+c*1.12+r*.45);
-            const y=1.504-h*f*1.35+h*.023*Math.sin(c*.7+i);
+            const folds=Math.sin(i*2.47+c*.82+r*.37)*.54+Math.sin(c*1.61-r*.51+i)*.35;
+            const gather=Math.sin(Math.PI*u)**.34;
+            const rip=gather*h*(.029+.056*folds)*(.45+.55*f);
+            const hem=Math.pow(h,7)*f*(.043*Math.sin(c*.29+i)+.023*Math.sin(c*1.11-i));
+            const y=1.504-h*f*1.34+hem;
             const bd=dimensions(y),[x,z]=bd[i],[xx,zz]=bd[(i+1)%4];
-            p.setXYZ(r*15+c,x+(xx-x)*u+(i%2?rip*(i===1?1:-1)*u*(1-u):0),y,
-              z+(zz-z)*u+(i%2?0:rip*(i===2?1:-1)*u*(1-u)));
+            p.setXYZ(r*15+c,x+(xx-x)*u+(i%2?rip*(i===1?1:-1):0),y,
+              z+(zz-z)*u+(i%2?0:rip*(i===2?1:-1)));
           }
           p.needsUpdate=true;m.geometry.computeVertexNormals();
         }
         const p=cap.geometry.getAttribute('position') as T.BufferAttribute;
         for(let r=0;r<=8;r++)for(let c=0;c<=12;c++){
           const u=r/8,w=c/12;
-          p.setXYZ(r*13+c,left+(right-left)*u,1.505+.014*Math.sin(w*Math.PI)*Math.sin(u*Math.PI),topRear+(topFront-topRear)*w);
+          p.setXYZ(r*13+c,left+(right-left)*u,1.505+Math.sin(w*Math.PI)*Math.sin(u*Math.PI)*(.016+.006*Math.sin(u*12+w*5)),topRear+(topFront-topRear)*w);
         }
         p.needsUpdate=true;cap.geometry.computeVertexNormals();
       }

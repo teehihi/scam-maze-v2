@@ -190,7 +190,7 @@ export function mountRiceKitchen(world: OpenWorldEngine, surface: Object3D, grou
       const now=performance.now()*.001;
       const distance=Math.hypot(world.feet.x-rig.root.position.x,world.feet.z-rig.root.position.z);
       if(!paused&&lastFrame&&now-lastFrame<(distance>14?.16:1/30))return;
-      const dt=paused||!lastFrame?0:Math.min(.090,now-lastFrame);
+      const dt=paused||!lastFrame?0:Math.min(.24,now-lastFrame);
       lastFrame=now;
       timeShown+=dt;
       const weather=world.atmosphere?.state;
