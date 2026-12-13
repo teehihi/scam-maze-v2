@@ -1,3 +1,4 @@
+import { porterShade } from "./porterSurface";
 import * as T from "three";
 import { mission02VoiceUrl } from "../../../chapter1/voice/mission02Voice";
 import type { lineVoiceClock } from "../../../chapter1/device/lineVoice";
@@ -145,7 +146,7 @@ export function createMarketFace(root: T.Object3D, role: Role, mountedCub = fals
   const mood = new T.Vector4(cfg.width,cfg.bend,0,0);
   const compile = m.onBeforeCompile, key = m.customProgramCacheKey();
   const variant = mountedCub ? ":cub-mounted-face-1" : ":cub-face-2";
-  m.customProgramCacheKey = () => key + (sampleCub ? variant : ":market-face-1");
+  m.customProgramCacheKey = () => key + (sampleCub ? variant : role === "delivery" ? ":porter-face-1" : ":market-face-1");
   m.onBeforeCompile = (shader,renderer) => {
     compile.call(m,shader,renderer);
     Object.assign(shader.uniforms,{
@@ -155,7 +156,7 @@ export function createMarketFace(root: T.Object3D, role: Role, mountedCub = fals
     });
     shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\n"+shared)
       .replace("#include <morphtarget_vertex>","#include <morphtarget_vertex>\n"+(sampleCub ? cubDeform(mountedCub) : deform));
-    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\n"+shared+(sampleCub ? cubShade : shade))
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\n"+shared+(sampleCub ? cubShade : role === "delivery" ? porterShade : shade))
       .replace("#include <map_fragment>","#include <map_fragment>\napplyMarketFace(diffuseColor.rgb);");
   };
   m.needsUpdate = true;
