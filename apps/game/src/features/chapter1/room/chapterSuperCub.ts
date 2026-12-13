@@ -1,6 +1,7 @@
 // The Chapter 1 cash ride uses the original rig, without changing any TestBus assets or behavior.
 import * as T from "three";
 import { createMarketFace } from "../../testbus/openworld/simulation/marketFace";
+import { isolateCubSkull } from "./cubSkull";
 import { wrapCubGrip } from "./cubGrip";
 import { lineVoiceClock } from "../device/lineVoice";
 import { createChapterReturnRide, type ReturnHost } from "./chapterReturnRide";
@@ -185,9 +186,13 @@ export function mountChapterSuperCub(
       front = bike.getObjectByName("front_wheel_pivot");
       rear = bike.getObjectByName("rear_wheel_pivot");
       steer = bike.getObjectByName("steering_pivot");
+      // Both the grip and head corrections must remain private to this rider.
+      const riderSkin = person.getObjectByProperty("isSkinnedMesh", true);
+      if (riderSkin instanceof T.SkinnedMesh) riderSkin.geometry = riderSkin.geometry.clone();
       const foot = steer && poseDriver(person, steer);
       if (!front || !rear || !steer || !foot) { failed = true; disposeScene(bike); disposeScene(person); return; }
       setFoot = foot;
+      if (riderSkin instanceof T.SkinnedMesh) isolateCubSkull(riderSkin);
       driverFace = createMarketFace(person,"driver");
       footWeight = 1;
       const box = new T.Box3().setFromObject(bike, true);
@@ -357,7 +362,9 @@ export function mountChapterSuperCub(
           headTarget.y += 1.58;
           head.parent.worldToLocal(headTarget);
           headTarget.sub(head.position);
-          targetYaw = T.MathUtils.clamp(Math.atan2(headTarget.x, headTarget.z), -1.03, 1.03);
+          // The skull now follows the head joint fully, without the torso
+          // cancelling part of its yaw. The eyes take the last few degrees.
+          targetYaw = T.MathUtils.clamp(Math.atan2(headTarget.x, headTarget.z), -.8, .8);
         }
         head.rotation.y = T.MathUtils.damp(head.rotation.y, headNeutralYaw + targetYaw, 7, dt);
       }

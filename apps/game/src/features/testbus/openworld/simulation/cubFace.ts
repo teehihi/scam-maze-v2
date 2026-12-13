@@ -30,7 +30,9 @@ export const cubDeform = /* glsl */`
     vec3 p = pMarket;
     float side = abs(p.x);
     float front = smoothstep(-51.,-22.,p.z);
-    float serious = 1. - smoothstep(-.97,.44,marketMood.z);
+    // With the mounted jaw rigidly bound there is no extra spine attenuation.
+    // Let the cheek settle even on greeting, without a forced downturned lip.
+    float serious = mix(.74,.22,smoothstep(-.97,.44,marketMood.z));
     float cheek = smoothstep(7.,35.,side) * (1.-smoothstep(36.,71.,side));
     float fold = cheek * exp(-pow(abs(p.y-5.)/30.,2.));
     float centre = exp(-dot(p.xy/vec2(17.,15.),p.xy/vec2(17.,15.)));
@@ -42,9 +44,9 @@ export const cubDeform = /* glsl */`
     float lids = exp(-dot(eye/vec2(15.,8.),eye/vec2(15.,8.)));
     vec3 delta = vec3(
       -sign(p.x)*3.5*serious*fold + p.x*(marketSpeech.z*.11-marketSpeech.y*.19)*lips,
-      -9.*marketSpeech.x*jaw + 2.*marketSpeech.w*lips
-      + (2.8*centre-12.6*fold)*serious
-      + 2.6*brow*marketMood.w - lids*marketLook.x*clamp(eye.y,-2.,4.),
+      -7.8*marketSpeech.x*jaw + 2.*marketSpeech.w*lips
+      + (1.7*centre-11.2*fold)*serious
+      + 2.1*brow*marketMood.w - lids*marketLook.x*clamp(eye.y,-2.,4.),
       3.1*marketSpeech.y*lips-1.8*marketSpeech.x*jaw + 2.8*serious*fold);
     transformed += delta * front / marketOrigin.w;
   }
