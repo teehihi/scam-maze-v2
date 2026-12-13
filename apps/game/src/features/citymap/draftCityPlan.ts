@@ -4,6 +4,10 @@ import { approvedBinhTayLayout } from "../testbus/openworld/world/binhTayExpansi
 import type { Feature, Point, Snapshot } from '../map-editor/types';
 import { DraftEditor, bufferSidewalk } from '../map-editor/model';
 import type { City, CityBuilding, CityRect, CityStreet } from './cityGen';
+import { rasterize } from './cityGen';
+import { buildUrbanStreetPlan } from './cityUrbanNetwork';
+import { REAL_WORLD_RECTS } from './realWorldFootprint';
+import { hasCentreBoundary, insideCentreLot } from './saigonCentre/site';
 
 export type DraftEdit = { id:string; before?:Feature; after?:Feature };
 export type DraftCityPlan = {
@@ -64,7 +68,7 @@ export function withDraftCity(city:City,plan:DraftCityPlan){
   if(!e)return [s];
   found.add(e.id);
   if(!e.after)return [];
-  return [{...s,points:e.after.points,widthM:e.after.width??s.widthM}];
+  return [{...s,name:e.after.label || s.name,points:e.after.points,widthM:e.after.width??s.widthM}];
  });
  for(const e of plan.edits){
   const f=e.after;
@@ -72,5 +76,14 @@ export function withDraftCity(city:City,plan:DraftCityPlan){
   streets.push({id:f.id,name:f.label,klass:f.width<5?'alley':f.width>=17?'avenue':'street',points:f.points,widthM:f.width});
   found.add(e.id);
  }
- return {city:{...city,buildings,streets, marketLayout: approvedBinhTayLayout(plan)},found};
+ const saigonCentre = hasCentreBoundary(id => edits.get(id)?.after);
+ const outside = ({x,z}:{x:number;z:number}) => !insideCentreLot(x,z);
+ // The layout worker produces the original city. Its street index and cell
+ // occupancy include the retired road and the buildings removed in this edit.
+ const urbanRoadPlan = city.urbanRoadPlan && buildUrbanStreetPlan(streets,{frame:city.frame,authored:REAL_WORLD_RECTS});
+ const walk = city.walk && rasterize({...city, buildings}, city.walk.step);
+ return {city:{...city,buildings,streets,walk,urbanRoadPlan,saigonCentre,
+    props:saigonCentre ? city.props.filter(outside) : city.props,
+    pois:saigonCentre ? city.pois.filter(outside) : city.pois,
+    marketLayout: approvedBinhTayLayout(plan)},found};
 }

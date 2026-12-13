@@ -273,6 +273,8 @@ export interface City {
     streetName: string;
   };
   apartmentClearance?: CityApartmentClearance;
+  /** Enabled after the approved editor delta has been applied. */
+  saigonCentre?: boolean;
   lttSouthSetback?: boolean;
   urbanRoadPlan?: UrbanStreetPlan;
   retiredRoadSpans?: ReturnType<typeof retireBlockedRoadSpans>["report"];
@@ -2591,7 +2593,7 @@ function subtractRect(rect: CityRect, obstacle: CityRect): CityRect[] {
 }
 
 /** Lưới 1 m: 0 = đi được, 1 = toà nhà, 2 = nước. */
-function rasterize(city: { frame: CityRect; water: Array<CityRect>; buildings: CityBuilding[]; decks?: Array<CityRect> }, step = 0.5): CityWalkGrid {
+export function rasterize(city: { frame: CityRect; water: Array<CityRect>; buildings: CityBuilding[]; decks?: Array<CityRect> }, step = 0.5): CityWalkGrid {
   const f = city.frame;
   const nx = Math.max(1, Math.ceil((f.x1 - f.x0) / step));
   const nz = Math.max(1, Math.ceil((f.z1 - f.z0) / step));

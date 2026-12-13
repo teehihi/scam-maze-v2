@@ -40,6 +40,7 @@ export function approvedDraftPropUsage(edit: DraftPropEdit) {
   const kind = (edit.after ?? edit.before)?.propKind;
   if (!edit.before) return kind === "tree" || kind === "bench" || kind === "street-light";
   return (kind === "tree" && edit.id.startsWith("base:prop:street-mesh:tree:"))
+    || (kind === "bin" && edit.id.startsWith("base:prop:boulevard:bin:"))
     || (kind === "sign" && edit.id.startsWith("base:prop:ltt-native:sign:4.85000:"))
     || (kind === "alley-wall" && edit.id.startsWith("base:prop:alex-alley:alley-wall:")
       && edit.after && !((edit.after.propAngle ?? 0) % 180));

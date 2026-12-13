@@ -1,0 +1,28 @@
+# Saigon Centre survey and integration
+
+## Coordinate frame
+
+One game unit represents a metre. X increases from Lê Lợi towards Huỳnh Thúc Kháng. Z increases from Nam Kỳ Khởi Nghĩa towards Pasteur. These are the names in the supplied delta, including its three explicit label edits. Keep the underlying network IDs.
+
+| Boundary ID | Centreline | Inner limit |
+| --- | ---: | ---: |
+| road:st-x-400 | x 399.804531 | 413.400000 |
+| road:st-z--87 | z −87.299740 | −80.799740 |
+| road:st-x-560 | x 559.811464 | 547.361464 |
+| road:hem-h-458-22-44 | z 21.871229 | 18.050792 |
+
+Intersecting the four extended centrelines gives 17,468.11 m². Subtracting the union of intersecting road, sidewalk and mouth geometry leaves a single four-sided 13,242.16 m² polygon. The long Lê Lợi edge includes the original sidewalk sections 1379, 1385 and 1391. Relying on the regenerated sidewalk alone would remove 1.14547 m of public pavement. The remaining st-x-452 surface ends at z −92.34114, its sidewalk at −92.12114. Both stay in place.
+
+## Data flow
+
+The base generator still runs with its original reservations. Adding a new reservation before replay could renumber the procedural lots. The compiled delta updates the generated parcels and streets, native scene owners handle their own changes, and pavement comes from the editor's effective polygons. The post-edit layout owns the walk grid and road index. Filter old furniture and points by their roots inside the measured boundary. The private editor gets the same data through an in-memory export in the absence of a saved draft.
+
+The input has schema 1, base `saigon-v2:b82b556e5ea25391`, 518 updates, 217 deletions and 123 additions. It changes 454 generated or authored building footprints, removes 146 buildings and adds 13. The 2,428 pavement patches include derived sidewalks. Keep the 128 inherited overlap warnings visible for review. No automatic corrections outside the site.
+
+## Reference areas
+
+Plantec lists 11,084 m² of site and a 7,900 m² extension footprint. The operator's opening release describes 55,500 m² of retail floors across the podium, split between 15,000 m² of department store and 40,500 m² of speciality retail. These numbers have different boundaries. The actual combined podium footprint, public circulation and back-of-house split require separate measurement. Never scale a footprint to the total retail area.
+
+## Period
+
+The architectural target is the atrium before March 2026. Current visitor plan geometry establishes spatial neighbours and suggests dimensions. It cannot establish historical tenants, decoration or exact construction heights. Verify openings and shop types against earlier imagery. Use fictional brands in the game.

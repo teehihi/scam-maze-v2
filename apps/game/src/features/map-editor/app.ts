@@ -1,4 +1,5 @@
 import { withNativePropHandles } from './nativeProps';
+import { approvedCityPlan, approvedEditorDraft } from '../citymap/approvedCity';
 import { crossingPreview, RAMP_COLOR, type CrossingPreview } from './crossingPreview';
 import { bindTrackpadZoom } from './trackpadZoom';
 import { crosswalkStripes, MIN_CROSSWALK_LENGTH } from './crosswalk';
@@ -660,7 +661,14 @@ void(async()=>{
  try {
   const response=await fetch(new URL('./map-editor/saigon-v2.json',document.baseURI));if(!response.ok)throw Error('Không tải được dữ liệu hình học v2.');
   snapshot=await response.json() as Snapshot;editor=new DraftEditor(withNativePropHandles(snapshot));places=mapPlaces(snapshot.features);gameHouseLooks=supportedGameLooks(snapshot.features);
-  try{editor.load();if(editor.protectedImportCount)showToast('Đã giữ các chỉnh sửa khác và trả nhà trọ Alex về gốc.')}catch{showToast('Bản nháp cũ không khớp nền này; giữ nguyên file cũ.',true)}
+  try {
+    // Even an intentionally cleared local draft takes precedence. Never
+    // replace browser storage on boot, or write to the hashed base.
+    if (localStorage.getItem(editor.storageKey) === null && snapshot.base === approvedCityPlan.base)
+      editor.importDraft(approvedEditorDraft());
+    else editor.load();
+    if(editor.protectedImportCount)showToast('Đã giữ các chỉnh sửa khác và trả nhà trọ Alex về gốc.');
+  } catch {showToast('Bản nháp cũ không khớp nền này; giữ nguyên file cũ.',true)}
   el('boot').hidden=true;el('base').textContent='v2 · '+snapshot.base.slice(0,7)+' · '+snapshot.features.length+' đối tượng';updatePrepared();
  }catch(error){const boot=el('boot');boot.textContent=error instanceof Error?error.message:'Không mở được bộ dữ liệu.';boot.dataset.error='true'}
 })();

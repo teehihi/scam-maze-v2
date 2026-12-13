@@ -736,6 +736,9 @@ export class OpenWorldEngine {
       if (this.disposed) return;
       this.lastAssetAt = this.elapsed;
       this.shadowProgramsDirty = true;
+      // On software renderers the decoded source and its GPU copy compete for
+      // the same memory. Upload only what actually reaches the visible set.
+      if (this.software && cityExpansion) return;
       obj.traverse((n) => {
         if (n instanceof T.Mesh && n.material) {
           const mats = Array.isArray(n.material) ? n.material : [n.material];
@@ -762,11 +765,12 @@ export class OpenWorldEngine {
       this.roomLightsGroup.visible = roomLightsWereOn;
     };
     this.onStreetFixtureReady = onAssetLoaded;
-    this.unsubPbrWarmup = onPbrTextureLoaded(enqueueTex);
+    if (!this.software || !cityExpansion) this.unsubPbrWarmup = onPbrTextureLoaded(enqueueTex);
 
-    const deferOptionalLife = external?.roomFirst || external?.deferDistrictLife;
+    const staggerPreview = !external && cityExpansion && this.software && startMode === "after-world-ready";
+    const deferOptionalLife = external?.roomFirst || external?.deferDistrictLife || staggerPreview;
     const lowTextures = this.cityRenderBudget === "compatibility" && requestedQuality !== "medium" && requestedQuality !== "high";
-    this.deferUnseenSkyline = !!external && lowTextures;
+    this.deferUnseenSkyline = (!!external || staggerPreview) && lowTextures;
     const fleet = this.software && deferOptionalLife ? createStreetFleet(lowTextures) : undefined;
     this.streetFleet = fleet;
     const loadBoardingProp = createBoardingPropLoader(fleet && (url => fleet.load(url, true)));
@@ -1021,7 +1025,7 @@ export class OpenWorldEngine {
         }
       }
     });
-    this.exteriorGroup.traverse((obj) => {
+    if (!this.software || !cityExpansion) this.exteriorGroup.traverse((obj) => {
       if (obj instanceof T.Mesh && obj.material) {
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const mat of mats) {
@@ -1052,6 +1056,7 @@ export class OpenWorldEngine {
     this.syncCamera();
     this.clock.start();
     this.raf = requestAnimationFrame(this.tick);
+    this.districts.startOptionalLife();
   }
 
   private buildStandaloneApartment(): void {
@@ -1332,8 +1337,8 @@ export class OpenWorldEngine {
 
   /** Draws every group once into a tiny target with an enlarged sun shadow box so all depth programs link now. */
   private prewarmShadowPrograms() {
-    this.queueAllSceneTextures();
     if(this.cityRenderBudget==="compatibility" || this.external?.roomFirst)return;
+    this.queueAllSceneTextures();
     const light = this.atmosphere.sunLight;
     const cam = light.shadow.camera as T.OrthographicCamera;
     const saved = { l: cam.left, r: cam.right, t: cam.top, b: cam.bottom, far: cam.far };

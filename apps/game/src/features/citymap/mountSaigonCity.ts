@@ -396,7 +396,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       if(new URLSearchParams(location.search).get("alexSun")!=="0"){
         alexSun=makeAlexSun(engine.renderer,()=>engine.atmosphere.sunDir,()=>engine.atmosphere.skyMat.uniforms.uCloudCover.value);
       }
-      draftDetails=mountDraftDetails(root,review,(x,z)=>isBridge?thiNgheGradeAt(x,z):0,{city,night:()=>engine.atmosphere.state.nightFactor,sun:alexSun});
+      draftDetails=mountDraftDetails(root,review,(x,z)=>isBridge?thiNgheGradeAt(x,z):0,{city,night:()=>engine.atmosphere.state.nightFactor,sun:alexSun},software);
       const ground=(x:number,z:number)=>(isBridge?thiNgheGradeAt(x,z):0)+
         (layer.surface?.onSurface(x,z,"sidewalk") || (!layer.surface?.onSurface(x,z) && x>=0 && x<5) ? CURB_HEIGHT : 0);
       draftProps=mountDraftProps(root,review,ground,software,layer.draftMovedTrees,layer.surface,

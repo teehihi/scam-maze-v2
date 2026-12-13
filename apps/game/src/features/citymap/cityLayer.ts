@@ -1,5 +1,6 @@
 import { mountCityGardenTowers } from "./cityGardenTower";
 import type { CityGardenSlot } from "./cityGardenPlan";
+import { CENTRE_LOT, insideCentreLot } from "./saigonCentre/site";
 import { BINH_TAY_WASH_GLSL } from "../testbus/openworld/world/binhTayWashPlan";
 import { binhTayDryFloorGLSL, BINH_TAY_FLOOR_AGE_GLSL } from "../testbus/openworld/world/binhTayAnnexFloor";
 import { makeSouthLightField, SOUTH_FLOOR_LIGHT_GLSL } from "../testbus/openworld/world/binhTaySouthLight";
@@ -177,10 +178,12 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
     draftPavement:opts.draftPavement,
   });
   const vinfastSiteReady = Boolean(opts.reserveVinfastShowroom && vinfastLotClear(city, surface, opts.protectedSolidRects ?? []));
-  const skipTree = (x:number,z:number) => vinfastSiteReady && insideVinfastLot(x,z);
+  const skipTree = (x:number,z:number) => (vinfastSiteReady && insideVinfastLot(x,z))
+    || (city.saigonCentre && insideCentreLot(x,z));
   const validatedCrossings=opts.prepareCrossings?.(surface);
   const streetCrossingClearance=validatedCrossings?planCrossingLandings(validatedCrossings,surface):undefined;
   const authoredFurnitureExclusions = [...AUTHORED_LOT_RESERVATIONS,
+    ...(city.saigonCentre ? [CENTRE_LOT] : []),
     Q10_POCKET_PARK,...(city.apartmentClearance?[city.apartmentClearance.parcel]:[])];
   const propProtection = [...(opts.protectedSolidRects??[]),...authoredFurnitureExclusions];
   const generatedProps=planGeneratedProps(city,surface,{
@@ -1548,7 +1551,7 @@ const addChunked = (
     ? planLongQ9Backfill(surface,[...propProtection,...city.buildings,...furniturePlacementBounds,...meshData.poleSolids]) : undefined;
   const allHouseSlots = [...buildingSlots, ...pasteurSlots, ...routeSlots, ...nativeLots.map(({slot}) => slot), ...(rescueHouse ? [rescueHouse] : [])];
   const authoredBuildings = opts.stageAsset && allHouseSlots.length
-    ? mountCityBuildingAssets(root, allHouseSlots, fallbackGroups, opts.stageAsset, undefined, opts.onRescueHouseMounted) : undefined;
+    ? mountCityBuildingAssets(root, allHouseSlots, fallbackGroups, opts.stageAsset, undefined, opts.onRescueHouseMounted, SOFT_GL) : undefined;
   const cityGarden = cityGardenSlots?.length && opts.stageAsset
     ? mountCityGardenTowers(root, cityGardenSlots, generatedFallbacks, opts.stageAsset) : undefined;
   const broadleafPilot = allowBroadleaf && opts.stageAsset
