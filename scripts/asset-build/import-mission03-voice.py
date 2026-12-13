@@ -17,7 +17,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 GAME = ROOT / "apps/game"
-ASSETS = GAME / "public/audio/mission02"
+ASSETS = GAME / "public/audio"
 VOICE = GAME / "src/features/chapter1/voice/mission03V6Voice.generated.ts"
 LINES = GAME / "src/game/narrative/chapter1/mission03V6Lines.ts"
 STEM = r"(?:m02|m03)\.s\d{2}\.[a-z_]+\.\d{2}"
@@ -100,7 +100,7 @@ def main():
             (locale,id_), data=item
             raw = scratch / f"{locale}-{id_}.mp3"
             clean = scratch / f"{locale}-{id_}.stripped.mp3"
-            dest = ASSETS / locale / "lines" / f"{id_}.mp3"
+            dest = ASSETS / ("mission03" if id_.startswith("m03.") else "mission02") / locale / "lines" / f"{id_}.mp3"
             raw.write_bytes(data)
             pcm, seconds = decoded(raw)
             if dest.exists() and decoded(dest)[0] == pcm:

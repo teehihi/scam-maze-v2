@@ -6,11 +6,11 @@
 // place that turns such an ID into a clip URL, so the street dialogue, the phone and a subtitle
 // player all agree on where a line lives.
 //
-// Layout: `<MISSION02_VOICE_BASE>/<locale>/lines/<stem>.mp3`, the same `<locale>/lines` shape as
-// Mission 01. A line without a clip resolves to `null` and the caller shows subtitles only: a
+// Layout: `<MISSION02_VOICE_BASE|MISSION03_VOICE_BASE>/<locale>/lines/<stem>.mp3`.
+// A line without a clip resolves to `null` and the caller shows subtitles only: a
 // missing recording never blocks the scene and never falls back to another line's audio.
 import type { GameLocale } from "@scammaze/shared-types";
-import { MISSION02_VOICE_BASE } from "../../../config/assetPaths";
+import { MISSION02_VOICE_BASE, MISSION03_VOICE_BASE } from "../../../config/assetPaths";
 import { mission03V6Voice } from "./mission03V6Voice.generated";
 
 export function mission03VoiceSeconds(voiceId: string | null | undefined, locale: GameLocale): number | null {
@@ -24,7 +24,7 @@ export function mission03VoiceSeconds(voiceId: string | null | undefined, locale
  * `mission02Voice.test.ts`).
  */
 export const MISSION02_VOICE_STEMS: Readonly<Record<string, string>> = {
-  ...Object.fromEntries(Object.keys(mission03V6Voice).filter((id) =>
+  ...Object.fromEntries(Object.keys(mission03V6Voice).filter((id) => id.startsWith("m02.") &&
     mission03V6Voice[id].en !== undefined && mission03V6Voice[id].vi !== undefined).map((id) => [id, id])),
 
   // --- Street driver at the Bus 06 stop -------------------------------------------------------
@@ -167,7 +167,8 @@ export function mission02VoiceUrl(
   if (Object.hasOwn(mission03V6Voice, voiceId)) {
     const recording = mission03V6Voice[voiceId];
     const chosen = recording[locale] !== undefined ? locale : englishFallback && recording.en !== undefined ? "en" : null;
-    return chosen ? `${MISSION02_VOICE_BASE}/${chosen}/lines/${voiceId}.mp3` : null;
+    const base = voiceId.startsWith("m03.") ? MISSION03_VOICE_BASE : MISSION02_VOICE_BASE;
+    return chosen ? `${base}/${chosen}/lines/${voiceId}.mp3` : null;
   }
   if (Object.hasOwn(MISSION02_VI_ONLY_VOICE_STEMS, voiceId)) {
     return locale === "vi" ? `${MISSION02_VOICE_BASE}/vi/lines/${MISSION02_VI_ONLY_VOICE_STEMS[voiceId]}.mp3` : null;

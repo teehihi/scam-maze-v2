@@ -159,7 +159,7 @@ def generate():
             voice_id = f"m03.s{scene}.landlord.{number:02}"
             key = voice_id if locale == "vi" else "en:" + voice_id
             text = scripts[voice_id][locale]
-            audio = GAME / f"public/audio/mission02/{locale}/lines/{voice_id}.mp3"
+            audio = GAME / f"public/audio/mission03/{locale}/lines/{voice_id}.mp3"
             digest = sha256(audio.read_bytes()+text.encode()).hexdigest()
             power, duration = decode(audio)
             if scene == "10":

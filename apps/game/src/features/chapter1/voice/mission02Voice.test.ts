@@ -8,7 +8,7 @@ import { mission03Lines } from "../../../game/narrative/chapter1/mission03Lines"
 import { hasMission02Voice, mission03VoiceSeconds, mission02VoiceStem, mission02VoiceUrl, MISSION02_VOICE_PLACEHOLDERS, MISSION02_VOICE_STEMS } from "./mission02Voice";
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
-const lineFile = (locale: string, stem: string) => here(`../../../../public/audio/mission02/${locale}/lines/${stem}.mp3`);
+const lineFile = (locale: string, stem: string) => here(`../../../../public/audio/${stem.startsWith("m03.") ? "mission03" : "mission02"}/${locale}/lines/${stem}.mp3`);
 
 /** Every voice ID of a line Alex speaks in Mission 02: street replies (`labelVoiceId`) and phone transcripts. */
 function alexLineVoiceIds(): string[] {
@@ -150,17 +150,17 @@ describe("V4 interview through the return upstairs", () => {
       const recorded = variants[locale] !== undefined;
       expect(hasMission02Voice(id), id).toBe(Object.keys(variants).length > 0);
       expect(existsSync(lineFile(locale, id)), id).toBe(recorded);
-      const expected = recorded ? `/audio/mission02/${locale}/lines/${id}.mp3` : null;
+      const expected = recorded ? `/audio/${id.startsWith("m03.") ? "mission03" : "mission02"}/${locale}/lines/${id}.mp3` : null;
       expect(mission02VoiceUrl(id, locale), id).toBe(expected);
       expect(mission03VoiceSeconds(id, locale), id).toBe(variants[locale] ?? null);
     }
   });
 
-  it("accounts for the latest 314 recordings without making missing clips requestable", () => {
+  it("accounts for the latest 340 recordings without making missing clips requestable", () => {
     expect(Object.keys(mission03V6Lines)).toHaveLength(184);
     const entries=Object.values(mission03V6Voice);
     expect(entries.filter(v=>v.vi !== undefined)).toHaveLength(181);
-    expect(entries.filter(v=>v.en !== undefined)).toHaveLength(133);
+    expect(entries.filter(v=>v.en !== undefined)).toHaveLength(159);
     expect(mission02VoiceUrl("m03.s03.alex.01","vi")).not.toBeNull();
     expect(mission02VoiceUrl("m03.s03.alex.01","en",true)).toBeNull();
     expect(mission02VoiceUrl("m03.s05.renter.02","vi",true)).toBeNull();
