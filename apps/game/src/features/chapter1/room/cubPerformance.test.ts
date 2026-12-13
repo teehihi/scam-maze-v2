@@ -7,6 +7,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { it, expect, vi } from "vitest";
 import { poseDriver } from "./chapterSuperCub";
 import { cubExpression, cubOfferBeat, marketTake } from "../../testbus/openworld/simulation/marketFace";
+import { cubCoarticulation } from "../../testbus/openworld/simulation/cubFace";
 import { cubTracks } from "../../testbus/openworld/simulation/cubTracks.generated";
 import { mission02VoiceUrl } from "../voice/mission02Voice";
 
@@ -35,6 +36,20 @@ it("distinguishes the solicitation, surcharge and Alex's response without bobbin
   expect(demanding.smile).toBeLessThan(0);
   expect(cubExpression("m02.driver.stop",false).brow).toBeGreaterThan(demanding.brow);
 });
+it("softens peaks, preserves closures and releases at the end of actual Vietnamese takes",()=>{
+  const sample=cubCoarticulation();
+  const take=cubTracks["vi:m02.driver.stop"];
+  for(const [at,key] of take.keys) {
+    const frame=sample(take,at/1000);
+    expect(frame.jawOpen).toBeLessThanOrEqual(.66);
+    if(key==="m" || key==="-") expect(frame.jawOpen).toBeCloseTo(0,5);
+  }
+  expect(sample(take,.325).jawOpen).toBeGreaterThan(.25);
+  expect(sample(undefined,1).jawOpen).toBe(0);
+  expect(cubExpression("m03.s09.driver.22",false).smile).toBeLessThan(cubExpression(null,false).smile);
+  expect(cubExpression("m03.s09.alex.22",false)).toEqual(cubExpression(null,false));
+});
+
 it("tracks both grips through steering and plants the actual skinned shoe at rest",async()=>{
   vi.stubGlobal("self",globalThis);
   vi.stubGlobal("Image", class { height=1; onload!:()=>void; set src(_url:string){queueMicrotask(()=>this.onload());} });
@@ -46,18 +61,36 @@ it("tracks both grips through steering and plants the actual skinned shoe at res
     const bike=await load("chapter1/vehicles/super-cub-rig.glb");
     const pivot=bike.getObjectByName("steering_pivot")!;
     const inverse=pivot.quaternion.clone().invert();
+    const mesh=person.getObjectByProperty("isSkinnedMesh",true) as T.SkinnedMesh;
+    const mask=Array.from({length:mesh.geometry.attributes.position.count},(_,i)=>i).filter(i=>Math.abs(mesh.geometry.attributes.position.getX(i))>.655);
     const apply=poseDriver(person,pivot);
     if(!apply)throw Error("Driver IK unavailable");
-    let max=0;
+    let max=0,nearest=Infinity,farthest=0;
+    const v=new T.Vector3(), neutral=inverse.clone().invert();
+    const unsteer=new T.Quaternion();
     for(let i=0;i<=120;i++){
       pivot.rotation.y=.42*(i/60-1);
       apply(0);
       person.updateMatrixWorld(true);
+      unsteer.copy(neutral).multiply(pivot.quaternion.clone().invert());
       for(const sign of [-1,1]){
+        // Check the skinned surface, not only the abstract hand socket.
+        let contact=Infinity, wrapped=0;
+        for(const index of mask) {
+          mesh.getVertexPosition(index,v).applyMatrix4(mesh.matrixWorld)
+            .sub(pivot.position).applyQuaternion(unsteer).add(pivot.position);
+          if(v.x*sign<.33 || v.x*sign>.438) continue;
+          const radial=Math.hypot(v.y-1.066,v.z-.334);
+          if(v.y<1.071 && v.z>.350) wrapped++;
+          contact=Math.min(contact,radial);
+        }
+        expect(wrapped).toBeGreaterThan(0);
+        nearest=Math.min(nearest,contact);
+        farthest=Math.max(farthest,contact);
         const hand=person.getObjectByName(sign===1?"hand_l":"hand_r")!;
-        const palm=new T.Vector3(sign*.063,-.054,0).applyQuaternion(hand.getWorldQuaternion(new T.Quaternion()))
+        const palm=new T.Vector3(sign*.047,-.054,0).applyQuaternion(hand.getWorldQuaternion(new T.Quaternion()))
           .add(hand.getWorldPosition(new T.Vector3()));
-        const grip=new T.Vector3(sign*.29,1.07,.33).sub(pivot.position).applyQuaternion(inverse)
+        const grip=new T.Vector3(sign*.37,1.066,.334).sub(pivot.position).applyQuaternion(inverse)
           .applyQuaternion(pivot.quaternion).add(pivot.position);
         max=Math.max(max,palm.distanceTo(grip));
       }
@@ -66,6 +99,8 @@ it("tracks both grips through steering and plants the actual skinned shoe at res
     person.updateMatrixWorld(true);
     const y=new T.Box3().setFromObject(person,true).min.y-new T.Box3().setFromObject(bike,true).min.y;
 
+    expect(nearest).toBeGreaterThan(.020);
+    expect(farthest).toBeLessThan(.023);
     expect(max).toBeLessThan(.003);
     expect(Math.abs(y)).toBeLessThan(.002);
   } finally {vi.unstubAllGlobals();}

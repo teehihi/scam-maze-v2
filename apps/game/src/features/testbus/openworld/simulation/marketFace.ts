@@ -1,6 +1,7 @@
 import * as T from "three";
 import { mission02VoiceUrl } from "../../../chapter1/voice/mission02Voice";
 import type { lineVoiceClock } from "../../../chapter1/device/lineVoice";
+import { cubDeform, cubShade, cubCoarticulation } from "./cubFace";
 import { cubTracks } from "./cubTracks.generated";
 import { marketTracks } from "./marketTracks.generated";
 import { createSpeechPose, sampleSpeechPose } from "./visemeSampler";
@@ -92,11 +93,12 @@ const shade = /* glsl */`
 
 /** Clip-independent direction: no audio energy is ever routed into head motion. */
 export function cubExpression(id: string | null, speaking: boolean) {
+  if (!id?.includes(".driver.")) return { smile: -.50, brow: .02 };
   const dispute = /\.(stop|walk|pay_extra|16|17|19|20|22|23|24|25)$/.test(id ?? "");
   const invite = /\.(ambient|opening|board|01|02|18|21)$/.test(id ?? "");
-  if (!speaking) return { smile: dispute ? -.56 : -.13, brow: .14 };
-  if (dispute) return { smile: -.96, brow: -.85 };
-  return invite ? { smile: .63, brow: .61 } : { smile: .01, brow: .28 };
+  if (!speaking) return { smile: dispute ? -.88 : -.46, brow: dispute ? -.23 : .12 };
+  if (dispute) return { smile: -.96, brow: -.65 };
+  return invite ? { smile: .46, brow: .49 } : { smile: .01, brow: .28 };
 }
 
 /** One invitation / fare beat on the free arm; no loop while waiting for Alex. */
@@ -113,10 +115,11 @@ export function createMarketFace(root: T.Object3D, role: Role) {
   if (!(mesh instanceof T.SkinnedMesh) || !(mesh.material instanceof T.MeshStandardMaterial)) return;
   const m = mesh.material;
   const cfg = scans[role];
+  const sampleCub = role === "driver" ? cubCoarticulation() : null;
   const speech = new T.Vector4(0,0,0,0), look = new T.Vector3();
   const mood = new T.Vector4(cfg.width,cfg.bend,0,0);
   const compile = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.customProgramCacheKey = () => key + ":market-face-1";
+  m.customProgramCacheKey = () => key + (sampleCub ? ":cub-face-2" : ":market-face-1");
   m.onBeforeCompile = (shader,renderer) => {
     compile.call(m,shader,renderer);
     Object.assign(shader.uniforms,{
@@ -125,19 +128,19 @@ export function createMarketFace(root: T.Object3D, role: Role) {
       marketSpeech:{ value:speech }, marketLook:{ value:look }, marketMood:{ value:mood },
     });
     shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\n"+shared)
-      .replace("#include <morphtarget_vertex>","#include <morphtarget_vertex>\n"+deform);
-    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\n"+shared+shade)
+      .replace("#include <morphtarget_vertex>","#include <morphtarget_vertex>\n"+(sampleCub ? cubDeform : deform));
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\n"+shared+(sampleCub ? cubShade : shade))
       .replace("#include <map_fragment>","#include <map_fragment>\napplyMarketFace(diffuseColor.rgb);");
   };
   m.needsUpdate = true;
   const { smoothstep, damp, clamp } = T.MathUtils;
-  const pose = createSpeechPose(), local = new T.Vector3();
+  const marketPose = createSpeechPose(), local = new T.Vector3();
   const head = root.getObjectByName("Head") ?? root.getObjectByName("head");
   const cycle = [2.25,5.9,10.61,13.48,18.22];
   return (dt: number, t: number, id: string | null, clock: MarketClip, focus?: T.Vector3 | null) => {
     const take = marketTake(role,id,clock);
-    sampleSpeechPose(take,clock?.time,pose);
-    const ease = role === "driver" && !take ? 1 : 1 - Math.exp(-dt*30);
+    const pose = sampleCub ? sampleCub(take,clock?.time) : sampleSpeechPose(take,clock?.time,marketPose);
+    const ease = sampleCub && !take ? 1 : 1 - Math.exp(-dt*(sampleCub && pose.mouthClose<.1 ? 22 : 30));
     speech.x += (pose.jawOpen*(1-pose.mouthClose)-speech.x)*ease;
     speech.y += (pose.mouthPucker + pose.mouthFunnel*.27 - speech.y)*ease;
     speech.z += (pose.mouthStretch-speech.z)*ease;

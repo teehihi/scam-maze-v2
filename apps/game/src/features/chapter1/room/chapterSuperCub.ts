@@ -1,6 +1,7 @@
 // The Chapter 1 cash ride uses the original rig, without changing any TestBus assets or behavior.
 import * as T from "three";
 import { createMarketFace } from "../../testbus/openworld/simulation/marketFace";
+import { wrapCubGrip } from "./cubGrip";
 import { lineVoiceClock } from "../device/lineVoice";
 import { createChapterReturnRide, type ReturnHost } from "./chapterReturnRide";
 import { mountReturnNeighbor } from "./chapterReturnNeighbor";
@@ -40,6 +41,7 @@ export interface SuperCubStory extends ReturnHost {
 /** Local (bike-relative) two-bone pose aimed at genuine grip and footpeg locations. */
 export function poseDriver(driver: T.Object3D, pivot: T.Object3D) {
   const up = new T.Vector3(0, 1, 0);
+  wrapCubGrip(driver);
   const bound = new T.Box3().setFromObject(driver, true);
   driver.scale.setScalar(1.69 / Math.max(.1, bound.max.y - bound.min.y));
   driver.updateMatrixWorld(true);
@@ -98,7 +100,7 @@ export function poseDriver(driver: T.Object3D, pivot: T.Object3D) {
         const rotation = new T.Quaternion().setFromEuler(new T.Euler(
           pivot.rotation.x, .42*(2*i/arc-1), pivot.rotation.z, pivot.rotation.order,
         )).multiply(inverseRest);
-        const target = new T.Vector3(x*.29,1.124,.267).sub(pivot.position).applyQuaternion(rotation).add(pivot.position);
+        const target = new T.Vector3(x*.37,1.120,.287).sub(pivot.position).applyQuaternion(rotation).add(pivot.position);
         solve(upper,lower,hand,target,new T.Vector3(x*.5,-1,-.3));
         hand.quaternion.copy(lower.getWorldQuaternion(new T.Quaternion()).invert())
           .multiply(rotation).multiply(new T.Quaternion().setFromAxisAngle(up,-x*Math.PI/2));
