@@ -80,7 +80,7 @@ function support(actor:Object3D, hand:Bone, sign:number, seat:number, pose:RiceS
 
 // Bind before creating the vendor controller. The same controller owns order
 // time, pause, handoff and return; the service has no second ticker.
-export function bindHanhVendor(station: RiceVendorStation, actor: Object3D, cache: ReturnType<typeof readHanhStudy>) {
+export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"|"dish">, actor: Object3D, cache: ReturnType<typeof readHanhStudy>) {
   const {surface,table,dish} = station;
   const kitchen = kitchenAt(surface)?.rig;
   if (!kitchen || actor.parent) throw Error('Expected a mounted kitchen and unattached actor');
@@ -167,9 +167,9 @@ const fetchBytes = async (name: string, signal: AbortSignal, packed = false) => 
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 };
 
-// The order owns this actor and disposes it alongside the tray. Never fetch on
-// New Game or when restoring a meal already on the table.
-export async function loadHanhVendor(station: RiceVendorStation, outerSignal: AbortSignal) {
+// Only the nearby stall or the active local meal owns this actor, never both.
+// The scene puts no character asset on the New Game loading path.
+export async function loadHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"|"dish">, outerSignal: AbortSignal) {
   const cancel = new AbortController(), signal = cancel.signal;
   const onCancel = () => cancel.abort();
   if (outerSignal.aborted) return null;

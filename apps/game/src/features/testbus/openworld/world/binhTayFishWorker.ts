@@ -32,7 +32,7 @@ export const BINH_TAY_FLORAL_SORTER = {
 } as const satisfies Station;
 
 export const BINH_TAY_WET_STALL_WEIGHER = {
-  ...BINH_TAY_FISH_STATIONS[1], height:1.57, x:-31.92, z:-81.23,
+  ...BINH_TAY_FISH_STATIONS[1], height:1.57, x:-31.92, z:-81.23, radius:28,
   model:"assets/saigon/binh-tay/fixtures/fish-seller-striped-boots-rig.glb", localAsset:true,
 } as const satisfies Station;
 
@@ -159,6 +159,18 @@ export function closestHand(arm:WorkingArm) {
   };
 }
 
+// Three batches, then pause with the pan steady to check the dial and
+// look back up the aisle. Sample absolute time so streaming never resets work.
+export function fishWeighingBeat(time: number) {
+  const period = 3 / .21;
+  const elapsed = time % (period + 3);
+  const hold = elapsed - period;
+  return {
+    phase: (Math.min(elapsed, period) * .21 + .18) * Math.PI * 2,
+    glance: T.MathUtils.smoothstep(hold, .55, 1.1) - T.MathUtils.smoothstep(hold, 2.15, 2.85),
+  };
+}
+
 function makeVendorTick(rig:Rig,station:Station) {
   const left=closestHand(rig.left), right=closestHand(rig.right);
   const leftTarget=new T.Vector3(),rightTarget=new T.Vector3();
@@ -187,7 +199,8 @@ function makeVendorTick(rig:Rig,station:Station) {
     rig.holder.visible=!!cue || fishWorkerActive(hour,x,z,station);
     if(!rig.holder.visible||cue)return;
     // Off-camera distances and repeated RAF do not tick a mixer or rebuild anything.
-    const tick=Math.floor(time*20);
+    const distant = station === BINH_TAY_WET_STALL_WEIGHER && (x-station.x)**2 + (z-station.z)**2 > 15**2;
+    const tick=Math.floor(time*(distant ? 5 : 20));
     if(tick===lastTick)return;
     lastTick=tick;
     rig.holder.rotation.y = station.yaw;
@@ -206,10 +219,12 @@ function makeVendorTick(rig:Rig,station:Station) {
     }else{
       // One hand steadies the pan; the other alternates between the nearby fish
       // tray and the scale, including a brief look down at the dial.
-      const sweep=T.MathUtils.smootherstep(.5-.5*Math.cos((time*.21+.18)*Math.PI*2),.15,.86);
+      const beat = station.localAsset ? fishWeighingBeat(time) : null;
+      const glance = beat?.glance ?? 0;
+      const sweep=T.MathUtils.smootherstep(.5-.5*Math.cos(beat?.phase ?? (time*.21+.18)*Math.PI*2),.15,.86);
       const lift=Math.sin(Math.PI*sweep);
       pose(rig.spine,spineRest,(station.localAsset ? .67 : .30)+.115*lift,-.062*Math.sin(time),-.036);
-      pose(rig.head,headRest,.22+.067*sweep,.12-.13*lift,.048);
+      pose(rig.head,headRest,.22+.067*sweep-.49*glance,.12-.13*lift+.33*glance,.048);
       if(station.localAsset){
         leftTarget.set(scale.x+.25,scale.y+.12,scale.z+.04);
         rightTarget.set(scale.x+.22-.06*sweep,scale.y+.125+lift*.15,scale.z+.05+.32*(1-sweep));

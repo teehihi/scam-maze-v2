@@ -199,21 +199,33 @@ export function mountPackPose(actor:T.Group, skin:T.SkinnedMesh) {
     const upper=bone("UpperArm"), elbow=bone("Forearm"), hand=bone("Hand");
     if(!upper||!elbow||!hand)return [];
     const actualSide=Math.sign(actor.worldToLocal(hand.getWorldPosition(new T.Vector3())).x)||sign;
-    return [{arm:limbSolver(upper,elbow,hand,new T.Vector3(actualSide,-.7,-.2)), sign:actualSide}];
+    return [{arm:limbSolver(upper,elbow,hand,new T.Vector3(actualSide,-.7,-.2)), sign:actualSide, offset:sign<0?0:.5}];
   });
   const goal=new T.Vector3();
-  return (gait:number, walking:boolean, grip:number, shut:number) => {
+  return (gait:number, walking:boolean, grip:number, shut:number, cycleLength=.48) => {
     actor.updateWorldMatrix(true,true);
     for(const {leg,offset,rest} of legs) {
-      const phase = (gait + offset) % 1;
-      const stride = phase<.58 ? .14-phase*.48 : -.138 + (phase-.58)*.662;
+      const phase = (gait + .29 + offset) % 1;
+      // The stance shoe travels back by exactly the root's travel during contact.
+      const stride = cycleLength * (phase<.58 ? .29-phase : -.29+(phase-.58)*.58/.42);
       const lift = phase<.58 ? 0 : .052*Math.sin(Math.PI*(phase-.58)/.42);
       goal.copy(rest);
       if(walking) {goal.z += stride*(grip>.3?-1:1); goal.y += lift;}
       leg.point(actor.localToWorld(goal),actor,.96);
     }
     const hold=Math.max(grip,shut);
-    if (hold<.001) return;
+    if (hold<.001) {
+      // Idle keys leave both arms frozen in mid-stride. Counter-swing each
+      // wrist opposite the same-side leg, only while the hands are empty.
+      if (walking) for (const {arm,offset} of hands) {
+        const swing = Math.sin(2*Math.PI*(gait+offset));
+        actor.worldToLocal(arm.wrist.getWorldPosition(goal));
+        goal.z += .131*swing;
+        goal.y += .032*swing*swing;
+        arm.point(actor.localToWorld(goal),actor,.84);
+      }
+      return;
+    }
     for(const {arm,sign} of hands) {
       if (shut>.01 && sign<0) continue;
       goal.set(sign*.205,grip>=shut?.61:.83+.28*shut,grip>=shut?.168:.255);

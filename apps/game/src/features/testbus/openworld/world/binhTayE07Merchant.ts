@@ -54,9 +54,9 @@ export async function mountBinhTayIndoorMerchant(parent: T.Group, stall: IndoorS
   let lastStep = -1;
   const stepSeconds = 1 / 20;
   const offset = stall.id === E07_MERCHANT_ID ? 0 : (stall.id.charCodeAt(0) * 5 + Number(stall.id.slice(1)) * 7) % 29;
-  return (hour: number, time: number, px: number, pz: number) => {
+  return (hour: number, time: number, px: number, pz: number, secondsPerHour?: number) => {
     const near = (px-stall.x)**2 + (pz-stall.z)**2 < 22**2;
-    const pack = near && parent.visible ? stallPackUp(stall,hour).pose : null;
+    const pack = near && parent.visible ? stallPackUp(stall,hour,secondsPerHour).pose : null;
     const activity = pack ? "idle" : parent.visible ? indoorMerchantActivity(stall, hour, time, px, pz, offset) : null;
     actor.visible = activity !== null;
     if (!activity) {
@@ -87,7 +87,7 @@ export async function mountBinhTayIndoorMerchant(parent: T.Group, stall: IndoorS
       mixer.update(dt);
       if(pack) {
         if(task)task.prop.visible=false;
-        packPose(pack.gait,pack.walking??false,pack.grip,pack.shut);
+        packPose(pack.gait,pack.walking??false,pack.grip,pack.shut,pack.stride);
       } else {
         task?.apply(next.time / next.getClip().duration, activity === "stock",
           (px - stall.x)**2 + (pz - stall.z)**2 < 13.5**2, next.getEffectiveWeight());

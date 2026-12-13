@@ -1,3 +1,4 @@
+import { CHAPTER1_REAL_MS_PER_GAME_MINUTE } from "../../../../game/narrative/world";
 import * as T from "three";
 import { describe, expect, it } from "vitest";
 import { makeIndoorStall, indoorStallAt } from "./binhTayIndoorStalls";
@@ -40,5 +41,35 @@ describe("Bình Tây cart and merchant close together", () => {
     expect(facing>0?collider.x1-stall.x:stall.x-collider.x0).toBeLessThan(-.06);
     update(10);
     expect(cart.position.x).toBeCloseTo(stall.x+facing*MARKET_CART.open);
+  });
+});
+
+
+describe("Bình Tây merchant playable pace", () => {
+  const chapter = CHAPTER1_REAL_MS_PER_GAME_MINUTE * 60 / 1000;
+  const stall = makeIndoorStall("E09", "dry-goods", 3, -1, 0, 0, 3.8);
+  it("does not interpolate a two-metre E09 exit over 120 real seconds", () => {
+    const departure=stall.closes+3/60;
+    expect(departure).toBeCloseTo(17+31/60);
+    for (const rate of [chapter, 60/1.6]) {
+      const sample=(s:number)=>stallPackUp(stall,departure+s/rate,rate).pose;
+      expect(sample(.2)?.walking).toBe(false);
+      const a=sample(.5)!, b=sample(2.349)!;
+      expect(Math.hypot(a.u-b.u,a.v-b.v)/1.849).toBeCloseTo(1.09,2);
+      expect(b.gait).toBeCloseTo(2,2);
+      expect(sample(2.36)).toBeNull();
+      expect(sample(1)).toMatchObject({walking:true});
+    }
+    expect(stallPackUp(stall,17+36/60,chapter).pose).toBeNull();
+  });
+  it("keeps the cart and actor together at the chapter clock rate on reload", () => {
+    const sample=(remaining:number)=>stallPackUp(stall,stall.closes-remaining/chapter,chapter);
+    expect(sample(60).cart).toBe(MARKET_CART.open);
+    const pull=sample(3.4);
+    expect(pull.pose?.grip).toBe(1);
+    expect(pull.pose!.u).toBeCloseTo(pull.cart-.518,4);
+    expect(sample(.45).pose!.u).toBeGreaterThan(.5);
+    expect(sample(3.4)).toEqual(pull);
+    expect(sample(.2).cart).toBe(MARKET_CART.parked);
   });
 });

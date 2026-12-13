@@ -22,8 +22,8 @@ import { fitRouteProp, ROUTE_PROP_URL } from '../../testbus/openworld/world/saig
 import type { OpenWorldEngine } from '../../testbus/openworld/world/OpenWorldEngine';
 import type { RoomStoryBridge } from './roomStoryBridge';
 
-const site = { id: 'mission03-rice-counter', kind: 'lunch-table', x:-18.61, y:.182, z:-132.5,
-  yaw:Math.PI/2, maxScale:.92, maxWidth:1.44, maxDepth:1.74, maxHeight:1.01 } as const;
+import { nearRiceCounter, riceCounterSite as site } from './riceCounterSite';
+
 const callout = 'm03.s06.rice_vendor.01';
 const invitation = 'm03.s06.rice_vendor.02';
 const menuLine = 'm03.s06.rice_vendor.03';
@@ -77,10 +77,13 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
   const [declined,setDeclined] = useState(false);
   const [menu,setMenu] = useState(false);
   const [near,setNear] = useState(false);
+  const [staffNearby,setStaffNearby] = useState(false);
   const isPaused = useRef(paused);
   isPaused.current = paused;
   const order = useChapterState(store,s=>s.riceMeal?.order);
   const awaitingTalk = useChapterState(store, s=>atRiceConversation(s.story));
+  const waitingForViewing = useChapterState(store,s=>s.story?.phase === "waiting");
+  const hasSeatedOrder = !!order?.seat && !order.paid;
   const atTalk = awaitingTalk && (!order || order.paid);
   const blockingDevice = useChapterState(store,s=>!!s.call.current || s.phone.open ||
     s.story?.deposit?.phase === 'call');
@@ -90,7 +93,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
   const blocked = () => isPaused.current || world.onBus || !!world.storyNpcs.getActiveDialogue() ||
     bridge.overlayOpen() || !!store.getState().conversation || !!store.getState().call.current || store.getState().phone.open ||
     store.getState().story?.deposit?.phase === 'call';
-  const within = (metres:number) => world.feet.y < .7 && Math.hypot(world.feet.x-site.x,world.feet.z-site.z) < metres;
+  const within = (metres:number) => world.feet.y < .7 && nearRiceCounter(world.feet,metres);
   const inReach = () => within(1.64);
   const advertising = lines[0] === callout;
 
@@ -158,6 +161,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     if (!siteView) return;
     const refresh = () => {
       if (isPaused.current) return;
+      setStaffNearby(previous => within(previous ? 13 : 10));
       const clear = within(4.3) && !blocked();
       const available = clear && inReach();
       setEarshot(clear);
@@ -178,6 +182,26 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     raf = requestAnimationFrame(speak);
     return () => { window.clearInterval(timer); cancelAnimationFrame(raf); };
   }, [world, siteView, bridge, store]);
+
+  // The stall has a merchant before the player orders. Release her idle
+  // binding before the seated order becomes the sole owner of the actor.
+  useEffect(() => {
+    if (!siteView || !staffNearby || hasSeatedOrder) return;
+    const scope = new AbortController();
+    let active: {dispose(): void} | null = null;
+    const table = new T.Group();
+    table.position.x = .110;
+    table.rotation.y = Math.PI / 2;
+    void import("../../testbus/openworld/simulation/hanhVendor").then(async ({loadHanhVendor}) => {
+      if (scope.signal.aborted) return;
+      const ready = await loadHanhVendor({surface:siteView.surface,table,dish:'egg'},scope.signal);
+      if (scope.signal.aborted) ready?.dispose();
+      else active = ready;
+    }).catch(error => {
+      if (!scope.signal.aborted) console.warn('Could not place the rice merchant at her stall',error);
+    });
+    return () => { scope.abort(); active?.dispose(); };
+  }, [siteView, staffNearby, hasSeatedOrder]);
 
   // Do not rebuild visual state on every accepted bite; the driver owns the current animation.
   useEffect(() => {
@@ -207,7 +231,8 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
         if (!store.getState().riceMeal && !store.dispatch({ type:'RICE_MEAL',step:'greet' }).accepted) return;
         const skip = menu || code === 'KeyX';
         setDeclined(skip);
-        setLines(skip ? ['m03.s06.alex.06','m03.s06.rice_vendor.08'] : [menuLine]);
+        // The recorded refusal mentions waiting for someone; don't play it on a free visit.
+        setLines(skip ? (waitingForViewing ? ['m03.s06.alex.06','m03.s06.rice_vendor.08'] : []) : [menuLine]);
         setMenu(!skip);
       } else if (menu) {
         const dish = dishes.find((_,i)=>code === 'Digit'+(i+1));

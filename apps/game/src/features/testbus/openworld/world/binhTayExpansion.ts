@@ -1256,8 +1256,8 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
     mountStallCart(root,solids,stall,BINH_TAY_ANNEX_DATUM,
       {wood:timber,frame:iron,trim:gray,wheel:soot},
       cart=>mobileBinhTayStock(cart,wares,stall.id)));
-  const updateAnnexTrading = rollingStalls && ((hour:number,x:number,z:number) => {
-    tickCarts?.forEach(tick=>tick(hour));
+  const updateAnnexTrading = rollingStalls && ((hour:number,x:number,z:number,secondsPerHour?:number) => {
+    tickCarts?.forEach(tick=>tick(hour,secondsPerHour));
     rollingStalls.update(hour,x,z);
   });
   const realIndoorStock=mountBinhTayAnnexWallStock(wings,wares,layout?southShift:undefined);
