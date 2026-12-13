@@ -81,15 +81,24 @@ export function poseDriver(driver: T.Object3D, pivot: T.Object3D) {
   // The reference mesh has no finger or jaw bones. A grip is at the palm,
   // not the wrist joint. Bake both IK arcs before the bike enters world space.
   const spine = bone("spine_01","Spine"), neck = bone("neck_01","Neck");
-  if (spine && neck) {
-    spine.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.64));
-    neck.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-.56));
-    driver.updateMatrixWorld(true);
-  }
   const steerPoses: ((index: number, alpha: number) => void)[] = [];
   const rest = pivot.quaternion.clone(), arc = 24;
   const inverseRest = rest.clone().invert();
+  // A fixed 37° lean compensated for the far grip at full steering lock,
+  // leaving the driver crouched even when parked. Reach with the shoulders
+  // first, then incline only as much as the far handle needs in a turn.
+  const back = spine && neck ? [spine, neck] : [];
+  const neutral = back.map(joint=>joint.quaternion.clone());
+  const pitch = new T.Vector3(1,0,0);
+  const backFrames = Array.from({length:arc+1},(_,i)=>{
+    const lean = .27 + .23*(2*i/arc-1)**2;
+    return neutral.map((base,j)=>new T.Quaternion().setFromAxisAngle(pitch,j===0?lean:.08-lean).multiply(base));
+  });
+  steerPoses.push((i,alpha)=>back.forEach((joint,j)=>
+    joint.quaternion.slerpQuaternions(backFrames[i][j],backFrames[i+1][j],alpha)));
   for (const [side, label, x] of [["l","Left", 1],["r","Right",-1]] as const) {
+    const shoulder = bone("clavicle_"+side,label+"Shoulder");
+    if (shoulder) shoulder.quaternion.premultiply(new T.Quaternion().setFromEuler(new T.Euler(0,-.43*x,-.14*x)));
     const upper = bone("upperarm_"+side,label+"Arm"), lower = bone("lowerarm_"+side,label+"ForeArm");
     const hand = bone("hand_"+side,label+"Hand");
     if (upper && lower && hand) {
@@ -97,12 +106,13 @@ export function poseDriver(driver: T.Object3D, pivot: T.Object3D) {
       const base = joints.map(joint=>joint.quaternion.clone());
       const frames = Array.from({length:arc+1},(_,i)=>{
         joints.forEach((joint,j)=>joint.quaternion.copy(base[j]));
-        upper.updateMatrixWorld(true);
+        back.forEach((joint,j)=>joint.quaternion.copy(backFrames[i][j]));
+        upper.updateWorldMatrix(true,true);
         const rotation = new T.Quaternion().setFromEuler(new T.Euler(
           pivot.rotation.x, .42*(2*i/arc-1), pivot.rotation.z, pivot.rotation.order,
         )).multiply(inverseRest);
         const target = new T.Vector3(x*.37,1.120,.287).sub(pivot.position).applyQuaternion(rotation).add(pivot.position);
-        solve(upper,lower,hand,target,new T.Vector3(x*.5,-1,-.3));
+        solve(upper,lower,hand,target,new T.Vector3(x*.18,-1,-.3));
         hand.quaternion.copy(lower.getWorldQuaternion(new T.Quaternion()).invert())
           .multiply(rotation).multiply(new T.Quaternion().setFromAxisAngle(up,-x*Math.PI/2));
         return joints.map(joint=>joint.quaternion.clone());

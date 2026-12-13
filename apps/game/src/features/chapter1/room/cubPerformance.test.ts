@@ -72,6 +72,13 @@ it("tracks both grips through steering and plants the actual skinned shoe at res
       pivot.rotation.y=.42*(i/60-1);
       apply(0);
       person.updateMatrixWorld(true);
+      if(i===60) {
+        // The parked rider should wait upright, not use the full-lock reach.
+        const seat=person.getObjectByName("pelvis")!.getWorldPosition(new T.Vector3());
+        const head=person.getObjectByName("head")!.getWorldPosition(new T.Vector3());
+        expect(head.z-seat.z).toBeLessThan(.16);
+        expect(head.y-seat.y).toBeGreaterThan(.59);
+      }
       unsteer.copy(neutral).multiply(pivot.quaternion.clone().invert());
       for(const sign of [-1,1]){
         // Check the skinned surface, not only the abstract hand socket.
