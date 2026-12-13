@@ -1,6 +1,6 @@
 import { sampleRiceTrading, smooth } from '../simulation/riceTrading';
 import { grillGrip, grillPivot, mountRiceGrillLife } from './riceGrillLife';
-import { mountRiceCanopy } from './riceCanopy';
+import { mountRiceCanopy,riceCanopyOrigin } from './riceCanopy';
 import type { Vector3 } from 'three';
 import { Box3, Group, Mesh, Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -124,6 +124,9 @@ function localGrill() {
 export function mountRiceKitchen(world: OpenWorldEngine, surface: Object3D, ground: number, load = loadKitchen) {
   const slot = kitchenSlot(surface.position.x, surface.position.z);
   const rect = routePropFootprint(slot);
+  const umbrellaSlot={x:slot.x+riceCanopyOrigin.z,z:surface.position.z+kitchenOffset.z-riceCanopyOrigin.x,maxWidth:.31,maxDepth:.31};
+  const pole=routePropFootprint(umbrellaSlot);
+  let releasePole:(()=>void)|undefined;
   const binding: KitchenBinding = {};
   const grill = localGrill();
   // A background tab can stop requestAnimationFrame before the next speech tick.
@@ -160,6 +163,10 @@ export function mountRiceKitchen(world: OpenWorldEngine, surface: Object3D, grou
       world.outdoorRoot.add(rig.root);
       binding.rig = rig;
       if(living){
+        // The physical base is outside the cart and must fit the same apron.
+        const poleSafe=fitsApprovedSidewalk(umbrellaSlot)&&
+          hasKitchenClearance(pole,world.street.solids)&&hasKitchenClearance(pole,world.districts?.solids??[]);
+        if(poleSafe)releasePole=world.addStreetFixtureCollider(pole);
         lifeGrill=mountRiceGrillLife(rig.root,rig.source,rig.tongs);
         canopy=mountRiceCanopy(rig.root);
       }
@@ -234,7 +241,7 @@ export function mountRiceKitchen(world: OpenWorldEngine, surface: Object3D, grou
           const min=hour*60;
           if((min>403.95&&min<404.36)||(min>1239.95&&min<1240.42)){
             const t=smooth((min-Math.floor(min+.05))/.31);
-            focus=rig.root.localToWorld(grillPivot.clone().set(.26,1.50+.33*(finishing?1-t:t),.12));
+            focus=rig.root.localToWorld(grillPivot.clone().set(riceCanopyOrigin.x+.04,1.40+.27*(finishing?1-t:t),riceCanopyOrigin.z-.034));
             grip=focus;
             hand='left';
           }else if(finishing&&minute>=1242.86&&minute<1243.52){
@@ -316,6 +323,7 @@ export function mountRiceKitchen(world: OpenWorldEngine, surface: Object3D, grou
       contactSound?.removeAttribute('src');
       if(living)world.atmosphere?.setRiceRainCover?.(undefined);
       release?.();
+      releasePole?.();
       if (binding.rig) {
         binding.rig.root.removeFromParent();
         disposeScene(binding.rig.root);

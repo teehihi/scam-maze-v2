@@ -1,7 +1,8 @@
 import * as T from 'three';
 import { smooth } from '../simulation/riceTrading';
 const span=1.04, crown=2.68, fall=.46;
-const origin=new T.Vector3(.26,0,.12);
+export const riceCanopyOrigin = {x:.40,z:-.37} as const;
+const origin=new T.Vector3(riceCanopyOrigin.x,0,riceCanopyOrigin.z);
 const up=new T.Vector3(0,1,0), axis=new T.Vector3(), mark=new T.Vector3();
 const palette=[0x694141,0x824b46,0x79443e,0x8f534c,0x79433b,0x884842,0x75413c,0x81504b];
 function panel(rows:number,cols:number){
@@ -48,6 +49,10 @@ export function mountRiceCanopy(root:T.Group){
   const foot=new T.Mesh(new T.CylinderGeometry(.122,.157,.086,10),new T.MeshStandardMaterial({color:0x55504d,roughness:.91}));
   foot.position.y=.043;foot.castShadow=true;umbrella.add(foot);
   const runner=shaft(.041,alloy);runner.scale.y=.092;umbrella.add(runner);
+  // Reachable external draw cord; the pole is behind the cabinet, not
+  // through the cooker or front glass. The collar still has a visible travel.
+  const cord=shaft(.0026,new T.MeshStandardMaterial({color:0x6e594b,roughness:.92}));
+  umbrella.add(cord);
   const gores=palette.map(color=>{
     const m=new T.Mesh(panel(9,10),cloth(color));
     m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;umbrella.add(m);
@@ -75,7 +80,12 @@ export function mountRiceCanopy(root:T.Group){
   root.add(rag);
   let last=-1,lastTarp=-1;
   const tip=(i:number,r:number,y:number)=>new T.Vector3(Math.cos(i*Math.PI/4)*r,y,Math.sin(i*Math.PI/4)*r);
-  const dimensions=()=>[[-.274,-.255],[.748,-.255],[.748,.255],[-.274,.255]];
+  const topRear=-.097,topFront=.223,left=-.805,right=.811;
+  const dimensions=(y:number)=>{
+    const rear=topRear-.253*smooth((1.29-y)/.44);
+    const front=topFront+.128*smooth((1.50-y)/.65);
+    return [[left,rear],[right,rear],[right,front],[left,front]];
+  };
   return {
     wipe(point?:T.Vector3){
       rag.visible=!!point;
@@ -85,13 +95,14 @@ export function mountRiceCanopy(root:T.Group){
       drape.position.z=-.56*park;
       const o=smooth(open),radius=.085+o*(span-.085);
       const end=crown-(fall*o+(1-o)*1.08);
-      const hub=crown-(.35+(1-o)*.56);
+      const hub=crown-(.72+(1-o)*.49);
       // Treat geometry deformation as an LOD: below this delta update only
       // the subtly moving cloth at a tenth of a second.
       const tick=Math.floor(time*10);
       if(tick!==last){
         last=tick;
         runner.position.y=hub;
+        join(cord,new T.Vector3(.04,crown-.12,-.034),new T.Vector3(.04,1.40+.27*o,-.034));
         for(const [i,m] of gores.entries()){
           const p=m.geometry.getAttribute('position') as T.BufferAttribute;
           const a=tip(i,radius,end),b=tip(i+1,radius,end);
@@ -115,22 +126,23 @@ export function mountRiceCanopy(root:T.Group){
       drape.visible=covered>.005;
       if(covered!==lastTarp&&drape.visible){
         lastTarp=covered;
-        const f=smooth(covered), bd=dimensions();
+        const f=smooth(covered);
         for(const [i,m] of panels.entries()){
           const p=m.geometry.getAttribute('position') as T.BufferAttribute;
-          const [x,z]=bd[i], [xx,zz]=bd[(i+1)%4];
           for(let r=0;r<=9;r++)for(let c=0;c<=14;c++){
             const u=c/14,h=r/9;
             const rip=(.008+.023*h)*Math.sin(i*5+c*1.12+r*.45);
-            const y=1.476-h*f*1.34 + h*.024*Math.sin(c*.7+i);
-            p.setXYZ(r*15+c,x+(xx-x)*u+(i%2?rip*(i===1?1:-1):0),y,z+(zz-z)*u+(i%2?0:rip*(i===2?1:-1)));
+            const y=1.504-h*f*1.35+h*.023*Math.sin(c*.7+i);
+            const bd=dimensions(y),[x,z]=bd[i],[xx,zz]=bd[(i+1)%4];
+            p.setXYZ(r*15+c,x+(xx-x)*u+(i%2?rip*(i===1?1:-1)*u*(1-u):0),y,
+              z+(zz-z)*u+(i%2?0:rip*(i===2?1:-1)*u*(1-u)));
           }
           p.needsUpdate=true;m.geometry.computeVertexNormals();
         }
         const p=cap.geometry.getAttribute('position') as T.BufferAttribute;
         for(let r=0;r<=8;r++)for(let c=0;c<=12;c++){
           const u=r/8,w=c/12;
-          p.setXYZ(r*13+c,-.274+1.022*u,1.478+.017*Math.sin(w*Math.PI)*Math.sin(u*Math.PI),-.255+.51*w);
+          p.setXYZ(r*13+c,left+(right-left)*u,1.505+.014*Math.sin(w*Math.PI)*Math.sin(u*Math.PI),topRear+(topFront-topRear)*w);
         }
         p.needsUpdate=true;cap.geometry.computeVertexNormals();
       }
