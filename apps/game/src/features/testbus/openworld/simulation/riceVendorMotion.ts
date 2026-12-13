@@ -200,6 +200,6 @@ export function sampleRiceService(t:number, table:ServingLocation) {
   }
   const gaze = new Vector3().lerpVectors(prep,work.paddle.grip,atRice).lerp(work.tongs.grip,atMain)
     .lerp(trayPos,carrying).lerp(v(Math.sign(table.x)*.53,1.14,0),offer);
-  return {root,eyes,heading,gaze,tray,work,carrying,offer,left:side(1,left,hips[0]),right:side(-1,right,hips[1])};
+  return {serviceTime:t,root,eyes,heading,gaze,tray,work,carrying,offer,left:side(1,left,hips[0]),right:side(-1,right,hips[1])};
 }
 export type RiceServicePose = ReturnType<typeof sampleRiceService>;

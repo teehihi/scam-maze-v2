@@ -20,7 +20,7 @@ export const BINH_TAY_SUPPORT_BAYS = [
   {z:-60.3,d:1.72,kind:"eggs"},
 ] as const;
 
-export function binhTayVendorSlots(southShift = 0): VendorSlot[] {
+export function binhTayVendorSlots(southShift = 0, useMeatModels = false): VendorSlot[] {
   const g=BINH_TAY_ANNEX_DATUM,x=BINH_TAY_FRESH_BENCH_X;
   return [
     ...BINH_TAY_FRESH_BAYS.flatMap(({z,kind,top,d},i)=>{
@@ -28,11 +28,11 @@ export function binhTayVendorSlots(southShift = 0): VendorSlot[] {
       const s=i%2?.93:1;
       return [
         // Scales sit on the near edge of otherwise usable counters, dial toward the shopper.
-        p("dial-scale",x-.27,top,cz+(kind===1?.03:kind===2?1.01:-d*.45),-Math.PI/2,s),
+        ...(useMeatModels && kind===1 ? [] : [p("dial-scale",x-.27,top,cz+(kind===1?.03:kind===2?1.01:-d*.45),-Math.PI/2,s)]),
         p("insulated-box",back,g,cz-d*.36,.19*(i%3-1),1.17),
         p("insulated-box",back-.03,g+.315,cz-d*.36+.04,-.13,1.08),
         p("market-crate",back,g,cz+d*.34,.32*(i%2?1:-1),1.15),
-        ...(kind===2?[]:[p("market-crate",x+.02,g+.235,cz+.25,.26,1.06)]),
+        ...(kind===2 || (useMeatModels && kind===1) ? [] : [p("market-crate",x+.02,g+.235,cz+.25,.26,1.06)]),
       ];
     }),
     ...BINH_TAY_SUPPORT_BAYS.flatMap(({z},i)=>[

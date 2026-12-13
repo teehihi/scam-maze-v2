@@ -12,3 +12,9 @@ Source previews were trimmed, filtered, level matched, faded and encoded as 32 k
 | swallow, tea | [Drink Sip and Swallow](https://freesound.org/people/OwlStorm/sounds/320139/) · OwlStorm / Ashe Kirk | 1.605, .075 |
 
 Playback is opt-in with game effects volume. The restaurant triggers each cue on the same animation clock as the corresponding physical action.
+
+The optional fish-sauce pour uses a quiet foley edit of the same licensed
+OwlStorm tea recording (not a new recording of fish sauce): bandpass
+830–7200 Hz, reversed and forward liquid fragments, tempo 1/.89/.8/.95
+with 70 ms crossfades. Releasing the control stops the clip; set-down
+reuses the existing ceramic recording.

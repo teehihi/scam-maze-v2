@@ -17,6 +17,9 @@ const serveReplies = ['m03.s06.rice_vendor.06', 'm03.s06.rice_vendor.07'] as con
 type RiceCue = typeof riceMenu[RiceDish]['line'] | typeof orderReplies[number] | typeof serveReplies[number];
 const heardLines = new Set<string>([...Object.values(riceMenu).map(item => item.line), ...orderReplies, ...serveReplies]);
 
+// One discrete unit per ml. A save mid-pour replays the last delivered drop,
+// not the pickup animation. Legacy orders have a full bowl and no damp rice.
+export const sauceCapacity = 20;
 export interface RiceOrder {
   id: number;
   dish: RiceDish;
@@ -24,6 +27,8 @@ export interface RiceOrder {
   served: boolean;
   bites: number;
   paid: boolean;
+  sauceMl?: number;
+  sauceByBite?: readonly number[];
   /** Undefined on legacy orders; null once the current original exchange finishes. */
   cue?: RiceCue | null;
 }
@@ -38,6 +43,7 @@ export type RiceAction = { type: 'RICE_MEAL' } & (
   | { step: 'heard'; id: number; line: string }
   | { step: 'sit'; id: number; seat: number }
   | { step: 'serve' | 'pay'; id: number }
+  | { step: 'sauce'; id: number; ml: number; bites: number }
   | { step: 'bite'; id: number; bite: number }
 );
 
@@ -55,6 +61,8 @@ export function validRiceAction(value: Record<string, unknown>): boolean {
     case 'sit': return positive(value.seat) && value.seat <= 4;
     case 'serve':
     case 'pay': return true;
+    case 'sauce': return positive(value.ml) && value.ml <= sauceCapacity &&
+      typeof value.bites === 'number' && Number.isInteger(value.bites) && value.bites >= 0 && value.bites < mouthfuls.length;
     case 'bite': return positive(value.bite) && value.bite <= mouthfuls.length;
     default: return false;
   }
@@ -84,6 +92,13 @@ export function progressRiceMeal(meal: RiceMeal | undefined, action: RiceAction,
     case 'sit': return order.seat === null ? update({ seat: action.seat }) : null;
     case 'serve': return order.seat !== null && !order.served
       ? update({ served: true, ...(order.cue === null ? { cue: serveReplies[0] } : {}) }) : null;
+    case 'sauce': {
+      if (!order.served || order.bites >= mouthfuls.length || action.bites !== order.bites ||
+          action.ml !== (order.sauceMl ?? 0) + 1 || action.ml > sauceCapacity) return null;
+      const portions = [...(order.sauceByBite ?? mouthfuls.map(() => 0))];
+      portions[order.bites]++;
+      return update({ sauceMl: action.ml, sauceByBite: portions });
+    }
     case 'bite': return order.served && action.bite === order.bites + 1 && action.bite <= mouthfuls.length
       ? { ...update({ bites: action.bite }), ateHere: true } : null;
     // The player may pay for an unfinished meal. No automatic payment on a call or departure.

@@ -12,6 +12,8 @@ import { createLandlordMobility } from "./landlordMobility";
 import { LANDLORD_KEY_FACING } from "./landlordKeys";
 import { LANDLORD_STOREROOM, mountLandlordStoreroom } from "../world/landlordStoreroom";
 
+import { readDrink, drinkClearance } from "../../../../test/landlordDrink";
+
 const anchor = STORY_NPC_MAP.landlord_q10.worldAnchor!;
 
 async function loadLandlord() {
@@ -368,8 +370,9 @@ it("keeps the parked coffee outside Tuấn’s actual skin while listening, answ
   const scene = createLandlordCourtyard(root, model)!;
   const alex = new T.Vector3(0, 1.55, 1.6);
   const cup = root.getObjectByName("Tuan_CaPheSuaDa")!;
+  cup.add(await readDrink());
   const home = cup.position.clone();
-  // Conservative bounds include the protruding straw, rim, lid and droplets.
+  // Conservative bounds include the protruding straw, rim and lid.
   // Bone/prop origins were clear even when the posed palm passed through the drink.
   const bounds = new T.Box3().setFromObject(cup, true).expandByScalar(.002);
   for (const name of ["Tuan_RentLedger", "Tuan_RoomKeys"]) {
@@ -401,29 +404,9 @@ it("keeps the parked coffee outside Tuấn’s actual skin while listening, answ
   scene.dispose();
 });
 
-it("holds the cup clear of palm and forearm, targets the straw and returns to its dock", async () => {
-  const root = new T.Group(), model = await loadLandlord();
-  root.add(model);
-  const scene = createLandlordCourtyard(root, model)!;
-  const cup = root.getObjectByName("Tuan_CaPheSuaDa")!;
-  const phone = root.getObjectByName("Tuan_WhitePhone")!;
-  const head = model.getObjectByName("head")!;
-  const target = createSipTarget(model,head);
-  const home = cup.position.clone(), previous = home.clone();
-  const point = new T.Vector3(), tip = new T.Vector3(), mouth = new T.Vector3();
-  const glass = new T.Box3(new T.Vector3(-.040,0,-.040),new T.Vector3(.040,.190,.040));
+function contactSkin(model: T.Object3D) {
   const skins: { mesh: T.SkinnedMesh; hand: number[]; region: number[] }[] = [];
   const gripRegions = ["hand_r", "thumb", "index", "middle", "ring", "pinky"];
-  const desk = root.getObjectByName("Tuan_CourtyardDesk")!;
-  const right = model.getObjectByName("hand_r")!;
-  const prevWrist=new T.Vector3(), wrist=new T.Vector3(), inverse=new T.Matrix4();
-  const ledger=root.getObjectByName("Tuan_RentLedger")!;
-  ledger.updateWorldMatrix(true,false);
-  const toBook=ledger.matrixWorld.clone().invert();
-  const ledgerBounds=new T.Box3(new T.Vector3(-.153,-.018,-.104),new T.Vector3(.153,.009,.104));
-  const mid = new T.Vector3(), digitClearance=new Float64Array(gripRegions.length);
-  const wristInCup=new T.Vector3();
-  const fps=60;
   model.traverse(mesh => {
     if (!(mesh instanceof T.SkinnedMesh)) return;
     const {position,skinIndex,skinWeight}=mesh.geometry.attributes;
@@ -434,7 +417,7 @@ it("holds the cup clear of palm and forearm, targets the straw and returns to it
         if (skinWeight.getComponent(i,j)>skinWeight.getComponent(i,best)) best=j;
       }
       const bone = mesh.skeleton.bones[skinIndex.getComponent(i,best)].name;
-      if (/^(tuan_(thumb|index|middle|ring|pinky)|hand_|lowerarm_)/.test(bone)) {
+      if (/^(tuan_(thumb|index|middle|ring|pinky)|hand_|lowerarm_|tuan_fore_twist_)/.test(bone)) {
         hand.push(i);
         region.push(bone.endsWith("_r") ? gripRegions.findIndex(k=>bone.includes(k)) : -1);
       }
@@ -442,6 +425,43 @@ it("holds the cup clear of palm and forearm, targets the straw and returns to it
     if (hand.length) skins.push({mesh,hand,region});
   });
   expect(skins.length).toBeGreaterThan(0);
+  return { skins, gripRegions };
+}
+
+it("holds the cup clear of palm and forearm, targets the straw and returns to its dock", async () => {
+  const root = new T.Group(), model = await loadLandlord();
+  root.add(model);
+  const thumbChain = [1, 2, 3].map(j => model.getObjectByName(`tuan_thumb_0${j}_r`)!);
+  const thumbFlex = thumbChain.slice(1).map((bone, i) => ({
+    bone,
+    inverseBind: bone.quaternion.clone().invert(),
+    inwardAxis: new T.Vector3().crossVectors(
+      (thumbChain[i + 2]?.position ?? bone.position).clone().normalize(),
+      new T.Vector3(-.21, -.73, -.64),
+    ).normalize(),
+  }));
+  const jointDelta = new T.Quaternion(), imaginary = new T.Vector3();
+
+  const scene = createLandlordCourtyard(root, model)!;
+  const cup = root.getObjectByName("Tuan_CaPheSuaDa")!;
+  const phone = root.getObjectByName("Tuan_WhitePhone")!;
+  const head = model.getObjectByName("head")!;
+  const target = createSipTarget(model,head);
+  const home = cup.position.clone(), previous = home.clone();
+  const point = new T.Vector3(), tip = new T.Vector3(), mouth = new T.Vector3();
+  const glass = new T.Box3(new T.Vector3(-.040,0,-.040),new T.Vector3(.040,.190,.040));
+  const { skins, gripRegions } = contactSkin(model);
+  const cupGap=await drinkClearance();
+  const desk = root.getObjectByName("Tuan_CourtyardDesk")!;
+  const right = model.getObjectByName("hand_r")!;
+  const prevWrist=new T.Vector3(), wrist=new T.Vector3(), inverse=new T.Matrix4();
+  const ledger=root.getObjectByName("Tuan_RentLedger")!;
+  ledger.updateWorldMatrix(true,false);
+  const toBook=ledger.matrixWorld.clone().invert();
+  const ledgerBounds=new T.Box3(new T.Vector3(-.153,-.018,-.104),new T.Vector3(.153,.009,.104));
+  const mid = new T.Vector3(), digitClearance=new Float64Array(gripRegions.length);
+  const wristInCup=new T.Vector3();
+  const fps=60;
   for (let frame = 0; frame <= Math.ceil(LANDLORD_COFFEE.duration*fps); frame++) {
     const t = frame/fps;
     scene.update(1/fps,t,false,false,undefined,12,0,0,undefined,undefined,{ kind:"coffee", seconds:t });
@@ -469,9 +489,7 @@ it("holds the cup clear of palm and forearm, targets the straw and returns to it
         aboveDesk=Math.min(aboveDesk,Math.max(Math.abs(mid.z)-.30,Math.abs(mid.x)-.62,point.y-home.y));
         ledgerGap=Math.min(ledgerGap,ledgerBounds.distanceToPoint(mid.copy(point).applyMatrix4(toBook)));
         point.applyMatrix4(inverse);
-        // Conservative tapered envelope including the narrower base and raised lip.
-        const radius = point.y>.100 ? .0398 : .029+T.MathUtils.clamp((point.y-.002)*.0088/.099,0,.0088);
-        const gap=Math.max(Math.hypot(point.x,point.z)-radius,-point.y,point.y-.109);
+        const gap=cupGap(point);
         nearest=Math.min(nearest,gap);
         if(region[k]>=0) digitClearance[region[k]]=Math.min(digitClearance[region[k]],gap);
       }
@@ -480,8 +498,20 @@ it("holds the cup clear of palm and forearm, targets the straw and returns to it
     expect(aboveDesk, `hand / desk at ${t}`).toBeGreaterThan(0);
     expect(ledgerGap, `hand / ledger at ${t}`).toBeGreaterThan(0);
     if (t>=1.16 && t<=4.64) {
+      const tipJoint = thumbChain[2].getWorldPosition(mid).applyMatrix4(inverse);
+      expect(tipJoint.y, "thumb lies beside the upper wall").toBeGreaterThan(.070);
+      expect(tipJoint.y, "thumb stays below the rim").toBeLessThan(.091);
+      expect(tipJoint.z, "thumb opposes the index across the cup").toBeLessThan(-.025);
       if(t<1.16+1/fps) wristInCup.copy(wrist);
       expect(wrist.distanceTo(wristInCup)).toBeLessThan(.0001);
+      // Test direction in the bind-local hinge plane, not the absolute
+      // Euler angle (which can report a backwards curl for a mirrored rig).
+      for (const [i, { bone, inwardAxis, inverseBind }] of thumbFlex.entries()) {
+        jointDelta.copy(inverseBind).multiply(bone.quaternion);
+        const bend = 2 * Math.atan2(imaginary.set(jointDelta.x, jointDelta.y, jointDelta.z).dot(inwardAxis), jointDelta.w);
+        expect(bend, `${bone.name} inward at ${t}`).toBeGreaterThan(.14);
+        expect(bend, `${bone.name} hinge limit at ${t}`).toBeLessThan(i === 0 ? .45 : .34);
+      }
       for(const [i,name] of gripRegions.entries()) {
         expect(digitClearance[i], `${name} grip at ${t}`).toBeLessThan(.001);
       }
@@ -490,3 +520,53 @@ it("holds the cup clear of palm and forearm, targets the straw and returns to it
   expect(cup.position).toEqual(home);
   scene.dispose();
 },15000);
+
+it.each([-1,1])("keeps the actual hands off the desk and out of the cup when Alex approaches on side %i", async flank => {
+  const root = new T.Group(), model = await loadLandlord();
+  root.add(model);
+  const scene = createLandlordCourtyard(root, model)!;
+  const { skins } = contactSkin(model);
+  const cupGap=await drinkClearance();
+  const alex = new T.Vector3(flank*1.3,1.55,.78);
+  const cup = root.getObjectByName("Tuan_CaPheSuaDa")!;
+  const desk = root.getObjectByName("Tuan_CourtyardDesk")!;
+  const home = cup.position.clone();
+  const inverse = new T.Matrix4(), point = new T.Vector3(), prev = new T.Vector3();
+  const wrist = model.getObjectByName("hand_r")!, pos = new T.Vector3();
+  const straw = new T.Line3(new T.Vector3(...LANDLORD_COFFEE.straw).setY(0).setLength(.02925).setY(.131),new T.Vector3(...LANDLORD_COFFEE.straw));
+  const nearest = new T.Vector3();
+  const fps = 30;
+  for (const [kind, arrival, end] of [
+    ["coffee",0,7], ["coffee",3.7,7], ["interrupt",2.7,5],
+    ["idle",0,3], ["call",0,2], ["ledger",2.1,5], ["dialogue",0,5],
+  ] as const) {
+    for (let j=0;j<90;j++) scene.update(1/fps,0,false,false);
+    const drinking = kind==="coffee" || kind==="interrupt";
+    for (let frame=0;frame<=fps*end;frame++) {
+      const t=frame/fps, nearby=t>arrival, talking=(kind==="interrupt" || kind==="dialogue") && nearby;
+      const action = drinking && t<LANDLORD_COFFEE.duration && !talking
+        ? {kind:"coffee",seconds:t} : kind==="call" || kind==="ledger" ? {kind,seconds:t} : undefined;
+      scene.update(1/fps,t,talking,talking,nearby ? alex : undefined,12,0,0,
+        talking?t:undefined, talking?"m03.s03.landlord.03":undefined,action);
+      root.updateMatrixWorld(true);
+      wrist.getWorldPosition(pos);
+      if (frame && drinking) expect(pos.distanceTo(prev)*fps,`${kind} wrist speed at ${t}`).toBeLessThan(1.1);
+      prev.copy(pos);
+      inverse.copy(cup.matrixWorld).invert();
+      let gap=1, aboveDesk=1, strawGap=1;
+      for (const {mesh,hand} of skins) for (const vertex of hand) {
+        mesh.getVertexPosition(vertex,point).applyMatrix4(mesh.matrixWorld);
+        aboveDesk=Math.min(aboveDesk,Math.max(Math.abs(point.z-desk.position.z)-.30,
+          Math.abs(point.x-desk.position.x)-.62,point.y-home.y));
+        point.applyMatrix4(inverse);
+        gap=Math.min(gap,cupGap(point));
+        if (point.y>.13) strawGap=Math.min(strawGap,straw.closestPointToPoint(point,true,nearest).distanceTo(point)-.0021);
+      }
+      expect(gap,`${kind} cup at ${t}`).toBeGreaterThan(0);
+      expect(aboveDesk,`${kind} desktop at ${t}`).toBeGreaterThan(0);
+      expect(strawGap,`${kind} straw at ${t}`).toBeGreaterThan(0);
+    }
+    expect(cup.position).toEqual(home);
+  }
+  scene.dispose();
+},20000);

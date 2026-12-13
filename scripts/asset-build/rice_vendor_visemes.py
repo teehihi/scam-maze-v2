@@ -75,7 +75,7 @@ def generate():
             scene, index = key.split('.')
             voice_id = f'm03.s{scene}.rice_vendor.{index}'
             text = words[voice_id][lang]
-            path = game/f'public/audio/mission03/{lang}/lines/{voice_id}.mp3'
+            path = game/f'public/audio/mission02/{lang}/lines/{voice_id}.mp3'
             digest = sha256(path.read_bytes()+text.encode()).hexdigest()
             power, duration = engine['decode'](path)
             phrases = []

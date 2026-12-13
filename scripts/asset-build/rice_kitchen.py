@@ -32,7 +32,10 @@ steel = finish('Folded steel', (180, 187, 186), .41, .66)
 bright = finish('Rolled rim', (212, 220, 217), .26, .68)
 dark = finish('Brushed shadows', (83, 95, 98), .51, .69)
 rubber = finish('Phenolic and rubber', (35, 34, 33), .68)
-enamel = finish('Warm enamel', (211, 205, 189), .39, .09)
+inox = finish('Cooker inox', (209, 205, 196), .37, .74)
+control = finish('Cook switch', (255,255,255), .48)
+grains = finish('Steamed rice', (255,255,255), .81)
+wood = finish('Oiled wood', (255,255,255), .55)
 plate = finish('Rice porcelain', (229, 224, 203), .30)
 trim = finish('Oxidised aluminium', (134, 114, 101), .44, .67)
 vinyl = finish('Printed vinyl', (255,255,255), .58)
@@ -199,55 +202,96 @@ for x,z,count,r,h0 in [(-.57,-.06,10,.119,.194),(-.294,-.073,13,.119,.194),
         if i==count-1: profile.append((r*.56,h+.009))
         lathe(x,z,profile,plate,15 if h0<.3 else 22,i==count-1 or i==0)
     lathe(x,z,[(r*.9,h+.0205),(r*.87,h+.019)],trim,22,False)
-# Lift-off restaurant cooker. Preserve the original pot centre and serving
-# height; the separate liner is open all the way down to the rice.
+# Rigid pieces stay separate for the vendor animation. Keep the original
+# pot and scoop coordinates; work in metres from the existing cart datum.
+station=parts
+parts=[]
 x,z = -.497,-.038
 for sx in (-1,1):
     for sz in (-1,1):
         section(x+sx*.093,z+sz*.084,.85,.041,.036,.019,rubber,.009)
-lathe(x,z,[(.132,.857),(.153,.86),(.164,.868),(.167,.879),(.167,.883),
-           (.162,.886)],rubber,36)
-lathe(x,z,[(.16,.882),(.172,.887),(.176,.896),(.177,.91),(.177,1.008),
-           (.175,1.017),(.17,1.022)],enamel,44,False)
-lathe(x,z,[(.171,1.015),(.18,1.019),(.18,1.026),(.157,1.028)],rubber,40,False)
-lathe(x,z,[(.155,1.024),(.178,1.027),(.181,1.032),(.180,1.035),
-           (.159,1.035),(.153,1.032),(.149,1.025),(.145,.951),(.137,.944)],bright,44,False)
-lathe(x,z,[(.138,.942),(.138,.945)],steel,32)
-# Molded side bridges with real finger clearance under each grip.
+lathe(x,z,[(.132,.857),(.155,.858),(.166,.864),(.169,.874),(.17,.882),
+           (.166,.886)],inox,40)
+lathe(x,z,[(.169,.88),(.172,.881),(.172,.884),(.17,.885)],rubber,40,False)
+lathe(x,z,[(.166,.883),(.173,.886),(.174,.891),(.174,.90),(.174,1.01),
+           (.175,1.018),(.178,1.024),(.15,1.025)],inox,48,False)
+# The grips are bridges, not solid blocks.
 for side in (-1,1):
-    for d in (-.056,.056):
-        section(x+side*.18,z+d,.996,.047,.023,.027,rubber,.008)
-    loft([ring(x+side*.208,z,h,w,d,.011,3) for h,w,d in [
-        (.979,.019,.118),(.981,.032,.137),(.994,.035,.142),
-        (1.002,.028,.137),(1.004,.019,.124)]],rubber,True,True)
-# Raised metal bezel around a recessed switch, two lamps and a push tab.
-section(x,z+.174,.944,.108,.027,.083,enamel,.011)
-for dx in (-.049,.049):
-    bar(x+dx,z+.189,.944,.005,.006,.073,steel)
-for y in (.908,.980):
-    bar(x,z+.189,y,.102,.006,.005,steel)
-bar(x,z+.188,.944,.094,.003,.068,rubber)
-bar(x,z+.191,.941,.073,.004,.021,dark)
-bar(x,z+.194,.94,.046,.009,.012,rubber)
-section(x,z+.202,.936,.05,.018,.008,enamel,.004)
-for dx,mat in ((-.019,carrot),(.019,paddle)):
-    bar(x+dx,z+.190,.965,.013,.003,.006,mat)
-for i in range(5):
-    bar(x+(i-2)*.011,z+.19,.919,.007,.002,.002,steel)
-# Shallow removable lid on its own rack between stored bowls and worktop.
-# No standing disc or hinge behind the pot; the rear remains open to staff.
+    for d in (-.057,.057):
+        loft([ring(x+side*dx,z+d,h,w,.022,.007,2) for dx,h,w in [
+            (.164,.971,.024),(.174,.978,.04),(.192,.993,.066),
+            (.193,1.006,.068),(.193,1.01,.059)]],rubber,True,True)
+    loft([ring(x+side*.222,z,h,w,d,.012,3) for h,w,d in [
+        (.991,.02,.119),(.994,.03,.131),(1.006,.03,.133),
+        (1.01,.024,.129)]],rubber,True,True)
+section(x,z+.172,.934,.084,.032,.092,rubber,.007)
+mesh('Switch',[(x+dx,z+.189,h) for dx,h in [(-.036,.893),(.036,.893),(.036,.974),(-.036,.974)]],
+     [(0,1,2,3)],control)
+bar(x,z+.191,.915,.061,.005,.023,rubber)
+section(x,z+.198,.912,.05,.019,.008,rubber,.004)
+bar(x,z+.208,.912,.047,.001,.002,inox)
+finish_node('RiceCooker')
+lathe(x,z,[(.155,1.022),(.178,1.024),(.181,1.028),(.18,1.032),
+           (.16,1.032),(.156,1.03),(.15,1.024),(.146,.951),(.137,.944)],inox,48,False)
+lathe(x,z,[(.138,.942),(.138,.945)],inox,32)
+finish_node('RiceLiner')
+# Single irregular bed rather than instancing five portions of the player's
+# meal. Low-frequency folds support a fine, seeded grain texture.
+rng=random.Random(291)
+def rice_height(a,b):
+    return 1.034-.018*((a*a+b*b)/.0225)**2+.004*sin(78*a+24*b)+.003*sin(123*b-32*a)+.002*sin(161*a+109*b)
+def bed_point(r,t):
+    a,b=r*cos(t),r*sin(t)
+    return (x+a,z+b,rice_height(a,b)+rng.uniform(-.002,.002))
+rows=[[(x+.148*cos(tau*j/48),z+.148*sin(tau*j/48),.949) for j in range(48)]]
+for i in range(15,0,-1):
+    rows.append([bed_point(.00995*i,tau*(j+rng.uniform(-.21,.21))/48) for j in range(48)])
+loft(rows,grains,True,True)
+# Raised grains at the silhouette; the rest are in the normal/colour tile.
+for i in range(190):
+    t=rng.random()*tau
+    r=.144*rng.random()**.5
+    a,b=r*cos(t),r*sin(t)
+    angle=rng.random()*pi
+    h=rice_height(a,b)+.0008
+    g=mesh('Grain',[(-.003,0,0),(0,.0012,0),(.003,0,0),(0,-.0012,0),(0,0,.0015)],
+           [(0,1,4),(1,2,4),(2,3,4),(3,0,4)],grains,True)
+    g.location=(x+a,-z-b,h)
+    g.rotation_euler.z=angle
+finish_node('stock-setting')
+# Cable snakes behind the pot; terminate at an insulated counter grommet,
+# not in the vendor's reach or dangling through the floor.
+route=[(-.566,-.188,.88),(-.593,-.22,.857),(-.617,-.222,.845),
+       (-.647,-.205,.845),(-.68,-.185,.845),(-.701,-.189,.845),
+       (-.71,-.222,.845),(-.701,-.253,.845),(-.676,-.269,.845)]
+from mathutils import Vector
+wire=[]
+for i,point in enumerate(route):
+    cur=Vector(point)
+    tangent=(Vector(route[min(i+1,len(route)-1)])-Vector(route[max(i-1,0)])).normalized()
+    axis=tangent.cross(Vector((0,0,1))).normalized()
+    other=axis.cross(tangent)
+    wire.append([tuple(cur+.004*(axis*cos(tau*j/8)+other*sin(tau*j/8))) for j in range(8)])
+loft(wire,rubber,True,True)
+lathe(-.676,-.269,[(.013,.841),(.013,.846),(.009,.849)],rubber,12)
+finish_node('RiceCable')
+# Independent lift-off cover; attach with a stable wrapper after compression.
+cx,cz=-.464,-.041
+lathe(cx,cz,[(.013,.548),(.075,.548),(.089,.554),(.145,.545),(.156,.54),(.16,.531),
+             (.174,.53),(.177,.534),(.176,.549),(.17,.554),(.145,.556),(.084,.564),
+             (.054,.564),(.005,.562)],inox,40)
+lathe(cx,cz,[(.008,.543),(.01,.545),(.009,.55)],inox,16)
+for side in (-1,1):
+    section(cx+side*.05,cz,.581,.014,.023,.04,rubber,.006)
+section(cx,cz,.599,.115,.026,.014,rubber,.007)
+finish_node('RiceLid')
+parts=station
 for dx in (-.685,-.243):
     bar(dx,.002,.515,.012,.488,.015,steel)
     bar(dx,-.236,.65,.012,.012,.28,steel)
     bar(dx,.242,.65,.012,.012,.28,steel)
 for dz in (-.178,.096):
     bar(-.464,dz,.525,.454,.016,.009,bright)
-cx,cz=-.464,-.041
-lathe(cx,cz,[(.161,.532),(.176,.53),(.18,.533),(.18,.536),(.17,.538),
-             (.161,.538),(.155,.543),(.128,.557),(.086,.566),(.048,.569),
-             (.039,.567),(.004,.567)],steel,40)
-lathe(cx,cz,[(.024,.567),(.027,.571),(.024,.575),(.013,.578),(.014,.59),
-             (.027,.596),(.029,.603),(.027,.609),(.016,.611)],rubber,20)
 # Low charcoal stove. A ventilated charcoal bed and steel grate carrying the
 # real pork model beside the cabinet, clear of the glass shield and hot pot.
 iron = finish('Patinated iron',(59,55,50),.70,.42)
@@ -364,9 +408,9 @@ for name,x,z,edge in [('RiceGlassLeft',.001,.015,-1),('RiceGlassRight',.47,.037,
 
 # A curved, shallow scoop. Pivot at the centre of its grip, blade toward street.
 rows=[]
-for p,w,lift in [(-.063,.013,0),(-.051,.017,.001),(.056,.012,0),(.078,.017,-.004),(.102,.037,-.018),(.136,.043,-.032),(.17,.04,-.039),(.183,.025,-.037),(.189,.005,-.034)]:
+for p,w,lift in [(-.074,.007,0),(-.071,.013,.001),(-.055,.014,.001),(.039,.010,0),(.056,.012,0),(.078,.017,-.004),(.102,.037,-.018),(.136,.043,-.032),(.17,.04,-.039),(.183,.025,-.037),(.189,.005,-.034)]:
     rows.append([(w*cos(tau*i/16),p,lift+.004*sin(tau*i/16)+max(0,w-.016)*.30*cos(tau*i/16)**2) for i in range(16)])
-loft(rows,paddle,True,True)
+loft(rows,wood,True,True)
 finish_node('RicePaddle')
 # Spring tongs with narrow serrated jaws, individually closable around food.
 for s,n in ((-1,'L'),(1,'R')):

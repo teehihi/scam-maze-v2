@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { it, expect } from "vitest";
 import { mission02VoiceUrl, mission03VoiceSeconds } from "../../../chapter1/voice/mission02Voice";
 import { mission03V6Lines } from "../../../../game/narrative/chapter1/mission03V6Lines";
-import { marketTake } from "./marketFace";
+import { marketTake, fishMarketReaction } from "./marketFace";
 import { marketTracks } from "./marketTracks.generated";
 import { createSpeechPose, sampleSpeechPose } from "./visemeSampler";
 
@@ -33,4 +33,17 @@ it("keeps each market track fingerprinted to the actual take, with silence befor
     expect(sampleSpeechPose(take,0,pose)).toEqual(createSpeechPose());
     expect(sampleSpeechPose(take,take.durationMs/1000+.01,pose)).toEqual(createSpeechPose());
   }
+});
+
+it("lets listeners react to an S02 line without borrowing the current speaker's lips", () => {
+  const id = "m02.s02.fish_vendor.02";
+  const clock = {time:1,clipUrl:mission02VoiceUrl(id,"vi")!};
+  expect(marketTake("fish_vendor",id,clock)).toBeDefined();
+  expect(marketTake("coba",id,clock)).toBeUndefined();
+  expect(marketTake("delivery",id,clock)).toBeUndefined();
+  expect(fishMarketReaction("coba",id)!.brow).toBeGreaterThan(0);
+  expect(fishMarketReaction("fish_vendor",id)!.brow).toBeLessThan(0);
+  expect(fishMarketReaction("fish_vendor","m02.s02.alex.01")!.smile).toBeGreaterThan(.5);
+  expect(fishMarketReaction("driver",id)).toBeUndefined();
+  expect(fishMarketReaction("coba","m02.s00.coba.01")).toBeUndefined();
 });

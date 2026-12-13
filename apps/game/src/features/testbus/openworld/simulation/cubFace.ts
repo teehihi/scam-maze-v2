@@ -23,14 +23,17 @@ export function cubCoarticulation() {
 /** Scan-specific correction in bind-space mm. The scan is smiling even
  * at rest: neutralise the raised cheek and commissure together, not just
  * the mouth shader. Keep the nose, chin point and outer contour stable. */
-export const cubDeform = /* glsl */`
+export function cubDeform(mounted: boolean) {
+  // Use the original curve on the standing mesh. Only the rigidly bound
+  // mounted jaw needs reduced cheek, lip, jaw and eyebrow travel.
+  return /* glsl */`
   vec3 pMarket = position * marketOrigin.w - marketOrigin.xyz;
   vMarketFace = pMarket;
   if (pMarket.z > -58. && abs(pMarket.x) < 80. && pMarket.y > -65. && pMarket.y < 114.) {
     vec3 p = pMarket;
     float side = abs(p.x);
     float front = smoothstep(-51.,-22.,p.z);
-    float serious = 1. - smoothstep(-.97,.44,marketMood.z);
+    float serious = ${mounted ? "mix(.74,.22,smoothstep(-.97,.44,marketMood.z))" : "1. - smoothstep(-.97,.44,marketMood.z)"};
     float cheek = smoothstep(7.,35.,side) * (1.-smoothstep(36.,71.,side));
     float fold = cheek * exp(-pow(abs(p.y-5.)/30.,2.));
     float centre = exp(-dot(p.xy/vec2(17.,15.),p.xy/vec2(17.,15.)));
@@ -42,13 +45,14 @@ export const cubDeform = /* glsl */`
     float lids = exp(-dot(eye/vec2(15.,8.),eye/vec2(15.,8.)));
     vec3 delta = vec3(
       -sign(p.x)*3.5*serious*fold + p.x*(marketSpeech.z*.11-marketSpeech.y*.19)*lips,
-      -9.*marketSpeech.x*jaw + 2.*marketSpeech.w*lips
-      + (2.8*centre-12.6*fold)*serious
-      + 2.6*brow*marketMood.w - lids*marketLook.x*clamp(eye.y,-2.,4.),
+      -${mounted ? "7.8" : "9."}*marketSpeech.x*jaw + 2.*marketSpeech.w*lips
+      + (${mounted ? "1.7*centre-11.2*fold" : "2.8*centre-12.6*fold"})*serious
+      + ${mounted ? "2.1" : "2.6"}*brow*marketMood.w - lids*marketLook.x*clamp(eye.y,-2.,4.),
       3.1*marketSpeech.y*lips-1.8*marketSpeech.x*jaw + 2.8*serious*fold);
     transformed += delta * front / marketOrigin.w;
   }
 `;
+}
 
 /** Retain the original skin around the lids. Armour against a white cut-out
  * at eye level by shading the upper lid and keeping sclera under the brow. */

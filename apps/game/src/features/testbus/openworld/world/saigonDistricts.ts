@@ -587,12 +587,12 @@ export function buildSaigonDistricts(
       const canDepth = 2.1;
       if (canopySide === "+z" || canopySide === "-z") {
         const s = canopySide === "+z" ? 1 : -1;
-        box(nearParent, [x, 4.15, z + s * (pd * 0.5 + canDepth * 0.48)], [Math.min(w * 0.56, 8.0), 0.18, canDepth], bronzeMetal, false);
+        box(nearParent, [x, 4.15, z + s * (pd * 0.5 + canDepth * 0.48)], [Math.min(w * 0.56, 8.0), 0.18, canDepth], bronzeMetal, false).userData.saigonRainRoof = true;
         box(nearParent, [x, 4.02, z + s * (pd * 0.5 + canDepth * 0.45)], [Math.min(w * 0.52, 7.6), 0.05, canDepth * 0.85], warmSoffitMat, false);
         plane(nearParent, [x, 5.25, z + s * (pd * 0.5 + 0.06)], [Math.min(w * 0.58, 6.2), signHeight(retailMat, Math.min(w * 0.58, 6.2), 1.35)], retailMat, s > 0 ? 0 : Math.PI);
       } else {
         const s = canopySide === "+x" ? 1 : -1;
-        box(nearParent, [x + s * (pw * 0.5 + canDepth * 0.48), 4.15, z], [canDepth, 0.18, Math.min(d * 0.56, 8.0)], bronzeMetal, false);
+        box(nearParent, [x + s * (pw * 0.5 + canDepth * 0.48), 4.15, z], [canDepth, 0.18, Math.min(d * 0.56, 8.0)], bronzeMetal, false).userData.saigonRainRoof = true;
         box(nearParent, [x + s * (pw * 0.5 + canDepth * 0.45), 4.02, z], [canDepth * 0.85, 0.05, Math.min(d * 0.52, 7.6)], warmSoffitMat, false);
         plane(nearParent, [x + s * (pw * 0.5 + 0.06), 5.25, z], [Math.min(d * 0.58, 6.2), signHeight(retailMat, Math.min(d * 0.58, 6.2), 1.35)], retailMat, s > 0 ? Math.PI / 2 : -Math.PI / 2);
       }

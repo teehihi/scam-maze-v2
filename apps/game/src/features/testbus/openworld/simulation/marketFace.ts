@@ -1,3 +1,4 @@
+import { porterShade } from "./porterSurface";
 import * as T from "three";
 import { mission02VoiceUrl } from "../../../chapter1/voice/mission02Voice";
 import type { lineVoiceClock } from "../../../chapter1/device/lineVoice";
@@ -110,7 +111,32 @@ export function cubOfferBeat(id: string | null, clock: MarketClip) {
   return (invite ? .72 : .46) * (T.MathUtils.smoothstep(t,0,.45) - T.MathUtils.smoothstep(t,.91,1.56));
 }
 
-export function createMarketFace(root: T.Object3D, role: Role) {
+/** S02 is a three-way conversation. A listener can react to what was said,
+ * but only their own recorded take controls the lips. */
+export function fishMarketReaction(role: Role, id: string | null) {
+  if (!id?.startsWith("m02.s02.")) return;
+  const beat = id.slice("m02.s02.".length);
+  if (role === "coba") {
+    if (beat === "coba.01" || beat === "fish_vendor.02") return { smile:.03, brow:.57 };
+    if (beat === "coba.02" || beat === "alex.04" || beat === "coba.04") return { smile:.69, brow:.27 };
+    if (beat === "delivery.01" || beat === "fish_vendor.05") return { smile:.01, brow:-.11 };
+    return { smile:.28, brow:.09 };
+  }
+  if (role === "fish_vendor") {
+    if (beat === "fish_vendor.02") return { smile:-.39, brow:-.48 };
+    if (beat === "fish_vendor.03" || beat === "coba.02") return { smile:.33, brow:.71 };
+    if (beat === "alex.01" || beat === "fish_vendor.07" || beat === "alex.04") return { smile:.67, brow:.18 };
+    if (beat === "fish_vendor.04") return { smile:-.13, brow:.51 };
+    return { smile:.02, brow:-.18 };
+  }
+  if (role === "delivery") {
+    if (beat === "delivery.01") return { smile:.15, brow:.56 };
+    if (beat === "fish_vendor.06") return { smile:.36, brow:.14 };
+    return { smile:.01, brow:beat === "fish_vendor.05" ? -.37 : .05 };
+  }
+}
+
+export function createMarketFace(root: T.Object3D, role: Role, mountedCub = false) {
   const mesh = root.getObjectByProperty("isSkinnedMesh",true);
   if (!(mesh instanceof T.SkinnedMesh) || !(mesh.material instanceof T.MeshStandardMaterial)) return;
   const m = mesh.material;
@@ -119,7 +145,8 @@ export function createMarketFace(root: T.Object3D, role: Role) {
   const speech = new T.Vector4(0,0,0,0), look = new T.Vector3();
   const mood = new T.Vector4(cfg.width,cfg.bend,0,0);
   const compile = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.customProgramCacheKey = () => key + (sampleCub ? ":cub-face-2" : ":market-face-1");
+  const variant = mountedCub ? ":cub-mounted-face-1" : ":cub-face-2";
+  m.customProgramCacheKey = () => key + (sampleCub ? variant : role === "delivery" ? ":porter-face-1" : ":market-face-1");
   m.onBeforeCompile = (shader,renderer) => {
     compile.call(m,shader,renderer);
     Object.assign(shader.uniforms,{
@@ -128,8 +155,8 @@ export function createMarketFace(root: T.Object3D, role: Role) {
       marketSpeech:{ value:speech }, marketLook:{ value:look }, marketMood:{ value:mood },
     });
     shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\n"+shared)
-      .replace("#include <morphtarget_vertex>","#include <morphtarget_vertex>\n"+(sampleCub ? cubDeform : deform));
-    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\n"+shared+(sampleCub ? cubShade : shade))
+      .replace("#include <morphtarget_vertex>","#include <morphtarget_vertex>\n"+(sampleCub ? cubDeform(mountedCub) : deform));
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\n"+shared+(sampleCub ? cubShade : role === "delivery" ? porterShade : shade))
       .replace("#include <map_fragment>","#include <map_fragment>\napplyMarketFace(diffuseColor.rgb);");
   };
   m.needsUpdate = true;
@@ -153,9 +180,9 @@ export function createMarketFace(root: T.Object3D, role: Role) {
     }
     const asking = role === "delivery" || id?.endsWith(".03") || id?.endsWith(".01");
     const warm = role === "coba" || id?.endsWith("fish_vendor.07");
-    const cub = role === "driver" ? cubExpression(id,!!take) : null;
-    mood.z = damp(mood.z,cub?.smile ?? (warm ? .62 : .04),5,dt);
-    mood.w = damp(mood.w,cub?.brow ?? (take && asking ? .82 : take ? -.25 : .12),6,dt);
+    const reaction = role === "driver" ? cubExpression(id,!!take) : fishMarketReaction(role,id);
+    mood.z = damp(mood.z,reaction?.smile ?? (warm ? .62 : .04),5,dt);
+    mood.w = damp(mood.w,reaction?.brow ?? (take && asking ? .82 : take ? -.25 : .12),6,dt);
     local.set(0,0,1);
     if (focus && head) head.worldToLocal(local.copy(focus));
     look.y = damp(look.y,clamp(7*Math.atan2(local.x,local.z),-3,3),14,dt);

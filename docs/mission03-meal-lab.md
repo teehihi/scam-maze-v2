@@ -6,7 +6,11 @@ once per mouthful. Held keys are ignored. **G** lifts the glass for a sip of fre
 tea while the vendor prepares the dish, or between bites. It is temporarily
 unavailable as the tray arrives. A sip never consumes a mouthful, changes the bill
 or interrupts a bite. Alex must put the glass down before paying or eating.
-**B** pays for the current order,
+Once served, **hold H** or hold the fish-sauce button to lift the existing
+porcelain bowl. Release to stop and set it back down. It is optional before
+or between bites. The 20 ml serving runs out over 2.8 seconds of flow.
+A short reach cancelled before the first drop pours nothing. Leaving the
+table, switching apps or losing focus stops the pour. **B** pays for the current order,
 including a partially eaten meal. Walking input releases the seat without
 purchasing another meal. **E** lets Alex sit again.
 
@@ -32,7 +36,12 @@ window, not a full-world benchmark.
 
 **Save → Exit → Continue** encodes then replays accepted chapter actions in
 a lab-only sessionStorage slot. A spoonful counts at swallow, never at pickup.
-A save before swallow restores the food. If Alex saves during an order or the
+A save before swallow restores the food. Each ml of fish sauce is recorded
+against the number of bites already eaten. A held pour follows a curved
+sweep across the remaining rows. Release and pour again to continue the
+track; eating re-routes it around the exposed plate. Continue rebuilds the
+same fading amber footprints on the rice and the remaining bowl level
+without restarting the pour. Older orders start with a full bowl. If Alex saves during an order or the
 server's recorded offer, Continue starts the unfinished line again from the
 beginning; completed lines do not repeat. The next interaction opens after
 that exchange finishes. Older saves still restore their dish and progress

@@ -78,5 +78,3 @@ export const TRAFFIC_SIGNAL_GLB = `${STREET_PROPS_MODELS_BASE}/traffic-signal.op
 export const MISSION01_VOICE_BASE = "/audio/mission01";
 /** Base URL of Mission 02 recorded conversation lines: `<base>/<locale>/lines/<stem>.mp3`. */
 export const MISSION02_VOICE_BASE = "/audio/mission02";
-/** Base URL of Mission 03 recorded conversation lines: `<base>/<locale>/lines/<stem>.mp3`. */
-export const MISSION03_VOICE_BASE = "/audio/mission03";

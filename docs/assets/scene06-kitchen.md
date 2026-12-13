@@ -97,19 +97,26 @@ No source imagery embedded. The four playable dishes and table remain separate.
 Run `riceGlass.test.ts` alongside the kitchen and tray tests. It checks the
 decoded fixture bounds, full travel and reset of both doors, and tool grip
 heights through prep for four dishes and two seats. It does not certify a
-merchant mesh or full-body collision. The packed kitchen is 893,808 bytes,
-49,601 triangles, 39 primitives (previously 893,108 / 47,563 / 42).
+merchant mesh or full-body collision. The packed kitchen is 869,460 bytes,
+47,004 triangles, 44 primitives (previously 893,808 / 49,601 / 39).
 
 ## Lift-off cooker and steel finish
 
-The unbranded open cooker takes its separate steel lid, insulated handles,
+The owner’s inox reference supersedes the previous cream shell. The unbranded
+open cooker also takes its separate steel lid, insulated handles,
 feet and aluminium liner cues from [Sharp's Vietnamese commercial cooker](https://vn.sharp/noi-com-dien/ksh-d77v);
 the appliance proportions are tailored to the existing game scoop arc. The lid
 is parked flat on a rack below the workstation, not connected to a fake hinge.
-The lid, rim, feet and switch are static equipment, not new player interactions.
+The separate RiceLid mesh is parented under RiceLidPivot, positioned at
+(-.464, .53, .12) after compression. When adding a lid action, reparent this
+pivot preserving world transform, then animate to the vessel; never rotate it
+in place through the rack. RiceCooker, RiceLiner, RiceCable and stock-setting
+are separate from the existing moving RicePaddle. The stock bed and wood
+grain are generated from scratch, not taken from the reference or a meal.
+Lid handling, switch actuation and stock depletion are not animated here.
 Two downward probes in `riceGlass.test.ts` test the open well against the
 shipped geometry; two more hit the lid grip and dome below the worktop.
 The cart shares colour and roughness maps between folded sheet and rolled
-steel, with separate fascia grain and scuff coordinates. Small garnish colours
-and indicator details share one vertex-coloured primitive. No playable meal
+steel, with separate fascia grain and scuff coordinates. The garnish colours
+share one vertex-coloured primitive. The switch uses its own bilingual decal. No playable meal
 asset or service animation changed.

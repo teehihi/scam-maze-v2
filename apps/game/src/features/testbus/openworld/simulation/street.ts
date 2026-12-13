@@ -743,6 +743,8 @@ float thin=max(0.,dot(-normal,directionalLights[0].direction));reflectedLight.in
     if (rng() > 0.30) {
       const awning = box(g, [face(0.69), 2.91, z], [1.25, 0.073, w + 0.07], sign%3===1?cloth:canopies[sign % 4]);
       awning.rotation.z = side * 0.12;
+      // Do not leave a phantom roof over a lot later replaced by an optional GLB.
+      if (!slot && !draftPlot) awning.userData.saigonRainRoof = true;
       box(g, [face(1.25), 2.79, z], [0.08, 0.175, w + 0.07], canopies[sign % 4]);
       for (const k of [-1, 1]) rod(g, [face(0.11), 2.56, z + k * w * 0.40], [face(1.20), 2.83, z + k * w * 0.40], 0.027, darkMetal);
     }

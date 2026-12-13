@@ -3,14 +3,24 @@ import * as T from "three";
 type Digit = "thumb" | "index" | "middle" | "ring" | "pinky";
 const ORDER: readonly Digit[] = ["thumb", "index", "middle", "ring", "pinky"];
 
-// Radians per phalanx, fitted against the tapered PET profile of the
+// Radians per phalanx, fitted against the tapered grip profile of the
 // courtyard iced coffee. The thumb abducts before the hand comes in;
 // an ordinary phone grip on this object pushes it right through the wall.
 const cupOpen = [
-  [1.08,.35,.15], [.03,.12,.10], [.04,.15,.13], [.05,.17,.13], [.06,.18,.14],
+  [1.08,.35,.15], [.055,.28,.18], [.070,.34,.22], [.085,.32,.23], [.06,.30,.22],
 ];
+// Oppose the cup with the thumb base and distribute the closing bend over
+// the two shorter joints. Concentrating it in the base kinks the thumb web.
+// Bind-local right CMC opposition fitted to the far wall of the actual
+// tapered cup. The thumb stays beside the drink, not folded down or over it.
+const rightCupOpposition = new T.Quaternion(-.05794460,-.50654444,.38035289,.77161314).normalize();
+// Starting from the drinking pose, open the thumb web in the palm
+// plane by only 11 degrees. Keep both hinges flexed throughout so the
+// thumb pad stays opposite the fingers instead of flipping over the lid.
+const rightCupReady = new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),.19)
+  .multiply(rightCupOpposition);
 const cupClosed = [
-  [.89909,.34789,.14698], [.21218,.59792,.38905], [.29488,.70881,.37822],
+  [.76,.49,.33], [.21218,.59792,.38905], [.29488,.70881,.37822],
   [.29625,.66941,.38496], [.17769,.58054,.34983],
 ];
 
@@ -93,9 +103,13 @@ export function landlordFingers(hand: T.Bone, side: "l" | "r", model?: T.Object3
       for (let i=0; i<digits.length; i++) {
         for (let j=0; j<3; j++) {
           const {bone,axis,rest}=digits[i][j];
-          const angle=T.MathUtils.lerp(cupOpen[i][j],cupClosed[i][j],grasp);
-          twist.setFromAxisAngle(axis,angle);
-          if(i===0&&j===0) twist.premultiply(cupTwist.setFromAxisAngle(thumbFold,T.MathUtils.lerp(.62,.44545,grasp)));
+          if (i===0 && side==="r") {
+            if (j===0) twist.copy(rightCupReady).slerp(rightCupOpposition,grasp);
+            else twist.setFromAxisAngle(axis, T.MathUtils.lerp(j===1 ? .16 : .15,j===1 ? .20 : .19,grasp));
+          } else {
+            twist.setFromAxisAngle(axis,T.MathUtils.lerp(cupOpen[i][j],cupClosed[i][j],grasp));
+            if (i===0 && j===0) twist.premultiply(cupTwist.setFromAxisAngle(thumbFold,T.MathUtils.lerp(.62,.65,grasp)));
+          }
           bone.quaternion.slerp(twist.premultiply(rest),open);
         }
       }

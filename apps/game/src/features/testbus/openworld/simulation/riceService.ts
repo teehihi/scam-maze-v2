@@ -1,6 +1,6 @@
 import type { Object3D } from 'three';
 import type { ChapterStore } from '../../../../game/narrative/store';
-import type { RiceOrder } from '../../../../game/narrative/chapter1/riceMeal';
+import { sauceCapacity, mouthfuls, type RiceOrder } from '../../../../game/narrative/chapter1/riceMeal';
 import type { OpenWorldEngine } from '../world/OpenWorldEngine';
 import { disposeScene } from './scene-kit';
 import { makeRiceDish } from './riceDish';
@@ -9,10 +9,11 @@ import { loadRiceHand } from './riceHand';
 import { createRiceRestaurant, type EatingPhase } from './riceRestaurant';
 import { makeRiceSpoon } from './riceSpoon';
 import { dockTea, teaLean, teaMotion, sipAt, sipSeconds, putDownAt } from './riceTea';
+import { sauceMotion, pourStart, pourTick } from './riceSauce';
 import { riceSeat } from './riceTable';
 import { createRiceVendor } from './riceVendor';
 
-export type RiceStatus = 'waiting' | 'delivery' | 'ready' | 'loading' | 'away' | 'unavailable' | 'sip' | EatingPhase;
+export type RiceStatus = 'waiting' | 'delivery' | 'ready' | 'loading' | 'away' | 'unavailable' | 'sip' | 'pour' | 'redock' | EatingPhase;
 export type RiceVoice = { line?: string; time?: number; lang: 'vi' | 'en' };
 interface ServiceInput {
   store: ChapterStore;
@@ -45,6 +46,8 @@ export function mountRiceService(input: ServiceInput) {
   let hand: Awaited<ReturnType<typeof loadRiceHand>> | undefined;
   let status: RiceStatus | undefined, motion: EatingPhase | undefined;
   let glass: Object3D | undefined, tea: ReturnType<typeof teaMotion> | undefined;
+  let sauce: ReturnType<typeof sauceMotion>;
+  let pouring: {time:number; flow:number; held:boolean; sounding:boolean} | undefined;
   let drinking: number | undefined;
   let elapsed = 0, offerPending = false;
   // Prevent a late drink from competing with the handoff. A real server
@@ -54,7 +57,7 @@ export function mountRiceService(input: ServiceInput) {
   const canDrink = () => served ? !offerPending : takingOrder();
   function notify() {
     const next = !seated ? 'away' : failed ? 'unavailable' : !initialized ? 'loading'
-      : drinking !== undefined ? 'sip' : !hand ? 'loading'
+      : pouring ? (pouring.held ? 'pour' : 'redock') : drinking !== undefined ? 'sip' : !hand ? 'loading'
       : !canDrink() ? 'delivery' : !served ? 'waiting' : motion ?? 'ready';
     if (status !== next) {
       status = next;
@@ -63,7 +66,7 @@ export function mountRiceService(input: ServiceInput) {
   }
   const service = createRiceRestaurant(store, {
     table, handoff, plate, portions,
-    canEat: () => !offerPending && drinking === undefined && seated && !!hand && initialized && !failed && !blocked() && inReach(),
+    canEat: () => !pouring && !offerPending && drinking === undefined && seated && !!hand && initialized && !failed && !blocked() && inReach(),
     animateUtensil(frame) {
       motion = frame?.phase;
       utensil.animate(frame, mouth);
@@ -72,6 +75,52 @@ export function mountRiceService(input: ServiceInput) {
     },
     playCue: cue => { if (seated && !blocked()) effects.playCue(cue); },
   });
+  function releaseSauce() {
+    if (!pouring || !pouring.held) return;
+    pouring.held = false;
+    effects.stop();
+    sauce?.stop();
+    notify();
+  }
+  function finishSauce() {
+    if (!pouring) return;
+    releaseSauce();
+    sauce?.dock(store.getState().riceMeal?.order ?? order);
+    hand?.animate(null,utensil.spoon);
+    pouring=undefined;
+    notify();
+  }
+  function updateSauce(dt:number, interrupted:boolean) {
+    if (!sauce || !pouring || !hand) return;
+    const action = pouring;
+    let current = store.getState().riceMeal?.order;
+    if (interrupted || !current || current.id!==order.id || current.paid || current.bites>=mouthfuls.length)
+      return finishSauce();
+    if (action.held) {
+      const next=action.time+dt;
+      action.time=Math.min(pourStart,next);
+      if (next>=pourStart) {
+        if (!action.sounding) {
+          effects.playCue('pour');
+          action.sounding=true;
+        }
+        action.flow+=next-pourStart;
+        if (action.flow>=pourTick) {
+          action.flow-=pourTick;
+          const ml=(current.sauceMl??0)+1;
+          if (!store.dispatch({type:'RICE_MEAL',step:'sauce',id:order.id,ml,bites:current.bites}).accepted)
+            return finishSauce();
+          current=store.getState().riceMeal!.order!;
+          if (ml>=sauceCapacity) releaseSauce();
+        }
+      }
+    } else {
+      if (action.time>.54 && action.time-dt<=.54) effects.playCue('set-down');
+      action.time-=dt;
+      if (action.time<=0) return finishSauce();
+    }
+    hand.pour(sauce.bowl, sauce.sample(action.time,current,action.held && action.time===pourStart,action.flow/pourTick));
+  }
   function finishTea() {
     if (drinking === undefined) return;
     tea?.(0, mouth);
@@ -91,11 +140,32 @@ export function mountRiceService(input: ServiceInput) {
     hand.drink(glass, tea(drinking, mouth));
   }
   plate.visible = false;
-  const vendor = createRiceVendor({ surface, table, handoff, plate, side, portions, dish: order.dish });
-  void Promise.all([dish.ready, vendor.ready]).then(([loaded, hasVendor]) => {
+  const station = { surface, table, handoff, plate, side, portions, dish: order.dish };
+  const subject = new AbortController();
+  let vendor: ReturnType<typeof createRiceVendor> | undefined;
+  let staff: {dispose():void} | null = null;
+  const prepareVendor = async () => {
+    if (!served) {
+      try {
+        const {loadHanhVendor} = await import('./hanhVendor');
+        if (!disposed) {
+          const loaded = await loadHanhVendor(station,subject.signal);
+          if (disposed) loaded?.dispose();
+          else staff = loaded;
+        }
+      } catch (error) {
+        if (!disposed) console.warn('Could not prepare the S06 rice vendor',error);
+      }
+    }
+    if (disposed) return false;
+    vendor = createRiceVendor(station);
+    return vendor.ready;
+  };
+  void Promise.all([dish.ready, prepareVendor()]).then(([loaded, hasVendor]) => {
     if (disposed) return;
     actor = hasVendor;
     initialized = loaded;
+    if (loaded) sauce=sauceMotion(plate,portions,order);
     glass = plate.getObjectByName('traDa');
     if (glass) {
       dockTea(table,glass);
@@ -126,6 +196,7 @@ export function mountRiceService(input: ServiceInput) {
       seated = false;
       if (motion) service.reset();
       finishTea();
+      finishSauce();
       effects.stop();
       notify();
     }
@@ -136,12 +207,14 @@ export function mountRiceService(input: ServiceInput) {
     const dt = Math.min(.08, Math.max(0, now - prior) / 1000);
     prior = now;
     if (input.paused() || document.hidden) {
+      releaseSauce();
       effects.stop();
     } else {
       const interrupted = !inReach() || blocked() || !seated;
       const { line, time, lang } = input.speaker();
       effects.setGain(input.sfx());
       if (interrupted) effects.stop();
+      if (pouring) updateSauce(dt, interrupted);
       if (drinking !== undefined) updateTea(dt,interrupted);
       if (initialized && !served) {
         // Let preparation continue while Alex drinks, but finish it no
@@ -152,7 +225,7 @@ export function mountRiceService(input: ServiceInput) {
         elapsed += prep;
         let aligned = false;
         if (actor) {
-          aligned = vendor.update(prep, 'serving', line, time, lang);
+          aligned = vendor?.update(prep, 'serving', line, time, lang) ?? false;
         } else {
           // Missing server art cannot block a paid order. Keep a single tray;
           // no stand-in NPC and no second dish when loading a saved order.
@@ -169,7 +242,7 @@ export function mountRiceService(input: ServiceInput) {
         }
         notify();
       } else if (initialized) {
-        if (actor) vendor.update(dt, 'served', line, time, lang);
+        if (actor) vendor?.update(dt, 'served', line, time, lang);
         service.update(dt, interrupted);
       }
       if (offerPending && !interrupted && !line && drinking === undefined) {
@@ -191,6 +264,16 @@ export function mountRiceService(input: ServiceInput) {
       }
       service.pressEat();
     },
+    holdSauce() {
+      const current=store.getState().riceMeal?.order;
+      if (!sauce || status!=='ready' || !current?.served || current.id!==order.id || current.paid ||
+          current.cue || current.bites>=mouthfuls.length || (current.sauceMl??0)>=sauceCapacity ||
+          input.paused() || blocked() || !inReach()) return false;
+      pouring={time:0,flow:0,held:true,sounding:false};
+      notify();
+      return true;
+    },
+    releaseSauce,
     pressTea() {
       if ((status !== 'ready' && status !== 'waiting') || !canDrink() || !glass || !tea || input.paused() || blocked() || !inReach()) return false;
       const current = store.getState().riceMeal?.order;
@@ -199,13 +282,15 @@ export function mountRiceService(input: ServiceInput) {
       notify();
       return true;
     },
-    pay: () => !offerPending && drinking === undefined && service.pay(),
+    pay: () => !pouring && !offerPending && drinking === undefined && service.pay(),
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf);
       detach();
       effects.dispose();
-      vendor.dispose();
+      subject.abort();
+      vendor?.dispose();
+      staff?.dispose();
       hand?.dispose();
       utensil.dispose();
       dish.dispose();

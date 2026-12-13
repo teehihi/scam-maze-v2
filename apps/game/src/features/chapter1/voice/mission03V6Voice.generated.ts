@@ -125,7 +125,7 @@ export const mission03V6Voice: Readonly<Record<string, Partial<Record<GameLocale
   "m03.s09.alex.05": {"en": 1.567, "vi": 1.411},
   "m03.s09.driver.10": {"en": 2.691, "vi": 2.038},
   "m03.s09.alex.06": {"en": 2.508, "vi": 2.508},
-  "m03.s09.driver.11": {"en": 3.318, "vi": 2.508},
+  "m03.s09.driver.11": {"en": 3.317, "vi": 2.508},
   "m03.s09.alex.07": {"en": 3.474, "vi": 3.788},
   "m03.s09.driver.12": {"en": 3.161, "vi": 2.847},
   "m03.s09.alex.08": {"en": 2.429, "vi": 1.881},

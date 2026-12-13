@@ -1,7 +1,7 @@
 // Short CC0 recordings; provenance and exact edits in docs/assets/scene06-foley.md.
 // Use one channel per active order. No overlapping chews on interrupted/repeated input.
 const levels = {
-  serve: .57, 'ceramic-1': .56, 'ceramic-2': .49, 'chew-1': .43, 'chew-2': .63, swallow: .61, tea: .65,
+  serve: .57, 'ceramic-1': .56, 'ceramic-2': .49, 'chew-1': .43, 'chew-2': .63, swallow: .61, tea: .65, pour: .36,
 };
 type Clip = keyof typeof levels;
 
@@ -35,7 +35,7 @@ export function createRiceFoley() {
       }
       if (active) active.volume = volume * scale;
     },
-    playCue(cue: 'set-down' | 'scoop' | 'chew' | 'swallow' | 'tea') {
+    playCue(cue: 'set-down' | 'scoop' | 'chew' | 'swallow' | 'tea' | 'pour') {
       if (cue === 'scoop') variant ^= 1;
       play(cue === 'set-down' ? 'serve' : cue === 'scoop' ? (variant ? 'ceramic-1' : 'ceramic-2')
         : cue === 'chew' ? (variant ? 'chew-1' : 'chew-2') : cue);

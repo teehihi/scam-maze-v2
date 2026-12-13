@@ -670,7 +670,8 @@ export function createStoryNpcDirector(
         // the same skeleton, especially visible when the hero is on reduced LOD.
         // Keep ambient gaze and balance, but not the generic talking/listening
         // nod or arm oscillators when the market director owns her performance.
-        const directed = (isBa && atMarket(phase)) || (isDriver && (isTalkingToPlayer || isBarkingNow));
+        const baIsEngaged = isBa && (atMarket(phase) || isTalkingToPlayer || isBarkingNow);
+        const directed = baIsEngaged || (isDriver && (isTalkingToPlayer || isBarkingNow));
         const bark = isBarkingNow ? activeBark?.voiceId : null;
         const faceClock = npc.marketFace && bark ? lineVoiceClock(`street-bark:${bark}`) : marketClock;
         if (!npc.courtyard) npc.realism.update({
@@ -684,6 +685,7 @@ export function createStoryNpcDirector(
           rain,
           hasActiveMixer: Boolean(npc.mixer),
           speechIntensity: directed ? 0 : speechIntensity,
+          steadyHead: baIsEngaged && approachSpeed < .2,
           holdingProp: Boolean(npc.handProp),
         });
 

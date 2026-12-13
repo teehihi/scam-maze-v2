@@ -11,8 +11,8 @@ import { cubCoarticulation } from "../../testbus/openworld/simulation/cubFace";
 import { cubTracks } from "../../testbus/openworld/simulation/cubTracks.generated";
 import { mission02VoiceUrl } from "../voice/mission02Voice";
 
-it("binds the 41 authentic takes only; Alex, missing English and ended playback are silent",()=>{
-  expect(Object.keys(cubTracks)).toHaveLength(41);
+it("binds the 67 authentic takes only; Alex, missing English and ended playback are silent",()=>{
+  expect(Object.keys(cubTracks)).toHaveLength(67);
   for(const [key,take] of Object.entries(cubTracks)) {
     const [locale,id] = key.split(":");
     const url=mission02VoiceUrl(id,locale==="vi"?"vi":"en")!;
@@ -72,6 +72,13 @@ it("tracks both grips through steering and plants the actual skinned shoe at res
       pivot.rotation.y=.42*(i/60-1);
       apply(0);
       person.updateMatrixWorld(true);
+      if(i===60) {
+        // The parked rider should wait upright, not use the full-lock reach.
+        const seat=person.getObjectByName("pelvis")!.getWorldPosition(new T.Vector3());
+        const head=person.getObjectByName("head")!.getWorldPosition(new T.Vector3());
+        expect(head.z-seat.z).toBeLessThan(.16);
+        expect(head.y-seat.y).toBeGreaterThan(.59);
+      }
       unsteer.copy(neutral).multiply(pivot.quaternion.clone().invert());
       for(const sign of [-1,1]){
         // Check the skinned surface, not only the abstract hand socket.

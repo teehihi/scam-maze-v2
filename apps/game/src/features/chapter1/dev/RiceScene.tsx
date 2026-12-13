@@ -156,7 +156,7 @@ function RiceScene() {
     setWorld(host.world);
     let timer = 0;
     function down(e: KeyboardEvent) {
-      if (e.repeat || !['KeyE','KeyB','KeyG','KeyX','Digit1','Digit2','Digit3','Digit4'].includes(e.code)) return;
+      if (e.repeat || !['KeyE','KeyB','KeyG','KeyH','KeyX','Digit1','Digit2','Digit3','Digit4'].includes(e.code)) return;
       queueMicrotask(()=>setKey(e.code.replace(/Key|Digit/,'')));
       clearTimeout(timer);
       timer = window.setTimeout(()=>setKey(''), 410);

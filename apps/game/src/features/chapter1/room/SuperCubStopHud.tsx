@@ -3,7 +3,7 @@ import { useReducedMotion } from "../../../components/ui/useReducedMotion";
 import { useEffect, useState } from "react";
 import { ChoicePill } from "../../../components/ui/ChoicePill";
 import type { ActiveStoryNpcDialogue } from "../../testbus/openworld/simulation/storyNpcs";
-import { lineVoiceClock, lineVoiceKey } from "../device/lineVoice";
+import { useVoiceProgressiveSubtitle } from "../voice/useVoiceProgressiveSubtitle";
 import { mission03VoiceSeconds } from "../voice/mission02Voice";
 import { DRIVER_TAKE_RIDE } from "./chapterSuperCubDialogue";
 
@@ -17,47 +17,21 @@ interface Props {
   voiceEnabled?: boolean;
 }
 
-/** Direct roadside speech is one complete, unquoted subtitle, not a typed message. */
+/** Keep one unquoted roadside subtitle, revealing only recorded English takes. */
 export function SuperCubStopHud({ language, dialogue, onSelectReply, onClose, locked, fallback, voiceEnabled = true }: Props) {
   const [index, setIndex] = useState(0);
   const reducedMotion = useReducedMotion();
   const subtitle = dialogue.currentText[language];
-  const subtitleKey = `${dialogue.lineKey}:${language}`;
-  const [revealed, setRevealed] = useState({ key: subtitleKey, count: 0 });
-  const progressive = language === "en" && voiceEnabled && !fallback && !reducedMotion &&
-    dialogue.currentVoiceId?.startsWith("m03.s09.driver.");
-  const characters = Array.from(subtitle);
-  const shown = progressive ? (revealed.key === subtitleKey ? Math.min(revealed.count, characters.length) : 0) : characters.length;
+  const recording = dialogue.currentVoiceId?.startsWith("m03.s09.driver.")
+    ? mission03VoiceSeconds(dialogue.currentVoiceId, "en") : null;
+  const progressive = language === "en" && voiceEnabled && !fallback && !reducedMotion && recording !== null;
+  const reveal = useVoiceProgressiveSubtitle(subtitle, `street-line:${dialogue.lineKey}`,
+    recording, progressive, !!fallback);
   const replies = dialogue.closing || locked ? [] : dialogue.turn.replies;
   const count = replies.length;
   const vi = language === "vi";
   const waitingToBoard = dialogue.closing && dialogue.askedReplyIds.at(-1) === DRIVER_TAKE_RIDE;
   useEffect(() => { setIndex(0); }, [dialogue.lineKey, count]);
-  useEffect(() => {
-    if (!progressive) return;
-    const key = `street-line:${dialogue.lineKey}`;
-    const duration = mission03VoiceSeconds(dialogue.currentVoiceId, "en");
-    let heardClip = false;
-    const tick = () => {
-      const clock = lineVoiceClock(key);
-      if (clock) {
-        heardClip = true;
-        const seconds = clock.duration ?? duration;
-        if (!seconds) return;
-        const count = Math.min(characters.length, Math.floor(clock.time / seconds * characters.length));
-        setRevealed((current) => {
-          const next = current.key === subtitleKey ? Math.max(current.count, count) : count;
-          return current.key === subtitleKey && current.count === next ? current : { key: subtitleKey, count: next };
-        });
-      } else if (heardClip && lineVoiceKey() !== key) {
-        setRevealed((current) => current.key === subtitleKey && current.count === characters.length
-          ? current : { key: subtitleKey, count: characters.length });
-      }
-    };
-    tick();
-    const timer = window.setInterval(tick, 30);
-    return () => window.clearInterval(timer);
-  }, [progressive, dialogue.lineKey, dialogue.currentVoiceId, subtitleKey, subtitle]);
   useEffect(() => {
     if (!count) return;
     const onKey = (event: KeyboardEvent) => {
@@ -98,7 +72,7 @@ export function SuperCubStopHud({ language, dialogue, onSelectReply, onClose, lo
           fallback={fallback ? (vi ? "Chỉ phụ đề" : "Subtitles only") : undefined}>
           {progressive ? <>
             <span className="sr-only">{subtitle}</span>
-            <span aria-hidden="true">{characters.slice(0, shown).join("")}<span className="invisible">{characters.slice(shown).join("")}</span></span>
+            <span aria-hidden="true">{reveal.shown}<span className="invisible">{subtitle.slice(reveal.shown.length)}</span></span>
           </> : subtitle}
         </NarrativeSubtitle>
         {dialogue.activeInsight && !dialogue.closing && <p className="mt-2 text-xs text-amber-100/85">

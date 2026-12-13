@@ -76,9 +76,15 @@ export function bindPorter(actor: T.Group, body: T.Group, clips: StreetClips, cr
     { side: 1, solve: left, wrist: joint("hand_l"), orientation: palm(1) },
   ];
   const parent = new T.Quaternion(), box = new T.Quaternion();
+  // The scan faces +Z. Aim from the neck in the actor frame, then solve in
+  // the animated parent's space so idle spine motion cannot steer the eyes.
+  const direction = new T.Vector3(), neck = new T.Vector3();
+  const aimed = new T.Quaternion(), angles = new T.Euler(0, 0, 0, "YXZ");
+  let turn = 0, pitch = 0, engage = 0;
   let speak = 0, check = 0, returnToWork = 0;
   return {
-    update(dt: number, time: number, pose: ReturnType<typeof liftPose>, line: string, finished: boolean, clock: MarketClip) {
+    update(dt: number, time: number, pose: ReturnType<typeof liftPose>, line: string, finished: boolean, clock: MarketClip,
+      player?: T.Vector3, ba?: T.Vector3, sellerEyes?: T.Vector3) {
       speak = damp(speak, Number(line === "delivery.01"), 5, dt);
       check = damp(check, Number(line === "fish_vendor.05"), 3, dt);
       returnToWork = damp(returnToWork, Number(finished), 1.5, dt);
@@ -101,8 +107,35 @@ export function bindPorter(actor: T.Group, body: T.Group, clips: StreetClips, cr
       head.rotateX(.12 + .26 * release - .55 * bend + check * .21 - .05 * speak);
       head.rotateY(.28 * release * (1 - speak) * (1 - returnToWork));
 
-      if (release < .94 || check > .4) crate.localToWorld(attention.set(0,.25,0));
-      else attention.set(stall.x,stall.y+1.45,stall.z+.97);
+      // Track the load through release. Only once his hands are clear does
+      // he follow the interview, inspecting the catch during the stock check
+      // and addressing the seller directly for the payment exchange.
+      if (release < .94 || line === "fish_vendor.05" || finished) {
+        crate.localToWorld(attention.set(0,.25,0));
+      } else if (line.startsWith("alex.") && player) attention.copy(player);
+      else if (line.startsWith("coba.") && ba) attention.copy(ba).y += 1.47;
+      else if (sellerEyes) attention.copy(sellerEyes);
+      else {
+        attention.copy(actor.position).add(direction.set(-.02,1.44,.97));
+        actor.parent?.localToWorld(attention);
+      }
+
+      engage = damp(engage, line && !finished && release >= .94 ? 1 : 0, 7, dt);
+      if (engage > .001) {
+        head.getWorldPosition(neck);
+        actor.getWorldQuaternion(parent);
+        direction.copy(attention).sub(neck).applyQuaternion(parent.invert());
+        const { x, y, z } = direction;
+        // Eyes lead the slower neck turn. Clamp to the front hemisphere even
+        // if Alex steps behind him, and leave the last few degrees to the eyes.
+        const yaw = Math.atan2(x, Math.max(.12,z));
+        const tilt = Math.atan2(.09-y, Math.hypot(x,z));
+        turn = damp(turn,T.MathUtils.clamp(.84*yaw,-.81,.81),6,dt);
+        pitch = damp(pitch,T.MathUtils.clamp(.85*tilt,-.28,.63),6,dt);
+        aimed.setFromEuler(angles.set(pitch,turn,0,"YXZ")).premultiply(parent.invert());
+        aimed.premultiply(head.parent!.getWorldQuaternion(parent).invert());
+        head.quaternion.slerp(aimed,engage);
+      }
       face?.(dt,time,line ? deliveryPrefix+line : null,clock,attention);
       crate.getWorldQuaternion(box);
       for (const {side, wrist, solve, orientation} of grips) {
@@ -191,7 +224,7 @@ export function directSeller(group: T.Group, slip: ReturnType<typeof deliverySli
   let removeBody: (() => void) | undefined;
   let face: ReturnType<typeof createMarketFace>;
   const attention = new T.Vector3();
-  let inspecting = 0, writing = 0, pointing = 0, countTime = 0;
+  let inspecting = 0, writing = 0, pointing = 0, countTime = 0, turnSpeed = 0;
   const spot = new T.Vector3(), target = new T.Vector3(), wrist = new T.Vector3(), detour = new T.Vector3();
   const penAxis = new T.Vector3(), penGrip = new T.Vector3();
   const penIdle = new T.Euler(0, 0, 0, "YXZ");
@@ -221,7 +254,10 @@ export function directSeller(group: T.Group, slip: ReturnType<typeof deliverySli
       }
       worker.delivery = cue;
       worker.holder.getWorldPosition(spot);
-      const checking = line === "alex.02" || line === "fish_vendor.05";
+      // Watch Alex ask the question before checking the fish. Finish counting,
+      // then look up to explain payment instead of staring at the tub for 14 s.
+      const checking = (line === "alex.02" && elapsed > 1.35) ||
+        (line === "fish_vendor.05" && elapsed < 2.85);
       const record = line === "fish_vendor.06";
       const givingDirections = line === firstLine;
       if ((record && elapsed > 1.25) || ["alex.03", "fish_vendor.07", "coba.03", "alex.04", "coba.04"].includes(line)) {
@@ -229,16 +265,17 @@ export function directSeller(group: T.Group, slip: ReturnType<typeof deliverySli
       }
       const facingBox = givingDirections || checking || record || line === "delivery.01";
       // The actor turns through the open north side, never through the scale.
-      cue.yaw = damp(cue.yaw, facingBox ? -2.87 : -4.97, 3.7, dt);
+      const destination = facingBox ? -2.87 : -4.97;
+      const error = destination - cue.yaw;
+      turnSpeed = damp(turnSpeed,T.MathUtils.clamp(error*5,-2.45,2.45),12,dt);
+      cue.yaw += T.MathUtils.clamp(turnSpeed*dt,Math.min(0,error),Math.max(0,error));
       inspecting = damp(inspecting, Number(checking), 4, dt);
       writing = T.MathUtils.clamp(writing + dt * (record && elapsed < 1.75 ? 1.25 : -1.25), 0, 1);
       // Indicate once and retract before the porter leans in to set down the catch.
       pointing = damp(pointing, givingDirections ? 1 - smoothstep(elapsed, .99, 1.62) : 0, 5, dt);
       cue.lean = .06 + .235 * inspecting + .108 * writing + .016 * Math.cos(time * 2.4);
-      cue.pitch = .09 + .27 * inspecting + .32 * writing;
       const explaining = line === "fish_vendor.04" || line === "fish_vendor.02";
       const emphasis = explaining ? smoothstep(elapsed,.2,.67)-smoothstep(elapsed,1.12,1.87) : 0;
-      cue.glance = damp(cue.glance,.13 * inspecting - .18 * pointing + .12 * emphasis,5,dt);
       cue.balance = .035 * inspecting - .026 * writing + .026 * emphasis;
       const c = Math.cos(cue.yaw), s = Math.sin(cue.yaw);
       const local = (out: T.Vector3, x: number, y: number, z: number) =>
@@ -279,14 +316,25 @@ export function directSeller(group: T.Group, slip: ReturnType<typeof deliverySli
         }
         board.localToWorld(cue.right.copy(wrist));
       }
-      // Apply props and hands in the same frame, not on the 20 Hz ambient clock.
-      worker.applyDelivery?.(cue);
+      // Shift the eyes first, then turn the head in the torso frame. After
+      // Ba introduces Alex, follow her gesture. The warning looks down at
+      // the water once; the pen stroke retains priority over eye contact.
       if (writing > .2) board.getWorldPosition(attention);
       else if (checking) attention.copy(cue.right);
       else if (facingBox) attention.set(stall.x,stall.y+1.55,stall.z);
-      else if (ba && (line.startsWith("coba.") || line === "fish_vendor.02")) attention.copy(ba).y += 1.47;
-      else if (player) attention.copy(player);
-      else attention.copy(spot).y += 1.5;
+      else if (ba && (line.startsWith("coba.") || line === "fish_vendor.02")) {
+        attention.copy(ba).y += 1.47;
+        if (player && line === "coba.02" && elapsed > .75 && elapsed < 3.55) attention.copy(player);
+      } else if (player) attention.copy(player);
+      else local(attention,0,1.44,1);
+      if (line === "fish_vendor.04" && elapsed > .62 && elapsed < 1.46) attention.copy(cue.right);
+      const dx = attention.x - spot.x, dz = attention.z - spot.z;
+      const yaw = Math.atan2(c*dx - s*dz, Math.max(.10,s*dx + c*dz));
+      const pitch = Math.atan2(spot.y+1.44-attention.y,Math.hypot(dx,dz)) - cue.lean;
+      cue.glance = damp(cue.glance,T.MathUtils.clamp(.83*yaw,-.68,.68),6.5,dt);
+      cue.pitch = damp(cue.pitch,T.MathUtils.clamp(.88*pitch,-.32,.59),6,dt);
+      // Apply props and hands in the same frame, not on the 20 Hz ambient clock.
+      worker.applyDelivery?.(cue);
       face?.(dt,time,deliveryPrefix+line,clock,attention);
       // The pen should move with the fingers, not the IK target at her wrist.
       worker.right.hand.localToWorld(penGrip.set(.014, .067, -.018));
@@ -297,6 +345,12 @@ export function directSeller(group: T.Group, slip: ReturnType<typeof deliverySli
         group.worldToLocal(target);
       }
       seatDeliveryNib(pen, penAxis, penGrip, target, writing, wrist);
+    },
+    eyeTarget(out: T.Vector3) {
+      if (!worker?.holder.visible || !worker.holder.parent?.visible) return;
+      worker.head.getWorldPosition(out);
+      out.y += .085;
+      return out;
     },
     visible: () => !!worker?.holder.visible && !!worker.holder.parent?.visible,
     dispose: cleanup,
@@ -352,6 +406,7 @@ export function createFishDelivery(parent: T.Object3D, presence?: HumanPresenceS
     }
   }).catch(err => console.warn("Fish delivery trolley unavailable", err));
 
+  const sellerEyes = new T.Vector3();
   let time = 0, lift = 0, line = "", elapsed = 0;
   return {
     update(dt: number, voiceId: string | null, finished: boolean, savedLine?: string | null, clock: MarketClip = null, player?: T.Vector3, ba?: T.Vector3) {
@@ -375,8 +430,11 @@ export function createFishDelivery(parent: T.Object3D, presence?: HumanPresenceS
       const pose = liftPose(lift);
       crate.position.set(pose.xBox, pose.base, pose.zBox);
       crate.rotation.y = pose.yaw;
-      if (actor.visible) porter?.update(dt, time, pose, active, finished,clock);
-      seller.update(dt, time, active, elapsed, finished,clock,player,ba);
+      // Keep the same pose and ledger through gaps between two voice clips.
+      // Only the actual audio clock can drive visemes; never replay a line.
+      const beat = active || (!finished && line ? line : "");
+      seller.update(dt, time, beat, elapsed, finished,clock,player,ba);
+      if (actor.visible) porter?.update(dt,time,pose,beat,finished,clock,player,ba,seller.eyeTarget(sellerEyes));
     },
     getFocus(voiceId: string, out: T.Vector3) {
       if (disposed || !voiceId.startsWith(deliveryPrefix) || voiceId.startsWith("m02.s02.coba.")) return false;

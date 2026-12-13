@@ -1,3 +1,4 @@
+import { makeRollingShutter, rollingShutterFinish } from "./binhTayRollingShutter";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { CURB_HEIGHT } from "../simulation/boarding";
@@ -44,7 +45,11 @@ export function bindBinhTayTrading(hall: T.Group, index: number, apply: Apply) {
 }
 export function updateBinhTayTrading(hall: T.Group, hour: number) {
   if (!Number.isFinite(hour)) return;
-  const state = stateFor(hall), minute = Math.floor(hour * 60 + 1e-8);
+  // A whole-minute sample used to make each 2.72 m door jump 36 cm.
+  // Retain the original seven-minute schedule with at most 15 mm per tick.
+  const ticksPerMinute = 24;
+  const state = stateFor(hall);
+  const minute = Math.floor(hour * 60 * ticksPerMinute + 1e-8) / ticksPerMinute;
   if (minute === state.minute) return;
   state.minute = minute;
   for (const hook of state.hooks) {
@@ -61,8 +66,7 @@ export function buildBinhTayTradingBays(hall: T.Group) {
   const tubeMat = new T.MeshBasicMaterial({ color: 0xf3edd6, toneMapped: false });
   const displayMat = new T.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, roughness: .91,
     emissive: 0x8d8068, emissiveIntensity: .23 });
-  const shutMat = material(0x586057, .82, .29);
-  const slatMat = material(0x444b44, .86, .32);
+  const finish = rollingShutterFinish();
   const signMat = label(768, 64 * BINH_TAY_TRADING_BAYS.length, (ctx) => {
     for (const [i, bay] of BINH_TAY_TRADING_BAYS.entries()) {
       const top = i * 64;
@@ -88,7 +92,8 @@ export function buildBinhTayTradingBays(hall: T.Group) {
 
     const frame = new T.Group();
     const stock = new T.Group();
-    const blind = new T.Group();
+    const { mesh: blind, setDrop } = makeRollingShutter(3.15, 2.72,
+      new T.Color([0x697368, 0x677174, 0x767567][i % 3]), finish, i);
     frame.userData.binhTayMutable = true;
     frame.name = `BinhTay-trading-bay-${bay.index}`;
     stock.name = `BinhTay-trading-stock-${bay.index}`;
@@ -96,12 +101,12 @@ export function buildBinhTayTradingBays(hall: T.Group) {
     hall.add(frame); frame.add(stock, blind);
     box(frame, [BINH_TAY.x0 + .022, floor + 1.36, z], [.045, 2.72, 3.18], recessMat, false);
     box(stock, [face - .055, floor + 2.59, z], [.085, .04, 2.12], tubeMat, false);
-    const top = floor + 2.72;
-    blind.position.y = top;
-    box(blind, [face + .04, -1.36, z], [.048, 2.72, 3.15], shutMat, false);
-    for (let n = 0; n < 15; n++) box(blind, [face + .068, -.12 - .174 * n, z],
-      [.022, .019, 3.14], slatMat, false);
-    batch(blind);
+    blind.position.set(face + .04, floor + 2.72, z);
+    blind.rotation.y = Math.PI / 2;
+    bindBinhTayTrading(hall, bay.index, open => {
+      stock.visible = open > 0;
+      setDrop(2.72 * (1 - open * .93));
+    });
 
     if (bay.index === 9) {
       // The west recess is shallower than the facing units; the front of the stock stays behind its shutter.
@@ -110,11 +115,6 @@ export function buildBinhTayTradingBays(hall: T.Group) {
       display.rotation.y=-Math.PI/2;
       display.scale.z=.204;
       stock.add(display);
-      bindBinhTayTrading(hall,bay.index,open=>{
-        stock.visible=open>0;
-        blind.scale.y=1-open*.93;
-        blind.updateMatrix();
-      });
       continue;
     }
 
@@ -188,11 +188,6 @@ export function buildBinhTayTradingBays(hall: T.Group) {
     const goods = new T.Mesh(mergeGeometries(pieces), displayMat);
     stock.add(goods);
     for (const piece of pieces) piece.dispose();
-    bindBinhTayTrading(hall, bay.index, open => {
-      stock.visible = open > 0;
-      blind.scale.y = 1 - open * .93;
-      blind.updateMatrix(); // Static district matrices can be frozen.
-    });
   }
   batch(signGroup);
 }

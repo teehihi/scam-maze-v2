@@ -41,6 +41,8 @@ export interface HumanRealismUpdate {
   hasActiveMixer?: boolean;
   /** Live speech syllable energy (0..1) synced with active dialogue reveal for lip-sync & hand beats. */
   speechIntensity?: number;
+  /** The actor director owns attention; no generic head dipping or tilt loop. */
+  steadyHead?: boolean;
   /** Isolated cue for a free left hand; never drives the head or jaw. */
   leftArmCue?: number;
   /** True when the NPC holds a handheld prop (clipboard, phone, helmet) so right forearm raises naturally. */
@@ -328,6 +330,7 @@ export function createHumanRealismRig(
       rain = 0,
       hasActiveMixer = false,
       speechIntensity = 0,
+      steadyHead = false,
       leftArmCue = 0,
       holdingProp = false,
     }) {
@@ -367,7 +370,7 @@ export function createHumanRealismRig(
       const distToPlayer = _worldPos.distanceTo(playerPos);
 
       let desiredYaw = saccadeYaw;
-      let desiredPitch = saccadePitch;
+      let desiredPitch = steadyHead ? 0 : saccadePitch;
       let targetActiveWeight = 0.55;
 
       const activeTarget =
@@ -397,7 +400,8 @@ export function createHumanRealismRig(
                 : T.MathUtils.clamp(1 - (distToPlayer - 3.2) / 5.3, 0.28, 1);
             targetActiveWeight = glareTimer > 0 ? Math.max(0.85, fade) : fade * distFade;
             desiredYaw = rawYaw + saccadeYaw * 0.16;
-            desiredPitch = rawPitch + saccadePitch * 0.14;
+            desiredPitch = steadyHead ? T.MathUtils.clamp(rawPitch * .58, -.15, .19)
+              : rawPitch + saccadePitch * 0.14;
           } else {
             targetActiveWeight = 0.24;
           }
@@ -452,7 +456,7 @@ export function createHumanRealismRig(
 
       // Live conversational acting synced to `speechEnv`!
       let nodPitch = 0;
-      let headTiltRoll = Math.sin(time * 0.47 + phase) * 0.026;
+      let headTiltRoll = steadyHead ? 0 : Math.sin(time * 0.47 + phase) * 0.026;
       let talkGestureR = 0;
       let talkGestureL = 0;
       if (activity === "talking") {
@@ -467,12 +471,19 @@ export function createHumanRealismRig(
         headTiltRoll += 0.045;
       }
 
+      if (steadyHead) {
+        // Keep the deliberate next-point-of-interest turn, not a beat per line.
+        nodPitch = 0;
+        headTiltRoll = 0;
+      }
+
+      const headStableBreath = steadyHead ? .33 : 1;
       applyBoneLayer(
         spineMid,
         restSpineMid,
         hasActiveMixer,
         idleSwayYaw * 0.6 + recoilTwist * 0.5,
-        breathWave * breathAmp * 0.45 + rainHunch * 0.65 + recoilPitch * 0.6 + spaceLeanBack * 0.6,
+        breathWave * breathAmp * 0.45 * headStableBreath + rainHunch * 0.65 + recoilPitch * 0.6 + spaceLeanBack * 0.6,
         idleSwayRoll + recoilRoll * 0.6,
       );
       applyBoneLayer(
@@ -480,14 +491,18 @@ export function createHumanRealismRig(
         restSpineUpper,
         hasActiveMixer,
         spineYaw + idleSwayYaw * 0.4 + recoilTwist * 0.5,
-        spinePitch + breathWave * breathAmp + rainHunch * 0.35 + recoilPitch * 0.4 + spaceLeanBack * 0.4,
+        spinePitch + breathWave * breathAmp * headStableBreath + rainHunch * 0.35 + recoilPitch * 0.4 + spaceLeanBack * 0.4,
         -idleSwayRoll * 0.45 + recoilRoll * 0.4,
       );
-      applyBoneLayer(neck, restNeck, hasActiveMixer, neckYaw, neckPitch + nodPitch * 0.35, 0);
+      // Directed conversation owns these two joints rather than adding on
+      // top of a borrowed idle's baked head dips. Copy bind rotations first
+      // so a constant mixer sample cannot accumulate last frame's layer.
+      const animateHeadBase = hasActiveMixer && !steadyHead;
+      applyBoneLayer(neck, restNeck, animateHeadBase, neckYaw, neckPitch + nodPitch * 0.35, 0);
       applyBoneLayer(
         head,
         restHead,
-        hasActiveMixer,
+        animateHeadBase,
         headYaw,
         headPitch + nodPitch - rainHunch * 0.38 - recoilPitch * 0.3,
         headTiltRoll - recoilRoll * 0.35,

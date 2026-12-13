@@ -23,6 +23,7 @@ export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem
   let show: ReturnType<typeof reach> | undefined;
   let since = 0, previous: string | null = null;
   let indicate = 0, wave = 0;
+  let lastFishLine: string | null = null;
 
   return {
     guide: () => guide.current(),
@@ -42,6 +43,7 @@ export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem
       }
       if (phase === "guide" && !lastPhase) guide = createMarketGuide(story?.metres);
       if (phase === "fish" && lastPhase !== "guide") guide = createMarketGuide(MARKET_GUIDE_LENGTH);
+      if (phase !== "fish") lastFishLine = null;
       lastPhase = phase;
     },
     // Called before the mixer. All motion is the vendor's; Alex keeps full control.
@@ -57,7 +59,6 @@ export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem
         fish.dispose();
         fish = undefined;
       }
-      if (fish && away < 40) fish.update(dt, line, !atMarket(phase), savedLine, clock, player, root.position);
       if (work && (!phase || Math.hypot(player.x + 18.35, player.z + 130) > 43)) {
         work.dispose();
         work = undefined;
@@ -85,11 +86,29 @@ export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem
       } else if (phase === "fish") {
         const { x, z } = guide.current();
         root.position.set(x, root.position.y, z);
-        if (line && !line.includes(".alex.") && line !== "m02.s02.coba.04" && line !== "m02.s02.coba.03") {
-          look = focus.set(-47.52, 1.57, line.includes(".delivery.") ? -147.4 : -146.03);
-          yaw = Math.atan2(look.x - x, look.z - z);
+        if (line) lastFishLine = line;
+        const beat = line ?? lastFishLine;
+        if (beat) {
+          const seconds = beat === previous ? since : 0;
+          const introducing = beat === "m02.s02.coba.02" && seconds > .18 && seconds < 1.83;
+          const watchingWork = (beat === "m02.s02.fish_vendor.05" && seconds < 2.2) ||
+            (beat === "m02.s02.fish_vendor.06" && seconds > .55 && seconds < 2);
+          const toAlex = beat.includes(".alex.") || beat === "m02.s02.coba.04" || beat === "m02.s02.coba.03";
+          look = focus.set(-47.52,1.57,-146.03);
+          if (introducing || toAlex) look.copy(player);
+          else if (watchingWork) look.set(-47.5,1.06,-146.4);
+          else if (beat.includes(".delivery.")) look.set(-47.5,1.69,-147);
+          // Keep Ba's feet planted through short glances between speakers.
+          // Share her stance between both partners until she says goodbye.
+          const facing = Math.atan2(-47.52-x,-146.03-z);
+          const towardAlex = Math.atan2(player.x-x,player.z-z);
+          const delta = towardAlex-facing;
+          yaw = facing + Math.atan2(Math.sin(delta),Math.cos(delta)) *
+            (beat === "m02.s02.coba.03" || beat === "m02.s02.coba.04" || beat === "m02.s02.alex.04" ? 1 : .4);
         }
       }
+      // On Continue, direct the listeners only after placing Ba at the restored stall.
+      if (fish && away < 40) fish.update(dt, line, !atMarket(phase), savedLine, clock, player, root.position);
       return { speed, call, yaw, look };
     },
     // Reach targets and hand-offs override just the sampled arms for that frame.
@@ -97,6 +116,7 @@ export function createMarketScene(group: T.Group, presence?: HumanPresenceSystem
       if (lastPhase === "fish" && ba) {
         // Her introduction, a brief palm toward Alex, and a separate farewell.
         // Keep these actions out of the S00 customer hand-off and guide walk.
+        line ??= lastFishLine;
         since = line === previous ? since + dt : 0;
         previous = line;
         const { smoothstep, damp } = T.MathUtils;

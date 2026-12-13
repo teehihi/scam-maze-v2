@@ -47,6 +47,7 @@ import { installCityMotoTurnGuard } from "./cityMotoTurnGuard";
 import { installCityTrafficRecovery } from "./cityTrafficRecovery";
 import { addCityPedestrianPopulation, type CityPedestrianPopulation } from "./cityPedestrians";
 import { CITY_LOCAL_SOCIAL_SITES } from "./cityAmbientBehavior";
+import { collectNativeRainCovers } from "../testbus/openworld/world/cityRainShelterField";
 import * as THREE from "three";
 import type { OpenWorldEngine } from "../testbus/openworld/world/OpenWorldEngine";
 import { buildCoreWorld } from "./coreWorld";
@@ -183,6 +184,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
   let stopDraftReview:(()=>void)|undefined;
   function dispose() {
     stopDraftReview?.();
+    engine.atmosphere.setCityRainCovers([]);
     if (cancelled) return;
     cancelled = true;
     if(lttWestMouthOpen)engine.districts.setLttRiversideWestMouth?.(false);
@@ -353,6 +355,11 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           draftMovedTrees: new Map<string,number>(),
           update() {},
         };
+    engine.atmosphere.setCityRainCovers([
+      ...layer.pedestrianAwnings,
+      ...collectNativeRainCovers(nativeRoots),
+      ...CITY_LOCAL_SOCIAL_SITES.map(({ roof }) => ({...roof, roofY: 2.63})),
+    ]);
     if ("disposeBuildingAssets" in layer) stopBuildingAssets = layer.disposeBuildingAssets;
     if ("disposeMetroAsset" in layer) stopMetroAsset = layer.disposeMetroAsset;
     if ("disposeBroadleaf" in layer) stopBroadleaf = layer.disposeBroadleaf;
