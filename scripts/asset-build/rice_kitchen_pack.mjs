@@ -3,7 +3,7 @@
 import {createRequire} from 'node:module';
 import {mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
-import {workSurface} from './rice_kitchen_finish.mjs';
+import {workSurface,printWrap} from './rice_kitchen_finish.mjs';
 import {weatherGrill,seasonPork,chops} from './rice_grill_finish.mjs';
 const req=createRequire(new URL('../../apps/game/package.json',import.meta.url));
 const {NodeIO}=req('@gltf-transform/core');
@@ -19,6 +19,7 @@ const io=new NodeIO().registerExtensions(ALL_EXTENSIONS)
 const glb=await io.read(resolve(process.argv[2],'kitchen.glb'));
 const stage=glb.getRoot().listScenes()[0];
 await workSurface(glb,sharp);
+await printWrap(glb,sharp,process.argv[3]??destination);
 await weatherGrill(glb,sharp);
 for (const [dish,x,z] of [['pork',.343,-.144],['braised',.616,-.144],['chicken',.343,.127],['egg',.616,.127],['setting',-.497,-.038]]) {
   const rice=dish==='setting';

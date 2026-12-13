@@ -1,19 +1,19 @@
 # Mission 03 • Bình Tây rice kitchen (06, 08)
 
-The V6 kitchen contains the authored enamel sign, splash guard, plate stacks,
+The V6 kitchen contains the red vinyl menu, sloping glass, plate stacks,
 hot rice pot, paddle, spring tongs, four stainless pans and adjoining charcoal
 grill. The menu and prices match the four options in `riceMeal.ts`. Stock is
 baked from the game's actual Blender food asset export; it does not fetch four
 playable meals to draw the shopfront. Worktop contact stains, satin wear and
-sign wear are seeded offline. The three cuts on the grill are shaped in
+rail wear are seeded offline. The three cuts on the grill are shaped in
 metre space, across the grain, glaze and meat together. A separate browning
 pass lines up scorch marks with the 21 mm grate pitch. Their bases are
 seated individually on the grate; no player portions are deformed. Dimensions are metres throughout.
 
 ## Rebuild
 
-From the repository root, with Blender, DejaVu Sans Condensed Bold and the game
-dependencies installed (override `RICE_FONT` for another system font path):
+From the repository root, with Blender, DejaVu Sans Bold and the game
+dependencies installed:
 
 ```sh
 blender -b -t 1 --factory-startup --python scripts/asset-build/rice_kitchen.py -- /tmp/rice-kitchen
@@ -25,7 +25,7 @@ cd apps/game
 node_modules/.bin/vitest run --maxWorkers=1 src/features/testbus/openworld/simulation/riceVendor*.test.ts src/features/testbus/openworld/world/riceKitchen.test.ts
 ```
 
-The packer reads baked `setting.glb` and the four mains in
+The packer reads four in-game menu WebP images, baked `setting.glb` and the four mains in
 `apps/game/public/assets/chapter1/rice/`. Pass a second argument to read
 that folder from a different V2 worktree. The facial baker uses the same
 original bilingual MP3s and exact screenplay strings as the game. It pins
@@ -82,12 +82,20 @@ door gesture. The shelf underside is 1.185 m above the pavement. Trays of
 pickles, greens and scallion oil, takeaway containers, the lidded pot and
 castors are offline geometry only. The sign follows `riceMenu`: sườn nướng
 35.000, gà chiên 30.000, thịt kho trứng 30.000, trứng ốp la 20.000 đồng.
-Reference for the separate garnish/packing shelf:
+The approved owner-supplied reference informs the rake of the glazing,
+stainless belt, compact task light and three-sided red sign. Only the four
+game meal renders are embedded in the print; no vendor logo, contact number,
+photo or watermark was copied. The right-hand service leaf is stored vertically
+on its own hinge (authoring pivot .789, .786, 0 along local Z; the packed
+mesh is re-centred, so create a parent at that pivot first); do not swing it into the
+sidewalk without authoring and reserving the deployed space. The adjacent
+grill prevents placing a deployed shelf on the left. No runtime leaf animation
+is bound. Reference for the separate garnish/packing shelf:
 [Thanh Niên, District 5](https://thanhnien.vn/com-tam-30-nam-o-tphcm-kin-ban-vi-mai-cua-chien-doc-la-cua-2-me-con-185230622194728876.htm).
 No source imagery embedded. The four playable dishes and table remain separate.
 
 Run `riceGlass.test.ts` alongside the kitchen and tray tests. It checks the
 decoded fixture bounds, full travel and reset of both doors, and tool grip
 heights through prep for four dishes and two seats. It does not certify a
-merchant mesh or full-body collision. The packed kitchen is 876,424 bytes,
-50,260 triangles, 37 primitives (previously 859,600 / 51,660 / 30).
+merchant mesh or full-body collision. The packed kitchen is 893,108 bytes,
+47,563 triangles, 42 primitives (previously 876,424 / 50,260 / 37).

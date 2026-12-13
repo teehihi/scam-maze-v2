@@ -6,14 +6,13 @@ Original geometry. Metres; z in these helpers points toward the street, h up.
 import bpy
 from pathlib import Path
 from math import cos, sin, pi, tau
-import os
 import random
 import sys
 
 out = Path(sys.argv[sys.argv.index('--') + 1])
 out.mkdir(exist_ok=True, parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
-font = bpy.data.fonts.load(os.getenv('RICE_FONT', '/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf'))
+
 
 
 def finish(name, color, rough=.48, metal=0, opacity=1):
@@ -35,7 +34,12 @@ dark = finish('Brushed shadows', (83, 95, 98), .51, .69)
 rubber = finish('Bakelite', (33, 40, 36), .62)
 enamel = finish('Green enamel', (22, 89, 79), .43, .12)
 plate = finish('Rice porcelain', (229, 224, 203), .30)
-paint = finish('Butter sign paint', (254, 228, 149), .55)
+trim = finish('Oxidised aluminium', (134, 114, 101), .44, .67)
+vinyl = finish('Printed vinyl', (255,255,255), .58)
+tube = finish('Task strip',(255,251,236), .46)
+emitter=tube.node_tree.nodes.get('Principled BSDF')
+emitter.inputs['Emission Color'].default_value=(1,.96,.84,1)
+emitter.inputs['Emission Strength'].default_value=.89
 glass = finish('Sneeze shield', (187, 221, 213), .22, .02, .075)
 paddle = finish('Melamine', (240, 212, 148), .38)
 parts = []
@@ -89,28 +93,6 @@ def lathe(x,z,profile,mat,seg=24,caps=True):
                  for r,h in profile],mat,caps,True)
 
 
-def sign(s,x,z,h,width,height,mat):
-    data = bpy.data.curves.new('Lettering', 'FONT')
-    data.font = font
-    data.body = s
-    data.align_x = 'CENTER'
-    data.align_y = 'CENTER'
-    data.resolution_u = 3
-    obj = bpy.data.objects.new('Sign', data)
-    bpy.context.collection.objects.link(obj)
-    obj.location = (x,-z,h)
-    obj.rotation_euler.x = pi/2
-    bpy.context.view_layer.update()
-    k = min(width/obj.dimensions.x,height/obj.dimensions.y)
-    obj.scale = (k,k,k)
-    obj.data.materials.append(mat)
-    bpy.ops.object.select_all(action='DESELECT')
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-    bpy.ops.object.convert(target='MESH')
-    parts.append(bpy.context.object)
-
-
 def finish_node(name, pivot=(0,0,0)):
     bpy.ops.object.select_all(action='DESELECT')
     for o in parts:
@@ -130,51 +112,72 @@ def bar(x,z,h,w,d,th,mat):
                  for y in (h-th/2,h+th/2)],mat)
 
 
-# Open service side, flanged top, service shelf, foot pads, splash guard.
-for x in (-.739,.739):
-    for z in (-.283,.283):
-        if x<0:
-            section(x,z,.433,.042,.042,.794,steel,.005)
-            section(x,z,.025,.047,.047,.05,rubber,.007)
-            section(x,z,.065,.044,.044,.012,bright)
-        else:
-            section(x,z,.474,.042,.042,.712,steel,.005)
-            section(x,z,.121,.052,.066,.014,bright)
-            for side in (-1,1):
-                bar(x+side*.019,z,.087,.006,.036,.058,steel)
-            for profile,mat in [([(.036,-.014),(.049,-.014),(.055,-.009),(.055,.009),(.049,.014),(.036,.014)],rubber),
-                                ([(.036,-.012),(.036,.012)],dark),([(.009,-.025),(.009,.025)],bright)]:
-                wheel=lathe(0,0,profile,mat,16)
-                wheel.rotation_euler.y=pi/2
-                wheel.location=(x,-z,.055)
-    section(x,.277,1.202,.025,.029,.781,bright)
-    section(x,.126,1.56,.022,.33,.024,steel)
+# Four swivel yokes beneath a folded stainless counter. The owner reference
+# has no overhead marquee: lettering belongs to the adhesive lower wrap.
+for x in (-.721,.721):
+    for z in (-.272,.272):
+        bar(x,z,.474,.042,.042,.712,steel)
+        bar(x,z,.121,.052,.066,.014,bright)
+        for side in (-1,1):
+            bar(x+side*.019,z,.087,.006,.036,.058,steel)
+        for profile,mat in [([(.036,-.014),(.049,-.014),(.055,-.009),(.055,.009),(.049,.014),(.036,.014)],rubber),
+                            ([(.036,-.012),(.036,.012)],dark),([(.009,-.025),(.009,.025)],bright)]:
+            wheel=lathe(0,0,profile,mat,16)
+            wheel.rotation_euler.y=pi/2
+            wheel.location=(x,-z,.055)
 section(0,0,.820,1.561,.65,.040,steel,.025)
 section(0,0,.837,1.567,.656,.007,bright,.026)
-section(0,0,.794,1.537,.608,.014,dark,.014)
-section(0,.296,.49,1.508,.018,.61,steel)
-section(0,.307,.503,1.429,.009,.525,enamel)
-for h in (.270,.735):
-    section(0,.312,h,1.374,.004,.005,paint)
+bar(0,0,.794,1.537,.608,.014,dark)
+bar(0,.302,.489,1.516,.018,.655,steel)
 section(0,0,.178,1.50,.59,.027,steel,.012)
-section(0,-.277,.191,1.442,.016,.027,bright)
-section(0,.277,1.399,1.479,.023,.024,steel)
-bar(0,.279,1.120,1.448,.004,.55,glass)
-section(0,.282,1.191,1.468,.012,.010,bright)
-section(0,.122,1.587,1.583,.372,.036,enamel,.015)
-section(0,.281,1.487,1.494,.017,.159,enamel)
-for h in (1.421,1.552):
-    section(0,.292,h,1.446,.004,.004,paint)
-sign('CƠM BÌNH DÂN',0,.294,1.488,1.375,.092,plate)
-for x in (-.315,.315):
-    section(x,.106,1.556,.57,.041,.023,plate,.012)
-# Pressed cabinet sign with the actual V6 menu; no invented price or phone number.
-for i,(food,price) in enumerate([('SƯỜN NƯỚNG','35.000'),('GÀ CHIÊN','30.000'),
-                                 ('THỊT KHO TRỨNG','30.000'),('TRỨNG ỐP LA','20.000')]):
-    h = .655-i*.101
-    sign(food,-.185,.314,h,.79,.063,plate)
-    sign(price,.463,.314,h,.31,.067,paint)
+bar(0,-.277,.191,1.442,.016,.027,bright)
+bar(0,.313,.735,1.533,.009,.151,bright)
+bar(0,.312,.173,1.528,.01,.014,trim)
+# Separate single-sided fronts keep the print out of the cabinet interior.
+mesh('Long vinyl',[(-.75,.314,.18),(.75,.314,.18),(.75,.314,.658),(-.75,.314,.658)],[(0,1,2,3)],vinyl)
+for side in (-1,1):
+    x=side*.758
+    bar(x,.003,.489,.012,.61,.655,steel)
+    bar(x,.002,.735,.016,.613,.151,bright)
+    bar(x,.002,.173,.016,.612,.014,trim)
+    mesh('End vinyl',[(side*.767,z,h) for z,h in [(.3,.18),(-.3,.18),(-.3,.658),(.3,.658)]],
+         [(0,1,2,3) if side==1 else (3,2,1,0)],vinyl)
+    for z in (-.3,.306):
+        bar(x,z,.496,.023,.023,.664,trim)
 
+# Front pane leans back by 120 mm. Only the upper shelf is shallow;
+# the bottom pans, cooker, plate stacks and IK work area remain unchanged.
+def slope(z,h,w,d,th,mat):
+    obj=bar(0,0,0,w,d,th,mat)
+    obj.rotation_euler.x=-.187
+    obj.location=(0,-z,h)
+    return obj
+
+
+slope(.255,1.157,1.488,.004,.645,glass)
+for x in (-.748,.748):
+    edge=slope(.255,1.157,.022,.023,.662,trim)
+    edge.location.x=x
+    # Window between the upright and the front rail.
+    mesh('Side lite',[(x,z,h) for z,h in [(-.065,.843),(.311,.843),(.195,1.474),(-.065,1.474)]],
+         [(3,2,1,0) if x>0 else (0,1,2,3)],glass)
+    bar(x,-.068,1.156,.021,.019,.638,trim)
+    bar(x,.064,1.474,.023,.281,.024,trim)
+    bar(x,.123,.852,.021,.388,.018,steel)
+bar(0,.195,1.474,1.516,.024,.024,trim)
+bar(0,-.068,1.474,1.516,.022,.024,trim)
+bar(0,.065,1.479,1.478,.244,.008,steel)
+bar(.06,.072,1.465,.438,.049,.020,bright)
+bar(.06,.072,1.451,.409,.032,.010,tube)
+bar(0,.31,.852,1.492,.018,.018,bright)
+# Cabin is tight to the grill on the left. Park the service leaf vertically
+# on the right side, with nested braces inside the allotted street envelope.
+for z in (-.181,.181):
+    bar(.775,z,.79,.018,.051,.018,dark)
+    bar(.773,z,.668,.009,.011,.215,dark)
+    brace=bar(0,0,0,.008,.012,.205,trim)
+    brace.location=(.781,-z,.674)
+    brace.rotation_euler.x=.18
 # Warm steel pans with inset, rolled corners, folded rim and a darker inner floor.
 for x in (.343,.616):
     for z in (-.144,.127):
@@ -257,17 +260,14 @@ for ix in range(-4,5):
                for i in range(6)] for k,y in [(.67,-.034),(1,0),(.72,.019)]],color)
 # Two-level display: vendor-facing bypass doors occupy only the upper
 # condiment bay. Lower counter stays open for the existing paddle/tongs arcs.
-for x in (-.731,.731):
-    bar(x,.157,1.125,.004,.235,.542,glass)
-    bar(x,.034,1.118,.014,.014,.557,steel)
-    bar(x,.156,.853,.016,.25,.013,bright)
-    bar(x,.156,1.396,.018,.25,.015,steel)
-    bar(x,.034,1.474,.014,.014,.152,steel)
 for x in (-.255,.726):
-    bar(x,.147,1.291,.004,.248,.182,glass)
-    bar(x,.020,1.296,.015,.023,.21,steel)
-bar(.236,.15,1.191,.977,.253,.012,steel)
-bar(.236,.262,1.205,.977,.009,.022,bright)
+    bar(x,.114,1.291,.004,.17,.182,glass)
+    bar(x,.020,1.333,.015,.023,.285,steel)
+    bar(x,.195,1.333,.013,.012,.285,steel)
+    bar(x,.106,1.464,.017,.204,.012,steel)
+bar(.236,.124,1.191,.977,.203,.012,steel)
+bar(.236,.226,1.205,.977,.009,.022,bright)
+bar(.236,.200,1.386,1.00,.010,.013,steel)
 for h in (1.202,1.385):
     bar(.236,.026,h,.96,.045,.009,dark)
     for z in (.006,.026,.046):
@@ -278,19 +278,19 @@ for h in (1.202,1.385):
 for i in range(6):
     h=1.197+i*.014
     x=-.124+.002*(i%3)
-    loft([ring(x,.155,h,.178,.135,.013,2),ring(x,.155,h+.026,.192,.152,.014,2),
-          ring(x,.155,h+.028,.197,.156,.014,2)],plate)
+    loft([ring(x,.134,h,.178,.135,.013,2),ring(x,.134,h+.026,.192,.152,.014,2),
+          ring(x,.134,h+.028,.197,.156,.014,2)],plate)
 for i in range(4):
-    bar(-.124,.104+i*.033,1.297,.13,.004,.003,plate)
+    bar(-.124,.083+i*.033,1.297,.13,.004,.003,plate)
 rng=random.Random(71)
 carrot=finish('Pickled carrot',(236,116,45),.47)
 leaf=finish('Scallion',(89,141,49),.44)
 oil=finish('Scallion oil',(104,94,30),.23)
 for i,x in enumerate((.104,.332,.558)):
-    loft([ring(x,.151,h,w,d,.019,2) for h,w,d in [
+    loft([ring(x,.13,h,w,d,.019,2) for h,w,d in [
         (1.197,.166,.136),(1.253,.201,.170),(1.258,.207,.174),
         (1.258,.186,.154),(1.209,.161,.133)]],bright)
-    bar(x,.151,1.245,.178,.143,.004,[paint,leaf,oil][i])
+    bar(x,.13,1.245,.178,.143,.004,[paddle,leaf,oil][i])
     # Thin curved pickled strips, sliced scallions; pile towards each centre.
     for j in range(51):
         l=rng.uniform(.029,.052) if not i else rng.uniform(.009,.021)
@@ -299,15 +299,22 @@ for i,x in enumerate((.104,.332,.558)):
         x0,z0=rng.uniform(-.063,.063),rng.uniform(-.046,.046)
         garnish=mesh('Sliced',[(dx,dz,y) for dx,y in [(-l/2,0),(0,sag),(l/2,.002)]
                      for dz in (-w,w)],[(0,1,3,2),(2,3,5,4)],
-                     rng.choice((carrot,plate)) if not i else rng.choice((leaf,leaf,paint)))
+                     rng.choice((carrot,plate)) if not i else rng.choice((leaf,leaf,paddle)))
         garnish.rotation_euler=(rng.uniform(-.28,.28),rng.uniform(-.46,.46),rng.uniform(-pi,pi))
-        garnish.location=(x+x0,-.15+z0,1.25+.004*(j%4)+.012*(1-max(abs(x0)/.063,abs(z0)/.046)))
+        garnish.location=(x+x0,-.129+z0,1.25+.004*(j%4)+.012*(1-max(abs(x0)/.063,abs(z0)/.046)))
 # Lidded soup stockpot on the shelf, handles clear of stacked bowls.
 lathe(-.028,-.106,[(.121,.192),(.136,.210),(.136,.402),(.142,.407),(.142,.416),(.134,.420),(.106,.441),(.035,.453)],steel,24)
 lathe(-.028,-.106,[(.017,.453),(.015,.465),(.026,.470),(.024,.480)],rubber,16)
 for z in (-.254,.042):
     bar(-.028,z,.378,.082,.044,.016,rubber)
 finish_node('RiceKitchen')
+# Independent service-leaf pivot, local Z axis. Leave stowed during gameplay:
+# deployed it would extend outside the collision footprint.
+bar(.789,0,.673,.006,.440,.221,steel)
+for z in (-.218,.218):
+    bar(.783,z,.673,.017,.009,.22,bright)
+bar(.783,0,.562,.017,.44,.009,bright)
+finish_node('RiceServiceLeaf',(.789,0,.786))
 
 # Independent slider origins in metres, before glTF quantisation.
 for name,x,z,edge in [('RiceGlassLeft',.001,.015,-1),('RiceGlassRight',.47,.037,1)]:

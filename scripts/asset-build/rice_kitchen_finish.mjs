@@ -1,14 +1,15 @@
 // Local wear painted against the authored metre coordinates, not tiled noise.
 // No shader cost or extra draw calls. Seeded so rebuilding is reproducible.
 export async function workSurface(glb,sharp) {
-  const dim=384;
+
   const root=glb.getRoot();
   const cart=root.listNodes().find(n=>n.getName()==='RiceKitchen').getMesh();
   const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
   const falloff=(d,w)=>clamp(1-Math.abs(d)/w);
   let seed=12345678;
   const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  async function bake(name,enamel) {
+  async function bake(name,frame) {
+    const dim=frame?160:384;
     const prim=cart.listPrimitives().find(p=>p.getMaterial().getName()===name);
     const pos=prim.getAttribute('POSITION');
     const uv=new Float32Array(pos.getCount()*2);
@@ -17,8 +18,8 @@ export async function workSurface(glb,sharp) {
       const [x,y,z]=pos.getElement(i,pt);
       uv[2*i]=clamp(.5+x/1.6);
       // Reserve the centre third of the steel map for the full worktop, the
-      // upper strip for metal edges. Painted panels receive unique wear.
-      uv[2*i+1]=enamel?clamp(1-y/1.62):
+      // upper strip for metal edges. Aged rails receive unique wear.
+      uv[2*i+1]=frame?clamp(1-y/1.62):
         Math.abs(y-.837)<.005?(.5+z/1.6):clamp(.228-.122*y);
     }
     prim.setAttribute('TEXCOORD_0',glb.createAccessor().setType('VEC2').setArray(uv).setBuffer(root.listBuffers()[0]));
@@ -33,10 +34,10 @@ export async function workSurface(glb,sharp) {
         const tiny=noise()-.5;
         const wash=.5+.2*Math.sin(47*x+30*z)+.16*Math.sin(15*x-37*z)+.14*Math.sin(27*x+17*z);
         let tint=1,wear=0,rough=0;
-        if(enamel){
+        if(frame){
           const dist=Math.min(
-            Math.max(Math.abs(x)-.7145,Math.abs(h-.503)-.2625)**2,
-            Math.max(Math.abs(x)-.747,Math.abs(h-1.487)-.0795)**2
+            Math.max(Math.abs(x)-.748,Math.abs(h-1.158)-.314)**2,
+            Math.max(Math.abs(x)-.758,Math.abs(h-.496)-.323)**2
           )**.5;
           const edges=falloff(dist,.017);
           const chip=edges*clamp(6*(tiny-.23+.22*(wash-.5)));
@@ -66,8 +67,44 @@ export async function workSurface(glb,sharp) {
         await sharp(bytes,{raw:{width:dim,height:dim,channels:3}}).jpeg({quality:81,chromaSubsampling:'4:2:0'}).toBuffer());
     }
     material.setBaseColorFactor([1,1,1,1]).setBaseColorTexture(await texture(color,'work marks'));
-    material.setRoughnessFactor(enamel?.76:.60).setMetallicRoughnessTexture(await texture(mask,'satin wear'));
+    material.setRoughnessFactor(frame?.72:.60).setMetallicRoughnessTexture(await texture(mask,'satin wear'));
   }
-  await bake('Green enamel',true);
+  await bake('Oxidised aluminium',true);
   await bake('Rolled rim',false);
+}
+
+// One printed atlas for all three sides. The short sides have their own
+// two-row layout so the original game plates stay round on every face.
+export async function printWrap(glb,sharp,assetDir) {
+  const root=glb.getRoot();
+  const cart=root.listNodes().find(n=>n.getName()==='RiceKitchen').getMesh();
+  const prim=cart.listPrimitives().find(p=>p.getMaterial().getName()==='Printed vinyl');
+  const pos=prim.getAttribute('POSITION');
+  const uv=new Float32Array(pos.getCount()*2);
+  const W=1120,H=256;
+  for(let i=0;i<pos.getCount();i++){
+    const [x,h,z]=pos.getElement(i,[]);
+    const front=z>.309;
+    uv[2*i]=(front?2+796*(.5+x/1.50):803+314*(.5-Math.sign(x)*z/.60))/W;
+    uv[2*i+1]=(2+252*(.658-h)/.478)/H;
+  }
+  prim.setAttribute('TEXCOORD_0',glb.createAccessor().setType('VEC2').setArray(uv).setBuffer(root.listBuffers()[0]));
+  const meals=[['pork','Sườn nướng','35.000'],['chicken','Gà chiên','30.000'],
+    ['braised','Thịt kho trứng','30.000'],['egg','Trứng ốp la','20.000']];
+  const text=(x,y,size,label)=>'<text text-anchor="middle" x="'+x+'" y="'+y+'" font-family="DejaVu Sans" font-weight="bold" font-size="'+size+'" fill="#fff9e9">'+label+'</text>';
+  let art='<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="256">'+
+    '<linearGradient id="ink" x2=".1" y2="1"><stop stop-color="#da3423"/><stop offset=".55" stop-color="#c52418"/><stop offset="1" stop-color="#a02117"/></linearGradient>'+
+    '<rect width="1120" height="256" fill="url(#ink)"/>'+
+    text(400,68,64,'CƠM BÌNH DÂN')+text(960,87,34,'CƠM BÌNH DÂN');
+  for(const [i,[file,label,price]] of meals.entries()) {
+    const bytes=await sharp(assetDir+'/'+file+'.webp').extract({left:40,top:14,width:240,height:216})
+      .resize(164,130,{fit:'fill'}).png().toBuffer();
+    const plate=(x,y,w,h)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+(w*.49)+'" ry="'+(h*.49)+'" fill="white"/>'+
+      '<clipPath id="p'+x+'-'+y+'"><ellipse cx="'+x+'" cy="'+y+'" rx="'+(w*.48)+'" ry="'+(h*.48)+'"/></clipPath>'+
+      '<image x="'+(x-w/2)+'" y="'+(y-h/2)+'" width="'+w+'" height="'+h+'" preserveAspectRatio="none" clip-path="url(#p'+x+'-'+y+')" href="data:image/png;base64,'+bytes.toString('base64')+'"/>';
+    const x=106+196*i;
+    art+=plate(x,139,156,119)+text(x,220,19,label)+text(x,244,23,price)+plate(890+(i%2)*139,133+Math.floor(i/2)*77,100,76);
+  }
+  const atlas=await sharp(Buffer.from(art+'</svg>')).resize(1036,237).jpeg({quality:71}).toBuffer();
+  prim.getMaterial().setBaseColorTexture(glb.createTexture('S06 menu').setMimeType('image/jpeg').setImage(atlas));
 }

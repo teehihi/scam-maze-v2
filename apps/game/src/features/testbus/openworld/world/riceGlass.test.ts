@@ -12,6 +12,8 @@ it('retains the surveyed footprint and opens either real pane without crossing t
   const bytes = readFileSync('public/assets/chapter1/rice/kitchen.glb');
   const end = 20 + bytes.readUInt32LE(12);
   const gltf = JSON.parse(bytes.toString('utf8',20,end));
+  const vinyl = gltf.materials.find((m:{name:string}) => m.name==='Printed vinyl');
+  expect(vinyl.pbrMetallicRoughness.baseColorTexture.index).toBeTypeOf('number');
   // Read the shipping geometry without needing a browser image decoder.
   gltf.materials = gltf.materials.map(() => ({}));
   bytes.fill(32,20,end);
@@ -24,6 +26,11 @@ it('retains the surveyed footprint and opens either real pane without crossing t
   expect(bounds.max.x).toBeLessThan(.80);
   expect(Math.max(-bounds.min.z,bounds.max.z)).toBeLessThan(.34);
   expect(Math.abs(bounds.min.y)).toBeLessThan(.003);
+  const leaf = scene.getObjectByName('RiceServiceLeaf')!;
+  const parked = new Box3().setFromObject(leaf,true);
+  expect(parked.min.x).toBeGreaterThan(.766);
+  expect(parked.max.y).toBeLessThan(kitchenOffset.top);
+  expect(bounds.max.y).toBeLessThan(1.50);
   const left = scene.getObjectByName('RiceGlassLeft')!;
   const right = scene.getObjectByName('RiceGlassRight')!;
   const closed = left.position.x;
