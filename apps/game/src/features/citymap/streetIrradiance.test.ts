@@ -1,0 +1,72 @@
+import { MeshStandardMaterial, ShaderLib, Vector3, type WebGLRenderer } from "three";
+import { expect, it } from "vitest";
+import { StreetIrradiance } from "./streetIrradiance";
+
+function pixel(sky: StreetIrradiance, x: number, z: number) {
+  const { data, width } = sky.texture.image;
+  const i = Math.floor((x - sky.bounds.x) * sky.bounds.z * width);
+  const j = Math.floor((z - sky.bounds.y) * sky.bounds.z * width);
+  const k = 2 * (i + j * width);
+  return { shade: data[k], contact: data[k + 1] };
+}
+
+const footprint = { x0: -2, x1: 2, z0: -1, z1: 1 };
+const block = { ...footprint, heightM: 12 };
+const morning = new Vector3(1, 1, 0).normalize();
+
+it("projects across the road away from the sun and leaves corners open", () => {
+  const sky = new StreetIrradiance([block], []);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    sky.update(0, 0, new Vector3(x, 1, z).normalize(), 0, false);
+    expect(pixel(sky, -8 * x, -8 * z).shade).toBeGreaterThan(200);
+    expect(pixel(sky, -8 * x, -2 * z).shade).toBe(0);
+    expect(pixel(sky, 8 * x, 8 * z).shade).toBe(0);
+  }
+  sky.update(0, 0, morning, 0, false);
+  expect(pixel(sky, -10, 0).shade).toBeGreaterThan(200);
+  // Hardware shadows own the walls. Ambient contact stays active on every tier.
+  sky.update(0, 0, morning, 0, true);
+  expect(pixel(sky, -10, 0).shade).toBe(0);
+  expect(pixel(sky, -2.1, 0).contact).toBeGreaterThan(pixel(sky, -3, 0).contact);
+});
+
+it("distinguishes a suspended awning from a solid, and ignores walkable lots", () => {
+  const sky = new StreetIrradiance([{ ...block, walkable: true }], [{ ...footprint, roofY: 4 }]);
+  sky.update(0, 0, morning, 0, false);
+  expect(pixel(sky, 0, 0).shade).toBe(0);
+  expect(pixel(sky, -4, 0).shade).toBeGreaterThan(200);
+  expect(pixel(sky, -9, 0).shade).toBe(0);
+  expect(pixel(sky, 0, 0).contact).toBeGreaterThan(0);
+});
+
+it("keeps foliage world locked across a cell boundary without uploading for clouds", () => {
+  const sky = new StreetIrradiance([], []);
+  sky.crowns.push({ x: 3, z: 0, height: 3, rx: 2, rz: 2 });
+  sky.contacts.push(footprint);
+  expect(sky.update(0, 0, morning, 0, true)).toBe(true);
+  const center = pixel(sky, 0, 0);
+  const lit = sky.bounds.w;
+  const version = sky.texture.version;
+  expect(center.shade).toBeGreaterThan(0);
+  expect(sky.update(3, 0, morning, 1, true)).toBe(false);
+  expect(sky.bounds.w).toBeLessThan(lit);
+  expect(sky.texture.version).toBe(version);
+  expect(sky.update(5, -5, morning, 0, true)).toBe(true);
+  expect(pixel(sky, 0, 0)).toEqual(center);
+  sky.update(5, -5, new Vector3(0, -1, 0), 0, true);
+  expect(pixel(sky, 0, 0)).toEqual({ shade: 0, contact: center.contact });
+});
+
+it("preserves an existing paving program and gives it a separate shader cache entry", () => {
+  const material = new MeshStandardMaterial();
+  material.customProgramCacheKey = () => "paving";
+  material.onBeforeCompile = shader => { shader.uniforms.previous = { value: 31 }; };
+  const sky = new StreetIrradiance([], []);
+  sky.receive(material);
+  const shader = { ...ShaderLib.standard, uniforms: {} } as Parameters<typeof material.onBeforeCompile>[0];
+  material.onBeforeCompile(shader, {} as WebGLRenderer);
+  expect(material.customProgramCacheKey()).toContain("paving-street");
+  expect(shader.uniforms.previous.value).toBe(31);
+  expect(shader.uniforms.uStreetIrradiance.value).toBe(sky.texture);
+  expect(shader.fragmentShader).toContain("reflectedLight.directDiffuse *= direct");
+});

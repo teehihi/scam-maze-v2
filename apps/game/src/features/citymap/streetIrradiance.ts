@@ -1,0 +1,154 @@
+import { DataTexture, LinearFilter, MathUtils, RGFormat, Vector3, Vector4, type Material } from "three";
+import type { CityRect } from "./cityGen";
+import type { FlatRainCover } from "../testbus/openworld/world/cityRainShelterField";
+
+const SIDE = 256;
+const SPAN = 64;
+const SCALE = SIDE / SPAN;
+const CELL = 8;
+const quantize = (v: number) => Math.round(v / CELL) * CELL - SPAN / 2;
+const start = (u: number) => Math.max(0, Math.ceil(u * SCALE - .5));
+const end = (u: number) => Math.min(SIDE - 1, Math.floor(u * SCALE - .5));
+type Block = CityRect & { heightM: number; walkable?: boolean };
+type Crown = { x: number; z: number; height: number; rx: number; rz: number };
+
+/**
+ * Local irradiance mask for road and paving receivers. R holds sunlight
+ * occlusion and G the contact/sky deficit. The native shadow camera owns
+ * building shadows when enabled. Both paths need the missing crowns and
+ * parked-bike contacts. World-locked 25 cm cells, no depth re-render.
+ */
+export class StreetIrradiance {
+  private readonly pixels = new Uint8Array(SIDE * SIDE * 2);
+  readonly texture = new DataTexture(this.pixels, SIDE, SIDE, RGFormat);
+  readonly bounds = new Vector4(0, 0, 1 / SPAN, 0);
+  private readonly direction = new Vector3();
+  private readonly buildings: readonly Block[];
+  private readonly awnings: readonly FlatRainCover[];
+  private useMap?: boolean;
+  readonly crowns: Crown[] = [];
+  readonly contacts: CityRect[] = [];
+
+  constructor(buildings: readonly Block[], awnings: readonly FlatRainCover[]) {
+    this.buildings = buildings.filter(b => !b.walkable && b.heightM > 0);
+    this.awnings = awnings;
+    this.texture.minFilter = this.texture.magFilter = LinearFilter;
+    this.texture.name = "street-sky-visibility";
+  }
+
+  update(x: number, z: number, sun: Vector3, cloud: number, useMap: boolean) {
+    const left = quantize(x), top = quantize(z);
+    this.bounds.w = MathUtils.smoothstep(sun.y, .04, .23) * (1 - .86 * MathUtils.smoothstep(cloud, .25, .95));
+    if (left === this.bounds.x && top === this.bounds.y && useMap === this.useMap &&
+        (this.direction.dot(sun) > .99997 || (this.direction.y <= .04 && sun.y <= .04))) return false;
+
+    this.useMap = useMap;
+    this.bounds.set(left, top, 1 / SPAN, this.bounds.w);
+    this.direction.copy(sun);
+    this.pixels.fill(0);
+    const dx = -sun.x / Math.max(.13, sun.y), dz = -sun.z / Math.max(.13, sun.y);
+    for (const b of this.buildings) {
+      const x0 = b.x0 - left, x1 = b.x1 - left, z0 = b.z0 - top, z1 = b.z1 - top;
+      const height = !useMap && sun.y > .04 ? Math.min(b.heightM, 54) : 0;
+      const reachX = height * dx, reachZ = height * dz;
+      if (x1 + Math.max(0, reachX) < -3 || x0 + Math.min(0, reachX) > SPAN + 3 ||
+          z1 + Math.max(0, reachZ) < -3 || z0 + Math.min(0, reachZ) > SPAN + 3) continue;
+      this.contact(x0, x1, z0, z1, 2.8, .42);
+      if (height > 0) this.sweep(x0, x1, z0, z1, reachX, reachZ);
+    }
+    for (const b of this.contacts) {
+      const x0 = b.x0 - left, x1 = b.x1 - left, z0 = b.z0 - top, z1 = b.z1 - top;
+      if (x1 < -1 || z1 < -1 || x0 > SPAN + 1 || z0 > SPAN + 1) continue;
+      this.contact(x0, x1, z0, z1, .44, .8);
+    }
+    // Project the sheet at its real height. The gap underneath is open.
+    for (const b of this.awnings) {
+      const x0 = b.x0 - left, x1 = b.x1 - left, z0 = b.z0 - top, z1 = b.z1 - top;
+      if (x1 < -1 || z1 < -1 || x0 > SPAN + 1 || z0 > SPAN + 1) continue;
+      this.contact(x0, x1, z0, z1, .85, .21);
+      if (sun.y > .04) {
+        const ax = b.roofY * dx, az = b.roofY * dz;
+        this.sweep(x0 + ax, x1 + ax, z0 + az, z1 + az, 0, 0);
+      }
+    }
+    if (sun.y > .04) for (const tree of this.crowns) {
+      const cx = tree.x - left + dx * tree.height, cz = tree.z - top + dz * tree.height;
+      const rx = tree.rx * (1 + .24 * Math.abs(dx)), rz = tree.rz * (1 + .24 * Math.abs(dz));
+      if (cx + rx < 0 || cx - rx > SPAN || cz + rz < 0 || cz - rz > SPAN) continue;
+      const last = end(cz + rz), stop = end(cx + rx);
+      for (let j = start(cz - rz); j <= last; j++) for (let i = start(cx - rx); i <= stop; i++) {
+        const r2 = (((i + .5) / SCALE - cx) / rx) ** 2 + (((j + .5) / SCALE - cz) / rz) ** 2;
+        if (r2 >= 1) continue;
+        // Broken leaf gaps use absolute cells so a recenter never reshuffles them.
+        const wx = i + left * SCALE, wz = j + top * SCALE;
+        let hash = Math.imul(wx, 73856093) ^ Math.imul(wz, 19349663);
+        hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
+        const k = 2 * (j * SIDE + i);
+        this.pixels[k] = Math.max(this.pixels[k], (78 + (hash >>> 25)) * Math.min(1, (1 - r2) * 2.4));
+      }
+    }
+    this.texture.needsUpdate = true;
+    return true;
+  }
+
+  // Intersect each scanline with the swept footprint, including diagonal solar azimuths.
+  private sweep(x0: number, x1: number, z0: number, z1: number, dx: number, dz: number) {
+    const last = end(z1 + Math.max(0, dz));
+    for (let j = start(z0 + Math.min(0, dz)); j <= last; j++) {
+      const z = (j + .5) / SCALE;
+      const a = dz === 0 ? 0 : Math.max(0, (z - (dz > 0 ? z1 : z0)) / dz);
+      const b = dz === 0 ? 1 : Math.min(1, (z - (dz > 0 ? z0 : z1)) / dz);
+      const stop = end(x1 + dx * (dx > 0 ? b : a));
+      for (let i = start(x0 + dx * (dx > 0 ? a : b)); i <= stop; i++) this.pixels[2 * (j * SIDE + i)] = 242;
+    }
+  }
+
+  private contact(x0: number, x1: number, z0: number, z1: number, radius: number, strength: number) {
+    const last = end(z1 + radius), stop = end(x1 + radius);
+    for (let j = start(z0 - radius); j <= last; j++) {
+      const z = (j + .5) / SCALE, dz = Math.max(0, z0 - z, z - z1);
+      for (let i = start(x0 - radius); i <= stop; i++) {
+        const x = (i + .5) / SCALE, dx = Math.max(0, x0 - x, x - x1);
+        const f = Math.max(0, 1 - Math.sqrt(dx * dx + dz * dz) / radius);
+        const k = 2 * (j * SIDE + i) + 1;
+        this.pixels[k] = Math.max(this.pixels[k], 255 * strength * f * f);
+      }
+    }
+  }
+
+  receive(material: Material) {
+    const previous = material.onBeforeCompile;
+    const key = material.customProgramCacheKey();
+    material.customProgramCacheKey = () => key + "-street-sky-v1";
+    material.onBeforeCompile = (shader, renderer) => {
+      previous.call(material, shader, renderer);
+      shader.uniforms.uStreetIrradiance = { value: this.texture };
+      shader.uniforms.uStreetDomain = { value: this.bounds };
+      shader.vertexShader = "varying vec3 vStreetPoint;\n" + shader.vertexShader.replace("#include <project_vertex>", `
+        #include <project_vertex>
+        vec4 streetPoint = vec4(transformed, 1.);
+        #ifdef USE_INSTANCING
+          streetPoint = instanceMatrix * streetPoint;
+        #endif
+        vStreetPoint = (modelMatrix * streetPoint).xyz;
+      `);
+      shader.fragmentShader = `varying vec3 vStreetPoint;
+        uniform sampler2D uStreetIrradiance;
+        uniform vec4 uStreetDomain;
+      ` + shader.fragmentShader.replace("#include <aomap_fragment>", `
+        #include <aomap_fragment>
+        vec2 fieldUV = (vStreetPoint.xz - uStreetDomain.xy) * uStreetDomain.z;
+        vec2 offsetXZ = abs(vStreetPoint.xz - cameraPosition.xz);
+        float weight = (1.-smoothstep(19.,27.,max(offsetXZ.x,offsetXZ.y))) * (1.-smoothstep(.45,1.5,vStreetPoint.y));
+        if(weight>0. && all(lessThan(abs(fieldUV-.5),vec2(.5)))) {
+          vec2 occ = texture2D(uStreetIrradiance,fieldUV).rg * weight;
+          float direct = (1.-occ.x*uStreetDomain.w) * (1.-.66*occ.y);
+          reflectedLight.directDiffuse *= direct;
+          reflectedLight.directSpecular *= direct;
+          reflectedLight.indirectDiffuse *= 1.-occ.y*vec3(.74,.84,.94);
+          reflectedLight.indirectSpecular *= 1.-occ.y;
+        }
+      `);
+    };
+  }
+}

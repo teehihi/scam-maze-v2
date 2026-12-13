@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { saigonLightBalance } from "./saigonLightBalance";
+import { saigonLightBalance, saigonIrradiance, streetExposure } from "./saigonLightBalance";
 
 describe("Saigon sunlight and sky balance", () => {
   it("gives clear sun definition without lighting shaded surfaces like direct sun", () => {
@@ -14,4 +14,18 @@ describe("Saigon sunlight and sky balance", () => {
     expect(saigonLightBalance(-.25, .72, 1)).toEqual({key:1, sky:1, shadow:.62});
     expect(Math.abs(saigonLightBalance(.06, .3, .18).key - saigonLightBalance(.061, .3, .18).key)).toBeLessThan(.01);
   });
+});
+
+it("keeps morning wall light distinct from road incidence and hands off in twilight", () => {
+  const morning = saigonIrradiance(.35,.12,0,0,.6);
+  const noon = saigonIrradiance(.95,.12,0,0,.6);
+  const storm = saigonIrradiance(.95,.96,0,1,.96);
+  expect(morning.key).toBeGreaterThan(noon.key * .55);
+  expect(morning.key).toBeLessThan(noon.key);
+  expect(morning.sunset).toBeGreaterThan(noon.sunset);
+  expect(storm.key).toBeLessThan(noon.key * .1);
+  expect(storm.sky).toBeGreaterThan(storm.key);
+  expect(storm.probe).toBeLessThan(noon.probe);
+  for (const y of [-.03, 0, .003]) expect(saigonIrradiance(y,.1,.5,0,.5).key).toBe(0);
+  expect(streetExposure(0,0,1)).toBeGreaterThan(streetExposure(0,0,0));
 });
