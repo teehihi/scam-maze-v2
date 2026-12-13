@@ -88,6 +88,7 @@ it("joins the approved Bình Tây lots to the original playable hall without rep
     // Check the field against the district that owns the actual blockers.
     const field=makeSouthLightField(market,solids);
     const {width,height,data}=field.image;
+    if (!(data instanceof Uint8Array)) throw new Error("Expected the RGBA8 south light field");
     const {x0,z0,x1,z1}=market.south;
     const sample=(x:number,z:number,channel:number)=>{
       const i=Math.floor((x-x0)*width/(x1-x0)), j=Math.floor((z-z0)*height/(z1-z0));

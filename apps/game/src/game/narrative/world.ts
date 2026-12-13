@@ -149,6 +149,10 @@ function withEvent(state: ChapterState, id: string, next: EventState): ChapterSt
   return { ...state, world: { ...state.world, events: { ...state.world.events, [id]: next } } };
 }
 
+function missionDeadline(mission: MissionDef, state: ChapterState, scenario: ScenarioDefinition): number | undefined {
+  return evaluateConditions(mission.deadlineWhen, state, scenario) ? mission.deadlineAtMinute : undefined;
+}
+
 function collectSteps(state: ChapterState, scenario: ScenarioDefinition, now: number): Step[] {
   const steps: Step[] = [];
 
@@ -265,8 +269,8 @@ function collectSteps(state: ChapterState, scenario: ScenarioDefinition, now: nu
       });
       continue;
     }
-    if (mission.deadlineAtMinute !== undefined && mission.deadlineAtMinute <= now) {
-      const deadline = mission.deadlineAtMinute;
+    const deadline = missionDeadline(mission, state, scenario);
+    if (deadline !== undefined && deadline <= now) {
       steps.push({
         dueAt: deadline,
         rank: RANK.fail,
@@ -467,13 +471,14 @@ export const selectOpenMissions = memo((state, scenario): MissionView[] => {
     if (current.status !== "open") continue;
     const path = mission.paths.find((candidate) => candidate.id === current.path);
     const steps = missionSteps(path?.steps ?? [], state, scenario);
+    const deadline = missionDeadline(mission, state, scenario);
     views.push({
       id: mission.id,
       title: mission.title,
       optional: mission.optional,
       objective: path?.objective ?? "",
       path: current.path,
-      minutesLeft: mission.deadlineAtMinute === undefined ? null : Math.max(0, mission.deadlineAtMinute - now),
+      minutesLeft: deadline === undefined ? null : Math.max(0, deadline - now),
       steps,
       current: steps.find((step) => !step.done && !step.optional) ?? null,
     });
@@ -665,6 +670,7 @@ export function validateWorldContent(scenario: ScenarioDefinition): string[] {
     checkConditions(where, mission.opensWhen.when);
     checkConditions(where, mission.completeWhen);
     checkTime(where, mission.deadlineAtMinute);
+    checkConditions(where, mission.deadlineWhen);
     checkEffects(where, mission.onOpen);
     checkEffects(where, mission.onComplete);
     checkEffects(where, mission.onFail);

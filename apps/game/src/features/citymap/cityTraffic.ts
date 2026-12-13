@@ -1,3 +1,4 @@
+import type { StreetFleet } from "../testbus/openworld/simulation/streetFleet";
 import { marketWestMouth } from './cityMarketWestLinks';
 import { LTT_SOUTH_LINK, LTT_WEST_JOIN } from "./cityLttLandmarkBypass";
 import { browserFrameWork } from "../../game/world/streaming/frameWorkQueue";
@@ -979,7 +980,7 @@ export async function spawnCityVehicles(
   traffic: SaigonTrafficManager,
   extension: CityTrafficExtension,
   parent: THREE.Object3D,
-  options: { perEdge?: number; maxVehicles?: number; compatibility?:boolean; cooperative?:boolean;
+  options: { streetFleet?: StreetFleet; perEdge?: number; maxVehicles?: number; compatibility?:boolean; cooperative?:boolean;
     player?:()=>{x:number;z:number}; isCancelled?: () => boolean } = {},
 ): Promise<{ spawned: number; motorcycles: number; cars: number; priority: Record<string,number> }> {
   const profile=CITY_TRAFFIC_BUDGET[options.compatibility?"compatibility":"standard"];
@@ -993,7 +994,7 @@ export async function spawnCityVehicles(
   const [fourWheelers, cityScooters] = await Promise.all([
     Promise.all(CAR_MODELS.map(async (url, i): Promise<LoadedCityVehicle | null> => {
       try {
-        const { scene } = await loader.loadAsync(url);
+        const { scene } = await (options.streetFleet?.load(url) ?? loader.loadAsync(url));
         if (cancelled()) return null;
         const category = /mula_van/i.test(url) ? "van" : "car";
         const chassis = prepareCityVehicleVisual(scene, category);

@@ -1,3 +1,6 @@
+import { chapter1Names } from "../../../game/narrative/chapter1/characterNames";
+import { cueDeadlineDesk, referralDraft } from "./deadlineReply";
+import { MARKET_SHOULDER } from "../../../game/narrative/chapter1/returnRide";
 import { CART_PRICE } from "../../../game/narrative/streetCartLedger";
 import { cartRepeatOrder, repeatAwareCartPaymentState } from "../../../game/narrative/streetCartRepeatLedger";
 import { chapterStreetPeers, isChapterStreetPeer, isChapterStreetPeerReply, STREET_PEER_ITEM } from "../../../game/narrative/chapter1/chapterStreetPeers";
@@ -83,11 +86,17 @@ import { deviceAppEntries } from "../device/deviceApps";
 import { chapterReducer } from "../../../game/narrative/reducer";
 import { isStreetRideRecord, selectDeviceView } from "../../../game/narrative/device";
 import { openCobaMarketConversation } from "./chapterMarketConversation";
+import { atMarketGate, RENT_GATE } from "../../../game/narrative/chapter1/rentalMeeting";
+import { depositDue, depositExpired } from "../../../game/narrative/chapter1/rentalDeposit";
+import { riceMenu } from "../../../game/narrative/chapter1/riceMeal";
+import { useRentalDelivery } from "./RentalComposer";
+import { Maskbook, rentalChat } from "./RentalSearch";
+import { RentalThesis } from "./RentalThesis";
 import { STORY_NPC_MAP, type StoryNpcRuntimeContext } from "../../../game/narrative/chapter1/storyCast";
 import { ThesisPanel, type ThesisPanelProps } from "../world/ThesisPanel";
 import { useWorldClock } from "../world/useWorldClock";
 import { ChapterTimeline } from "../world/chapterTimeline";
-import { MISSION_02_CONFIG } from "../../../game/narrative/chapter1/mission02";
+import { MISSION_02_CONFIG, MISSION_03_HOME } from "../../../game/narrative/chapter1/mission02";
 import { elapsedMinutes, gameplayConfig, selectClosedMissions, selectOpenMissions, selectPendingEvents, selectThesisView } from "../../../game/narrative/world";
 import { CHAPTER_PROTAGONIST, CHAPTER_1_INITIAL_STATE, simulatedClock } from "../../../game/narrative/resources";
 import { setGameClockOverride } from "../../../game/clock/gameClock";
@@ -115,6 +124,7 @@ import { FilesApp } from "./desktop/files/FilesApp";
 import { CalendarApp } from "./desktop/calendar/CalendarApp";
 import { DRAFT_TASK_ID, ThesisWindow } from "./desktop/thesis/ThesisWindow";
 import { DECLINE_ACTION } from "./incomingCall";
+import { streetBeat } from "./streetBeat";
 import { INCOMING_RING_TIMEOUT_MS, useIncomingCall } from "./useIncomingCall";
 import type { ThesisWritingHost } from "./desktop/thesis/writing/WritingMode";
 import type { WritingDraft } from "./desktop/thesis/writing/writingSprints";
@@ -866,7 +876,13 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
       doorLocked: () => cacheRef.current.doorLocked,
       overlayOpen: () => cacheRef.current.overlayOpen,
       ...chapterTransit(store, scenario, timeline),
-      superCubAvailable: () => cubStart.current === null && !bridge.transitInProgress() && chapterReducer(store.getState(), { type: "ARRIVE_ON_SUPER_CUB", minutesRidden: 58 }, scenario).accepted,
+      superCubReturn: () => store.getState(),
+      superCubSend: (action) => {
+        const result = store.dispatch(action);
+        if (result.accepted) saveNow();
+        return result.accepted;
+      },
+      superCubAvailable: () => !store.getState().persistent.interviewCompleted && cubStart.current === null && !bridge.transitInProgress() && chapterReducer(store.getState(), { type: "ARRIVE_ON_SUPER_CUB", minutesRidden: 58 }, scenario).accepted,
       superCubDepart: () => {
         cubStart.current = store.getState().resources.timeMinutes;
         updateOverlays((stack) => Object.freeze(stack.filter((entry) => entry.kind !== "phone")));
@@ -944,17 +960,9 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
           }
           return;
         }
-        if (npcId !== "interviewee_q5" || store.getState().status !== "playing") return;
-        const actionByReply: Record<string, string> = {
-          coba_transfer_check: "ask-transfer",
-          coba_process: "ask-process",
-          coba_exception: "ask-exception",
-          coba_start_rescheduled: "start-rescheduled",
-        };
-        const actionId = actionByReply[replyId];
-        if (!actionId) return undefined;
-        const result = store.dispatch({ type: "USE_DEVICE_ITEM", itemId: "interview.coba", actionId });
-        return result.accepted ? { flags: result.state.persistent } : undefined;
+        if (npcId !== "interviewee_q5" || replyId !== "coba_start_rescheduled") return;
+        const result = store.dispatch({ type: "USE_DEVICE_ITEM", itemId: "interview.coba", actionId: "start-rescheduled" });
+        return result.accepted ? { flags: result.state.persistent, story: result.state.story } : undefined;
       },
     });
     return () => bridge.detach();
@@ -1115,6 +1123,7 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   }, []);
   const baseTrackedMission =
     openMissions.find((mission) => mission.id === trackedMissionId) ??
+    openMissions.find((mission) => mission.id === MISSION_03_HOME.id && mission.current !== null) ??
     (elapsedMinutes(store.getState(), scenario) >= MISSION_02_CONFIG.travelFromMinute
       ? openMissions.find((mission) => mission.id === "m02.the-ride" && mission.current !== null) : undefined) ??
     openMissions.find((mission) => !mission.optional && mission.current !== null) ??
@@ -1125,12 +1134,36 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   const trackedMission = baseTrackedMission && pickedStep ? { ...baseTrackedMission, current: pickedStep } : baseTrackedMission;
   // The laptop app of the current step (its icon carries the task marker on the desktop).
   const currentStep = trackedMission?.current ?? null;
-  const cobaAnchor = STORY_NPC_MAP.interviewee_q5.worldAnchor;
+  const lookingForBus = useChapterState(store, s => s.story?.phase === "backHome" && s.story.returnRide?.route === "bus");
   const visibleRadar = useMemo(() => {
     if (!outdoors || !outsideRadar) return null;
-    if (roomCare !== null || !cobaAnchor || outsideRadar.dogThreat || trackedMission?.id !== "m02.the-ride" || currentStep?.id !== "arrive") return outsideRadar;
-    return { ...outsideRadar, questPin: { x: cobaAnchor.x, z: cobaAnchor.z, label: "Cô Ba" } };
-  }, [cobaAnchor, currentStep?.id, outdoors, outsideRadar, roomCare, trackedMission?.id]);
+    if (roomCare !== null || outsideRadar.dogThreat) return outsideRadar;
+    if (currentStep?.id === "renter-call") {
+      return { ...outsideRadar, questPin: { ...RENT_GATE, label: locale === "vi" ? "Chợ Bình Tây" : "Binh Tay Market" } };
+    }
+    if (currentStep?.id === "by-diner") {
+      return { ...outsideRadar, questPin: { x: -18.61, z: -132.5, label: locale === "vi" ? "Quán cơm" : "Rice stall" } };
+    }
+    if (currentStep?.id === "leave-market") {
+      return { ...outsideRadar, questPin: { ...MARKET_SHOULDER, label: locale === "vi" ? "Rời chợ" : "Leave the market" } };
+    }
+    // The player asked to find a bus, not to buy a ride or teleport home.
+    // Mark the actual Chợ Lớn shelter until Alex reaches its side of the street.
+    if (currentStep?.id === "back-home" && lookingForBus && outsideRadar.position.x < -.24 &&
+        Math.abs(outsideRadar.position.z + 126.5) < 25) {
+      return { ...outsideRadar, questPin: { x: 1.48, z: -126.5, label: locale === "vi" ? "Trạm Chợ Lớn" : "Cho Lon stop" } };
+    }
+    const visitingMarket = trackedMission?.id === "m02.the-ride" &&
+      (currentStep?.id === "arrive" || currentStep?.id === "ask" || currentStep?.id === "follow" || currentStep?.id === "delivery");
+    const returningHome = trackedMission?.id === MISSION_03_HOME.id && (currentStep?.id === "return-home" || currentStep?.id === "back-home");
+    if (!visitingMarket && !returningHome) return outsideRadar;
+    const npc = returningHome ? STORY_NPC_MAP.landlord_q10 : STORY_NPC_MAP.interviewee_q5;
+    // Follow the guide's live position. Her stall stops being the destination when she leaves it.
+    const live = outsideRadar.npcBlips?.find((blip) => blip.id === npc.id);
+    const anchor = live ?? (currentStep?.id === "follow" || currentStep?.id === "delivery" ? undefined : npc.worldAnchor);
+    if (!anchor) return outsideRadar;
+    return { ...outsideRadar, questPin: { x: anchor.x, z: anchor.z, label: npc.name[locale] } };
+  }, [currentStep?.id, locale, outdoors, outsideRadar, roomCare, trackedMission?.id, lookingForBus]);
   const nav=useSaigonNavigation(visibleRadar,Boolean(visibleRadar)&&canUseStreetOverlay&&radio.selection===null,mapToggle);
   const radarWithRoute=useMemo(()=>visibleRadar?{...visibleRadar,navigation:nav.route}:null,[visibleRadar,nav.route]);
   const laptopTaskAppId = taskMode && currentStep?.target === "laptop" && currentStep.app ? (currentStep.app === "browser" ? BROWSER_APP_ID : currentStep.app === "thesis" ? "thesis" : `device-${currentStep.app}`) : null;
@@ -1192,17 +1225,24 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   // Mission 1 first gets its actual mail objective. Keeping the contact itself available
   // preserves previous saves and the optional street route into Mission 2.
   const firstMailArrived = useChapterState(store, (state) => Object.hasOwn(state.device.items, "mail.clearance"));
+  // The simulated time of day also schedules the renter’s callback during a meal.
+  const narrativeState = useChapterState(store, (s) => s);
+  const currentElapsedMinutes = elapsedMinutes(narrativeState, scenario);
+  const rentalDue = depositDue(narrativeState.story, currentElapsedMinutes);
   const incoming = useIncomingCall({
     store, scenario,
     enabled: taskMode && engineReady && !introOpen && !callOpen && !clockPaused,
-    allowStart: firstMailArrived && (
+    allowStart: firstMailArrived && narrativeState.story?.phase !== "returning" && !rentalDue && narrativeState.story?.deposit?.phase !== "call" && (
       (overlays.length === 0 && inspecting === null) ||
       (overlays[0]?.kind === "laptop" && (overlays.length === 1 ||
         (overlays.length === 2 && overlays[1].kind === "phone")))
     ),
   });
-  const incomingCaller = incoming.callerId === null ? null : (phoneDevice.apps.contacts.find((item) => item.id === incoming.callerId) ?? null);
-  const incomingRinging = incoming.phase === "ringing" && incomingCaller !== null;
+  const regularCaller = incoming.callerId === null ? null : (phoneDevice.apps.contacts.find((item) => item.id === incoming.callerId) ?? null);
+  const rentalRinging = rentalDue && !callOpen && !clockPaused && !introOpen && engineReady && status === "playing" &&
+    incoming.phase !== "ringing" && !narrativeState.conversation && !cartScannerActive;
+  const incomingCaller = rentalRinging && narrativeState.story ? rentalChat(narrativeState.story, locale) : regularCaller;
+  const incomingRinging = rentalRinging || (incoming.phase === "ringing" && incomingCaller !== null);
   // The phone vibrates and rings while the call is waiting to be picked up.
   useEffect(() => {
     if (!engineReady || !incomingRinging) return undefined;
@@ -1218,9 +1258,38 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   // The parked story ("The Urgent Call") has laptop device actions and its own fixed room clock.
   const legacyLaptop = Object.keys(scenario.deviceActions).length > 0;
   const storyClockOn = gameplay.clockRuns || !legacyLaptop;
-  // The simulated time of day shows on the wall clock, the 3D screens, the phone status bar and the laptop.
-  const narrativeState = useChapterState(store, (s) => s);
-  const currentElapsedMinutes = elapsedMinutes(narrativeState, scenario);
+  const dispatchStory = useCallback<NonNullable<StoryNpcRuntimeContext["dispatchStory"]>>((action) => {
+    // A button or ring timer may still refer to the previous render at 19:59.
+    if (action.type === "STORY_DEPOSIT" && action.step !== "dial") {
+      const live = store.getState();
+      if (depositExpired(live.story?.deposit, elapsedMinutes(live, scenario))) return undefined;
+    }
+    const result = store.dispatch(action);
+    if (!result.accepted) return undefined;
+    if (action.type !== "STORY_WALK") saveNow();
+    return result.state.story;
+  }, [store, saveNow, scenario]);
+
+  useRentalDelivery(narrativeState.story?.rentSms?.pending,
+    clockInGame && !callOpen && !narrativeState.conversation && !narrativeState.call.current, dispatchStory);
+  const rentalUnread = narrativeState.story?.rentSms?.unread;
+  // Silence a missed ring without resolving the decision. A new attempt can arrive later.
+  useEffect(() => {
+    if (!rentalRinging) return;
+    const timer = streetBeat(INCOMING_RING_TIMEOUT_MS, false, () => {
+      dispatchStory({ type: "STORY_DEPOSIT", step: "missed" });
+    });
+    return () => timer.dispose();
+  }, [dispatchStory, rentalRinging]);
+
+  // An indoor render during checkpoint warm-up is not a return through the door.
+  const wasOutdoors = useRef(outdoors);
+  useEffect(() => {
+    const crossed = wasOutdoors.current && !outdoors;
+    wasOutdoors.current = outdoors;
+    const phase = store.getState().story?.phase;
+    if (crossed && (phase === "upstairs" || phase === "returnUpstairs")) dispatchStory({ type: "STORY_ARRIVE", place: "room" });
+  }, [outdoors, store, dispatchStory]);
   useEffect(() => {
     if (!onStoryContext) return;
     onStoryContext({
@@ -1229,6 +1298,8 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
       fatigue: narrativeState.resources.fatigue,
       money: narrativeState.resources.cash,
       flags: narrativeState.persistent,
+      story: narrativeState.story,
+      dispatchStory,
       chapterStreetPeers: chapterStreetPeers(narrativeState),
     });
   }, [
@@ -1238,6 +1309,8 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
     narrativeState.resources.fatigue,
     narrativeState.resources.cash,
     narrativeState.persistent,
+    narrativeState.story,
+    dispatchStory,
     narrativeState.device.items["contact.minh"]?.done,
     narrativeState.device.items["msg.easy-money"]?.done,
     narrativeState.device.items[STREET_PEER_ITEM.minh]?.done,
@@ -1483,6 +1556,7 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   // page session; the sprint itself comes from the saved event log (accepted work sessions).
   const [writingRelaxed, setWritingRelaxed] = useState(false);
   const writingDraftRef = useRef<WritingDraft | null>(null);
+  const rentalDraftRef = useRef<WritingDraft | null>(null);
   const completedWorkSessions = useChapterState(store, (state) =>
     state.events.reduce((count, event) => (event.action.type === "WORK_ON_THESIS" ? count + 1 : count), 0),
   );
@@ -1514,6 +1588,14 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   // laptop show the same items. The parked story's bank, compare and security tabs only appear for
   // a scenario that defines laptop device actions.
   const openDeviceItem = useCallback((itemId: string) => void store.dispatch({ type: "OPEN_DEVICE_ITEM", itemId }), [store]);
+  const cancelDesk = useRef<(() => void) | undefined>(undefined);
+  const deskAvailable = engineReady && !introOpen && !outdoors && !clockPaused && !callOpen &&
+    !incomingRinging && !laptopOpen && !writingActive && status === "playing";
+  useEffect(() => () => {
+    cancelDesk.current?.();
+    cancelDesk.current = undefined;
+  }, [bridge, store, deskAvailable, locale, writingReducedMotion]);
+  const interviewFindings = laptopDevice.apps.files.find(file => file.id === "file.m03-findings");
   const useDeviceItem = useCallback(
     (itemId: string, actionId: string) => {
       if (itemId === "travel.bus06" && actionId === "arrive" && (bridge.transitInProgress() || cubStart.current !== null)) return;
@@ -1523,11 +1605,27 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
         store.dispatch({ type: "SEND_COBA_RESCHEDULE", roll: Math.floor(Math.random() * 100) });
         return;
       }
-      void store.dispatch({ type: "USE_DEVICE_ITEM", itemId, actionId });
+      const before = store.getState();
+      const result = store.dispatch({ type: "USE_DEVICE_ITEM", itemId, actionId });
+      if (!result.accepted || itemId !== "msg.m03-tuan-referral" || actionId !== "thank" ||
+          !deskAvailable || !bridge.commands?.playDeadlineDesk) return;
+      const page = referralDraft(before, result.state, locale, interviewFindings, writingReducedMotion);
+      if (!page) return;
+      const stillReading = () => overlaysRef.current.length === 1 && top(overlaysRef.current)?.kind === "phone";
+      if (stillReading()) cancelDesk.current = cueDeadlineDesk(bridge.commands, page, stillReading, closePhone);
     },
-    [bridge, store],
+    [bridge, store, deskAvailable, locale, interviewFindings, writingReducedMotion, closePhone],
   );
+  const unpaidMeal = narrativeState.riceMeal?.order;
+  const rental = narrativeState.story?.rentReplies ? {
+    balance: narrativeState.resources.cash,
+    reserved: unpaidMeal && !unpaidMeal.paid ? riceMenu[unpaidMeal.dish].price : 0,
+    story: narrativeState.story, locale, send: dispatchStory, minute: currentElapsedMinutes,
+    atGate: outdoors && atMarketGate(outsideRadar?.position),
+    sound: settings.soundEnabled && settings.voiceVolume > 0, paused: clockPaused, gain: settings.voiceVolume,
+  } : undefined;
   const laptopTabs: LaptopExtraTab[] = [
+    ...(rental ? [{ id: "device-housing", label: "Maskbook", content: <Maskbook {...rental} /> }] : []),
     ...(legacyLaptop
       ? [
           { id: "bank", label: text("laptop.apps.bank"), content: <BankApp view={buildBankAppView(laptopView)} dispatch={dispatchVoid} /> },
@@ -1574,6 +1672,8 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
       content: legacyLaptop ? (
         <ThesisPanel {...thesisProps} />
       ) : (
+        <RentalThesis phase={narrativeState.story?.phase} locale={locale} send={dispatchStory}
+          files={laptopDevice.apps.files} writing={writingHost} notebook={rentalDraftRef}>
         <ThesisWindow
           {...thesisProps}
           onWork={(minutes) => store.dispatch({ type: "WORK_ON_THESIS", minutes }).accepted}
@@ -1584,6 +1684,7 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
           draftDeadlineMinutesLeft={draftDeadlineMinutesLeft}
           writing={writingHost}
         />
+        </RentalThesis>
       ),
     },
     ...(legacyLaptop
@@ -1634,6 +1735,7 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
         return (
           <div key="phone" className={cartScannerActive ? "invisible pointer-events-none" : "contents"} inert={cartScannerActive}>
           <PhoneOverlay
+            rental={rental}
             records={phoneRecords}
             messages={phoneMessages}
             onInspectEvidence={(evidenceId: EvidenceId) => dispatchVoid({ type: "INSPECT_EVIDENCE", evidenceId })}
@@ -1649,7 +1751,11 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
               subtitlesEnabled: settings.subtitlesEnabled, englishVoiceFallback: settings.englishVoiceFallback, paused: clockPaused }}
             onCallActiveChange={handleDeviceCallActive}
             held={phoneCarried ? { screenSink: callSink, mode: modelAllowed ? "model" : "fallback", besideLaptop: laptopOpen } : undefined}
-            incomingCall={incomingRinging && incomingCaller ? { caller: incomingCaller, onAccept: incoming.answer, onDecline: declineIncoming } : undefined}
+            incomingCall={incomingRinging && incomingCaller ? {
+              caller: incomingCaller,
+              onAccept: rentalRinging ? () => dispatchStory({ type: "STORY_DEPOSIT", step: "answer" }) : incoming.answer,
+              onDecline: rentalRinging ? () => dispatchStory({ type: "STORY_DEPOSIT", step: "later" }) : declineIncoming,
+            } : undefined}
           />
           </div>
         );
@@ -1691,9 +1797,18 @@ const RoomChapterLayerView: React.FC<RoomChapterLayerProps> = ({
   const showDogTask = outdoors && !clockPaused && Boolean(outsideDog?.marker || outsideDog?.result);
   const hudVisible = !introOpen && status === "playing" && !hideHud && (!laptopOpen || taskMode);
   const phoneUp = phoneCarried && isOpen(overlays, "phone");
+  const previousRentalUnread = useRef(rentalUnread);
+  useEffect(() => {
+    if (previousRentalUnread.current === rentalUnread) return;
+    previousRentalUnread.current = rentalUnread;
+    if (rentalUnread == null || phoneUp) return;
+    setArrival({ key: ++arrivalCounterRef.current, onPhone: true,
+      title: chapter1Names.renter[locale] });
+  }, [rentalUnread, locale, phoneUp]);
+
   const receiptUp = cartReceipt && outdoors && !clockPaused && !callOpen && !cartScannerActive && !phoneUp;
   // Unread on the phone: messages and mail that track unread (the chip's badge).
-  const phoneUnread = phoneCarried ? phoneDevice.unread.messages + phoneDevice.unread.mail : 0;
+  const phoneUnread = phoneCarried ? phoneDevice.unread.messages + phoneDevice.unread.mail + Number(rentalUnread != null) : 0;
   // A call takes the phone: the held phone gives way to the call screen.
   useEffect(() => {
     if (callOpen && phoneCarried && isOpen(overlaysRef.current, "phone")) removeOverlay("phone");

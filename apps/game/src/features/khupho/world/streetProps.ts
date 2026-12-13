@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { streetPropNodes } from './streetPropSource';
 import { STREET_PROPS_GLB } from '../../../config/assetPaths';
 import type { Ctx } from './types';
 
@@ -46,19 +45,21 @@ export async function loadStreetProps(
   ctx: Ctx,
   placements: readonly PropPlacement[] = STREET_PROP_PLACEMENTS,
 ): Promise<PlacedProp[]> {
-  const loader = new GLTFLoader();
-  loader.setMeshoptDecoder(MeshoptDecoder);
-  const gltf = await loader.loadAsync(STREET_PROPS_GLB);
+  // Borrow from the mounted street. The caller owns these detached copies,
+  // not the shared template or the street's lifetime.
+  const pick = await streetPropNodes();
   ctx.root.updateWorldMatrix(true, false);
   const rootInverse = new THREE.Matrix4().copy(ctx.root.matrixWorld).invert();
   const placed: PlacedProp[] = [];
+  const extracted = new Set<PropPlacement['node']>();
   for (const placement of placements) {
-    const holder = gltf.scene.getObjectByName(placement.node);
+    // Preserve the original single extraction per authored node.
+    const holder = extracted.has(placement.node) ? undefined : pick(placement.node);
     if (!holder) {
       console.warn(`[khupho] street prop "${placement.node}" not found in ${STREET_PROPS_GLB}`);
       continue;
     }
-    holder.removeFromParent();
+    extracted.add(placement.node);
     holder.position.set(0, 0, 0);
     holder.updateMatrixWorld(true);
     holder.traverse((o) => {

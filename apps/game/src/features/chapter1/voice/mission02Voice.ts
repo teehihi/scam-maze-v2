@@ -1,5 +1,5 @@
 // Recorded voice of Mission 02 "THE RIDE": the street driver, Minh's ride briefing, and Cô Ba's
-// phone confirmation and Chợ Lớn interview.
+// phone confirmation, plus the V4 interview, fish delivery and return to 462/14.
 //
 // Every spoken line of the mission carries a stable voice ID in its scenario data
 // (`openingVoiceId`, `voiceId`, `labelVoiceId`, `ConversationLine.voiceId`). This module is the one
@@ -11,6 +11,12 @@
 // missing recording never blocks the scene and never falls back to another line's audio.
 import type { GameLocale } from "@scammaze/shared-types";
 import { MISSION02_VOICE_BASE } from "../../../config/assetPaths";
+import { mission03V6Voice } from "./mission03V6Voice.generated";
+
+export function mission03VoiceSeconds(voiceId: string | null | undefined, locale: GameLocale): number | null {
+  if (!voiceId || !Object.hasOwn(mission03V6Voice, voiceId)) return null;
+  return mission03V6Voice[voiceId][locale] ?? null;
+}
 
 /**
  * Voice ID → recording stem. Adding a line here is what makes it playable; an ID that is authored
@@ -18,6 +24,9 @@ import { MISSION02_VOICE_BASE } from "../../../config/assetPaths";
  * `mission02Voice.test.ts`).
  */
 export const MISSION02_VOICE_STEMS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(Object.keys(mission03V6Voice).filter((id) =>
+    mission03V6Voice[id].en !== undefined && mission03V6Voice[id].vi !== undefined).map((id) => [id, id])),
+
   // --- Street driver at the Bus 06 stop -------------------------------------------------------
   "m02.driver.ambient": "driver.ambient.0",
   "m02.driver.opening": "driver.opening.0",
@@ -55,28 +64,11 @@ export const MISSION02_VOICE_STEMS: Readonly<Record<string, string>> = {
   "m02.minh.street.casual": "minh_21",
   "m02.minh.interview.recovery": "minh_22",
 
-  // --- Anh Tuấn: notice-board conversation (Mission 03) ---------------------------------------
-  "m03.landlord.proximity": "tuan_01",
-  "m03.landlord.opening": "tuan_02",
-  "m03.landlord.deposit_tip": "tuan_03",
-  "m03.landlord.extend": "tuan_04",
-  "m03.landlord.leave": "tuan_05",
-
   // --- Cô Ba: the phone confirmation of the appointment --------------------------------------
   "m02.coba.confirm.0": "coba.confirm.0",
   "m02.coba.confirm.1": "coba.confirm.1",
   // --- Cô Ba: recordings that match the current market dialogue -----------------------------
   "m02.coba.waiting.ledger": "coba.waiting.ledger.0",
-  "m02.coba.interview.ambient": "coba.interview.ambient.0",
-  "m02.coba.interview.opening": "coba.interview.opening.0",
-  "m02.coba.interview.transfer_check": "coba.interview.transfer_check.0",
-  "m02.coba.interview.process": "coba.interview.process.0",
-  "m02.coba.interview.exception": "coba.interview.exception.0",
-  "m02.coba.after.ambient": "coba.after.ambient.0",
-  "m02.coba.after.opening": "coba.after.opening.0",
-  "m02.coba.after.thanks": "coba.after.thanks.0",
-  "m02.coba.after.recap": "coba.after.recap.0",
-  "m02.coba.after.leave": "coba.after.leave.0",
   "m02.coba.canceled.opening": "coba.canceled.opening.0",
   "m02.coba.canceled.thanks": "coba.canceled.thanks.0",
 };
@@ -148,6 +140,8 @@ export function superCubVoiceHoldSeconds(voiceId: string | null | undefined, loc
 
 /** The file a line's recording uses (recorded or placeholder), or null for an unknown voice ID. */
 export function mission02VoiceStem(voiceId: string): string | null {
+  // Known V6 screenplay IDs keep their stem even when both locales are missing.
+  if (Object.hasOwn(mission03V6Voice, voiceId)) return voiceId;
   if (Object.hasOwn(MISSION02_VOICE_STEMS, voiceId)) return MISSION02_VOICE_STEMS[voiceId];
   if (Object.hasOwn(MISSION02_VI_ONLY_VOICE_STEMS, voiceId)) return MISSION02_VI_ONLY_VOICE_STEMS[voiceId];
   if (Object.hasOwn(MISSION02_VOICE_PLACEHOLDERS, voiceId)) return MISSION02_VOICE_PLACEHOLDERS[voiceId];
@@ -170,6 +164,11 @@ export function mission02VoiceUrl(
   englishFallback = false,
 ): string | null {
   if (!voiceId) return null;
+  if (Object.hasOwn(mission03V6Voice, voiceId)) {
+    const recording = mission03V6Voice[voiceId];
+    const chosen = recording[locale] !== undefined ? locale : englishFallback && recording.en !== undefined ? "en" : null;
+    return chosen ? `${MISSION02_VOICE_BASE}/${chosen}/lines/${voiceId}.mp3` : null;
+  }
   if (Object.hasOwn(MISSION02_VI_ONLY_VOICE_STEMS, voiceId)) {
     return locale === "vi" ? `${MISSION02_VOICE_BASE}/vi/lines/${MISSION02_VI_ONLY_VOICE_STEMS[voiceId]}.mp3` : null;
   }
@@ -183,5 +182,7 @@ export function mission02VoiceUrl(
 
 /** True when the voice ID is one this module can play. */
 export function hasMission02Voice(voiceId: string | null | undefined): boolean {
-  return Boolean(voiceId && (Object.hasOwn(MISSION02_VOICE_STEMS, voiceId) || Object.hasOwn(MISSION02_VI_ONLY_VOICE_STEMS, voiceId)));
+  if (!voiceId) return false;
+  if (Object.hasOwn(mission03V6Voice, voiceId)) return Object.keys(mission03V6Voice[voiceId]).length > 0;
+  return Object.hasOwn(MISSION02_VOICE_STEMS, voiceId) || Object.hasOwn(MISSION02_VI_ONLY_VOICE_STEMS, voiceId);
 }

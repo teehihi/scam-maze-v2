@@ -8,11 +8,17 @@ import {
   MISSION_02_EVENTS,
   MISSION_02_LEDGER_LABELS,
   MISSION_02_MISSIONS,
+  MISSION_03_HOME,
 } from "../narrative/chapter1/mission02";
 import { localizeScenario, narrativeTextEntries } from "../narrative/localize";
+import { DEPOSIT_WAIT, depositSequences, LAST_CALL_MINUTE, RENT_DEPOSIT, type DepositAction } from "../narrative/chapter1/rentalDeposit";
+import { meetingCall, RENT_MEETING_MINUTE } from "../narrative/chapter1/rentalMeeting";
+import { storyTurn } from "../narrative/chapter1/mission03";
+import { returnChoices, returnLine } from "../narrative/chapter1/returnRide";
+import { encodeProgress, restoreProgress } from "../saves/chapterProgress";
 import { chapterReducer, createInitialState } from "../narrative/reducer";
 import { selectDeviceView, validateDeviceContent } from "../narrative/device";
-import { selectClosedMissions, selectOpenMissions, validateWorldContent } from "../narrative/world";
+import { selectClosedMissions, selectOpenMissions, settleWorld, validateWorldContent } from "../narrative/world";
 import type { ChapterState, CoreAction, ScenarioDefinition } from "../narrative/types";
 import { LAST_SUBMISSION_NARRATIVE_VI } from "../../i18n/narrative/lastSubmission.vi";
 
@@ -112,7 +118,7 @@ describe("Mission 02 content", () => {
     expect(opened.accepted).toBe(true);
   });
 
-  it("records tracked arrival before the physical interview, then completes after a question", () => {
+  it("records tracked arrival before the interview and keeps legacy questions off both devices", () => {
     const actions = [START, OPEN_AT, use("map.bus06-stop", "read-board")];
     const base = run(actions);
     const timeBefore = base.resources.timeMinutes;
@@ -135,21 +141,16 @@ describe("Mission 02 content", () => {
     ]);
     expect(started.persistent.interviewStarted).toBe(true);
     expect(started.persistent.interviewCompleted).toBe(false);
-    const completed = run([
-      ...actions,
-      use("travel.bus06", "pay-fare"),
-      use("travel.bus06", "arrive"),
-      use("interview.coba", "start"),
-      use("interview.coba", "ask-transfer"),
-    ]);
-    expect(completed.persistent.interviewEvidenceSaved).toBe(true);
-    expect(completed.persistent.interviewCompleted).toBe(true);
-    expect(selectClosedMissions(completed, M02)).toContainEqual({
-      id: "m02.the-ride",
-      title: "THE RIDE",
-      optional: false,
-      status: "completed",
-    });
+    for (const device of ["phone", "laptop"] as const) {
+      expect(selectDeviceView(started, M02, device).apps.files.map((item) => item.id)).not.toContain("interview.coba");
+    }
+    const replay = chapterReducer(started, use("interview.coba", "ask-transfer"), M02);
+    expect(replay.accepted).toBe(true);
+    expect(replay.state.resources.evidence).toBe(started.resources.evidence + 1);
+    expect(replay.state.story).toMatchObject({ phase: "invitation", asked: ["coba_transfer_check"] });
+    expect(chapterReducer(replay.state, use("interview.coba", "ask-process"), M02).accepted).toBe(false);
+    expect(replay.state.persistent.interviewCompleted).toBe(false);
+    expect(selectClosedMissions(replay.state, M02)).toEqual([]);
   });
 
   it("charges the unregistered ride in cash, loses more time and ends away from the meeting point", () => {
@@ -206,8 +207,9 @@ describe("Mission 02 content", () => {
     expect(selectDeviceView(state, M02, "phone").bank.ledger).toEqual([]);
     expect(ledger.every((entry) => entry.counterparty !== "")).toBe(true);
     // The interview still has to happen face to face.
-    const completed = run([...actions, use("interview.coba", "start"), use("interview.coba", "ask-process")]);
-    expect(completed.persistent.interviewCompleted).toBe(true);
+    const replay = run([...actions, use("interview.coba", "start"), use("interview.coba", "ask-process")]);
+    expect(replay.persistent.interviewCompleted).toBe(false);
+    expect(mission(replay)?.path).toBe("invitation");
   });
 
   it("records a missed appointment at 12:30 without ending the mission", () => {
@@ -274,7 +276,7 @@ describe("Mission 02 content", () => {
     expect(run(refused.events.map((entry) => entry.action)).world).toEqual(refused.world);
   });
 
-  it("can reschedule a late arrival and still complete the physical interview", () => {
+  it("keeps a rescheduled visit open after the booking deadline", () => {
     const late = run([START, advance(MISSION_02_CONFIG.interviewEndMinute + 1)]);
     expect(late.persistent.interviewMissed).toBe(true);
     const afterArrival = run([
@@ -297,22 +299,63 @@ describe("Mission 02 content", () => {
     expect(rescheduled.persistent.interviewRescheduled).toBe(true);
     expect(rescheduled.persistent.interviewMissed).toBe(false);
     expect(rescheduled.persistent.interviewCompleted).toBe(false);
-    const completed = run([
-      START,
-      advance(MISSION_02_CONFIG.interviewEndMinute + 1),
-      use("travel.bus06", "pay-fare"),
-      use("travel.bus06", "arrive"),
-      use("interview.coba", "reschedule"),
+    const underway = run([
+      ...rescheduled.events.map((entry) => entry.action),
       use("interview.coba", "start-rescheduled"),
       use("interview.coba", "ask-exception"),
+      advance(90),
     ]);
-    expect(completed.persistent.interviewCompleted).toBe(true);
-    expect(selectClosedMissions(completed, M02)).toContainEqual({
-      id: "m02.the-ride",
-      title: "THE RIDE",
-      optional: false,
-      status: "completed",
-    });
+    expect(underway.persistent.interviewCompleted).toBe(false);
+    expect(underway.persistent.interviewMissed).toBe(false);
+    expect(mission(underway)).toMatchObject({ path: "invitation", minutesLeft: null });
+    expect(selectClosedMissions(underway, M02)).toEqual([]);
+  });
+
+  it("still fails at 14:00 if the interview never began", () => {
+    const expired = run([START, advance(MISSION_02_CONFIG.missionDeadlineMinute)]);
+    expect(expired.persistent.interviewMissed).toBe(true);
+    expect(expired.world.missions["m02.the-ride"].status).toBe("failed");
+    expect(mission(expired)).toBeUndefined();
+  });
+
+  it.each([
+    ["en", "A PLACE TO CALL HOME", "Return to the boarding house, compile the interview notes and continue working on the thesis."],
+    ["vi", "AN CƯ LẠC NGHIỆP", "Trở về phòng trọ, tổng hợp nội dung phỏng vấn và tiếp tục hoàn thiện khóa luận."],
+  ])("settles the market farewell and the trip upstairs in %s", (language, title, objective) => {
+    const chapter = language === "vi" ? localizeScenario(S, LAST_SUBMISSION_NARRATIVE_VI) : S;
+    const scenario = {
+      ...chapter,
+      events: M02.events,
+      missions: chapter.missions?.filter((m) => m.id === "m02.the-ride" || m.id === MISSION_03_HOME.id),
+    };
+    const home = (state: ChapterState) => selectOpenMissions(state, scenario).find((m) => m.id === MISSION_03_HOME.id);
+    // Feed persistent milestones directly to the clock independently of dialogue pacing.
+    const reached = (state: ChapterState, key: keyof ChapterState["persistent"]) =>
+      settleWorld({ ...state, persistent: { ...state.persistent, [key]: true } }, scenario).state;
+    const started = run([
+      START,
+      advance(MISSION_02_CONFIG.interviewStartMinute),
+      use("travel.coba-office", "arrive"),
+      use("interview.coba", "start"),
+    ], scenario);
+    const walk = reached(started, "marketGuideStarted");
+    expect(mission(walk, scenario)?.current?.id).toBe("follow");
+    const delivery = reached(walk, "fishStallReached");
+    expect(mission(delivery, scenario)?.current?.id).toBe("delivery");
+    expect(home(delivery)).toBeUndefined();
+
+    const goodbye = reached(delivery, "interviewCompleted");
+    expect(goodbye.world.missions["m02.the-ride"].status).toBe("completed");
+    expect(goodbye.world.missions[MISSION_03_HOME.id].openedAtMinute).toBe(goodbye.world.missions["m02.the-ride"].closedAtMinute);
+    expect(home(goodbye)).toMatchObject({ title, objective, current: { id: "return-home" } });
+    const afterTalk = reached(goodbye, "tuanSpoken");
+    expect(home(afterTalk)?.current?.label).toContain("6.07");
+    const room = reached(afterTalk, "room607Reached");
+    expect(home(room)).toMatchObject({ path: "room", current: { id: "notes" } });
+    const later = chapterReducer(room, advance(120), scenario);
+    expect(later.accepted).toBe(true);
+    expect(home(later.state)).toMatchObject({ title, path: "room", minutesLeft: null });
+    expect(later.state.persistent.safeHousing).toBe(false);
   });
 
   it("never completes the interview from arrival or from a refusal", () => {
@@ -361,10 +404,263 @@ describe("Mission 02 content", () => {
   it("has Vietnamese text for every text key of the mission", () => {
     const keys = narrativeTextEntries(S, {} as Parameters<typeof narrativeTextEntries>[1])
       .map(({ key }) => key)
-      .filter((key) => key.includes("m02") || key.includes("ride."));
+      .filter((key) => key.includes("m02") || key.includes("m03") || key.includes("ride."));
     expect(keys.length).toBeGreaterThan(0);
     for (const key of keys) expect(LAST_SUBMISSION_NARRATIVE_VI[key], key).toBeTruthy();
     const vi = localizeScenario(M02, LAST_SUBMISSION_NARRATIVE_VI);
     expect(mission(run([START, OPEN_AT], vi), vi)?.title).toBe("CHUYẾN ĐI");
+  });
+});
+
+describe("V4 interview-to-room checkpoints", () => {
+  const ask = ["coba_transfer_check", "coba_process", "coba_exception"];
+  const orders = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  const replies = [
+    ["extend", "m03.s03.alex.04", "m03.s03.landlord.05"],
+    ["tonight", "m03.s03.alex.05", "m03.s03.landlord.06"],
+    ["later", "m03.s03.alex.06", "m03.s03.landlord.06"],
+  ] as const;
+  it.each(orders.flatMap(order => replies.map(([choice, alex, response]) => ({
+    order: order.map(i => ask[i]), choice, alex, response,
+  }))))("restores $choice after interview order $order without skipping a scene", ({order,choice,alex,response}) => {
+    // Use the actual chapter, including Mission 01's 180-minute late-draft
+    // penalty, rather than the isolated M02 fixture.
+    const scenario = S;
+    let state = run([
+      START, advance(MISSION_02_CONFIG.interviewStartMinute - 180 + 3),
+      use("travel.coba-office","arrive"), use("interview.coba","start"),
+    ],scenario);
+    const initial = state.resources.evidence;
+    const apply = (action:CoreAction) => {
+      const result=chapterReducer(state,action,scenario);
+      expect(result.accepted,JSON.stringify(action)).toBe(true);
+      state=result.state;
+    };
+    const currentLine = () => state.story?.line;
+    const acceptLine = (reply?:string) => {
+      const line=currentLine();
+      if(!line)throw new Error("No story line to advance");
+      apply({type:"STORY_TURN",line,reply});
+    };
+    const advanceUntil = (line:string) => {
+      for(let i=0;i<18&&currentLine()!==line;i++)acceptLine();
+      expect(currentLine()).toBe(line);
+    };
+    const restore = () => {
+      const encoded=encodeProgress(state,{position:[18.5,.16,-7.7],yaw:0},"start")!;
+      const result=restoreProgress(JSON.parse(JSON.stringify(encoded)),scenario);
+      expect(result.ok).toBe(true);
+      if(!result.ok)throw new Error(result.reason);
+      expect(result.state.story).toEqual(state.story);
+      expect(result.state.persistent).toEqual(state.persistent);
+      state = result.state;
+    };
+    advanceUntil("m02.s00.coba.02");
+    for(const reply of order) {
+      expect(storyTurn(state.story!).replies.map(o=>o.id)).toContain(reply);
+      acceptLine(reply);
+      for(let i=0;i<3;i++)acceptLine();
+      restore();
+    }
+    expect(state.story?.asked).toEqual(order);
+    advanceUntil("m02.s01.coba.03");acceptLine();
+    expect(state.story?.phase).toBe("guide");
+    expect(state.resources.evidence).toBe(initial+1);
+    apply({type:"STORY_WALK",metres:8});restore();
+    expect(state.story?.metres).toBe(8);
+    expect(state.persistent.interviewCompleted).toBe(false);
+    apply({type:"STORY_ARRIVE",place:"fish"});
+    advanceUntil("m02.s02.coba.04");restore();
+    expect(state.persistent.interviewCompleted).toBe(false);
+    acceptLine();
+    expect(state.world.missions["m02.the-ride"]?.status).toBe("completed");
+    apply({type:"STORY_ARRIVE",place:"courtyard"});
+    advanceUntil("m03.s03.landlord.04");
+    acceptLine(choice);expect(currentLine()).toBe(alex);restore();
+    acceptLine();expect(currentLine()).toBe(response);
+    acceptLine();
+    expect(state.story?.phase).toBe("upstairs");
+    apply({type:"STORY_ARRIVE",place:"room"});restore();
+    expect(state.story).toMatchObject({phase:"room",line:null,choice});
+    expect(state.world.missions[MISSION_03_HOME.id]?.status).toBe("open");
+    expect(chapterReducer(state,{type:"STORY_ARRIVE",place:"courtyard"},scenario).accepted).toBe(false);
+    // V6: one explicit send per text. Replay at each transition, including mid-call.
+    if (order[0] !== ask[0] || order[1] !== ask[1]) return;
+    const rent = (step: "notes" | "reply" | "dial" | "heard", cursor: number): CoreAction =>
+      ({ type: "STORY_RENT", step, cursor });
+    const blocked = (action: CoreAction) => expect(chapterReducer(state, action, scenario).accepted).toBe(false);
+    blocked(rent("reply", 0));
+    apply(rent("notes", 0)); restore();
+    expect(state.story?.phase).toBe("listing");
+    expect(selectDeviceView(state, scenario, "laptop").apps.files.some(i => i.id === "file.m03-findings")).toBe(true);
+    blocked(rent("notes", 0));
+    for (let cursor = 0; cursor < 4; cursor++) {
+      blocked(rent("reply", cursor + 1));
+      if (choice === "tonight") {
+        const message = { type: "STORY_RENT", step: "sendSms", cursor,
+          recipient: "0000160607", text: "Could I visit tomorrow?" } as const;
+        if (!cursor) {
+          blocked(message);
+          apply({ type: "STORY_RENT", step: "viewListing", cursor });
+          apply({ type: "STORY_RENT", step: "copyNumber", cursor }); restore();
+          expect(state.story?.rentSms?.copied).toBe(true);
+          blocked({ ...message, recipient: "0000" });
+          blocked({ ...message, text: "  " });
+        }
+        apply(message); restore(); blocked(message);
+        expect(state.story?.rentSms?.edits?.[cursor]).toBe(message.text);
+        if (cursor < 3) {
+          const receive = { type: "STORY_RENT", step: "receiveSms", cursor } as const;
+          const read = { type: "STORY_RENT", step: "readSms", cursor } as const;
+          const premature = { ...message, cursor: cursor + 1 };
+          blocked(read); blocked(premature);
+          apply(receive); restore(); blocked(receive); blocked(premature);
+          expect(state.story?.rentSms?.unread).toBe(cursor);
+          apply(read); restore(); blocked(read);
+        }
+      } else {
+        apply(rent("reply", cursor)); restore();
+      }
+      blocked(rent("reply", cursor));
+    }
+    expect(state.story?.phase).toBe("appointment");
+    expect(selectDeviceView(state, scenario, "phone").apps.calendar.find(i => i.id === "cal.m03-room")?.startsAtMinute).toBe(RENT_MEETING_MINUTE);
+    blocked(rent("dial", 0));
+    apply(advance(RENT_MEETING_MINUTE - (72 * 60 - state.resources.timeMinutes)));
+    apply(rent("dial", 0)); restore();
+    for (const [cursor] of meetingCall.entries()) {
+      expect(state.story?.rentCallIndex).toBe(cursor);
+      apply(rent("heard", cursor)); restore();
+      blocked(rent("heard", cursor));
+    }
+    expect(state.story?.phase).toBe("waiting");
+    expect(state.persistent.rentalCallDone).toBe(true);
+    expect(state.story?.waitStartedAt).toBe(RENT_MEETING_MINUTE);
+    blocked(rent("dial", 0));
+    const deposit = (step: DepositAction["step"], line?: string): DepositAction => ({ type: "STORY_DEPOSIT", step, line });
+    const playCall = (kind: keyof typeof depositSequences) => {
+      for (const line of depositSequences[kind]) {
+        blocked(deposit("heard", "m03.s07.renter.99"));
+        apply(deposit("heard", line));
+        blocked(deposit("heard", line));
+      }
+      restore();
+    };
+    const wallet = state.resources.cash;
+    blocked(deposit("answer")); blocked(deposit("pay"));
+    apply(deposit("wait")); restore(); blocked(deposit("wait"));
+    apply(deposit("later")); blocked(deposit("answer"));
+    apply(advance(5)); apply(deposit("answer")); restore();
+    playCall("request");
+    expect(state.story?.deposit?.phase).toBe("choose");
+    expect(state.persistent.rentalDepositRequested).toBe(true);
+    blocked(deposit("wait"));
+    expect(state.resources.cash).toBe(wallet);
+    if (choice !== "extend") {
+      apply(deposit("defer")); blocked(deposit("answer"));
+      apply(advance(DEPOSIT_WAIT));
+      apply(deposit("answer")); playCall("remind");
+    }
+    if (choice === "later") {
+      blocked(deposit("dial"));
+      apply(advance(LAST_CALL_MINUTE - (72 * 60 - state.resources.timeMinutes)));
+      blocked(deposit("pay"));
+      apply(deposit("dial")); playCall("late");
+      apply(deposit("text")); apply(deposit("retry")); playCall("final");
+      expect(state.resources.cash).toBe(wallet);
+      expect(state.persistent.housingDepositLost).toBe(false);
+    } else {
+      apply(deposit("pay")); restore(); blocked(deposit("pay"));
+      expect(state.resources.cash).toBe(wallet - RENT_DEPOSIT);
+      expect(state.device.ledger.filter(e => e.label === "rental-deposit")).toHaveLength(1);
+      expect(state.persistent.housingDepositLost).toBe(true);
+      apply(deposit("confirm")); apply(deposit("dial")); playCall("paid");
+    }
+    expect(state.story?.deposit?.phase).toBe("unreachable");
+    expect(state.persistent.rentalUnreachable).toBe(true);
+    blocked(deposit("pay")); blocked(deposit("answer"));
+
+    // Scene 08: the meal determines the greeting; the transfer, not the
+    // earlier landlord reply or the cash on hand, determines Alex's account.
+    const approach = { type: "STORY_RICE", step: "approach" } as const;
+    const answer = { type: "STORY_RICE", step: "answer", reply: choice === "tonight" ? "private" : "confide" } as const;
+    const hear = (...lines: string[]) => {
+      for (const suffix of lines) {
+        const line = "m03.s08." + suffix;
+        expect(state.story?.riceTalk?.line).toBe(line);
+        const action = { type: "STORY_RICE", step: "heard", line } as const;
+        apply(action);
+        blocked(action);
+      }
+    };
+    if (choice === "extend") {
+      apply({ type: "RICE_MEAL", step: "order", dish: "pork", id: 1 });
+      apply({ type: "RICE_MEAL", step: "sit", seat: 1, id: 1 });
+      apply({ type: "RICE_MEAL", step: "serve", id: 1 });
+      apply({ type: "RICE_MEAL", step: "bite", id: 1, bite: 1 });
+      blocked(approach);
+      apply({ type: "RICE_MEAL", step: "pay", id: 1 });
+      restore();
+    }
+    const beforeTalk = state;
+    const objective = () => selectOpenMissions(state, scenario).find(m => m.id === MISSION_03_HOME.id)?.current?.id;
+    expect(objective()).toBe("by-diner");
+    blocked(answer);
+    apply(approach); blocked(approach); blocked(answer);
+    blocked({ type: "RICE_MEAL", step: "order", dish: "pork", id: choice === "extend" ? 2 : 1 });
+    hear(choice === "extend" ? "rice_vendor.01" : "rice_vendor.02", "alex.01", "rice_vendor.03");
+    restore();
+    expect(state.story?.riceTalk?.line).toBeNull();
+    expect(objective()).toBe("by-diner");
+    apply(answer); blocked(answer);
+    restore();
+    if (choice === "tonight") hear("alex.09", "rice_vendor.11");
+    else if (choice === "later") hear("alex.06", "rice_vendor.09", "alex.07", "rice_vendor.10", "alex.08");
+    else {
+      hear("alex.02", "rice_vendor.04", "alex.03", "rice_vendor.05", "alex.04", "rice_vendor.06");
+      restore();
+      hear("rice_vendor.07", "alex.05", "rice_vendor.08");
+    }
+    expect(state.story).toMatchObject({ phase: "leavingMarket", riceTalk: { line: null, reply: answer.reply } });
+    expect(state.persistent.riceVendorDone).toBe(true);
+    expect(state.device.ledger).toEqual(beforeTalk.device.ledger);
+    expect(state.resources).toEqual(beforeTalk.resources);
+    expect(objective()).toBe("leave-market");
+    blocked(approach); blocked(answer);
+    restore();
+
+    // Read the real accepted checkpoint actions from opening through the text reply.
+    const beforeRide = state.resources.cash;
+    const resolution = choice === "later" ? "walk" : choice === "extend" ? "neighbor" : "pay";
+    apply({type:"STORY_RETURN",step:"meet"});
+    for (let i=0; i<54 && state.story?.phase === "returning"; i++) {
+      const ride = state.story.returnRide!;
+      const line = returnLine(ride);
+      if (line) {
+        const candidates = returnChoices(ride,state.resources.cash);
+        const reply = candidates.includes(resolution) ? resolution : candidates.find(id => ["continue","ask","board"].includes(id));
+        apply({type:"STORY_RETURN",step:"heard",line,...(reply ? {reply} : {})});
+      } else if (ride.leg < 5) apply({type:"STORY_RETURN",step:"pass",leg:ride.leg+1});
+      else apply({type:"STORY_RETURN",step:"arrive"});
+      if (i % 6===0) restore();
+    }
+    expect(state.story?.phase).toBe("backHome");
+    expect(state.resources.cash).toBe(beforeRide-(resolution==="neighbor"?40_000:resolution==="pay"?100_000:0));
+    expect(objective()).toBe("back-home");
+    apply({type:"STORY_ARRIVE",place:"courtyard"});
+    for (let i=0; i<18 && state.story?.line; i++) {
+      apply({type:"STORY_TURN",line:state.story.line});
+      if (i % 6===0) restore();
+    }
+    expect(state.story?.phase).toBe("returnUpstairs");
+    expect(objective()).toBe("return-room");
+    apply({type:"STORY_ARRIVE",place:"room"});
+    restore();
+    expect(objective()).toBe("referral");
+    apply(open("msg.m03-tuan-referral")); apply(use("msg.m03-tuan-referral","thank"));
+    blocked(use("msg.m03-tuan-referral","thank"));
+    restore();
+    expect(state.world.missions[MISSION_03_HOME.id]?.status).toBe("completed");
+    expect(state.persistent.safeHousing).toBe(false);
   });
 });

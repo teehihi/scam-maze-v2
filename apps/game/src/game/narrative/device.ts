@@ -9,6 +9,7 @@
 // never label an item or an action as safe, unsafe, good or bad.
 import { isOwnerApprovedHost } from "./approvedDomains";
 import { MISSION_02_CONFIG } from "./chapter1/mission02";
+import { marketNotes, type MarketNote } from "./chapter1/mission03";
 import { evaluateConditions } from "./conditions";
 import { cashForDeviceAction } from "./saigonDogLedger";
 import { simulatedClock, CHAPTER_DURATION_MINUTES } from "./resources";
@@ -97,6 +98,8 @@ export interface DeviceActionView {
 }
 
 export interface DeviceItemView {
+  /** The field notebook contains only observations Alex has already made. */
+  marketNotes?: readonly MarketNote[];
   id: string;
   app: DeviceAppId;
   title: string;
@@ -303,6 +306,10 @@ function computeDeviceView(state: ChapterState, scenario: ScenarioDefinition, de
     if (item.id === "cal.m02-interview" && (state.persistent.interviewRescheduled || state.persistent.interviewCanceled)) continue;
     if (!Object.hasOwn(state.device.items, item.id)) continue;
     const view = itemView(state, scenario, item, state.device.items[item.id]);
+    if (item.id === "file.m02-market-notes") {
+      view.marketNotes = marketNotes(state.story, state.persistent.interviewCompleted);
+      if (!view.marketNotes.length) continue;
+    }
     apps[item.app].push(view);
     if (!view.read && view.tracksUnread) unread[item.app] += 1;
   }

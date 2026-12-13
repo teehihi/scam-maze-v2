@@ -4,6 +4,7 @@ import React from "react";
 import {
   Briefcase,
   CalendarDays,
+  Newspaper,
   FolderOpen,
   Globe,
   Home,
@@ -28,6 +29,7 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
   map: MapPin,
   calendar: CalendarDays,
   housing: Home,
+  maskbook: Newspaper,
   jobs: Briefcase,
   files: FolderOpen,
 };

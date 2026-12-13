@@ -26,12 +26,26 @@ describe("physical conversation at Cô Ba's stall", () => {
     expect(store.getState().persistent.interviewStarted).toBe(false);
   });
 
-  it("records walk-up arrival and opens on the in-person questions, not the booking branch", () => {
+  it("records walk-up arrival and opens all three questions only after the greeting", () => {
     const { store, talk } = enterAt(MISSION_02_CONFIG.interviewStartMinute);
-    expect(talk().openingVoiceId).toBe("m02.coba.interview.opening");
+    expect(talk().openingVoiceId).toBe("m02.s00.coba.01");
     expect(store.getState().device.location).toBe("district5");
     expect(store.getState().persistent).toMatchObject({ interviewArrived: true, interviewStarted: true, interviewCompleted: false });
+    expect(talk().replies).toEqual([]);
+    expect(store.dispatch({ type: "STORY_TURN", line: "m02.s00.coba.01" }).accepted).toBe(true);
+    expect(talk().openingVoiceId).toBe("m02.s00.alex.01");
+    expect(store.dispatch({ type: "STORY_TURN", line: "m02.s00.alex.01" }).accepted).toBe(true);
+    expect(talk().openingVoiceId).toBe("m02.s00.coba.02");
     expect(talk().replies.map(({ id }) => id)).toEqual(["coba_transfer_check", "coba_process", "coba_exception"]);
+
+    expect(store.dispatch({ type: "STORY_TURN", line: "m02.s00.coba.02", reply: "coba_exception" }).accepted).toBe(true);
+    for (const line of ["m02.s00.alex.06", "m02.s00.coba.07", "m02.s00.alex.07"]) {
+      expect(talk().openingVoiceId).toBe(line);
+      expect(store.dispatch({ type: "STORY_TURN", line }).accepted).toBe(true);
+    }
+    expect(talk().openingVoiceId).toBe("m02.s00.coba.08");
+    expect(talk().replies.map(({ id }) => id)).toEqual(["coba_transfer_check", "coba_process"]);
+    expect(store.getState().persistent.interviewCompleted).toBe(false);
   });
 
   it("keeps a real late arrival in Messages, then offers to start once Cô Ba agrees", () => {
@@ -42,6 +56,6 @@ describe("physical conversation at Cô Ba's stall", () => {
     store.dispatch({ type: "ADVANCE_TIME", minutes: MISSION_02_CONFIG.rescheduleResponseMinutes });
     expect(talk().replies.map(({ id }) => id)).toEqual(["coba_start_rescheduled"]);
     expect(store.dispatch({ type: "USE_DEVICE_ITEM", itemId: "interview.coba", actionId: "start-rescheduled" }).accepted).toBe(true);
-    expect(talk().openingVoiceId).toBe("m02.coba.interview.opening");
+    expect(talk().openingVoiceId).toBe("m02.s00.coba.01");
   });
 });

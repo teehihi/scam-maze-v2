@@ -75,3 +75,15 @@ describe("boarding house gate",()=>{
     expect(site.children).not.toContain(gate.group);
   });
 });
+
+it("allows a live operator to open the same physical gate without overriding Alex's sweep safety",()=>{
+  const state=initialBoardingGateState();
+  const far={x:18,y:.16,z:BOARDING_GATE.z+5};
+  for(let i=0;i<20;i++)stepBoardingGate(state,.05,far,BOARDING_GATE,true);
+  expect(state.openness).toBe(1);
+  const inSweep={x:BOARDING_GATE.x+.1,y:.16,z:BOARDING_GATE.z};
+  for(let i=0;i<40;i++)stepBoardingGate(state,.05,inSweep,BOARDING_GATE,false);
+  expect(state.openness).toBe(1);
+  for(let i=0;i<40;i++)stepBoardingGate(state,.05,far,BOARDING_GATE,false);
+  expect(state.openness).toBe(0);
+});

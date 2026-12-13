@@ -41,7 +41,30 @@ export function fishWorkerActive(time:number,x:number,z:number,station:Station=B
 }
 
 type WorkingArm = { upper:T.Bone; fore:T.Bone; hand:T.Bone };
-type Rig = { holder:T.Group; spine:T.Bone; head:T.Bone; left:WorkingArm; right:WorkingArm };
+export interface DeliveryPose {
+  yaw: number;
+  lean: number;
+  pitch: number;
+  glance: number;
+  balance?: number;
+  left: T.Vector3;
+  right: T.Vector3;
+  leftGrip: T.Quaternion;
+}
+type Rig = { holder:T.Group; spine:T.Bone; head:T.Bone; left:WorkingArm; right:WorkingArm; delivery?: DeliveryPose; applyDelivery?: (cue: DeliveryPose) => void };
+
+// Both directors can stream independently. A delivery borrows this world's actual
+// weigher, including her existing skin, feet and collision anchor.
+const wetStall = new WeakMap<T.Object3D, Rig>();
+function worldOf(node: T.Object3D) {
+  while (node.parent) node = node.parent;
+  return node;
+}
+export function wetStallWorker(node: T.Object3D) {
+  const world = worldOf(node);
+  const rig = wetStall.get(world);
+  return rig && worldOf(rig.holder) === world ? rig : undefined;
+}
 const find=(actor:T.Object3D,...names:string[])=>names.map(name=>actor.getObjectByName(name))
   .find((object):object is T.Bone=>object instanceof T.Bone);
 const arm=(actor:T.Object3D,side:"Left"|"Right"):WorkingArm|null=>{
@@ -101,7 +124,7 @@ export function installFishWorker(scene:T.Group,station:Station=BINH_TAY_FISH_ST
   return {holder,spine,head,left,right};
 }
 
-function closestHand(arm:WorkingArm) {
+export function closestHand(arm:WorkingArm) {
   // Solve two segments in world space with the elbow pointed down and a little
   // sideways; do not pull the mesh or alter its rest-lengths.
   const s=new T.Vector3(),e=new T.Vector3(),h=new T.Vector3(), dir=new T.Vector3(),
@@ -111,7 +134,14 @@ function closestHand(arm:WorkingArm) {
     bone.quaternion.premultiply(delta.setFromUnitVectors(from.normalize().applyQuaternion(q),to.normalize().applyQuaternion(q)));
     bone.updateWorldMatrix(false,true);
   };
-  return (target:T.Vector3,side:number)=>{
+  const upperRest = arm.upper.quaternion.clone(), foreRest = arm.fore.quaternion.clone();
+  return (target:T.Vector3,side:number,yaw?:number)=>{
+    // Full-body turns change elbow poles. Always start a two-handed lift from
+    // the same bind pose, avoiding accumulated wrist twist after a long pause.
+    if (yaw !== undefined) {
+      arm.upper.quaternion.copy(upperRest);
+      arm.fore.quaternion.copy(foreRest);
+    }
     arm.upper.getWorldPosition(s);arm.fore.getWorldPosition(e);arm.hand.getWorldPosition(h);
     const a=s.distanceTo(e),b=e.distanceTo(h);
     if(a<.005||b<.005)return;
@@ -119,7 +149,8 @@ function closestHand(arm:WorkingArm) {
     const l=T.MathUtils.clamp(aim.length(),Math.abs(a-b)+.006,a+b-.006);
     aim.normalize();
     const x=(a*a-b*b+l*l)/(2*l),y=Math.sqrt(Math.max(0,a*a-x*x));
-    pole.set(.13,-1,side*.52);
+    if (yaw === undefined) pole.set(.13,-1,side*.52);
+    else pole.set(-side*.52*Math.cos(yaw)-.26*Math.sin(yaw),-1,side*.52*Math.sin(yaw)-.26*Math.cos(yaw));
     pole.addScaledVector(aim,-pole.dot(aim)).normalize();
     dir.copy(aim).multiplyScalar(x).addScaledVector(pole,y);
     turn(arm.upper,e.sub(s),dir);
@@ -137,15 +168,30 @@ function makeVendorTick(rig:Rig,station:Station) {
     delta.setFromEuler(euler.set(x,y,z));
     bone.quaternion.copy(rest).multiply(delta);
   };
+  const handRest=rig.left.hand.quaternion.clone(), parentQ=new T.Quaternion();
+  rig.applyDelivery=(cue)=>{
+    rig.holder.rotation.y=cue.yaw;
+    pose(rig.spine,spineRest,cue.lean,0,cue.balance ?? 0);
+    pose(rig.head,headRest,cue.pitch,cue.glance,0);
+    rig.holder.updateWorldMatrix(true,true);
+    left(cue.left,-1,cue.yaw);
+    right(cue.right,1,cue.yaw);
+    rig.left.hand.parent!.getWorldQuaternion(parentQ).invert();
+    rig.left.hand.quaternion.copy(parentQ.multiply(cue.leftGrip));
+    rig.left.hand.updateWorldMatrix(false,true);
+  };
   let lastTick=-1;
   const f=FISH_SORT_BENCH;
   return (hour:number,time:number,x:number,z:number)=>{
-    rig.holder.visible=fishWorkerActive(hour,x,z,station);
-    if(!rig.holder.visible)return;
+    const cue = rig.delivery;
+    rig.holder.visible=!!cue || fishWorkerActive(hour,x,z,station);
+    if(!rig.holder.visible||cue)return;
     // Off-camera distances and repeated RAF do not tick a mixer or rebuild anything.
     const tick=Math.floor(time*20);
     if(tick===lastTick)return;
     lastTick=tick;
+    rig.holder.rotation.y = station.yaw;
+    rig.left.hand.quaternion.copy(handRest);
     if(station.id==="sorter"){
       const cycle=.5-.5*Math.cos((time*.31%1)*Math.PI*2), lift=Math.sin(Math.PI*cycle);
       pose(rig.spine,spineRest,(station.localAsset?.94:.73)+.105*lift,.018*Math.sin(time*1.3),.019);
@@ -192,11 +238,15 @@ export async function loadBinhTayFishWorker(parent:T.Group,signal:AbortSignal,pr
     if(signal.aborted){disposeScene(scene);return undefined;}
     const rig=installFishWorker(scene,station);
     if(!rig){disposeScene(scene);return undefined;}
-    return {rig,tick:makeVendorTick(rig,station)};
+    return {rig,station,tick:makeVendorTick(rig,station)};
   }));
   const workers=ticks.flatMap(r=>r.status==="fulfilled" && r.value?[r.value]:[]);
   if(signal.aborted){workers.forEach(({rig})=>disposeScene(rig.holder));return undefined;}
-  for(const {rig} of workers){rig.holder.visible=false;parent.add(rig.holder);}
+  for (const { rig, station } of workers) {
+    rig.holder.visible = false;
+    parent.add(rig.holder);
+    if (station === BINH_TAY_WET_STALL_WEIGHER) wetStall.set(worldOf(parent), rig);
+  }
   if(!workers.length)return undefined;
   return (hour:number,time:number,x:number,z:number)=>{
     for(const {tick} of workers)tick(hour,time,x,z);

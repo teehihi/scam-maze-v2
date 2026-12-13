@@ -8,7 +8,7 @@ import { elapsedMinutes } from "../../../game/narrative/world";
 export function openCobaMarketConversation(
   store: Pick<ChapterStore, "dispatch" | "getState">,
   scenario: ScenarioDefinition,
-): Pick<StoryNpcRuntimeContext, "flags" | "elapsedMinutes"> {
+): Pick<StoryNpcRuntimeContext, "flags" | "elapsedMinutes" | "story"> {
   const initial = store.getState();
   const now = elapsedMinutes(initial, scenario);
   if (initial.status === "playing" && now >= MISSION_02_CONFIG.interviewStartMinute &&
@@ -25,5 +25,5 @@ export function openCobaMarketConversation(
       store.dispatch({ type: "USE_DEVICE_ITEM", itemId: "interview.coba", actionId: "start" });
     }
   }
-  return { flags: store.getState().persistent, elapsedMinutes: now };
+  return { flags: store.getState().persistent, story: store.getState().story, elapsedMinutes: now };
 }

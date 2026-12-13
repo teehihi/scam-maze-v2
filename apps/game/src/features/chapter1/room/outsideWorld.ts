@@ -34,6 +34,7 @@ import type { DogEncounterHost, DogEncounterHud } from "./saigonDog/dogEncounter
 import { loadStreetFurniture } from "../../khupho/world/streetFurniture";
 import type { Engine as RoomEngine } from "../../roomv2/game/engine";
 import { waitForRoomPresentation } from "../../roomv2/game/roomEntryTimeout";
+import { AssetLoadError } from "../../../game/loading/loadingErrors";
 import { ROOM_ANCHOR } from "../../testbus/openworld/world/boardingHouse";
 import type { OpenWorldEngine, OpenWorldSnapshot } from "../../testbus/openworld/world/OpenWorldEngine";
 import type { TransitHost, TransitEvent } from "../../testbus/openworld/simulation/transit";
@@ -68,7 +69,8 @@ export interface OutsideWorldHooks {
 export interface OutsideWorldHandle {
   readonly world: OpenWorldEngine;
   dispose(): void;
-  selectStoryReply?(index: number): void;
+  selectStoryReply?(index: number, lineKey?: number): void;
+  advanceReturn?(lineKey: number): void;
   closeStoryDialogue?(): void;
   payBusTicket?(): void;
   cartActions?: { choose(turn: CartTurn, drink?: CartDrink): void; scan(): boolean; transfer(): boolean };
@@ -134,7 +136,7 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
     if (roomFirst && !await waitForRoomBackgroundTurn(room, hooks.signal, prepareOpeningWindow)) return null;
     if (room.disposed || hooks.signal?.aborted) return null;
     world = new World(container, (snap) => {
-      const canFastForwardRide = snap.onBus && ride?.canFastForward() === true;
+      const canFastForwardRide = cub?.canFastForward === true || (snap.onBus && ride?.canFastForward() === true);
       const passenger: { onBus: boolean } = world;
       const seatedWithoutFare = snap.onBus && world.route.phase === "boarding" && !world.route.paid &&
         "busSeat" in passenger && passenger.busSeat != null && (hooks.transitHost?.wallet?.read() ?? Infinity) < ROUTE.fare;
@@ -246,7 +248,7 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
     }
   }
   if (hooks.cubBridge) {
-    cub = mountChapterSuperCub(world, hooks.cubBridge.superCubHost, cartLocale);
+    cub = mountChapterSuperCub(world, hooks.cubBridge.superCubHost, cartLocale, Boolean(hooks.resumePose));
   }
   const stopBoards = ride ? mountChapterBusStopDisplays(world.outdoorRoot, () => ride!.getStopArrivals()) : null;
   const unbindTrafficClock = hooks.timeline ? bindChapterTrafficClock(world.traffic, hooks.timeline) : undefined;
@@ -307,7 +309,9 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       if (delta > 0 || hooks.dogEncounterHost?.isPaused?.()) dog?.update(delta, false);
     },
     enterPlay: (eye, yaw, pitch) => world.enterPlay(eye, yaw, pitch),
-    checkpointFeet: () => checkpointStreetFeet(world, cub?.active === true),
+    checkpointFeet: () => checkpointStreetFeet(world, (cub?.onVehicle ?? cub?.active) === true),
+    checkpointLandlord: () => world.storyNpcs.checkpointLandlord?.(),
+    restoreLandlord: (landlord) => world.storyNpcs.restoreLandlord?.(landlord),
     restoreCheckpoint: (pose) => restoreStreetFeet(world, pose, city?.city?.apartmentClearance?.parcel),
     stepPlay: (dt, input) => {
       const delta = activeDelta(dt);
@@ -388,6 +392,7 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       if (world.hudPrompt !== null || !dog?.interact()) world.interact();
     },
     confirm: () => {
+      if (cub?.canFastForward) { cub.fastForward(); return; }
       if (cub?.active) return;
       if (ride?.canFastForward()) { ride.fastForward(); return; }
       if (!hooks.transitHost || (!document.hidden && hooks.transitHost.ridePlayable())) world.confirmRide();
@@ -457,8 +462,13 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
   }).finally(() => hooks.signal?.removeEventListener("abort", relayLayoutAbort));
   const handle: OutsideWorldHandle = {
     world,
-    selectStoryReply(index) {
-      if (cub?.dialogue) { cub.chooseReply(index); return; }
+    advanceReturn(lineKey) { cub?.advanceReturn(lineKey); },
+    selectStoryReply(index, lineKey) {
+      if (cub?.dialogue) {
+        if (cub.dialogue.scripted) cub.chooseReply(index, lineKey);
+        else cub.chooseReply(index);
+        return;
+      }
       const active = cub ? world.storyNpcs.getActiveDialogue() : null;
       if (cub && active?.npcId === "unverified_driver") {
         const visible = driverTurn(active);
@@ -546,7 +556,10 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       return null;
     }
     try {
-      if (room.finishCheckpointRestore(hooks.resumePose)) world.requestHudSnapshotOnNextFrame();
+      if (!room.finishCheckpointRestore(hooks.resumePose)) {
+        throw new AssetLoadError("saved-position-blocked", "The saved street position cannot be restored.");
+      }
+      world.requestHudSnapshotOnNextFrame();
       if (room.waitForCheckpointFrame)
         await waitForRoomPresentation(signal => room.waitForCheckpointFrame(signal), hooks.signal);
     } catch (error) {

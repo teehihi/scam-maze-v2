@@ -1,0 +1,33 @@
+/* A held phone can offer just 175 CSS pixels, even at desktop breakpoints.
+   Measure the handset, not the viewport. Keep the other Messages chats intact. */
+.rental-thread { container-type: inline-size; }
+
+@container (max-width: 258px) {
+  .rental-thread .messages-header {
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 0;
+    padding: 2px;
+  }
+  .rental-thread .messages-avatar { display: none; }
+  .rental-thread .messages-contact {
+    background: transparent;
+    border: none;
+    padding: 0;
+    overflow-wrap: normal;
+  }
+  .rental-thread .messages-contact h3 { font-size: 12px; }
+  .rental-thread .messages-history { padding: 6px 8px; }
+  .rental-thread .messages-bubble { font-size: 13px; padding: 6px 9px; }
+  .rental-thread > button { padding: 8px 4px; font-size: 12px; }
+  .rental-thread > footer { font-size: 12px; }
+}
+
+.messages-thread.rental-compose { flex: none; max-block-size: 47%; overflow-y: auto; overscroll-behavior: contain; }
+.rental-compose .messages-send { inline-size: 30px; block-size: 30px; }
+.rental-compose .messages-choice { color: #98cdff; padding: 6px 10px; }
+@container (max-width: 258px) {
+  .rental-compose { padding: 3px 6px; }
+  .rental-compose .messages-choice { font-size: 12px; line-height: 1.25; }
+  .rental-compose textarea { font-size: 13px; }
+}

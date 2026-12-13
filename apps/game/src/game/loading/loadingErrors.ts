@@ -9,6 +9,7 @@ export type LoadingErrorCode =
   | "unsupported-device"
   | "webgl-init"
   | "invalid-save"
+  | "saved-position-blocked"
   | "unknown";
 
 export interface LoadingError {
@@ -37,6 +38,7 @@ const RETRYABLE: Record<LoadingErrorCode, boolean> = {
   "unsupported-device": false,
   "webgl-init": true,
   "invalid-save": false,
+  "saved-position-blocked": true,
   unknown: true,
 };
 

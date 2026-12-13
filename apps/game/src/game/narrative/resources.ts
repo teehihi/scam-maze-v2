@@ -98,6 +98,7 @@ export const PERSISTENT_FLAG_IDS = [
   "parcelAtCounter",
   /** Alex paid the unofficial driver outside a tracked ride service. */
   "ridePaidOffPlatform",
+  "homewardJourney",
   "superCubPhysicalDrop",
   /** The unofficial ride consumed enough time to affect the appointment. */
   "rideLostTime",
@@ -105,8 +106,25 @@ export const PERSISTENT_FLAG_IDS = [
   "interviewArrived",
   /** Alex began the in-person District 5 thesis interview. */
   "interviewStarted",
-  /** Alex completed the District 5 thesis interview. */
+  /** Cô Ba has invited Alex to follow her through the market. */
+  "marketGuideStarted",
+  /** Alex caught up with Cô Ba at the fish stall. */
+  "fishStallReached",
+  /** The delivery visit ended with Cô Ba's farewell. */
   "interviewCompleted",
+  /** Tuấn answered Alex's choice about his lease. */
+  "tuanSpoken",
+  /** Alex crossed the threshold of 6.07 after the courtyard conversation. */
+  "room607Reached",
+  "rentalNotesCompiled",
+  "rentalMeetingSet",
+  "rentalCallDone",
+  "rentalDepositRequested",
+  "rentalUnreachable",
+  "tuanReferralOffered",
+  "tuanReferralDelivered",
+  "tuanReferralAcknowledged",
+  "riceVendorDone",
   /** The District 5 interview window passed without an interview. */
   "interviewMissed",
   /** Cô Ba agreed to reschedule after Alex arrived too late. */
@@ -196,11 +214,25 @@ export const CHAPTER_1_INITIAL_STATE: ChapterInitialState = {
     parcelFeePaid: false,
     parcelAtCounter: false,
     ridePaidOffPlatform: false,
+    homewardJourney: false,
     superCubPhysicalDrop: false,
     rideLostTime: false,
     interviewArrived: false,
     interviewStarted: false,
+    marketGuideStarted: false,
+    fishStallReached: false,
     interviewCompleted: false,
+    tuanSpoken: false,
+    room607Reached: false,
+    rentalNotesCompiled: false,
+    rentalMeetingSet: false,
+    rentalCallDone: false,
+    rentalDepositRequested: false,
+    rentalUnreachable: false,
+    tuanReferralOffered: false,
+    tuanReferralDelivered: false,
+    tuanReferralAcknowledged: false,
+    riceVendorDone: false,
     interviewMissed: false,
     interviewRescheduled: false,
     interviewRescheduleWillDecline: false,

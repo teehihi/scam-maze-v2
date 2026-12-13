@@ -1,3 +1,5 @@
+import { createStreetFleet, type StreetFleet } from "../simulation/streetFleet";
+import { createBoardingPropLoader } from "../simulation/boardingProps";
 import { approvedBinhTayLayout } from "./binhTayExpansionPlan";
 import { activeSaigonMap, showBinhTayAnnexTest } from "../../../citymap/draftCityView";
 import { binhTayAnnexWalkY } from "./binhTayExpansionPlan";
@@ -82,6 +84,7 @@ import {
   type BoardingHouse,
   type PooledLightSpec,
 } from "./boardingHouse";
+import { LANDLORD_STOREROOM } from "./landlordStoreroom";
 import type { CityPerformance } from "../../../citymap/cityPerformance";
 import { BITEXCO_POS, buildSaigonDistricts, LANDMARK81_POS, type SaigonDistricts } from "./saigonDistricts";
 import { WorldStreamer, type StreamingStats } from "./WorldStreamer";
@@ -192,6 +195,11 @@ export interface ViewPose extends ViewLens {
   /** The room window is on screen (its glass shows this world's view). Omitted: guessed from `yaw`. */
   windowInView?: boolean;
 }
+export interface TableView {
+  eye: T.Vector3;
+  yaw: number;
+  pitch: number;
+}
 export interface PlayInput extends ViewLens {
   keys: ReadonlySet<string>;
   yaw: number;
@@ -205,6 +213,8 @@ export interface PlayResult {
   inRoom: boolean;
   /** Metres walked this frame (footsteps). */
   moved: number;
+  /** Hide the normal viewmodel while an interactive prop owns both hands. */
+  stowArms?: boolean;
   /** One-time facing when taking an authored seat; after that the player can look around. */
   lookOverride?: { yaw: number; pitch: number };
 }
@@ -276,6 +286,7 @@ export class OpenWorldEngine {
   private roomAccentLight!: T.PointLight;
   private software: boolean;
   readonly cityRenderBudget: SaigonRenderBudget;
+  private readonly deferUnseenSkyline: boolean;
   canalReflectionsHigh = false;
   readonly isSoftwareRenderer: boolean;
 
@@ -297,6 +308,7 @@ export class OpenWorldEngine {
   /** Chapter 1 already owns this room; only the standalone world builds one here. */
   public apartment: Apartment | null = null;
   public boardingHouse: BoardingHouse;
+  public readonly streetFleet?: StreetFleet;
   public street: ReturnType<typeof buildStreet>;
   public route: BusRouteController;
   public bus: ReturnType<typeof buildBus>;
@@ -412,6 +424,7 @@ export class OpenWorldEngine {
   private readonly _outDayCol = new T.Color(0xfff0d4);
   private readonly _outNightCol = new T.Color(0x9fb8e8);
   private readonly _convEyePos = new T.Vector3();
+  private readonly _courtyardLook = new T.Vector3();
   private convBlend = 0;
 
   // Input state
@@ -734,6 +747,10 @@ export class OpenWorldEngine {
           }
         }
       });
+      // Chapter 1 supplies its own room: the standalone room's second
+      // shader variant never draws there. Don't compile either speculatively
+      // for offscreen assets on the compatibility path.
+      if (external && this.software) return;
       // Compile both light-set variants (with / without Room 6.07 lights) so walking away from the room never
       // triggers a lazy program link. compileAsync collects the lights synchronously, so toggling around it is safe.
       const roomLightsWereOn = this.roomLightsGroup.visible;
@@ -746,7 +763,13 @@ export class OpenWorldEngine {
     this.onStreetFixtureReady = onAssetLoaded;
     this.unsubPbrWarmup = onPbrTextureLoaded(enqueueTex);
 
-    this.boardingHouse = buildBoardingHouse(extScene, onAssetLoaded, cityExpansion);
+    const deferOptionalLife = external?.roomFirst || external?.deferDistrictLife;
+    const lowTextures = this.cityRenderBudget === "compatibility" && requestedQuality !== "medium" && requestedQuality !== "high";
+    this.deferUnseenSkyline = !!external && lowTextures;
+    const fleet = this.software && deferOptionalLife ? createStreetFleet(lowTextures) : undefined;
+    this.streetFleet = fleet;
+    const loadBoardingProp = createBoardingPropLoader(fleet && (url => fleet.load(url, true)));
+    this.boardingHouse = buildBoardingHouse(extScene, onAssetLoaded, cityExpansion, loadBoardingProp);
     this.streamer.register({
       id: "boarding-house",
       name: "Dãy Trọ 462/14 Lý Thái Tổ",
@@ -768,7 +791,7 @@ export class OpenWorldEngine {
     this.traffic = new SaigonTrafficManager();
 
     // 5b. FOUNDATIONAL BUS STATION HUB (ĐƯỜNG LÝ THÁI TỔ — EXACT SOURCE HUB + UNIFIED TRAFFIC FLEET)
-    this.street = buildStreet(streetScene, this.software, undefined, onAssetLoaded, this.traffic, { lttSouthSetback: cityExpansion, thdLink: cityExpansion, pasteurThroughRoad: cityExpansion, missionHouses: cityExpansion, marketWestMouths:cityExpansion, useApprovedSaigonMap:cityExpansion });
+    this.street = buildStreet(streetScene, this.software, undefined, onAssetLoaded, this.traffic, { streetFleet: fleet, loadBoardingProp, lttSouthSetback: cityExpansion, thdLink: cityExpansion, pasteurThroughRoad: cityExpansion, missionHouses: cityExpansion, marketWestMouths:cityExpansion, useApprovedSaigonMap:cityExpansion });
     this.street.blocks.forEach((blk, idx) => {
       this.streamer.register({
         id: `ly-thai-to-block-${idx}`,
@@ -832,10 +855,18 @@ export class OpenWorldEngine {
       onAssetLoaded,
       this.traffic,
       this.humanPresence,
-      {cityExpansion, useApprovedSaigonMap:cityExpansion, deferOptionalLife: external?.roomFirst || external?.deferDistrictLife},
+      {cityExpansion, useApprovedSaigonMap:cityExpansion, deferOptionalLife, streetFleet: fleet},
     );
     if (cityExpansion) this.atmosphere.setMarketRainRoofs(this.districts.choLon.rainRoofs);
-    this.storyNpcs = createStoryNpcDirector(onAssetLoaded, this.humanPresence);
+    this.storyNpcs = createStoryNpcDirector(onAssetLoaded, this.humanPresence, {
+      gateLayout: this.boardingHouse.entrance?.gate,
+      storage: this.boardingHouse.storeroom,
+      solidsGround: this.boardingHouse.solidsGround,
+      gate: {
+        state: () => this.boardingHouse.gate.operatorState(this.feet),
+        command: (command) => this.boardingHouse.gate.setOperatorCommand(command),
+      },
+    });
     this.exteriorGroup.add(this.storyNpcs.group);
     this.outdoorLightSpecs = [...this.boardingHouse.lightSpecs, ...this.districts.lightSpecs];
 
@@ -1364,6 +1395,8 @@ export class OpenWorldEngine {
     const structureFloor = this.cityStructure?.floorAt(x,z,curY);
     if (structureFloor !== undefined) return structureFloor;
     if (this.boardingHouse?.entrance?.includes(x,z)) return COURTYARD_Y;
+    const storeFloor = LANDLORD_STOREROOM.floorAt(x,z,curY);
+    if (storeFloor !== undefined) return storeFloor;
     const annexFloor=this.hasBinhTayAnnex ? binhTayAnnexWalkY(x,z) : undefined;
     if(annexFloor!==undefined)return annexFloor;
     const pedestrianGround=this.cityPedestrianGround?.(x,z);
@@ -1409,6 +1442,7 @@ export class OpenWorldEngine {
     const inStairX = x <= STAIR.xTop + 0.15 && x >= STAIR.xBottom - 0.25;
     const inStairZ = this.feet.z >= STAIR.z0 - 0.25 && this.feet.z <= STAIR.z1 + 0.25;
     const onStairRamp =
+      LANDLORD_STOREROOM.floorAt(x,z,y) === undefined &&
       inStairX &&
       inStairZ &&
       (y > 0.28 || (this.feet.x >= STAIR.xBottom - 0.4 && x > this.feet.x && z >= STAIR.z0 && z <= STAIR.z1));
@@ -1445,7 +1479,8 @@ export class OpenWorldEngine {
     }
 
     // 3. Ground Courtyard, Hẻm & Open World Saigon Streets
-    const col = resolveSolids(x, z, r, this.solidsGround);
+    const storageStep = this.boardingHouse.storeroom?.constrainPlayer(this.feet,{x,z},r);
+    const col = resolveSolids(storageStep?.x ?? x, storageStep?.z ?? z, r, this.solidsGround);
     z = col.z;
     x = this.boardingHouse.gate.constrainX(this.feet.x,col.x,z,y,r);
     // Khối nhà của thành phố thủ tục: cùng phép đẩy hình tròn–chữ nhật với map chuẩn.
@@ -1658,6 +1693,11 @@ export class OpenWorldEngine {
     }
     if (this.cityStructure?.interact(this.feet,this.yaw,this.pitch)) return;
     if (this.feet.y < 1.2) {
+      const furniture = this.storyNpcs.courtyardFurniture?.(this.camera.position, this.camera.getWorldDirection(this._courtyardLook));
+      if (furniture) {
+        furniture.toggle();
+        return;
+      }
       const targetNpc = this.storyNpcs.nearestInteractable(this.feet);
       if (targetNpc) {
         // Let the chapter reducer record the physical interaction first. A host hands its fresh
@@ -1772,6 +1812,13 @@ export class OpenWorldEngine {
       return;
     }
     if (this.feet.y < 1.2 && !this.storyNpcs.getActiveDialogue()) {
+      const furniture = this.storyNpcs.courtyardFurniture?.(this.camera.position, this.camera.getWorldDirection(this._courtyardLook));
+      if (furniture) {
+        this.currentPrompt = furniture.part === "drawer"
+          ? tr(furniture.open ? "prompt.closeTuanDrawer" : "prompt.openTuanDrawer")
+          : tr(furniture.open ? "prompt.closeTuanCabinet" : "prompt.openTuanCabinet");
+        return;
+      }
       const targetNpc = this.storyNpcs.nearestInteractable(this.feet);
       if (targetNpc) {
         const lang = i18n.language === "en" ? "en" : "vi";
@@ -2060,8 +2107,23 @@ export class OpenWorldEngine {
     if (!this.onBus || !this.busSeat || this.route.phase !== "boarding") return;
     if (this.route.pay(true)) this.route.depart(true, false);
   }
+  // An optional, mounted Chapter 1 seat changes the view only. Alex's feet stay on
+  // a traversable checkpoint; a movement key releases the camera on the same step.
+  private readTableView?: (keys: ReadonlySet<string>) => TableView | null;
+  private tableView: TableView | null = null;
+  public attachTableView(read: (keys: ReadonlySet<string>) => TableView | null) {
+    this.readTableView = read;
+    return () => {
+      if (this.readTableView === read) {
+        this.readTableView = undefined;
+        this.tableView = null;
+      }
+    };
+  }
   private syncCamera() {
-    if (this.onBus) {
+    if (this.tableView && !this.onBus) {
+      this.camera.position.copy(this.tableView.eye);
+    } else if (this.onBus) {
       // The bus matrix is refreshed first: a stale one put the eye a frame behind the bus and the view shook.
       this.bus.root.updateMatrixWorld(true);
       const L = this.busSeat ? this.busSeat : this.busLocal;
@@ -2320,7 +2382,9 @@ export class OpenWorldEngine {
     this.elapsed += dt;
     this.keys.clear();
     input.keys.forEach((k) => this.keys.add(k));
-    const look = this.benchLook;
+    this.tableView = this.readTableView && !this.onBus && !this.benchSeat && !this.storyNpcs.getActiveDialogue()
+      ? this.readTableView?.(input.keys) ?? null : null;
+    const look = this.tableView ?? this.benchLook;
     this.benchLook = undefined;
     this.yaw = look?.yaw ?? input.yaw;
     this.pitch = look?.pitch ?? input.pitch;
@@ -2331,7 +2395,8 @@ export class OpenWorldEngine {
     this.wantBackdrop = true;
     this.backdropPortal = null;
     this.frame(dt);
-    if (look && this.benchSeat) out.lookOverride = look;
+    out.stowArms = !!this.tableView;
+    if (look && (this.benchSeat || this.tableView)) out.lookOverride = look;
     out.moved = this.onBus ? this.busWalked : Math.hypot(this.feet.x - fx, this.feet.z - fz);
     out.inRoom = !this.onBus && this.isInsideRoom(this.feet.x, this.feet.y, this.feet.z);
     out.position.copy(this.camera.position).sub(ROOM_ANCHOR);
@@ -2403,6 +2468,7 @@ export class OpenWorldEngine {
 
     this.busWalked = 0;
     this.boardingHouse.gate.step(dt,this.feet);
+    this.boardingHouse.storeroom?.step(dt,this.feet);
     if (!viewMode && !this.onBus && !this.benchSeat?.vehicleName) this.cityStructure?.step(dt,this.feet);
     // Walking into the open front door at the stop steps straight up onto the bus.
     if (!viewMode && !this.onBus && !this.activeModal && (forward !== 0 || strafe !== 0)) this.tryWalkOnBus(forward, strafe, dt);
@@ -2580,7 +2646,7 @@ export class OpenWorldEngine {
       sceneFog?.color,
       sceneFog?.density ?? 0.0024,
     );
-    const groundLight = { sunDir: this.atmosphere.sunDir, night: atm.nightFactor, rain: atm.rainIntensity };
+    const groundLight = { sunDir: this.atmosphere.sunDir, night: atm.nightFactor, rain: atm.rainIntensity, timeOfDay: atm.timeOfDay };
     const sealExterior = indoors && this.doorAnim < 0.02 && this.winAnim < 0.02;
 
     this.atmosphere.updateOutdoorLightPool(this.outdoorLightSpecs, this.camera.position, indoors);
@@ -2623,6 +2689,11 @@ export class OpenWorldEngine {
       this.camera.position.y,
       this.camera.position.z,
       this.software,
+      // The closed-window preview already omits both landmark towers.
+      // Request them as the opening starts, before exposing the full street.
+      this.deferUnseenSkyline
+        ? (indoors ? (sealExterior ? "sealed" : undefined) : this.camera)
+        : undefined,
     );
 
     // 7. Unified Saigon Street Simulation + Bus 06 Hub (skipped while sealed inside Room 6.07!)
@@ -2686,7 +2757,7 @@ export class OpenWorldEngine {
     }
     this.storyNpcs.group.visible = !indoors && this.outdoorWarmupFrames >= 3;
     if (this.storyNpcs.group.visible) {
-      this.storyNpcs.update(dt, this.elapsed, this.camera.position, atm.rainIntensity, groundLight);
+      this.storyNpcs.update(dt, this.elapsed, this.camera.position, atm.rainIntensity, groundLight,this.feet);
     }
 
     // Smooth GTA-6 / Cyberpunk cinematic conversation camera framing (works in BOTH /testbus AND Room Chapter 1!).
@@ -3199,6 +3270,10 @@ export class OpenWorldEngine {
     const reply = active?.turn.replies[index];
     if (!active || active.closing || !reply) return;
     const dialogue = this.storyNpcs.selectReply(index);
+    if (active.scripted) {
+      this.requestHudSnapshotOnNextFrame();
+      return;
+    }
     if (!dialogue) return;
     const replyId = reply.id;
     // Alex turns the driver down for Bus 06: the next bus comes into view and pulls in during his goodbye line.
@@ -3216,6 +3291,7 @@ export class OpenWorldEngine {
 
   public advanceStoryDialogue() {
     this.storyNpcs.advanceDialogue();
+    this.requestHudSnapshotOnNextFrame();
   }
 
   public refreshStoryDialogue() {
@@ -3224,6 +3300,7 @@ export class OpenWorldEngine {
 
   public closeStoryDialogue() {
     this.storyNpcs.closeDialogue();
+    this.requestHudSnapshotOnNextFrame();
   }
 
   public dispose() {
@@ -3235,6 +3312,7 @@ export class OpenWorldEngine {
     cancelAnimationFrame(this.raf);
     this.cleanupListeners();
     this.audio.dispose();
+    this.streetFleet?.dispose();
     this.traffic.dispose();
     this.streamer.dispose();
     this.atmosphere.dispose();

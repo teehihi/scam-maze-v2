@@ -12,20 +12,47 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 /** Blur of the prefiltered map; a little softness hides the low-poly studio boxes. */
 const REFLECTION_SIGMA = 0.04;
 
-/** Creates the prefiltered reflection texture. The caller disposes it. */
-export function createPhoneReflectionMap(renderer: THREE.WebGLRenderer): THREE.Texture {
+interface ReflectionAtlas {
+  target: THREE.WebGLRenderTarget;
+  users: number;
+}
+
+// The handset and hand use the same neutral studio. Keep one bake per renderer:
+// a texture from a different WebGL context cannot be substituted here.
+const atlases = new WeakMap<THREE.WebGLRenderer, ReflectionAtlas>();
+
+function bakeAtlas(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
   const generator = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
-  const target = generator.fromScene(room, REFLECTION_SIGMA);
-  room.traverse((object) => {
-    const mesh = object as THREE.Mesh;
-    mesh.geometry?.dispose();
-    const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
-    if (Array.isArray(material)) material.forEach((m) => m.dispose());
-    else material?.dispose();
-  });
-  generator.dispose();
-  return target.texture;
+  try {
+    return generator.fromScene(room, REFLECTION_SIGMA);
+  } finally {
+    room.dispose();
+    generator.dispose();
+  }
+}
+
+/** Hand mounts come and go during calls; only the last owner releases the framebuffer and depth buffer. */
+export function acquirePhoneReflections(renderer: THREE.WebGLRenderer) {
+  let atlas = atlases.get(renderer);
+  if (!atlas) {
+    atlas = { target: bakeAtlas(renderer), users: 0 };
+    atlases.set(renderer, atlas);
+  }
+  const owner = atlas;
+  owner.users++;
+  let released = false;
+  return {
+    texture: owner.target.texture,
+    release() {
+      if (released) return;
+      released = true;
+      if (--owner.users === 0) {
+        atlases.delete(renderer);
+        owner.target.dispose();
+      }
+    },
+  };
 }
 
 /** How strongly each phone material reflects the studio map, by material name. */

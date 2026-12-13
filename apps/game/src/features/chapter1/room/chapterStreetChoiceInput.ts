@@ -52,6 +52,8 @@ export function chapterStreetChoiceKeydown(event: KeyboardEvent, host: ChoiceInp
   // The driver adapter validates the visible line again before it applies the select.
   if (!shown || (live.npcId === "unverified_driver" ? shown.npcId !== live.npcId : !sameTurn(live, shown))) return;
   if (code === "KeyE") {
+    // Authored turns belong to the voice timeline, never to repeated E presses.
+    if (shown.scripted) return;
     if (shown.npcId === "unverified_driver" && shown.askedReplyIds.at(-1) === DRIVER_TAKE_RIDE) return;
     if (chapterStreetChoicePresentation(shown)?.closing) host.close();
     return;

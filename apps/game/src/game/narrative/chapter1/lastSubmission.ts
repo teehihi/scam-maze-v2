@@ -21,6 +21,7 @@ import {
   MISSION_02_EVENTS,
   MISSION_02_LEDGER_LABELS,
   MISSION_02_MISSIONS,
+  MISSION_03_HOME,
 } from "./mission02";
 import {
   MISSION_01_OFFERS_DEVICE_ITEMS,
@@ -82,7 +83,7 @@ export const FOUNDATION_SCENARIO: ScenarioDefinition = {
   beats: [],
 };
 
-/** The scenario the game routes to: the foundation plus Mission 01 "THE MISSING ACCESS". */
+/** The playable chapter through the return to Room 6.07. */
 export const LAST_SUBMISSION_SCENARIO: ScenarioDefinition = {
   ...FOUNDATION_SCENARIO,
   // Fatigue rules are on for the playable chapter; the numbers are in `game/narrative/fatigue.ts`.
@@ -91,7 +92,7 @@ export const LAST_SUBMISSION_SCENARIO: ScenarioDefinition = {
   // writing through the night reaches 90% before sleeping does); 30 keeps every assert there.
   gameplay: { ...FOUNDATION_SCENARIO.gameplay, msPerGameMinute: CHAPTER1_REAL_MS_PER_GAME_MINUTE, fatigue: { enabled: true }, thesisMinutesPerPercent: 30 },
   events: [...MISSION_01_EVENTS, MISSION_01_LATE_RECOVERY_EVENT, ...MISSION_01_OFFERS_EVENTS, ...MISSION_02_EVENTS, ...PARCEL_EVENTS],
-  missions: [...MISSION_01_MISSIONS, ...MISSION_01_OFFERS_MISSIONS, ...MISSION_02_MISSIONS],
+  missions: [...MISSION_01_MISSIONS, ...MISSION_01_OFFERS_MISSIONS, ...MISSION_02_MISSIONS, MISSION_03_HOME],
   thesisTasks: MISSION_01_THESIS_TASKS,
   deviceItems: [...MISSION_01_DEVICE_ITEMS, ...MISSION_01_OFFERS_DEVICE_ITEMS, ...MISSION_02_DEVICE_ITEMS, ...PARCEL_DEVICE_ITEMS, ...CHAPTER_STREET_PEER_ITEMS],
   ledgerLabels: { ...MISSION_01_LEDGER_LABELS, ...MISSION_01_OFFERS_LEDGER_LABELS, ...MISSION_02_LEDGER_LABELS, ...PARCEL_LEDGER_LABELS,
@@ -99,6 +100,10 @@ export const LAST_SUBMISSION_SCENARIO: ScenarioDefinition = {
     [SAIGON_DOG_BITTEN_LABEL]: "Stray dog bite cost",
     "street-cart-transfer": "Coffee cart: transfer to another recipient",
     "street-cart-cash": "Coffee cart: cash payment",
+    "return-ride": "Super Cub · agreed fare home",
+    "return-extra": "Super Cub · surcharge at the alley",
+    "rental-deposit": "Room deposit · Cho Lon",
+    "rice-meal": "Rice stall: cash payment",
   },
   interactables: { ...FOUNDATION_SCENARIO.interactables, ...PARCEL_INTERACTABLES },
 };

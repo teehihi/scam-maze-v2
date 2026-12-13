@@ -8,6 +8,8 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../../game/narrative/reducer";
 import { createChapterStore, type ChapterStore } from "../../game/narrative/store";
+import { LAST_SUBMISSION_SCENARIO } from "../../game/narrative/chapter1/lastSubmission";
+import { makeLabSession } from "../../dev/chapterLabSessions";
 import { reachEndingA } from "../../test/chapterRuns";
 import type { CoreAction } from "../../game/narrative/types";
 import { restoreProgress } from "../../game/saves/chapterProgress";
@@ -50,8 +52,8 @@ function createMemorySaveSource() {
   };
 }
 
-function setup(pose: SavedPlayerPose | null = null) {
-  const store = createChapterStore(createInitialState());
+function setup(pose: SavedPlayerPose | null = null, state = createInitialState(), scenario?: typeof LAST_SUBMISSION_SCENARIO) {
+  const store = createChapterStore(state, scenario);
   const memory = createMemorySaveSource();
   const onWriteFailure = vi.fn();
   const poseGetterRef = { current: pose ? () => pose : null };
@@ -133,6 +135,107 @@ describe("useCheckpointSaver", () => {
     }
     expect(writesDuringCalls).toBe(0);
     expect(writeCount(memory)).toBeGreaterThan(1);
+  });
+
+  it("automatically checkpoints a V6 order, selected stool, delivered plate and individual bites", () => {
+    const { state } = makeLabSession({
+      scene: "06", light: "authored", meal: "empty", dish: "braised", paidDeposit: false,
+    }).restored!;
+    const { store, memory } = setup(null, state, LAST_SUBMISSION_SCENARIO);
+    const storedMeal = () => {
+      const progress = lastWrite(memory).progress;
+      const restored = restoreProgress(JSON.parse(JSON.stringify(progress)), LAST_SUBMISSION_SCENARIO);
+      if (!restored.ok) throw Error(restored.reason);
+      return restored.state.riceMeal?.order;
+    };
+    expect(writeCount(memory)).toBe(0);
+    dispatchAll(store, [{ type: "RICE_MEAL", step: "order", id: 1, dish: "braised" }]);
+    expect(storedMeal()).toMatchObject({ id: 1, dish: "braised", seat: null, served: false, bites: 0, paid: false });
+    expect(writeCount(memory)).toBe(1);
+    dispatchAll(store, [{ type: "RICE_MEAL", step: "sit", id: 1, seat: 2 }]);
+    expect(storedMeal()).toMatchObject({ seat: 2, served: false });
+    dispatchAll(store, [{ type: "RICE_MEAL", step: "serve", id: 1 }]);
+    expect(storedMeal()).toMatchObject({ seat: 2, served: true, bites: 0 });
+    dispatchAll(store, [{ type: "RICE_MEAL", step: "bite", id: 1, bite: 1 }]);
+    expect(storedMeal()).toMatchObject({ seat: 2, served: true, bites: 1, paid: false });
+    const before = writeCount(memory);
+    dispatchAll(store, [{ type: "RICE_MEAL", step: "bite", id: 1, bite: 2 }]);
+    expect(storedMeal()).toMatchObject({ bites: 2, paid: false });
+    act(() => {
+      const duplicate = store.dispatch({ type: "RICE_MEAL", step: "bite", id: 1, bite: 2 });
+      expect(duplicate.accepted).toBe(false);
+    });
+    expect(writeCount(memory)).toBe(before + 1);
+  });
+
+  it.each([["pork", "01"], ["chicken", "02"], ["braised", "03"], ["egg", "04"]] as const)(
+    "restores the next original %s order and serving line without duplicate saves", (dish, number) => {
+    const { state } = makeLabSession({scene:"06", light:"authored", meal:"empty", dish, paidDeposit:false}).restored!;
+    const {store, memory} = setup(null, state, LAST_SUBMISSION_SCENARIO);
+    const send = (action: CoreAction, ok = true) => {
+      const count = writeCount(memory);
+      act(() => { expect(store.dispatch(action).accepted).toBe(ok); });
+      const restored = restoreProgress(JSON.parse(JSON.stringify(lastWrite(memory).progress)), LAST_SUBMISSION_SCENARIO);
+      if (!restored.ok) throw Error(restored.reason);
+      expect(restored.state.riceMeal).toEqual(store.getState().riceMeal);
+      act(() => store.replace(restored.state));
+      expect(writeCount(memory)).toBe(count + Number(ok));
+      return restored.state.riceMeal!.order!;
+    };
+    const base = {type:"RICE_MEAL", id:1} as const;
+    const order = [`m03.s06.alex.${number}`, "m03.s06.rice_vendor.04", "m03.s06.alex.05", "m03.s06.rice_vendor.05"];
+    const offer = ["m03.s06.rice_vendor.06", "m03.s06.rice_vendor.07"];
+    const finish = (lines: string[]) => lines.forEach((line, i) => {
+      const heard = {...base, step:"heard", line} as const;
+      expect(send(heard).cue).toBe(lines[i+1] ?? null);
+      send(heard, false);
+    });
+    expect(send({...base, step:"order", dish, dialogue:true}).cue).toBe(order[0]);
+    send({...base, step:"sit", seat:1}, false);
+    send({...base, step:"heard", line:order[1]}, false);
+    finish(order);
+    send({...base, step:"sit", seat:1});
+    expect(send({...base, step:"serve"}).cue).toBe(offer[0]);
+    send({...base, step:"pay"}, false);
+    send({...base, step:"bite", bite:1}, false);
+    const pour = {...base, step:"sauce", ml:1, bites:0} as const;
+    send(pour,false); // not until the serving exchange is heard
+    finish(offer);
+    expect(send(pour).sauceMl).toBe(1);
+    send(pour,false);
+    expect(send({...base, step:"bite", bite:1}).bites).toBe(1);
+    send({...pour, ml:2},false); // stale contact against the previous mouthful
+    expect(send({...pour,ml:2,bites:1}).sauceByBite).toEqual([1,1,0,0,0,0]);
+    expect(send({...base, step:"pay"}).paid).toBe(true);
+    send({...pour,ml:3,bites:1},false);
+    expect(send({...base, step:"order", dish, dialogue:true, id:2}).sauceMl).toBeUndefined();
+    send({...base, step:"heard", line:order[0]}, false);
+  });
+
+  it.each([
+    ["confide", "m03.s08.alex.06"],
+    ["private", "m03.s08.alex.09"],
+  ] as const)("restores the unanswered rice-stall question and persists the %s choice", (reply, firstLine) => {
+    const { state } = makeLabSession({
+      scene: "08", light: "authored", meal: "empty", dish: "pork", paidDeposit: false,
+    }).restored!;
+    const { store, memory } = setup(null, state, LAST_SUBMISSION_SCENARIO);
+    const savedChoice = () => {
+      const progress = lastWrite(memory).progress;
+      const restored = restoreProgress(JSON.parse(JSON.stringify(progress)), LAST_SUBMISSION_SCENARIO);
+      if (!restored.ok) throw Error(restored.reason);
+      return restored.state.story?.riceTalk;
+    };
+    dispatchAll(store, [{ type: "STORY_RICE", step: "approach" }]);
+    for (let i = 0; i < 3; i++) {
+      const line = store.getState().story?.riceTalk?.line;
+      if (!line) throw new Error("Missing original dialogue cue");
+      dispatchAll(store, [{ type: "STORY_RICE", step: "heard", line }]);
+    }
+    expect(savedChoice()).toMatchObject({ line: null });
+    expect(savedChoice()?.reply).toBeUndefined();
+    dispatchAll(store, [{ type: "STORY_RICE", step: "answer", reply }]);
+    expect(savedChoice()).toMatchObject({ line: firstLine, reply });
   });
 
   it('writes checkpoint "debrief" once after FINISH_CHAPTER', () => {

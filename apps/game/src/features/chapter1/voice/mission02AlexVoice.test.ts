@@ -106,11 +106,9 @@ describe("Mission 02 Alex lines: triggers", () => {
     expect(left).not.toContain("m02ArrivedLate");
   });
 
-  it("marks the success, on time or after a reschedule", () => {
-    const onTime = reached([START, OPEN_AT, ...BUS, use("interview.coba", "start"), use("interview.coba", "ask-transfer")]);
-    expect(onTime).toContain("m02InterviewDone");
-    expect(onTime).not.toContain("m02Failed");
-    const recovered = reached([
+  it("keeps the old success monologue silent on both V4 routes and after the fish farewell", () => {
+    const onTime = run([START, OPEN_AT, ...BUS, use("interview.coba", "start"), use("interview.coba", "ask-transfer")]);
+    const recovered = run([
       START,
       LATE,
       ...BUS,
@@ -118,8 +116,15 @@ describe("Mission 02 Alex lines: triggers", () => {
       use("interview.coba", "start-rescheduled"),
       use("interview.coba", "ask-exception"),
     ]);
-    expect(recovered).toContain("m02InterviewDone");
-    expect(recovered).not.toContain("m02Rescheduled");
+    for (const state of [onTime, recovered]) {
+      expect(state.story).toMatchObject({ phase: "invitation", line: "m02.s01.coba.01" });
+      expect(state.persistent.interviewCompleted).toBe(false);
+      expect(reachedMission02AlexCues(state)).toEqual(["m02Open"]);
+      const persistent = { ...state.persistent, interviewCompleted: true };
+      const afterFarewell: ChapterState = { ...state, persistent, story: { phase: "home", line: null, asked: [], metres: 12 } };
+      expect(reachedMission02AlexCues(afterFarewell)).not.toContain("m02InterviewDone");
+      expect(reachedMission02AlexCues({ ...afterFarewell, story: undefined })).toContain("m02InterviewDone");
+    }
   });
 
   it("marks the failure at the deadline, but not after leaving on purpose", () => {
@@ -149,7 +154,9 @@ describe("Mission 02 Alex lines: save and load", () => {
     const actions = [START, OPEN_AT, open("cal.m02-interview"), use("contact.coba", "confirm"), ...BUS, use("interview.coba", "start"), use("interview.coba", "ask-process")];
     const restored = run(actions);
     expect(passedMission02AlexCues(restored)).toEqual(reachedMission02AlexCues(restored));
-    expect(passedMission02AlexCues(restored)).toEqual(expect.arrayContaining(["m02Open", "m02Arrived", "m02InterviewDone"]));
+    expect(passedMission02AlexCues(restored)).toEqual(["m02Open"]);
+    expect(restored.story).toMatchObject({ phase: "invitation", line: "m02.s01.coba.01", asked: ["coba_process"] });
+    expect(restored.world.missions["m02.the-ride"].status).toBe("open");
   });
 });
 

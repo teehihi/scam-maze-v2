@@ -26,6 +26,7 @@ export interface MessagesHubProps {
   onOpenItem: (itemId: string) => void;
   onUseItem: (itemId: string, actionId: string) => void;
   closeControl?: ReactNode;
+  composeButton?: ReactNode;
   replyHost?: HTMLDivElement | null;
   onView?: DeviceAppProps["onView"];
 }
@@ -42,6 +43,7 @@ export const MessagesHub = ({
   onUseItem,
   onView,
   closeControl,
+  composeButton,
   replyHost,
 }: MessagesHubProps) => {
   const { t } = useTranslation("chapter1");
@@ -66,6 +68,7 @@ export const MessagesHub = ({
         <h3>{t("phone.chat.listHeading")}</h3>
       </div>
       <div className="messages-inbox" data-touch>
+        {composeButton}
         <ChatList chats={chats} onOpen={openChat} onView={onView} />
         {(storyMessages.length > 0 || chats.length === 0) && (
           <MessagesApp messages={storyMessages} onInspectEvidence={onInspectEvidence} openId={null} onOpen={onStoryOpen} />

@@ -1,0 +1,4 @@
+# Anh Tuấn: courtyard character
+- Mesh: the 50,000-triangle HY3D multi-view job, generated from the supplied four-angle character design. The raw FBX had no UVs or material. A new UV atlas and a 1024 px WebP base color were baked by projecting the four art-reference views locally. The raw FBX and reference images are not part of this repository.
+- Final model: 1.75 m on the ground plane, 31,500 triangles, Meshopt-compressed, 23 joints compatible with the existing street retargeter. Used only by `landlord_q10`; the shared Arthur asset was not changed.
+- Tested in Chromium using the actual courtyard actor and renderer in isolation: standing idle, retargeted walk (review only; the authored scene is seated), holding keys and reading the ledger, and talking. The real-model test checks the chair footprint, planted feet and attachment motion. Full-world playthrough and browser Continue still require verification; this rig preview is not gameplay footage.

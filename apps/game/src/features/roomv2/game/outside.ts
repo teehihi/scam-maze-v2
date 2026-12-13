@@ -3,6 +3,12 @@ import type { SavedPlayerPose } from "../../../game/saves/saveGame";
 import type { LaptopFrame, PhoneMode } from './screens';
 import type { ScreenCornersPx, ScreenDeviceId, TaskMarkerPlacement } from './screenProjection';
 
+// Chapter-only street handoff types. The standalone room does not inspect chapter state
+// or load narrative code; the host owns the reducer and accepts only typed ride events.
+export type RoomStreetSnapshot = Pick<import("../../../game/narrative/types").ChapterState, "story" | "resources" | "call" | "conversation"> &
+  { persistent?: Pick<import("../../../game/narrative/types").ChapterState["persistent"], "interviewCompleted"> };
+export type RoomReturnAction = import("../../../game/narrative/chapter1/returnRide").ReturnAction;
+
 /** Props a story host can listen to. Every other prop keeps the room's own behavior. */
 export const ROOM_PROP_IDS = ['phone', 'laptop', 'note', 'receipts', 'calendar', 'photo', 'mug', 'door', 'bed', 'fridge'] as const;
 export type RoomTaskMarkerId = ScreenDeviceId | 'fridge' | 'bed';
@@ -92,6 +98,9 @@ export interface RoomStoryCommands {
    * camera cuts instead of moving. Presentation only. Optional.
    */
   setWriting?(on: boolean, reducedMotion?: boolean): void;
+  /** Short, interruptible insert. No world position, game state or completion events are written. */
+  playDeadlineDesk?(page: import("./deadlineDesk").DeadlineDraft, onDone: () => void): (() => void) | undefined;
+
   /**
    * One keystroke of the Writing Mode: the hands type and the laptop plays a keypress at `volume`
    * (0..1). Ignored outside the Writing Mode. Presentation only. Optional.

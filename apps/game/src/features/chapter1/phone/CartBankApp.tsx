@@ -15,7 +15,17 @@ export interface CartBankContext {
   onTransfer: () => boolean;
 }
 
-const { payer: PAYER, recipient: RECIPIENT, account: ACCOUNT, bank: BENEFICIARY_BANK } = CART_RECEIPT;
+export interface MessageTransfer {
+  recipient: string;
+  account: string;
+  bank: string;
+  balance: number;
+  reserved: number;
+  unavailable?: string;
+  onReturnToMessages: (completed: boolean) => void;
+}
+
+const { payer: PAYER } = CART_RECEIPT;
 const BACKGROUND = "radial-gradient(ellipse at 100% 0%, #174236 0%, transparent 40%), radial-gradient(ellipse at 100% 70%, #251b42 0%, transparent 50%), #081322";
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d3f376]";
 const BASE_BUTTON = `flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${FOCUS}`;
@@ -24,10 +34,15 @@ const SECONDARY = `${BASE_BUTTON} border border-[#3b4b5c] bg-[#152234] text-[#e5
 const LABEL = "text-[11px] leading-snug text-[#afbecc]";
 const PANEL = "rounded-xl border border-[#3b4b5c]/70 bg-[#162334]/90";
 
-export function CartBankApp({ context, receiptOnly = false }: { context: CartBankContext; receiptOnly?: boolean }) {
+export function CartBankApp({ context, receiptOnly = false, message }: {
+  context: CartBankContext; receiptOnly?: boolean; message?: MessageTransfer;
+}) {
   const { t } = useTranslation("chapter1");
   const locale = useGameLocale();
   const { paid, scanned, price, onOpenScanner, onTransfer } = context;
+  const { recipient, account, bank } = message ?? CART_RECEIPT;
+  const viaMessages = locale === "vi" ? "Về Tin nhắn" : "Back to Messages";
+  const cancelTransfer = locale === "vi" ? "Hủy chuyển khoản" : "Cancel transfer";
   const [authorizing, setAuthorizing] = useState(false);
   const [codeReady, setCodeReady] = useState(false);
   const [committed, setCommitted] = useState(false);
@@ -52,7 +67,7 @@ export function CartBankApp({ context, receiptOnly = false }: { context: CartBan
   };
 
   const verify = () => {
-    if (step !== "otp" || !codeReady || commitLock.current) return;
+    if (step !== "otp" || !codeReady || commitLock.current || message?.unavailable) return;
     commitLock.current = true;
     if (onTransfer()) {
       setCommitted(true);
@@ -82,17 +97,25 @@ export function CartBankApp({ context, receiptOnly = false }: { context: CartBan
     <dl className={`${PANEL} mt-2 divide-y divide-[#3b4b5c]/65`}>
       <div className="flex items-start justify-between gap-2 px-2.5 py-1.5">
         <dt className={LABEL}>{t("phone.cartBank.bank")}</dt>
-        <dd className="text-xs font-bold leading-snug">{BENEFICIARY_BANK}</dd>
+        <dd className="text-xs font-bold leading-snug">{bank}</dd>
       </div>
       <div className="flex items-start justify-between gap-2 px-2.5 py-1.5">
         <dt className={LABEL}>{t("phone.cartBank.recipientLabel")}</dt>
-        <dd className="min-w-0 break-words text-right text-xs font-bold leading-snug">{RECIPIENT}</dd>
+        <dd className="min-w-0 break-words text-right text-xs font-bold leading-snug">{recipient}</dd>
       </div>
       <div className="flex items-start justify-between gap-2 px-2.5 py-1.5">
         <dt className={LABEL}>{t("phone.cartBank.recipientAccount")}</dt>
-        <dd className="shrink-0 text-xs font-semibold tabular-nums leading-snug">{ACCOUNT}</dd>
+        <dd className="shrink-0 text-xs font-semibold tabular-nums leading-snug">{account}</dd>
       </div>
     </dl>
+  );
+
+  const returnButton = message && (
+    <button type="button" className={`${SECONDARY} mt-2 w-full`}
+      onClick={() => message.onReturnToMessages(step === "receipt")}>
+      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+      {step === "receipt" ? viaMessages : cancelTransfer}
+    </button>
   );
 
   return (
@@ -155,8 +178,13 @@ export function CartBankApp({ context, receiptOnly = false }: { context: CartBan
               <p className={LABEL}>{t("phone.cartBank.amount")}</p>
               <p className="text-base font-bold tabular-nums text-[#dcf58c]">{amount}</p>
             </div>
+            {message && <p className="mt-2 text-xs text-[#dce7f0]">
+              {locale === "vi" ? "Số dư khả dụng" : "Available balance"}:{" "}
+              {formatNumber(locale, Math.max(0, message.balance - message.reserved), { style: "currency", currency: "VND", maximumFractionDigits: 0 })}
+            </p>}
+            {message?.unavailable && <p role="alert" className="mt-2 text-xs text-[#f9bba4]">{message.unavailable}</p>}
             <div className="mt-auto space-y-1.5 pt-2.5">
-              <button type="button" className={`${PRIMARY} w-full`} onClick={beginVerification}>
+              <button type="button" className={`${PRIMARY} w-full`} onClick={beginVerification} disabled={!!message?.unavailable}>
                 {t("phone.cartBank.confirm")}
                 <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </button>
@@ -189,11 +217,13 @@ export function CartBankApp({ context, receiptOnly = false }: { context: CartBan
                 {t("phone.cartBank.demoCode")}
               </button>
             ) : (
-              <button ref={verifyButton} type="button" className={`${PRIMARY} mt-2.5 w-full`} onClick={verify}>
+              <button ref={verifyButton} type="button" className={`${PRIMARY} mt-2.5 w-full`} onClick={verify}
+                disabled={!!message?.unavailable}>
                 {t("phone.cartBank.verify")}
               </button>
             )}
-            {failed && <p role="alert" className="mt-2 text-xs font-medium text-[#f9bba4]">{t("phone.cartBank.notSent")}</p>}
+            {message?.unavailable && <p role="alert" className="mt-2 text-xs text-[#f9bba4]">{message.unavailable}</p>}
+            {failed && !message?.unavailable && <p role="alert" className="mt-2 text-xs font-medium text-[#f9bba4]">{t("phone.cartBank.notSent")}</p>}
           </div>
         ) : (
           <>
@@ -213,6 +243,7 @@ export function CartBankApp({ context, receiptOnly = false }: { context: CartBan
             {details}
           </>
         )}
+        {returnButton}
         <p className="mt-2 text-center text-[10px] leading-tight text-[#afbecc]">
           {t("phone.cartBank.simulated")}
         </p>

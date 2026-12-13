@@ -52,6 +52,11 @@ export interface PhoneCallScreenProps {
   onAccept: () => void;
   onDecline: () => void;
   onHangUp: () => void;
+  /** Optional status for call setup and an unavailable/ended number. */
+  statusText?: string;
+  hideHangUp?: boolean;
+  /** Shown only if an embedded fallback has no separate subtitle region. */
+  inlineCaption?: ReactNode;
   acceptRef?: Ref<HTMLButtonElement>;
   hangUpRef?: Ref<HTMLButtonElement>;
 }
@@ -140,6 +145,7 @@ export const PhoneCallScreen: React.FC<PhoneCallScreenProps> = ({
   onAccept,
   onDecline,
   onHangUp,
+  statusText, hideHangUp, inlineCaption,
   acceptRef,
   hangUpRef,
 }) => {
@@ -239,6 +245,7 @@ export const PhoneCallScreen: React.FC<PhoneCallScreenProps> = ({
         <>
           <header className="flex shrink-0 flex-col items-center gap-1">
             <p className="sr-only">{t("phone.call.status")}</p>
+            {statusText && <p role="status" className="text-sm text-[#b9a5f5]">{statusText}</p>}
             {controls && duration ? (
               <time
                 role="timer"
@@ -256,7 +263,9 @@ export const PhoneCallScreen: React.FC<PhoneCallScreenProps> = ({
             </div>
           </header>
 
-          <div className="min-h-0 flex-1" />
+          <div className="flex min-h-0 flex-1 flex-col justify-center">
+            {inlineCaption && <div className="max-h-full overflow-y-auto">{inlineCaption}</div>}
+          </div>
 
           {controls ? (
             <div className="grid w-full shrink-0 grid-cols-3 gap-3">
@@ -296,7 +305,7 @@ export const PhoneCallScreen: React.FC<PhoneCallScreenProps> = ({
             </div>
           ) : null}
 
-          <button
+          {!hideHangUp && <button
             ref={hangUpRef}
             type="button"
             className={`${CALL_BUTTON_CLASS} mx-auto`}
@@ -308,7 +317,7 @@ export const PhoneCallScreen: React.FC<PhoneCallScreenProps> = ({
               <PhoneOff className="h-7 w-7 shrink-0" aria-hidden="true" />
             </span>
             <span className="text-sm text-[#f7f5ff]">{t("phone.call.hangUp")}</span>
-          </button>
+          </button>}
         </>
       )}
     </section>

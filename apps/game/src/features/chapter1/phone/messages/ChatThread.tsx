@@ -32,6 +32,11 @@ const WEEKDAY_KEYS = [
 
 export interface ChatThreadProps {
   item: DeviceItemView;
+  textOnly?: boolean;
+  /** Player-initiated conversations have no opening bubble or HUD replies. */
+  outgoingFirst?: boolean;
+  composer?: ReactNode;
+  attachment?: (lineKey: string) => ReactNode;
   onBack: () => void;
   onUseItem: (itemId: string, actionId: string) => void;
   closeControl?: ReactNode;
@@ -41,21 +46,23 @@ export interface ChatThreadProps {
 const startsTimeGroup = (minute: number, previous?: number) =>
   previous === undefined || weekdayOf(minute) !== weekdayOf(previous) || minute - previous >= 5;
 
-export function ChatThread({ item, onBack, onUseItem, closeControl, replyHost }: ChatThreadProps) {
+export function ChatThread({ textOnly, outgoingFirst, composer, attachment, item, onBack, onUseItem, closeControl, replyHost }: ChatThreadProps) {
   const { t: translate } = useTranslation("chapter1");
   const t = translate as unknown as Tx;
   const locale = useGameLocale();
   const nav = useDesktopNav();
+  // This authored SMS has no voice take in either locale. Do not offer synthetic playback.
+  const allowListen = !textOnly && item.id !== "msg.m03-tuan-referral";
   const reducedMotion = useReducedMotion();
   const [draft, setDraft] = useState<{ text: string; before: number } | null>(null);
   const draftInFlight = useRef(false);
   const [selected, setSelected] = useState<string | null>(null);
   const lines = draft ? item.conversation.slice(0, draft.before) : item.conversation;
-  const { shown, typing } = useTypingReveal(lines);
-  const bubbles = threadBubbles(item, shown);
+  const { shown, typing } = useTypingReveal(lines, outgoingFirst);
+  const bubbles = threadBubbles(item, shown, outgoingFirst);
   const settled = shown >= item.conversation.length;
   const replies = settled && !draft ? replyActions(item) : [];
-  const showComposer = draft !== null || item.actions.some((action) => action.speaks) || item.conversation.some((line) => line.speaker === "alex");
+  const showComposer = !outgoingFirst && (draft !== null || item.actions.some((action) => action.speaks) || item.conversation.some((line) => line.speaker === "alex"));
   const highlighted = replies.some((action) => action.id === selected && action.available) ? selected : replies.find((action) => action.available)?.id;
   const offer = messageOfferPage(item.id);
   const address = offer ? new URL(offer.url).hostname : null;
@@ -75,6 +82,19 @@ export function ChatThread({ item, onBack, onUseItem, closeControl, replyHost }:
     const list = history.current;
     if (follow.current && list) list.scrollTop = list.scrollHeight;
   }, [bubbles.length, typing, replies.length, others.length]);
+
+  // A pending SMS can become a taller reply editor without adding a bubble.
+  // Follow the smaller viewport only when the reader was already at the end.
+  const hasComposer = Boolean(composer);
+  useLayoutEffect(() => {
+    const list = history.current;
+    if (!list || !hasComposer || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (follow.current) list.scrollTop = list.scrollHeight;
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [hasComposer]);
 
   useEffect(() => {
     if (!draft) return;
@@ -101,7 +121,7 @@ export function ChatThread({ item, onBack, onUseItem, closeControl, replyHost }:
   };
 
   return (
-    <article className="messages-thread" data-testid={`device-item-${item.id}`} aria-label={t("phone.chat.threadLabel", { name: item.title })}>
+    <article className={item.id === "msg.m03-tuan-referral" ? "messages-thread messages-thread--referral" : "messages-thread"} data-testid={`device-item-${item.id}`} aria-label={t("phone.chat.threadLabel", { name: item.title })}>
       <MessageHeader name={item.title} backLabel={t("device.back")} onBack={onBack} closeControl={closeControl} />
       <div ref={history} className="messages-history" data-testid="conversation-history" role="log" aria-live="polite"
         onScroll={({ currentTarget }) => { follow.current = currentTarget.scrollHeight - currentTarget.scrollTop - currentTarget.clientHeight < 40; }}>
@@ -132,8 +152,9 @@ export function ChatThread({ item, onBack, onUseItem, closeControl, replyHost }:
                       {inlineLink.address}
                     </button>
                   </> : bubble.text}</p>
+                  {bubble.lineKey && attachment?.(bubble.lineKey)}
                 </div>
-                {bubble.lineKey !== null && <div className="messages-listen">
+                {allowListen && bubble.lineKey !== null && <div className="messages-listen">
                   <LineListen lineKey={bubble.lineKey} text={bubble.text} voiceId={bubble.voiceId} />
                 </div>}
               </div>
@@ -146,6 +167,7 @@ export function ChatThread({ item, onBack, onUseItem, closeControl, replyHost }:
           </span>
         </div>}
       </div>
+      {composer}
       {showComposer && (
         <div className="messages-composer-strip" aria-hidden="true" data-testid="chat-composer">
           <div className="messages-composer" data-filling={draft ? "true" : undefined}>
@@ -172,6 +194,10 @@ export function ChatThread({ item, onBack, onUseItem, closeControl, replyHost }:
             {reason && <p id={reason.id} className="messages-blocked">{reason.text}</p>}
           </li>;
         })}</ul>
+      </footer>}
+      {textOnly && !replyHost && replies.length > 0 && <footer className="messages-footer">
+        {replies.map(action => <button type="button" key={action.id} className="messages-choice"
+          disabled={!action.available} onClick={() => useAction(action)}>{action.label}</button>)}
       </footer>}
       {replyHost && replies.length > 0 && createPortal(
         <ul className="messages-game-replies" aria-label={t("phone.chat.replyHeading")} data-testid="chat-game-replies">

@@ -64,6 +64,7 @@ export const PHONE_APP_THEMES: Readonly<Record<string, PhoneAppTheme>> = {
   "cart-bank": { accent: "#d3f376", tileFrom: "#397f62", tileTo: "#18354a", headerBg: "#10293a", bodyBg: "#081322" },
   calendar: fromLaptop("device-calendar", "#33171a", "#220f12"),
   files: fromLaptop("device-files", "#32230f", "#21170a"),
+  maskbook: { accent: "#93c5fd", tileFrom: "#398cff", tileTo: "#093fa5", headerBg: "#14346c", bodyBg: "#f1f5f9" },
   housing: fromLaptop("device-housing", "#13353d", "#0d2227"),
   jobs: fromLaptop("device-jobs", "#2a2342", "#17132a"),
   map: { accent: "#ec7bb0", tileFrom: "#f59ac4", tileTo: "#b8457f", headerBg: "#361527", bodyBg: "#240e1a" },

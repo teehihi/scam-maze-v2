@@ -9,5 +9,6 @@ export type PhoneRoute = "home" | PhoneAppId | `device:${string}`;
 /** The key of the app behind a route: `mail` for `device:mail`, `calls` for `calls`, null for home. */
 export function routeApp(route: PhoneRoute): string | null {
   if (route === "home") return null;
+  if (route === "device:bank/rent") return "bank";
   return route.startsWith("device:") ? route.slice("device:".length) : route;
 }

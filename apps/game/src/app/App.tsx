@@ -416,21 +416,6 @@ const AppRuntime: React.FC<MobileViewport> = ({ touchMode, orientationBlocked })
         if (mounted) console.warn("Failed to decode hover SFX:", err);
       });
 
-    // Load & decode BGM (menu_music.mp3 - chill theme)
-    fetch("/assets/audio/menu_music.mp3", { signal: controller.signal })
-      .then((res) => res.arrayBuffer())
-      .then((data) => ctx.decodeAudioData(data))
-      .then((decodedBuffer) => {
-        if (!mounted) return;
-        musicBufferRef.current = decodedBuffer;
-        if (mounted && audioSettingsRef.current.soundEnabled) {
-          startMusicSource();
-        }
-      })
-      .catch((err) => {
-        if (mounted) console.warn("Failed to decode BGM audio:", err);
-      });
-
     // Load & decode Street Ambient (menu_ambient.mp3 - District 4 Saigon street chatter)
     fetch("/assets/audio/menu_ambient.mp3", { signal: controller.signal })
       .then((res) => res.arrayBuffer())
@@ -492,6 +477,34 @@ const AppRuntime: React.FC<MobileViewport> = ({ touchMode, orientationBlocked })
       ambientFadedInRef.current = false;
     };
   }, [route, startMusicSource, startAmbientSource]);
+
+  // Scope the long menu track to each menu visit, not the whole route.
+  // Stopping the source alone left ~81 MiB of decoded stereo PCM pinned
+  // throughout Chapter 1. Keep the compressed response in the browser cache
+  // and re-decode on return. Do not interrupt the separate ambient fade.
+  useEffect(() => {
+    const ctx = audioContextRef.current;
+    if (!onMenuScreen || !ctx) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    void fetch("/assets/audio/menu_music.mp3", { signal, cache: "force-cache" })
+      .then(res => res.arrayBuffer())
+      .then(async data => {
+        if (signal.aborted || !onMenuScreenRef.current) return;
+        const buffer = await ctx.decodeAudioData(data);
+        // Native decode is not abortable and may outlive its original visit.
+        if (signal.aborted || !onMenuScreenRef.current) return;
+        musicBufferRef.current = buffer;
+        if (audioSettingsRef.current.soundEnabled) startMusicSource();
+      })
+      .catch(err => {
+        if (!signal.aborted) console.warn("Failed to decode BGM audio:", err);
+      });
+    return () => {
+      controller.abort();
+      musicBufferRef.current = null;
+    };
+  }, [onMenuScreen, startMusicSource]);
 
   // Ambient fade-in when scene becomes ready and loading finishes
   useEffect(() => {

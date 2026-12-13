@@ -185,6 +185,21 @@ export const FilesApp: React.FC<FilesAppProps> = ({ view, onOpenItem, onUseItem 
         <p className="whitespace-pre-line break-words text-sm leading-relaxed" style={{ color: INK }}>
           {current.body}
         </p>
+        {current.marketNotes && (
+          <ol data-testid="interview-notes" className="pb-4">
+            {current.marketNotes.map((note, index) => (
+              <li key={note.id} className="border-t py-3" style={{ borderColor: LINE }}>
+                <h4 className="mb-1 text-sm font-semibold">
+                  <span className="mr-2 text-xs tabular-nums" style={{ color: MUTED }}>
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  {note.title[locale]}
+                </h4>
+                <p className="break-words text-sm leading-relaxed">{note.body[locale]}</p>
+              </li>
+            ))}
+          </ol>
+        )}
         {current.actions.length > 0 && (
           <ul className="space-y-2">
             {current.actions.map((action) => (

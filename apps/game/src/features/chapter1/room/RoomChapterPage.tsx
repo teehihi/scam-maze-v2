@@ -58,6 +58,8 @@ export interface RoomChapterPageProps {
   saveSource?: SaveGameSource;
 }
 
+const RiceCounter = lazy(() => import("./RiceCounter"));
+
 export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
   session,
   settings,
@@ -120,6 +122,7 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
   const firstFrameScope = useRef<AbortController | null>(null);
   useEffect(() => () => firstFrameScope.current?.abort(), []);
   // The Saigon open world around the room: live through the window and the open door, walkable with no cut.
+  const [mealStore, setMealStore] = useState<import("../../../game/narrative/store").ChapterStore>();
   const [roomEngine, setRoomEngine] = useState<RoomEngine | null>(null);
   const [storyContext, setStoryContext] = useState<Partial<StoryNpcRuntimeContext> | undefined>(undefined);
   // Flush before the outside hook detaches the world. The saver may run again during layer
@@ -202,7 +205,10 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
       engine.applyChapterGraphics?.(graphicsPreference.current);
       bridge.commands = engine;
       if (outsidePose) engine.holdStreetCheckpoint?.(outsidePose);
-      else if (savedPose?.placement.space === "room-607") engine.finishCheckpointRestore?.(savedPose);
+      else if (savedPose?.placement.space === "room-607" && engine.finishCheckpointRestore?.(savedPose) === false) {
+        handleEntryError(new AssetLoadError("saved-position-blocked", "The saved room position cannot be restored."));
+        return;
+      }
       const publishReady = () => {
         if (engineRef.current !== engine || engine.disposed) return;
         setEngineReady(true);
@@ -299,7 +305,7 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.repeat || event.key !== "Escape" || cartScannerActive) return;
-      if (inStreetDialogue) {
+      if (inStreetDialogue && !(outside.storyDialogue?.scripted && outside.storyDialogue.npcId === "unverified_driver")) {
         event.preventDefault();
         outside.closeStoryDialogue?.();
         return;
@@ -378,6 +384,7 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
               } : undefined}
               hideHud={inStreetDialogue || cartScannerActive}
               onIntroBegin={finishIntro}
+              onStoreReady={setMealStore}
               onStoryContext={setStoryContext}
             />
           }
@@ -415,6 +422,16 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
         </SceneTransition>
       )}
 
+      {playing && outside.outdoors && outside.mealWorld && mealStore && outside.radar &&
+        (storyContext?.story?.phase === "waiting" || mealStore.getState().riceMeal) &&
+        Math.hypot(outside.radar.position.x + 18.61, outside.radar.position.z + 132.5) < 28 && (
+          <Suspense fallback={null}>
+            <RiceCounter world={outside.mealWorld} store={mealStore} bridge={bridge} vi={settings.language === "vi"}
+              voiceGain={settings.soundEnabled ? settings.voiceVolume : 0}
+              sfxGain={settings.soundEnabled ? settings.sfxVolume : 0}
+              paused={motionPaused || mapToggle[0] || inStreetDialogue || cartScannerActive} />
+          </Suspense>
+        )}
       {playing && !paused && !inStreetDialogue && (
         // The chapter layer draws the map, the status ring, the clock and cash itself.
         <PrologueHud objective={null} prompt={null} showResume={showResume} cursorMode={cursorMode} crosshair={false} mouseKeyHint={false} />

@@ -124,3 +124,62 @@ describe("bounded chunk hydration",()=>{
     stream.dispose();
   });
 });
+
+describe("Chapter compatibility skyline prefetch",()=>{
+  function setup(){
+    const h=harness(), load=vi.fn(async()=>{}), camera=new T.PerspectiveCamera();
+    const tower=h.chunk("bitexco-tower",94,load,450,900);
+    Object.assign(tower,{cz:-186,skylineHeight:264,alwaysVisible:true});
+    camera.rotation.set(-.1,-2.7019885,0,"YXZ");
+    const view=(skyline?:T.Camera|"sealed",software=true)=>h.stream.update(17.55,1.65,-9.72,software,skyline);
+    return {...h,view,tower,camera,load};
+  }
+
+  it("keeps the plaza and only requests rear artwork on demand, once",async()=>{
+    const {stream,frame,starts,camera,view,tower,load}=setup();
+    view(camera);
+    expect(tower.near.visible).toBe(true);
+    expect(starts).toHaveLength(0);
+    camera.rotation.set(0,0,0);
+    view(camera);frame();await tick();
+    expect(tower.hydrated).toBe(true);
+    camera.rotation.y=Math.PI;
+    view(camera);frame();
+    expect(tower.near.visible).toBe(true);
+    expect(load).toHaveBeenCalledTimes(1);
+    stream.dispose();
+  });
+
+  it("starts prefetch when an opening starts and never delays ordinary chunks",async()=>{
+    const {stream,frame,chunk,view,load}=setup();
+    const other=vi.fn(async()=>{});
+    chunk("road",17,other);
+    view("sealed");frame();await tick();frame();
+    expect(other).toHaveBeenCalledOnce();
+    expect(load).not.toHaveBeenCalled();
+    view();frame();
+    expect(load).toHaveBeenCalledOnce();
+    stream.dispose();
+  });
+
+  it("accounts for the upper skyline, cancels queued work on turns, and keeps the near halo",()=>{
+    const {stream,starts,view,camera}=setup();
+    camera.rotation.x=.85;
+    view(camera);
+    expect(starts).toHaveLength(1);
+    camera.rotation.x=0;
+    view(camera);
+    expect(starts).toHaveLength(0);
+    camera.rotation.y=Math.PI;
+    stream.update(94,1.65,-60,true,camera);
+    expect(starts).toHaveLength(1);
+    stream.dispose();
+  });
+
+  it("does not alter standard hardware scheduling",()=>{
+    const {view,camera,starts,stream}=setup();
+    view(camera,false);
+    expect(starts).toHaveLength(1);
+    stream.dispose();
+  });
+});

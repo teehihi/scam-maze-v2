@@ -1,3 +1,4 @@
+import { DeadlineDesk, type DeadlineDraft } from './deadlineDesk';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -46,10 +47,12 @@ export interface OutsideView {
   enterPlay(eye: THREE.Vector3, yaw: number, pitch: number): void;
   /** Feet while standing in the world; undefined while seated, riding, or not on safe ground. */
   checkpointFeet?(): PlayerFeet | undefined;
+  checkpointLandlord?(): SavedPlayerPose["landlord"];
+  restoreLandlord?(landlord:NonNullable<SavedPlayerPose["landlord"]>): void;
   /** Move the exterior controller to the validated standing checkpoint. */
   restoreCheckpoint?(pose: PlacedPlayerPose): PlayerFeet | null;
   /** Player outside: moves with the room's keys and look; returns the camera position and whether they are back in. */
-  stepPlay(dt: number, input: OutsideLens & { keys: ReadonlySet<string>; yaw: number; pitch: number; door: number }): { position: THREE.Vector3; inRoom: boolean; moved: number; rideCamera?: { yaw: number; pitch: number }; lookOverride?: { yaw: number; pitch: number } };
+  stepPlay(dt: number, input: OutsideLens & { keys: ReadonlySet<string>; yaw: number; pitch: number; door: number }): { position: THREE.Vector3; inRoom: boolean; moved: number; stowArms?: boolean; rideCamera?: { yaw: number; pitch: number }; lookOverride?: { yaw: number; pitch: number } };
   /** E outside (bus, ...). */
   interact(): void;
   /** F outside: confirm (seated on the bus, the ride starts). */
@@ -231,7 +234,7 @@ export class Engine implements RoomStoryCommands {
   envScene = new THREE.Scene();
   envParts: Record<string, THREE.Mesh> = {};
   envDirty = true;
-  envTex?: THREE.Texture;
+  private envTarget?: THREE.WebGLRenderTarget;
   glassMats: THREE.ShaderMaterial[] = [];
   dropCanvas = dropMaskCanvas();
   dropTex: THREE.CanvasTexture;
@@ -268,6 +271,7 @@ export class Engine implements RoomStoryCommands {
 
   private checkpointSampleAt = 0;
   private checkpointPose: SavedPlayerPose | null = null;
+  private deferredLandlord: SavedPlayerPose["landlord"];
   private checkpointRestorePending = false;
   private entryCovered = false;
   private lastStreetPreparationInput = -Infinity;
@@ -389,6 +393,9 @@ export class Engine implements RoomStoryCommands {
     });
     this.dropTex = new THREE.CanvasTexture(this.dropCanvas);
     this.pmrem = new THREE.PMREMGenerator(r);
+    // Three restores its context first. The generated reflection pixels, unlike
+    // ordinary image sources, must then be baked again for the current lamps.
+    r.domElement.addEventListener('webglcontextrestored', this.restoreReflections);
     this.audio = new AudioEngine(this.camera);
     this.build();
     this.setupPost();
@@ -558,6 +565,8 @@ export class Engine implements RoomStoryCommands {
       // Inspect animations move the camera, not pos/yaw/pitch. Save the standing controls, never the camera.
       this.checkpointPose = makePlayerPlacement({ x: this.pos.x, y: 0, z: this.pos.z }, 'room-607', this.yaw, this.pitch);
     }
+    const landlord=this.outside?.checkpointLandlord?.()??this.deferredLandlord;
+    if(this.checkpointPose && landlord)this.checkpointPose.landlord=landlord;
     return this.checkpointPose;
   }
 
@@ -571,16 +580,25 @@ export class Engine implements RoomStoryCommands {
     this.checkpointRestorePending = false;
     this.checkpointPose = null;
     if (!isPlacedPlayerPose(pose) || this.disposed) return false;
+    const keepSavedPose = () => {
+      this.checkpointPose = pose;
+      this.checkpointRestorePending = true;
+      return false;
+    };
     const [x, y, z] = pose.position;
     if (pose.placement.space === 'room-607') {
-      if (y !== 0 || !this.roomCheckpointClear(x, z)) return false;
+      if (y !== 0 || !this.roomCheckpointClear(x, z)) return keepSavedPose();
       this.pos.set(x, STAND.y, z);
     } else {
       const feet = this.outside?.restoreCheckpoint?.(pose);
-      if (!feet) return false;
+      if (!feet) return keepSavedPose();
       this.outdoors = true;
       this.outDoorOpen = false;
       this.outDoorT = 0;
+    }
+    if(pose.landlord){
+      if(this.outside?.restoreLandlord)this.outside.restoreLandlord(pose.landlord);
+      else this.deferredLandlord=pose.landlord;
     }
     this.keys.clear();
     if (this.touchMode) this.clearTouchMovement();
@@ -641,6 +659,9 @@ export class Engine implements RoomStoryCommands {
   setOutside(view: OutsideView | null) {
     if (!view && this.outdoors && this.opts.story) this.getCheckpointPose();
     this.outside = view;
+    if(view?.restoreLandlord && this.deferredLandlord){
+      view.restoreLandlord(this.deferredLandlord);this.deferredLandlord=undefined;
+    }
     view?.setMuted?.(this.audio.muted);
     view?.setSfxVolume?.(this.sfxVolume);
     view?.setDucked?.(this.foregroundVoice);
@@ -865,19 +886,38 @@ export class Engine implements RoomStoryCommands {
     mk('kitchen', V(-1.3, 1.54, 1.8), 0.1);
   }
 
+  private readonly restoreReflections = () => {
+    if (this.disposed) return;
+    // The lost context has already invalidated its handles. Never dispose an
+    // old-context target or generator against the replacement WebGL context.
+    this.envTarget = undefined;
+    this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    // Re-bake the last *settled* light profile. A pending fade will refresh it
+    // through the normal envDirty path when the last lamp reaches its endpoint.
+    this.bindReflections();
+  };
+
   updateEnv() {
+    if (this.disposed || this.renderer.getContext().isContextLost()) return;
     const p = this.envParts;
     const warm = new THREE.Color(1, 0.7, 0.45);
     (p.ceiling.material as THREE.MeshBasicMaterial).color.copy(warm).multiplyScalar(this.lightLevels.ceiling * 6);
     (p.desk.material as THREE.MeshBasicMaterial).color.copy(warm).multiplyScalar(this.lightLevels.desk * 14);
     (p.bed.material as THREE.MeshBasicMaterial).color.copy(warm).multiplyScalar(this.lightLevels.bed * 4);
     (p.kitchen.material as THREE.MeshBasicMaterial).color.setRGB(1, 0.9, 0.8).multiplyScalar(this.lightLevels.kitchen * 6);
-    const old = this.envTex;
-    this.envTex = this.pmrem.fromScene(this.envScene, 0.03, 0.1, 50).texture;
-    this.scene.environment = this.envTex;
+    this.bindReflections();
+    this.envDirty = false;
+  }
+
+  private bindReflections() {
+    // fromScene is synchronous. Keep the current reflection until the new
+    // one is ready; the *target*, not just its texture, owns the framebuffer.
+    const old = this.envTarget;
+    const next = this.pmrem.fromScene(this.envScene, 0.03, 0.1, 50);
+    this.envTarget = next;
+    this.scene.environment = next.texture;
     this.scene.environmentIntensity = 0.55;
     old?.dispose();
-    this.envDirty = false;
   }
 
   private ensureRoomAo(composer: EffectComposer, index: number) {
@@ -1488,6 +1528,33 @@ export class Engine implements RoomStoryCommands {
     this.backdropFrame = 0;
   }
   /* =================== WRITING MODE (story host) =================== */
+  private deadlineDesk?: { shot: DeadlineDesk; end: () => void };
+  /** V6 Scene 11: a camera insert, not a laptop interaction or thesis work session. */
+  playDeadlineDesk(page: DeadlineDraft, onDone: () => void) {
+    if (this.deadlineDesk || this.disposed || !this.opts.story || !this.live || !this.ui.started ||
+        this.ui.ended || this.entrance || this.inspect || this.outdoors || this.exiting || this.writing ||
+        !this.phoneCarried || this.extRinging || this.seat === 'sitting' || this.seat === 'standing') return;
+    const shot = new DeadlineDesk(this.apt, page);
+    const end = () => {
+      if (this.deadlineDesk?.shot !== shot) return;
+      this.deadlineDesk = undefined;
+      this.audio.stopKeyboard();
+      shot.dispose();
+      this.leaveWriting();
+      this.lastAwakeKey = -1;
+      onDone();
+    };
+    this.deadlineDesk = { shot, end };
+    this.lastAwakeKey = -1;
+    this.beginWriting();
+    return end;
+  }
+  private beginWriting() {
+    this.writing = true;
+    void this.audio.loadKeyboard();
+    this.arms.setKeyboardAnchor({ ...WRITING_HANDS, wrists: WRITING_HANDS.wrists.clone(), object: this.apt.laptop });
+    this.arms.setTyping(true, true);
+  }
   /** True while the thesis Writing Mode holds the laptop: writing camera, hands on the keys. */
   writing = false;
   /** See `RoomCommands.setWriting`. Only while the laptop is held in its (settled or settling) inspect pose. */
@@ -1496,10 +1563,7 @@ export class Engine implements RoomStoryCommands {
     if (on && (!ins || ins.id !== 'laptop' || ins.dir !== 1)) return;
     if (on === this.writing) return;
     if (on) {
-      this.writing = true;
-      void this.audio.loadKeyboard();
-      this.arms.setKeyboardAnchor({ ...WRITING_HANDS, wrists: WRITING_HANDS.wrists.clone(), object: this.apt.laptop });
-      this.arms.setTyping(true, true);
+      this.beginWriting();
     } else {
       this.leaveWriting();
     }
@@ -1607,7 +1671,7 @@ export class Engine implements RoomStoryCommands {
     const w = this.taskWatch;
     if (!w || !this.opts.story) return;
     const report = (marker: TaskMarker | null) => { w.last = marker; w.reported = true; w.listener(marker); };
-    if (!this.ui.started || this.inspect || this.entrance) { if (w.last !== null || !w.reported) report(null); return; }
+    if (!this.ui.started || this.inspect || this.entrance || this.deadlineDesk) { if (w.last !== null || !w.reported) report(null); return; }
     if (w.prop === 'phone') this.apt.phone.getWorldPosition(_taskPoint);
     else _taskPoint.copy(this.apt.points[w.prop]);
     _taskPoint.y += TASK_MARKER_LIFT_M;
@@ -1915,7 +1979,7 @@ export class Engine implements RoomStoryCommands {
   }
 
   updateHover() {
-    if (this.inspect || !this.ui.started || this.seat === 'sitting' || this.seat === 'standing') { if (this.ui.prompt || this.ui.anchor) { this.ui.prompt = null; this.ui.anchor = null; this.ui.focus = false; this.emit(); } this.hovered = null; return; }
+    if (this.deadlineDesk || this.inspect || !this.ui.started || this.seat === 'sitting' || this.seat === 'standing') { if (this.ui.prompt || this.ui.anchor) { this.ui.prompt = null; this.ui.anchor = null; this.ui.focus = false; this.emit(); } this.hovered = null; return; }
     // The prompt under the crosshair is refreshed at 30 Hz; nobody can tell, and it halves the raycasts.
     if ((this.hoverFrame++ & 1) === 1) return;
     this.raycaster.setFromCamera(_center, this.camera);
@@ -1940,7 +2004,7 @@ export class Engine implements RoomStoryCommands {
     }
   }
 
-  updateArms(dt: number) {
+  updateArms(dt: number, attached = false) {
     // The viewmodel clones its meshes with shadows on; the static shadow maps must not redraw for the hands.
     if (!this.armsShadowOff && this.arms.loaded) {
       this.arms.group.traverse((o) => {
@@ -1965,7 +2029,7 @@ export class Engine implements RoomStoryCommands {
     const fillTarget = this.outside && this.outdoors ? 0.45 + 0.85 * (this.outside.daylight?.() ?? 0.5) : 0.3;
     this.armFill.value += (fillTarget - this.armFill.value) * (1 - Math.exp(-dt * 3));
     // Hands are stowed while seated or once the prologue has ended; Shift-running brings them up pumping (as in the neighborhood).
-    this.arms.update(dt, this.walkSpeed > 0.3, this.running, this.seat !== 'none' || !!this.ui.ended || !this.ui.started);
+    this.arms.update(dt, this.walkSpeed > 0.3, this.running, attached || this.seat !== 'none' || !!this.ui.ended || !this.ui.started);
     // Dry steps in the room and on a dry street; the wet walking loop on the street while it rains.
     this.audio.setWalk(this.walkSpeed, this.running, !!this.outside && this.outdoors);
   }
@@ -2013,19 +2077,24 @@ export class Engine implements RoomStoryCommands {
     const time = this.storyClockSeconds === null ? clock({ h: 23, m: 8 }, el) : formatClock(this.storyClockSeconds);
     // laptop
     if (this.laptopWoken) this.laptopAwake = Math.min(1, this.laptopAwake + dt * 1.8);
-    a.laptopScreenMat.color.setScalar(1.0 * this.laptopAwake);
-    a.lights.laptop.intensity = 0.07 * this.laptopAwake;
+    const insert = this.deadlineDesk?.shot;
+    a.laptopScreenMat.color.setScalar(insert ? 1 : this.laptopAwake);
+    a.lights.laptop.intensity = 0.07 * (insert ? 1 : this.laptopAwake);
     a.emissives.powerLed.color.setScalar(this.laptopAwake > 0 ? 1.4 : 0.6 + Math.sin(this.t * 2) * 0.6);
     const awakeKey = this.laptopAwake > 0 ? 1 : 0;
     if ((this.laptopAwake > 0 && this.laptopAwake < 1) || time !== this.lastClock || this.typed !== this.lastTyped || awakeKey !== this.lastAwakeKey) {
-      a.laptopScreen.draw(this.laptopAwake, time, typedText().slice(0, this.typed), this.opts.story ? this.laptopFrame : undefined); this.lastTyped = this.typed; this.lastAwakeKey = awakeKey;
+      if (insert) insert.draw(a.laptopScreen, time);
+      else a.laptopScreen.draw(this.laptopAwake, time, typedText().slice(0, this.typed), this.opts.story ? this.laptopFrame : undefined);
+      this.lastTyped = this.typed; this.lastAwakeKey = awakeKey;
     }
     // phone
     if (this.phoneMode === 'lock' && this.story === 'calm' && this.t > this.phoneLockUntil) this.phoneMode = 'aod';
     const ringing = this.phoneMode === 'ringing';
     const bright = this.phoneMode === 'aod' ? 0.55 : this.phoneMode === 'dark' ? 0 : 1.1;
     const pc = a.phoneScreenMat.color.r + (bright - a.phoneScreenMat.color.r) * Math.min(1, dt * 6);
-    a.phoneScreenMat.color.setScalar(pc);
+    // Alex has just locked the phone. Do not show the unrelated prologue lock
+    // screen (including its fixed date) while the thesis is in view.
+    a.phoneScreenMat.color.setScalar(insert ? 0 : pc);
     a.lights.phone.intensity = this.phoneCarried ? 0 : (this.phoneMode === 'aod' ? 0.0 : ringing ? 0.22 + Math.sin(this.t * 6) * 0.06 : 0.14) * (pc / 1.1);
     // Only the ringing and call screens animate; the others change with the minute or the mode, so a
     // 390x844 canvas is no longer redrawn and re-uploaded twice a second for nothing.
@@ -2036,12 +2105,12 @@ export class Engine implements RoomStoryCommands {
       this.lastPhoneMode = this.phoneMode;
     }
     this.lastClock = time;
-    // physical vibration: the phone walks across the wood
-    if (this.vibeOn) {
+    // The desk insert positions the same phone, still absent from the nightstand's hit list.
+    if (!insert && this.vibeOn) {
       a.phone.position.set(this.phoneBase.x + (Math.random() - 0.5) * 0.0024, this.phoneBase.y + Math.random() * 0.0008, this.phoneBase.z + (Math.random() - 0.5) * 0.0024);
       a.phone.rotation.y = this.phoneBaseRot + (Math.random() - 0.5) * 0.01;
       this.phoneBase.x += dt * 0.0016;
-    } else {
+    } else if (!insert) {
       a.phone.position.copy(this.phoneBase);
       a.phone.rotation.y = this.phoneBaseRot;
     }
@@ -2152,6 +2221,7 @@ export class Engine implements RoomStoryCommands {
     if (this.entryCovered && this.checkpointRestorePending) return;
 
     const out = this.outside;
+    let attachedArms = false;
     // Front door swing (outside world plugged in; the entrance shot drives the leaf itself).
     if (out) {
       this.outDoorT += ((this.outDoorOpen ? 1 : 0) - this.outDoorT) * (1 - Math.exp(-dt * 4));
@@ -2168,6 +2238,7 @@ export class Engine implements RoomStoryCommands {
         this.walkSpeed = 0; this.running = false;
         this.updateCamera(dt);
       } else {
+        attachedArms = !!res.stowArms;
         this.camera.position.copy(res.position);
         const look = res.rideCamera ?? res.lookOverride;
         if (look) { this.yaw = look.yaw; this.pitch = look.pitch; }
@@ -2200,9 +2271,18 @@ export class Engine implements RoomStoryCommands {
       this.checkpointSampleAt = tNow + .25;
       this.getCheckpointPose();
     }
+    if (this.deadlineDesk) {
+      const { shot, end } = this.deadlineDesk;
+      if (this.outdoors || this.inspect || this.extRinging || this.walkSpeed > .01) end();
+      else {
+        const key = shot.advance(rawDt, this.camera);
+        if (key === 'end') end();
+        else if (key) this.typeOnKeyboard(key, this.sfxVolume > 0 ? 1 : 0);
+      }
+    }
     this.updateScreenWatch();
     this.updateTaskMarker();
-    this.updateArms(dt);
+    this.updateArms(dt, attachedArms);
     this.updateHover();
     this.updateStory(rawDt);
     this.updateLights(dt);
@@ -2349,6 +2429,7 @@ export class Engine implements RoomStoryCommands {
   dispose() {
     if (this.disposed) return;
     if (this.opts.story) this.getCheckpointPose();
+    this.deadlineDesk?.end();
     this.disposed = true;
     this.checkpointFrameWaiters.forEach((finish) => finish());
     cancelAnimationFrame(this.raf);
@@ -2362,6 +2443,11 @@ export class Engine implements RoomStoryCommands {
     this.audio.dispose();
     const proxy = this.apt?.laptopHitProxy;
     if (proxy) { proxy.removeFromParent(); proxy.geometry.dispose(); (proxy.material as THREE.Material).dispose(); }
+    this.renderer.domElement.removeEventListener('webglcontextrestored', this.restoreReflections);
+    if (this.scene.environment === this.envTarget?.texture) this.scene.environment = null;
+    this.envTarget?.dispose();
+    this.envTarget = undefined;
+    this.pmrem.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

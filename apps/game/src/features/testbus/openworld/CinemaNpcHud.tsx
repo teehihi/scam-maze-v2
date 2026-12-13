@@ -15,6 +15,8 @@ export interface CinemaNpcHudProps {
   crowdReaction: CrowdReactionBark | null;
   onSelectReply?: (index: number) => void;
   onCloseDialogue?: () => void;
+  choicesLocked?: boolean;
+  subtitleFallback?: boolean;
 }
 
 const FILM_SHADOW: React.CSSProperties = {
@@ -83,6 +85,8 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
   crowdReaction,
   onSelectReply,
   onCloseDialogue,
+  choicesLocked = false,
+  subtitleFallback = false,
 }) => {
   const isVi = language === "vi";
   const spokenFull = dialogue
@@ -99,7 +103,7 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
   // Highlighted reply: follows hover/focus and Up/Down. Number keys and Esc stay in useOutsideWorld.
   const [activeIndex, setActiveIndex] = useState(0);
   activeIndexRef.current = activeIndex;
-  const replyCount = dialogue && !dialogue.closing ? dialogue.turn.replies.length : 0;
+  const replyCount = dialogue && !choicesLocked && !dialogue.closing ? dialogue.turn.replies.length : 0;
   const lineKeyNow = dialogue?.lineKey ?? 0;
   useEffect(() => {
     setActiveIndex(0);
@@ -203,6 +207,7 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
           {/* Single Unified Lower-Third Stack: Reply List -> Player Echo -> Speaker + Subtitle -> Insight */}
           <div
             data-testid="cinema-npc-dialogue"
+            data-story-line={dialogue.scripted ? dialogue.currentVoiceId : undefined}
             className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex flex-col items-center gap-3 px-6"
           >
             {/* Genshin-style vertical reply list above the subtitle: chat icon pills, highlight follows hover, focus and Up/Down */}
@@ -216,7 +221,7 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
                 data-testid="cinema-reply-list"
                 className="flex max-h-[34vh] flex-col gap-2 overflow-y-auto overscroll-contain p-0.5"
               >
-                {!dialogue.closing ? (
+                {dialogue.scripted && !replyCount ? null : !dialogue.closing ? (
                   dialogue.turn.replies.map((reply, idx) => {
                     const asked = dialogue.askedReplyIds.includes(reply.id);
                     const on = idx === activeIndex;
@@ -224,6 +229,7 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
                       <li key={reply.id}>
                         <ChoicePill
                           selected={on}
+                          keyHint={dialogue.scripted ? String(idx + 1) : undefined}
                           dimmed={asked}
                           onClick={() => onSelectReply?.(idx)}
                           onPointerEnter={() => setActiveIndex(idx)}
@@ -257,6 +263,11 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
                 </button>
               )}
             </div>
+            {subtitleFallback && (
+              <span role="status" data-testid="street-subtitle-fallback" className="text-xs text-white/75">
+                {isVi ? "Chỉ phụ đề · Thiếu bản thu" : "Subtitles only · Recording unavailable"}
+              </span>
+            )}
             {/* Speaker + Subtitle Block at the bottom (click to instant-reveal while speaking) */}
             <div
               className="pointer-events-auto max-w-3xl cursor-default text-center"
@@ -314,7 +325,7 @@ export const CinemaNpcHud: React.FC<CinemaNpcHudProps> = ({
                 className="text-[16px] leading-relaxed font-normal text-white sm:text-[17.5px]"
                 style={FILM_SHADOW}
               >
-                “{revealedLine}”
+                “{dialogue.scripted ? spokenFull : revealedLine}”
               </p>
 
               {dialogue.activeInsight && (

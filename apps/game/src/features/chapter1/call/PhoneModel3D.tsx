@@ -28,7 +28,7 @@ import {
   solveScreenPose,
   type Rect,
 } from "./callLayout";
-import { applyPhoneReflections, createPhoneReflectionMap } from "./phoneReflections";
+import { applyPhoneReflections, acquirePhoneReflections } from "./phoneReflections";
 import { heldPhoneRiseOffset, phoneMotionOffset } from "./phoneMotion";
 import { HeldHand } from "./HeldHand";
 import { quadBounds, type Point } from "./screenQuad";
@@ -112,11 +112,11 @@ export const PhoneModel3D: FC<PhoneModel3DProps> = ({ live, ringing, reducedMoti
 
   // Studio reflections on the phone's own (cloned) materials only.
   useEffect(() => {
-    const envMap = createPhoneReflectionMap(gl);
-    const materials = applyPhoneReflections(model, envMap);
+    const reflections = acquirePhoneReflections(gl);
+    const materials = applyPhoneReflections(model, reflections.texture);
     return () => {
       materials.forEach((material) => material.dispose());
-      envMap.dispose();
+      reflections.release();
     };
   }, [gl, model]);
 

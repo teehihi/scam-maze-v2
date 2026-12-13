@@ -477,6 +477,7 @@ export const CityPage: React.FC<CityPageProps> = ({ onBackToMenu }) => {
 
     return () => {
       cancelled = true;
+      cityLayer?.disposeBuildingAssets?.();
       coreWorld?.dispose();
       coreWorld = null;
       realWorld?.dispose();
