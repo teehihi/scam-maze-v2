@@ -513,6 +513,7 @@ export function OutsideHud({ state, suppressPrompt = false, paused = false, voic
         onCloseDialogue={state.closeStoryDialogue}
         choicesLocked={playback.locked}
         subtitleFallback={playback.fallback}
+        voiceEnabled={voice?.soundEnabled ?? true}
       />)}
     </div>
   );
