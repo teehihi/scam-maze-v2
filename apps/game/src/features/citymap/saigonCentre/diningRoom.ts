@@ -1,3 +1,4 @@
+import { dinerChair } from './chairPlan';
 import { diningCeiling } from './diningFront';
 import {
   type Atelier,
@@ -199,19 +200,8 @@ function table(c: Joinery, i: Item) {
   for (const k of [-1, 1]) {
     for (const m of [-1, 1]) {
       if (!(booth && k === 1)) {
-        const skew = k < 0 && m === 1 && n % 3 === 2;
-        c.put(
-          'L5 chair ' + tone,
-          (a) => slingSeat(a, tone),
-          b,
-          m * 0.353,
-          floor,
-          k * (skew ? 0.708 : 0.642),
-          1,
-          1,
-          1,
-          (k < 0 ? Math.PI : 0) + (skew ? -0.09 : 0),
-        );
+        const { u, v, angle } = dinerChair(n, m, k);
+        c.put('L5 chair ' + tone, (a) => slingSeat(a, tone), b, u, floor, v, 1, 1, 1, angle);
       }
       if (k < 0 && m > 0 && n % 3 === 0) {
         if (s.use === 'dining') meal(c, b, 0, top + (s.id === 'L5-12' ? 0.035 : 0), 0, 0.014, n);

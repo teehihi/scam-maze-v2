@@ -145,7 +145,30 @@ export async function walkGallery(page, destination, { film, viewport, log, path
       // Read the rendered leaves independently of the collision code. The
       // west lift crosses z = 9.7 too, outside the storefront's jambs.
       const garden = pathSteps.some(([op, floor]) => op === 'check' && floor === 'L4');
-      const crossings = [];
+      const inbound = pathSteps.some((s) => s[3] === '01-le-loi');
+      const outbound = pathSteps.some((s) => s[3] === 'le-loi-exit');
+      if (inbound && (p.zone !== 'Lê Lợi' || Math.hypot(p.x + 98.5, p.z + 1) > 0.12))
+        throw Error('Unexpected sidewalk start ' + JSON.stringify(p));
+      const crossings = [], entries = [], landings = [];
+      let entrance;
+      // Measure both rendered leaves alongside the actual crossing of
+      // the oblique storefront. The unit normal faces the lobby.
+      function frontage() {
+        if (!(inbound || outbound) || Math.abs(p.x + 73.3782) > 12 || p.y < 0.12 || p.y > 0.78) return;
+        entrance ??= api.engine.scene.getObjectsByProperty('name', 'automatic le-loi');
+        if (entrance.length !== 2) throw Error('Missing entrance pair');
+        const door = entrance.map((leaf) => round(leaf.position.length()));
+        if (Math.abs(door[0] - door[1]) > 0.003 || door[0] > 2.202) throw Error('Asymmetric entrance');
+        const normal = ({ x, z }) => (x + 73.3782124) * 0.87770273 + (z + 0.62516886) * 0.4792055;
+        if (last && (normal(last) < 0) !== (normal(p) < 0)) {
+          const u = (p.x + 73.3782124) * 0.4792055 - (p.z + 0.62516886) * 0.87770273;
+          if (Math.abs(u) >= 1.95 || door.some(v => v < 2.12)) throw Error('Closed Lê Lợi crossing');
+          entries.push({ index, x: p.x, z: p.z, inbound: normal(p) > normal(last), door, closed: null });
+        }
+        const latest = entries.at(-1);
+        if (latest && latest.closed == null && door.every(v => v < 0.005)) latest.closed = index;
+        return door;
+      }
       let leaves;
       function gardenDoor() {
         if (!garden || !p.zone.endsWith('L4')) return;
@@ -182,6 +205,7 @@ export async function walkGallery(page, destination, { film, viewport, log, path
           throw Error('Discontinuous movement ' + JSON.stringify({ p, last, time }));
         const step = {
           door: gardenDoor(),
+          entrance: frontage(),
           index: index++,
           time,
           ...p,
@@ -194,6 +218,14 @@ export async function walkGallery(page, destination, { film, viewport, log, path
           shot,
           detail: s.detail,
           waiting: s.retail.waiting,
+          guests: s.retail.visitors,
+          renderWidth: canvas.width,
+          renderHeight: canvas.height,
+          geometries: r.info.memory.geometries,
+          textures: r.info.memory.textures,
+          heap: performance.memory?.usedJSHeapSize,
+          weather: api.engine.atmosphere.state.weather,
+          hour: round(api.engine.atmosphere.state.timeOfDay),
           triangles: r.info.render.triangles,
           calls: r.info.render.calls,
         };
@@ -332,6 +364,7 @@ export async function walkGallery(page, destination, { film, viewport, log, path
           if (action === 'check') {
             if (!p.zone.endsWith(args[0]) || Math.abs(p.y - args[1]) > 0.016)
               throw Error('Wrong floor ' + JSON.stringify(p));
+            landings.push({index:Math.max(0,index-1),...p});
           } else if (action === 'look') {
             await turn(args[0], args[1]);
             await hold(film ? 0.61 : 0.257, args[2]);
@@ -342,7 +375,7 @@ export async function walkGallery(page, destination, { film, viewport, log, path
             await hold(args[0] ?? 3.14);
           } else if (action === 'lift') await lift(...args);
           else if (action === 'align') {
-            if (Math.abs(p.z - args[0]) > 0.245) await walk(p.x + 0.81, args[0], 0.137);
+            if (Math.abs(p.z - args[0]) > 0.245) await walk(p.x + 0.81 * (args[1] ?? 1), args[0], 0.137);
             if (Math.abs(p.z - args[0]) > 0.291) throw Error('Lane alignment ' + JSON.stringify(p));
           } else if (action === 'carry') await carry(...args);
           else throw Error('Unknown action ' + action);
@@ -354,12 +387,18 @@ export async function walkGallery(page, destination, { film, viewport, log, path
         await Promise.all(send);
       }
       if (garden) {
-        const bothWays = pathSteps.some(([op, floor]) => op === 'lift' && floor === 'L4');
+        const bothWays = pathSteps.some(([op, floor]) => op === 'lift' && floor === 'L4') || pathSteps.some(s=>s[3]==='back-inside');
         if (crossings.length !== (bothWays ? 2 : 1) ||
             crossings.some((c, i) => c.outbound !== (i === 0) || c.closed == null))
           throw Error('Missing open, crossing or close ' + JSON.stringify(crossings));
       }
-      return { frames: index, seconds: last.time, wallMs: last.wallMs, rides, stops, crossings };
+      if ((inbound || outbound) && (entries.length !== 1 || entries[0].inbound !== inbound || entries[0].closed == null))
+        throw Error('Missing automatic open, pass or close ' + JSON.stringify(entries));
+      if (outbound && (Math.abs(p.y - 0.16) > 0.015 || !p.zone.endsWith('Lê Lợi')))
+        throw Error('Failed to reach street ' + JSON.stringify(p));
+      if(inbound && (rides.length!==8 || landings.map(l=>l.zone.split(' ').at(-1)).join('/') !== 'L1/B1/B2/B1/L1/L2/L3/L4/L5/L5'))
+        throw Error('Missing transfer ' + JSON.stringify(landings));
+      return { frames: index, seconds: last.time, wallMs: last.wallMs, rides, stops, crossings, entries, landings };
     },
     { viewport, film, pathSteps },
   );

@@ -4,20 +4,14 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { fleetTextureLOD } from '../../testbus/openworld/simulation/streetFleetTexture';
 import { attachHumanGroundShadow } from '../../testbus/openworld/simulation/humanGroundShadow';
 import { disposeScene } from '../../testbus/openworld/simulation/scene-kit';
-import { GALLERY_LAYER, locate } from './atelier';
+import { GALLERY_LAYER, locate, type Studio } from './atelier';
+import { galleryPlaces, type Place } from './galleryPeople';
+import { humanRig, standingPose } from './guestPose';
 import { facesVoid, floorPlan } from './fit';
 import { entryReturn } from './arcade';
 import type { Bay } from './geometry';
 import type { Deck } from './plan';
 
-type Place = {
-  asset: string;
-  x: number;
-  z: number;
-  yaw: number;
-  height: number;
-  role: 'service' | 'seat' | 'queue' | 'walk';
-};
 export function diningPlaces(d: Deck): Place[] {
   if (d.label !== 'B2') return [];
   const places: Place[] = [
@@ -67,22 +61,33 @@ export function screened(walls: Bay[], px: number, pz: number, x: number, z: num
   return false;
 }
 const up = new T.Vector3(0, 1, 0);
-function sit(model: T.Group, phase: number) {
-  const bone = (name: string) => model.getObjectByName(name)!;
-  const pos = (name: string) => bone(name).getWorldPosition(new T.Vector3());
-  // Solve limb directions in metres before the dining chair's yaw is applied.
-  function aim(from: string, to: string, x: number, y: number, z: number) {
-    const joint = bone(from),
-      axis = pos(to).sub(pos(from)).normalize();
-    const world = joint.getWorldQuaternion(new T.Quaternion());
-    const change = new T.Quaternion().setFromUnitVectors(axis, new T.Vector3(x, y, z).normalize());
-    joint.quaternion.multiply(world.clone().invert().multiply(change).multiply(world));
-  }
-  model.position.add(new T.Vector3(0, 0.583, -0.04).sub(pos('pelvis')));
-  aim('spine_01', 'spine_02', 0, 1, 0.13);
+// Pelvis-to-cushion and ankle-to-sole offsets as fractions of standing
+// height, measured on the actual skinned models in these shoes.
+const seatedFit: Record<string, [number, number]> = {
+  'npc-alice': [0.049, 0.041],
+  'npc-yoshida': [0.069, 0.049],
+  'npc-arthur': [0.073, 0.038],
+  'npc-minh': [0.066, 0.068],
+  'npc-linh': [0.052, 0.088],
+};
+function seatedPose(model: T.Group, place: Place) {
+  const { bone, pos, aim } = humanRig(model);
+  const { x: phase, height, seatHeight = 0.487 } = place;
+  const [hip, sole] = seatedFit[place.asset];
+  const forward = sole > 0.06 ? 0.028 : -0.043;
+  model.position.add(new T.Vector3(0, seatHeight + hip * height, forward).sub(pos('pelvis')));
+  aim('spine_01', 'head', 0, 1, 0.118);
   for (const s of ['l', 'r']) {
     const side = s === 'l' ? 1 : -1;
-    aim('thigh_' + s, 'calf_' + s, side * 0.09, -0.12, 1);
+    // Keep the shins nearly vertical. Solve the thigh inclination from
+    // the measured lengths so shorter legs reach the same floor.
+    const thigh = pos('thigh_' + s),
+      knee = pos('calf_' + s),
+      ankle = pos('foot_' + s);
+    const kneeY = 0.014 + height * sole + ankle.distanceTo(knee) / Math.hypot(1, 0.15);
+    const dy = T.MathUtils.clamp((kneeY - thigh.y) / thigh.distanceTo(knee), -0.72, 0.13);
+    const reach = Math.sqrt(1 - dy * dy) / Math.hypot(1, 0.09);
+    aim('thigh_' + s, 'calf_' + s, side * 0.09 * reach, dy, reach);
     aim('calf_' + s, 'foot_' + s, 0, -1, -0.15);
     aim('foot_' + s, 'ball_' + s, 0, -0.39, 1);
     aim('upperarm_' + s, 'lowerarm_' + s, side * 0.19, -1, 0.35);
@@ -97,7 +102,7 @@ function sit(model: T.Group, phase: number) {
     const rest = forearm.quaternion.clone(),
       bend = new T.Quaternion();
     for (const digit of ['index', 'middle', 'ring', 'pinky']) {
-      const knuckle = bone(digit + '_01_' + side);
+      const knuckle = model.getObjectByName(digit + '_01_' + side);
       if (knuckle) {
         const curl = new T.Vector3(1, 0, 0).applyQuaternion(
           knuckle.parent!.getWorldQuaternion(new T.Quaternion()).invert(),
@@ -135,20 +140,21 @@ function release(model: T.Group) {
   });
   disposeScene(model);
 }
-function diner(place: Place, model: T.Group, clips: T.AnimationClip[], y: number) {
+export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[], d: Deck, studio?: Studio) {
   const root = new T.Group(),
     mixer = new T.AnimationMixer(model);
   const { role, x, z, yaw, height } = place;
-  root.name = 'B2 ' + role + ' ' + place.asset;
+  root.name = d.label + ' ' + role + ' ' + place.asset;
   const bounds = new T.Box3().setFromObject(model, true),
     center = bounds.getCenter(new T.Vector3()),
     scale = height / (bounds.max.y - bounds.min.y);
   model.scale.multiplyScalar(scale);
   model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
-  const pose = role === 'seat' ? sit(model, x) : null;
-  const shadow = attachHumanGroundShadow(root, { sheltered: true });
+  const pose = role === 'seat' ? seatedPose(model, place) : null;
+  const gesture = standingPose(model, place, studio);
+  const shadow = attachHumanGroundShadow(root, { sheltered: true, height: 0.031, width: 0.836, length: 0.65 });
   root.add(model);
-  root.position.set(x, y, z);
+  root.position.set(x, d.y, z);
   root.rotation.y = yaw;
   root.traverse((o) => {
     o.layers.enable(GALLERY_LAYER);
@@ -180,7 +186,8 @@ function diner(place: Place, model: T.Group, clips: T.AnimationClip[], y: number
     'receivepayment',
     'thankcustomer',
   ];
-  let destination = -4.5,
+  const end = place.endZ ?? -4.5;
+  let destination = end,
     wait = 0;
   function tick(dt: number, px: number, pz: number, walls: Bay[]) {
     const dist = Math.hypot(root.position.x - px, root.position.z - pz);
@@ -195,7 +202,7 @@ function diner(place: Place, model: T.Group, clips: T.AnimationClip[], y: number
         Math.hypot(x - px, root.position.z + step - pz) > 0.86 ||
         (Math.abs(dz) > 0.001 && dz * (pz - root.position.z) < 0);
       if (Math.abs(dz) < 0.001) {
-        destination = destination < 0 ? z : -4.5;
+        destination = destination === end ? z : end;
         wait = 1.45;
       }
       wait = Math.max(0, wait - dt);
@@ -203,8 +210,8 @@ function diner(place: Place, model: T.Group, clips: T.AnimationClip[], y: number
       if (moving) root.position.z += step;
       else if (wait > 0)
         root.rotation.y =
-          (destination < 0 ? 1 : 0) * Math.PI +
-          (destination < 0 ? -1 : 1) * Math.PI * T.MathUtils.smoothstep(wait, 0, 1.35);
+          (destination === end ? 1 : 0) * Math.PI +
+          (destination === end ? -1 : 1) * Math.PI * T.MathUtils.smoothstep(wait, 0, 1.35);
       play(moving ? 'walk' : 'idle');
     } else if (role === 'service') play(service[Math.floor(time / 3.4) % service.length]);
     else if (role === 'queue') {
@@ -212,25 +219,30 @@ function diner(place: Place, model: T.Group, clips: T.AnimationClip[], y: number
       root.rotation.y = yaw + 0.15 * Math.sin(time * 1.1 + x);
     }
     pose?.(time);
+    gesture?.tick(time, dt, px - x, pz - z);
     mixer.update(dt);
   }
   return {
     root,
+    place,
     tick,
     dispose() {
       root.removeFromParent();
       shadow.dispose();
+      gesture?.dispose();
       mixer.stopAllAction();
       mixer.uncacheRoot(model);
       release(model);
     },
   };
 }
-export function diningLife(parent: T.Group, d: Deck) {
+export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
   const walls = diningWalls(d);
-  const pending = diningPlaces(d),
-    people: ReturnType<typeof diner>[] = [];
+  const pending = d.label === 'B2' ? diningPlaces(d) : galleryPlaces(d),
+    people: ReturnType<typeof bindGuest>[] = [];
   const group = new T.Group();
+  group.name = 'Visitors ' + d.label;
+  group.visible = false;
   const ambient = new T.HemisphereLight(0xffedd7, 0xd4bea9, 1.75),
     key = new T.DirectionalLight(0xfff4dd, 1.48);
   key.position.set(-3, 6, 4);
@@ -249,13 +261,13 @@ export function diningLife(parent: T.Group, d: Deck) {
       const gltf = await loader.loadAsync('/assets/testbus/ow/models/' + p.asset + '.optimized.glb');
       scene = gltf.scene;
       if (dead) return;
-      const actor = diner(p, scene, gltf.animations, d.y);
+      const actor = bindGuest(p, scene, gltf.animations, d, studio);
       actor.root.visible = false;
       group.add(actor.root);
       people.push(actor);
       scene = undefined;
     } catch (error) {
-      console.warn('B2 dining', p.asset, error);
+      console.warn('Saigon Centre', d.label, p.asset, error);
     } finally {
       if (scene) release(scene);
       loading--;
@@ -265,9 +277,26 @@ export function diningLife(parent: T.Group, d: Deck) {
     update(dt: number, x: number, z: number, active: boolean, compact: boolean) {
       group.visible = active;
       if (!active) return;
+      // Give first load to the closest visible guests. The outer ring keeps
+      // actors warm across a camera turn but releases distant cafe tables.
+      for (let j = people.length - 1; j >= 0; j--) {
+        const { place, root } = people[j];
+        if (Math.hypot(x - root.position.x, z - root.position.z) > 33) {
+          pending.push(place);
+          people.splice(j, 1)[0].dispose();
+        }
+      }
       if (loading < 2 && typeof WebGL2RenderingContext !== 'undefined') {
-        const i = pending.findIndex((p) => Math.hypot(p.x - x, p.z - z) < 21);
-        if (i >= 0) void load(pending.splice(i, 1)[0], compact);
+        let best = -1,
+          distance = 21;
+        for (let j = 0; j < pending.length; j++) {
+          const p = pending[j],
+            gap = Math.hypot(p.x - x, p.z - z);
+          if (gap >= distance || screened(walls, x, z, p.x, p.z)) continue;
+          best = j;
+          distance = gap;
+        }
+        if (best >= 0) void load(pending.splice(best, 1)[0], compact);
       }
       for (const actor of people) {
         if (!actor.root.visible && Math.hypot(actor.root.position.x - x, actor.root.position.z - z) < 0.68)
@@ -277,6 +306,11 @@ export function diningLife(parent: T.Group, d: Deck) {
     },
     count() {
       return people.length;
+    },
+    visible() {
+      let n = 0;
+      if (group.visible) for (const actor of people) if (actor.root.visible) n++;
+      return n;
     },
     blocked(x: number, z: number, r: number) {
       return (

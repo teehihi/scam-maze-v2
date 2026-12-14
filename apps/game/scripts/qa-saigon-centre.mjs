@@ -5,6 +5,8 @@
  *
  *   node scripts/qa-saigon-centre.mjs --software --out=/tmp/saigon-1
  *   node scripts/qa-saigon-centre.mjs --mode=route --width=406 --height=230
+ *   node scripts/qa-saigon-centre.mjs --mode=mall --film --width=1600 --height=900
+ *   node scripts/qa-saigon-centre.mjs --mode=lift --width=960 --height=540
  *   node scripts/qa-saigon-centre.mjs --mode=ride
  *   node scripts/qa-saigon-centre.mjs --mode=l1 --film --width=1600 --height=900
  *   node scripts/qa-saigon-centre.mjs --mode=l1 --probe --software --width=416 --height=234
@@ -19,6 +21,7 @@ import { walkB2 } from './qa-saigon-b2.mjs';
 import { gallerySpawn, walkGallery } from './qa-saigon-gallery.mjs';
 import { gardenPath, gardenSpawn, gardenViews, terracePath, terraceSpawn } from './qa-saigon-garden.mjs';
 import { resumeFixture, verifyResume } from './qa-saigon-resume.mjs';
+import { liftPath, liftSpawn, mallPath, mallSpawn } from './qa-saigon-mall.mjs';
 import { walkL1 } from './qa-saigon-l1.mjs';
 
 const { values: opt } = parseArgs({
@@ -37,7 +40,7 @@ const mode = opt.mode,
   base = new URL(process.env.BASE || 'http://127.0.0.1:4173').origin;
 const width = Number(opt.width),
   height = Number(opt.height);
-if (!['benchmark', 'route', 'ride', 'survey', 'l1', 'b2', 'b2profile', 'gallery', 'galleryprofile', 'garden', 'gardenprofile', 'terrace', 'dining', 'diningprofile', 'track', 'family', 'familyprofile', 'resume'].includes(mode)) throw Error('Unknown mode');
+if (!['benchmark', 'route', 'ride', 'survey', 'l1', 'b2', 'b2profile', 'gallery', 'galleryprofile', 'garden', 'gardenprofile', 'terrace', 'dining', 'diningprofile', 'track', 'family', 'familyprofile', 'resume', 'mall', 'lift'].includes(mode)) throw Error('Unknown mode');
 if (opt.probe && (mode !== 'l1' || opt.film)) throw Error('Run L1 collision probes separately from the film');
 if (![width, height].every((x) => Number.isInteger(x) && x >= 180 && x <= 3840)) throw Error('Invalid viewport');
 const destination = path.resolve(opt.out);
@@ -58,6 +61,8 @@ const starts = {
   diningprofile: diningSpawn,
   family: familySpawn,
   familyprofile: familySpawn,
+  mall: mallSpawn,
+  lift: liftSpawn,
   gallery: gallerySpawn,
   galleryprofile: gallerySpawn,
   garden: gardenSpawn,
@@ -67,7 +72,7 @@ const starts = {
   l1: '&t=411,-34&ty=0.17&yaw=-1.66&pitch=0.21',
   route: '&t=411,-34&ty=0.17&yaw=-1.57&pitch=0.08',
 };
-const walks = { dining: diningPath, track: trackPath, family: familyPath, garden: gardenPath, terrace: terracePath };
+const walks = { mall: mallPath, lift: liftPath, dining: diningPath, track: trackPath, family: familyPath, garden: gardenPath, terrace: terracePath };
 const profiles = { diningprofile: diningViews, familyprofile: familyViews, gardenprofile: gardenViews };
 if (profiles[mode] && opt.film) throw Error('Fixed camera profiles cannot record a walk');
 const query = starts[mode] ?? '&t=406,-34&ty=0.17&yaw=-1.57&pitch=0.08';
@@ -112,7 +117,7 @@ try {
     log(...msg);
   };
   page.on('console', (m) => {
-    if (m.type() === 'error' || /THREE.WebGLProgram: Shader Error/.test(m.text())) error(m.text().slice(0, 1200));
+    if (m.type() === 'error' || (m.type() === 'warning' && m.text().includes('Saigon Centre')) || /THREE.WebGLProgram: Shader Error/.test(m.text())) error(m.text().slice(0, 1200));
   });
   page.on('pageerror', (m) => error('Error', m.stack?.slice(0, 640)));
   page.on('crash', () => error('CRASH'));

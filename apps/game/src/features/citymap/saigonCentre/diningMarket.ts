@@ -1,7 +1,6 @@
 import {
   Atelier,
   axis,
-  black,
   brass,
   Finish,
   glass,

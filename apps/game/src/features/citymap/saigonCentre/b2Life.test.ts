@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import * as T from 'three';
-import { diningPlaces, diningLife, diningWalls, screened } from './b2Life';
+import { diningPlaces, galleryLife, diningWalls, screened } from './b2Life';
 import { floorPlan, furnishingAt, insideBlock } from './fit';
 import { LEVELS } from './plan';
 import { createCentreMotion } from './motion';
@@ -54,7 +54,7 @@ it('reserves live personal space without invalidating a saved arrival or leaving
     m.dispose();
   }
   const parent = new T.Group(),
-    life = diningLife(parent, d);
+    life = galleryLife(parent, d);
   life.update(0.05, q.x, q.z, false, true);
   expect(life.blocked(q.x, q.z, 0.26)).toBe(false);
   life.dispose();

@@ -1,3 +1,4 @@
+import { teaChair } from './chairPlan';
 import {
   axis,
   Atelier,
@@ -194,7 +195,8 @@ function tray(a: Atelier, blackTea: boolean) {
     0xeacc92,
     10,
   );
-  for (const k of [-1, 1]) a.block(o, 0.069, 0.067 + k * 0.011, 0, 0.111, 0.004, 0.105, k === 1 ? cream : 0x905133);
+  for (const k of [-1, 1])
+    a.block(o, 0.069, 0.067 + k * 0.011, 0, 0.111, 0.004, 0.105, k === 1 ? cream : 0x905133);
   for (let j = 0; j < 3; j++) {
     const p = locate(o, 0.058 + 0.018 * j, 0.102, j * 0.017 - 0.018);
     a.oval(p[0], p[1], p[2], 0.011, 0.014, 0.012, 0xa42c24, 5, 3);
@@ -591,10 +593,9 @@ function table(c: Joinery, i: Item) {
     0.19,
   );
   for (let j = 0; j < pairs; j++) {
-    const u = topW * ((j + 0.5) / pairs - 0.5);
     for (const side of [-1, 1]) {
       const green = communal || side > 0;
-      const v = side * ((communal ? 0.659 : 0.588) + ((j + id + side + 1) % 3) * 0.032);
+      const { u, v, angle } = teaChair(id, j, side, w);
       put(
         green ? 'MỘC moss seats' : 'MỘC beech seats',
         (k) => chair(k, green),
@@ -605,7 +606,7 @@ function table(c: Joinery, i: Item) {
         1,
         1,
         1,
-        (side === -1 ? Math.PI : 0) + Math.sin(j * 17 + id) * 0.095,
+        angle,
       );
       a.shade(b, u, y + 0.017, v, 0.792, 0.766, 0.535);
       if (communal ? (j === 2 && side === 1) || (j === 5 && side === -1) : (j + id + side + 1) % 3 === 1)

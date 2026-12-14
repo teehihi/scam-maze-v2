@@ -282,6 +282,7 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false){
     stats:()=>({...stats,near:!!near,detail:near?.plates.flatMap((p,i)=>p.detail?[LEVELS[i].label]:[])??[],
       labels:near?.mill.print.used??0,queued,phase:motion.time,
       retail:{...retailStats,library:library.size,dining:near?.plates[0].retail?.crowd?.()??0,
+        visitors:near?.plates.reduce((n,p)=>n+(p.retail?.visibleGuests()??0),0)??0,
         tiles:near?.plates.reduce((n,p)=>n+(p.retail?.count??0),0)??0,
         waiting:near?.plates.reduce((n,p)=>n+(p.retail?.waiting??0),0)??0}}),
     dispose(){

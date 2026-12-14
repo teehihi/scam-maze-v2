@@ -1,4 +1,4 @@
-import { type Atelier, black, brass, Finish, light, locate, paint, steel, veneer } from './atelier';
+import { type Atelier, black, Finish, light, locate, paint, steel, veneer } from './atelier';
 import { cover } from './campaigns';
 import { rotated, type Room } from './fit';
 import { side } from './geometry';

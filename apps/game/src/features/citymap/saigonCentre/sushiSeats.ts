@@ -1,3 +1,4 @@
+import { alcoveChair, alcoveSpin } from './chairPlan';
 import { Atelier, axis, Finish, light, locate, paint, porcelain, steel, veneer, type V3 } from './atelier';
 import type { Joinery } from './casework';
 import { rotated, type Item } from './fit';
@@ -182,28 +183,14 @@ export function alcove(a: Atelier, n: number) {
 
 function roundTable(c: Joinery, i: Item) {
   const { b, number: n } = i;
-  const side = n < 4 ? -1 : 1;
-  const inner = n % 5 < 2;
-  const type = n % 2;
-  const rotation = (inner ? side : -side) * Math.PI * 0.5;
-  const spin = rotation - 1.452;
+  const type = n % 2,
+    spin = alcoveSpin(n);
   c.put('L5 alcove ' + type, (a) => alcove(a, type), b, 0, c.y + 0.014, 0, 1, 1, 1, spin);
   const covers = type === 0 ? 4 : 5;
   for (let k = 0; k < covers; k++) {
-    const theta = spin + (k * tau) / covers + 0.262;
+    const { u, v, angle } = alcoveChair(n, k);
     const cloth = (k + n) % 3;
-    c.put(
-      'L5 indigo seat ' + cloth,
-      (a) => archChair(a, cloth),
-      b,
-      1.038 * Math.sin(theta),
-      c.y + 0.014,
-      1.038 * Math.cos(theta),
-      1,
-      1,
-      1,
-      theta,
-    );
+    c.put('L5 indigo seat ' + cloth, (a) => archChair(a, cloth), b, u, c.y + 0.014, v, 1, 1, 1, angle);
   }
 }
 

@@ -1,4 +1,4 @@
-import { diningLife } from './b2Life';
+import { galleryLife } from './b2Life';
 import * as T from 'three';
 import { browserFrameWork } from '../../../game/world/streaming/frameWorkQueue';
 import { Atelier, discardBatch } from './atelier';
@@ -101,8 +101,8 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
         : hasShowroomLighting(d)
           ? mill.campaigns.acquire()
           : undefined;
-  const diners = d.label === 'B2' ? diningLife(parent, d) : undefined;
   const studio = mill.floor(d),
+    visitors = galleryLife(parent,d,studio),
     tiles: Tile[] = [];
   let clock = 0,
     disposed = false,
@@ -196,7 +196,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
     lookZ: number,
     compact: boolean,
   ) {
-    diners?.update(dt, x, z, current && !outside, compact);
+    visitors.update(dt, x, z, current && !outside, compact);
     clock += Math.min(0.2, dt);
     wanted = [];
     const detailRange = outside ? 12.5 : compact ? 19 : 26;
@@ -250,7 +250,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
     } else if (wanted.some((o) => !o.tile.high)) build();
   }
   function dispose() {
-    diners?.dispose();
+    visitors.dispose();
     releasePrints?.();
     disposed = true;
     pending?.();
@@ -262,8 +262,9 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
   return {
     update,
     dispose,
-    occupied: diners?.blocked,
-    crowd: diners?.count,
+    occupied: visitors.blocked,
+    crowd: visitors.count,
+    visibleGuests: visitors.visible,
     get count() {
       return tiles.filter((t) => t.ready).length;
     },
