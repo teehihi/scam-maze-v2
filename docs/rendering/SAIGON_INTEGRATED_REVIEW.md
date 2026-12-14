@@ -75,10 +75,12 @@ calendar and weather from the gameplay clock. The inspection controls on
   surviving parent provides the world transform. Split an atrium into real
   roof strips so rain and direct sunlight can still reach the opening.
 - Register late shade footprints with `streetLighting.addFixtures` after the
-  corresponding asset has mounted. Keep the complete rain cover list when
-  calling `setCityRainCovers`. The umbrella path in `mountSaigonCity` shows
-  how a failed load can leave the opening clear. Keep gameplay collision and
-  visual resource ownership separate.
+  corresponding asset has mounted. Supply the initial district roofs to
+  `atmosphere.setCityRainCovers` together. For a permanent addition that
+  loads later, call `atmosphere.addCityRainCovers` once, as the market
+  umbrella path in `mountSaigonCity` does. This preserves the other districts'
+  roofs and leaves openings clear on failure. Replace the complete list on
+  teardown. Keep gameplay collision and visual resource ownership separate.
 - Prefer existing environment reflections. The canal, pool and street use the
   per-renderer guard in `saigonPlanarPass`. Their targets are local, allocated
   on demand and excluded from ordinary texture warmup. Release owned GPU data

@@ -118,6 +118,8 @@ export interface CityLayerOptions {
   /** Máy chạy renderer phần mềm: hạ chi tiết như map chuẩn tự hạ. */
   software?: boolean;
   shadowMapsEnabled?: () => boolean;
+  /** Read the live climate without adding parameters to each district tick. */
+  currentWeather?: () => WaterWeather;
   nearbyRoofs?: CityMesh["pedestrianAwnings"];
   nativeShade?: {
     buildings: readonly (CityRect & { heightM: number })[];
@@ -1658,7 +1660,7 @@ const addChunked = (
     medianSegments: meshData.stats.physicalMedians,
     medianLengthM: meshData.stats.medianLengthM,
     chunks,
-    update(cameraX, cameraZ, nightFactor = 0, wetness = 0, waterTime = 0, rain = 0, sun, weather) {
+    update(cameraX, cameraZ, nightFactor = 0, wetness = 0, waterTime = 0, rain = 0, sun, weather = opts.currentWeather?.()) {
       if (typeof opts.thiNgheAlleyFinish === "function") {
         alleyFinishStrength.value = thiNgheAlleyFinishStrength(cameraX, cameraZ, opts.thiNgheAlleyFinish());
       }

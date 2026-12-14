@@ -320,6 +320,11 @@ export class RealisticRainSystem {
     this.streaks.setLighting(field);
   }
 
+  /** Keep all district roofs when a late fixture becomes visible. */
+  addCityRainCovers(covers: readonly FlatRainCover[]) {
+    if (covers.length) this.setCityRainCovers([...this.canopies, ...covers]);
+  }
+
   setCityRainCovers(covers: readonly FlatRainCover[]) {
     this.cityCover?.dispose();
     this.canopies = covers;

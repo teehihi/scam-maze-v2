@@ -728,6 +728,10 @@ export class AtmosphereSystem {
     this.rainSystem.setCityRainCovers(covers);
   }
 
+  addCityRainCovers(covers: Parameters<RealisticRainSystem["addCityRainCovers"]>[0]) {
+    this.rainSystem.addCityRainCovers(covers);
+  }
+
   setRiceRainCover(cover?: Parameters<RealisticRainSystem["setRiceRainCover"]>[0]) {
     this.rainSystem.setRiceRainCover(cover);
   }

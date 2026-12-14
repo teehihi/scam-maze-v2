@@ -316,6 +316,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
             vehicles: () => engine.traffic.vehicles, film: () => engine.atmosphere.state.waterFilm,
           },
           shadowMapsEnabled: () => engine.renderer.shadowMap.enabled,
+          currentWeather: () => engine.atmosphere.state,
           chunkMeters: resolveCityChunkMeters(options.chunkMeters),
           parent: root,
           protectedSolidRects,
@@ -388,12 +389,14 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           draftMovedTrees: new Map<string,number>(),
           update() {},
         };
+    engine.atmosphere.setCityRainCovers([
+      ...layer.pedestrianAwnings,
+      ...nearbyRoofs,
+    ]);
     engine.atmosphere.setStreetLighting(layer.streetLighting);
-    const rainCovers = [...layer.pedestrianAwnings, ...nearbyRoofs];
     const market = engine.districts.choLon;
     layer.streetLighting?.addFixtures(market.groundContacts);
     let umbrellaShade = false;
-    engine.atmosphere.setCityRainCovers(rainCovers);
     if ("disposeBuildingAssets" in layer) stopBuildingAssets = layer.disposeBuildingAssets;
     if ("disposeMetroAsset" in layer) stopMetroAsset = layer.disposeMetroAsset;
     if ("disposeBroadleaf" in layer) stopBroadleaf = layer.disposeBroadleaf;
@@ -403,7 +406,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       options.resumePosition?.z ?? engine.camera.position.z,
       engine.atmosphere.state.nightFactor,
       engine.atmosphere.state.wetness,
-      0, engine.atmosphere.state.rainIntensity, engine.atmosphere.sunDir, engine.atmosphere.state,
+      0, engine.atmosphere.state.rainIntensity, engine.atmosphere.sunDir,
     );
     // Vòng chân trời giả của map chuẩn (11 cụm tháp tối + tấm nền 880 m) thay cho thành phố ở
     // phía xa khi map đứng một mình ở `/testbus`. Ở đây thành phố thật đã có, để nguyên thì mười
@@ -857,7 +860,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           umbrellaShade = true;
           const {bases,awnings} = courtUmbrellaShelter();
           layer.streetLighting?.addFixtures(bases,awnings);
-          engine.atmosphere.setCityRainCovers([...rainCovers,...awnings]);
+          engine.atmosphere.addCityRainCovers(awnings);
         }
         const { x, y: earY, z } = engine.camera.position;
         // Re-evaluate the local sound mix only after a meaningful move.
@@ -879,7 +882,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
         }
         if(alexAssetsReady)alexSun?.update(x,z,elapsedSeconds);
         const { nightFactor, wetness, timeOfDay, rainIntensity } = engine.atmosphere.state;
-        layer.update(x, z, nightFactor, wetness, elapsedSeconds, rainIntensity, engine.atmosphere.sunDir, engine.atmosphere.state);
+        layer.update(x, z, nightFactor, wetness, elapsedSeconds, rainIntensity, engine.atmosphere.sunDir);
         draftProps?.update(elapsedSeconds,nightFactor);
         thiNgheBridge?.update(x,z);
         const residenceInView=residenceStream?.update(x,z,rawFrameSeconds);

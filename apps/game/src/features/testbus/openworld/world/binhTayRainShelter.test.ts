@@ -109,3 +109,29 @@ it("does not clear the current cover when an old world finishes disposing", () =
   live.dispose();
   expect(groundShelterUniforms.uGroundCover.value).toBeNull();
 });
+
+it("preserves district roofs and open gaps when a late awning enters the shared field", () => {
+  const rain = new RealisticRainSystem(new T.Scene(), true, true);
+  const roof = { x0: -112, x1: -104, z0: 226, z1: 232, roofY: 11, surface: "showroom" } as const;
+  const umbrella = { x0: -102, x1: -100, z0: 228, z1: 230, roofY: 2.22, surface: "awning" } as const;
+  try {
+    rain.setCityRainCovers([roof]);
+    const field = groundShelterUniforms.uGroundCover.value;
+    rain.addCityRainCovers([]);
+    expect(groundShelterUniforms.uGroundCover.value).toBe(field);
+    rain.addCityRainCovers([umbrella]);
+    expect(rain.diagnostics().canopies).toBe(2);
+    expect(rain.covered(-110, 10, 229)).toBe(true);
+    expect(rain.covered(-103, 1, 229)).toBe(false);
+    expect(rain.covered(-101, 1, 229)).toBe(true);
+    expect(rain.covered(-101, 3, 229)).toBe(false);
+    rain.update(1, new T.Vector3(-110, 1.7, 229), .8, .3, 0, 0);
+    expect(rain.roofSurface).toBe("showroom");
+    rain.update(2, new T.Vector3(-101, 1.7, 229), .8, .3, 0, 0);
+    expect(rain.roofSurface).toBe("awning");
+    rain.setCityRainCovers([]);
+    expect(rain.covered(-101, 1, 229)).toBe(false);
+  } finally {
+    rain.dispose();
+  }
+});
