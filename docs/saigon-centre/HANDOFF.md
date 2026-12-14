@@ -56,3 +56,9 @@ For the terrace, see `gardenPlan.ts` (hardscape, clearance and leaves), `terrace
 ## L4 return through the garden
 
 Keep `2cd6767` and `217112d872d8a0c9f33a648bec23ab8d8d384f18` together over draft #26 head `cbd3b3a619e23660327b84b7e4ccd8864f58cb04`. They include the recovered B2 service, B1 and L2 gallery, L4 garden and the booth fascia correction. The long [garden check](QA.md#l2l4-terrace-round-trip-on-217112d) uses the lift. The subsequent evidence commit adds the return stop and door checks in the driver. Keep L3 changes separate. Work from a checkout of the commit, without reapplying earlier recovery patches.
+
+## 14 December 2026 — L3 sports and family galleries
+
+The remote parent of this work is `d633716d8037615d9eaf66fdbefac807fd25472f` on [draft #26](https://github.com/teehihi/scam-maze-v2/pull/26). Its tree is the same as local `5588361`, including both recovered garden commits and the full terrace return record. The local L3 source checkpoint is `fb23cc7cd6ea53c65d27296e37b8ceaa20d5d119` with tree `d9739537dcc736b20646a86689bac5906781a993`. Match tree IDs when comparing the local bundle with the GitHub commits.
+
+The original handoff already included the SÓNG material patch. Do not reapply it or the withdrawn display experiment. The [L3 test](QA.md#l3-sports-threshold) starts in the public corridor. Use `--mode=family` for the longer route south and east through the department store. The L5 work is tracked separately. The map export, existing B2 service cast and reviewed L1 frontage remain in place.

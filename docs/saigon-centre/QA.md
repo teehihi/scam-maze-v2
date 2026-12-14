@@ -299,3 +299,18 @@ An early 416 × 234 `garden` run ended when the Chromium target closed after sam
 One input-driven Chromium 158/SwiftShader session at 320 × 180 began in the L2 lift lobby, used the floor selector to L4 (16.92 m), walked past Trà Mộc and TRANG, crossed the garden door, reached the far tower view and walked back through the same door into the interior. The 2,139 consecutive trace samples cover 172.43 m of horizontal travel and 103.64 engine seconds. The route used real keyboard/mouse input after one initial URL start. Tower and back-inside checks occurred at samples 1,752 and 2,136. The slider leaves shifted fully (+1.28/−1.28 m) at both crossings, then closed after moving clear (out 1,255 → 1,347; return 2,067 → 2,107). The avatar was blocked at the tea bar, fixed glass and bench at local z = 6.185 m, 9.243 m and 13.163 m, respectively. The Google Fonts request failed. Hardware performance remains unmeasured. The previous native clip covers only the outbound portion, and this run did not capture new video.
 
 The [checked trace summary](evidence/terrace-roundtrip.json) contains the pose sequence at landmarks, controls, collision contacts, crossing indices and SHA-256 values of the original handoff. Reproduce under the same production preview with `node apps/game/scripts/qa-saigon-centre.mjs --mode=garden --software --width=320 --height=180 --out=/tmp/sc-l4-return`. The script compares the actual glass meshes with the player's movement. The short `terrace` route covers the outward leg only.
+
+## L3 sports threshold
+
+The production preview of local `fb23cc7` ran in Chromium 158.0.8127.0 with SwiftShader on a shared Intel Xeon Platinum 8573C host. The [input trace summary](evidence/l3-track.json) covers 271 samples over 21.39353 m. The player approached the glazing, walked through the door to the rear stock wall and reversed through the same opening. Feet remained at 11.72 m. The greatest horizontal step was 0.21001 m and the largest engine interval was 0.05 s. This took 12.8911 engine seconds, with 279.396 s of wall time to the final sample including capture stalls. The external Google Fonts stylesheet failed to load. No game exception was reported.
+
+The [front-on podium view](evidence/l3-training.jpg) is a separate 832 × 468 fixed camera diagnostic. The local feet position was (−46.8475, 11.72, 2.15), yaw 0.003 and pitch −0.157 radians, vertical field 64°, clear at 13:00. That frame submitted 94 draws and 390,194 triangles. The second photo in the [opening article](REFERENCES.md#l3-sports-and-training) gives the composition. The side outfits are still similar and the folded shirts read poorly. No hardware FPS, full-floor acceptance or final match is claimed.
+
+```sh
+pnpm --filter @scammaze/game build
+pnpm --filter @scammaze/game exec vite preview --host 127.0.0.1 --port 4173
+# In another shell with Playwright and Chromium available
+node apps/game/scripts/qa-saigon-centre.mjs --mode=track --software --width=320 --height=180 --out=/tmp/sc-track3
+```
+
+The 129 checks across 18 files and full workspace build were run on the preceding podium pass. The later contact shadows and camera changes were checked with 18 focused tests, a game production bundle, six in-route stills and independent fixed poses. Earlier memory-limited attempts were excluded. The optional family route beyond SÓNG has not been completed in this pass.

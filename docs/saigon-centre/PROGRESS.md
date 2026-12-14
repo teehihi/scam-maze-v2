@@ -80,3 +80,9 @@ See [the route and measurements](QA.md#verified-gallery-walk).
 The integration starts on `cbd3b3a`. The eleven historical local commit IDs in the transfer log identify the sources of the recovered content. The complete recovered tree and archive hash are in [the handoff](HANDOFF.md#integration-from-the-1556-recovery). The old dining patch was left separate. The imported work carries the B2 service cast and the B1–L2 gallery route forward.
 
 The L4 drawing now follows the furnished tea lounge. The sheltered shopfront view and exposed court use different visibility checks. The court keeps its open centre and existing seats. Its timber finish uses the city weather and its shade follows the planted perimeter. This checkpoint covers the code, build, visibility and contact checks and initial visual comparison. See [QA](QA.md#terrace-recovery-and-walk) for the travel protocol. The two input walks and the L1 regression remain to be verified at this checkpoint. Broader mall acceptance and player-device timing remain open.
+
+## 14 December 2026 — L3 sports threshold
+
+The original L3 fittings and material work have been integrated with the training display, rail, footwear wall, window artwork and stock on both sides of the threshold at SÓNG. The entry podium replaced an existing rail within its collision footprint. The second pass separated reflective table surfaces and softened the contact layers.
+
+See [the visual survey](REFERENCES.md#l3-sports-and-training) and [runtime evidence](QA.md#l3-sports-threshold). The exact tenant mapping, remaining leases and hardware performance are still subject to review.

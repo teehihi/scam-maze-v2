@@ -37,3 +37,15 @@ The visitor plan locates the bookstore beside the terrace passage, two tea tenan
 
 - The centre's [bookstore listing](https://shopping.saigoncentre.com.vn/en/store-directory/phuong-nam-bookstore) shows bright individual letters over a dark slatted head, open services and track lights, light timber book stands on darker flooring, tilted covers, globes and a pale checkout. The photo carries no reliable capture date. The position follows the visitor plan. Letter colour, light strips and the glazed edge agree with the older walkthrough. TRANG uses original titles and covers.
 - A [9 December 2024 report on the Saigon Centre tea room](https://thanhnien.vn/tra-sua-quoc-dan-phuc-long-ra-mat-thiet-ke-moi-nang-cao-gia-tri-cho-khach-hang-185241209143243711.htm) shows a long pale-veined communal table, green upholstered timber seating, oak wall linings, planted accents and nested illuminated perimeter pendants under dark services. It supports the pre-renovation palette. The two fitted tenancies share the table-room and brewing functions in this interpretation. Drink cards, equipment, names, table lengths and working clearances are authored. No source imagery is bundled.
+
+## L3 sports and training
+
+The [opening notice, pp. 4–5](https://www.takashimaya.co.jp/base/corp/topics/160728b.pdf#page=5) places sports, casualwear and family retail on this floor. The [operator's directory](https://www.nike.com/retail/s/nike-saigon-centre) lists L03-06. The [January 2020 opening report](https://ngoisao.vnexpress.net/nike-khai-truong-cua-hang-flagship-dau-tien-4034113.html) supplies the photographic comparison. Use its first three photos in reading order.
+
+| View | Seen in Saigon Centre | Game interpretation |
+| --- | --- | --- |
+| Frontage | Wide, thin graphite frames, clear glass, cyan lightbox, warm wood behind polished public paving | A two-sided graphic behind a slim frame. The main threshold stays open. |
+| Entrance display | Three staggered headless figures on a folded dark plinth. Pendant shades, ceiling services and overhead chevrons sit above the clothes. | Three fittings use a single existing obstacle, with the middle pair of soles higher. The shirts, palette and poses are original. |
+| Footwear | Low and high shoes sit on individual blades against a light wall. Dark warm-up layers and shorts frame the opening. Stepped reflective blocks occupy the foreground. | Paired stock, garment rails and individual price tabs add foreground and rear depth. Reflections use the mall shader and the floor uses a wood grain. |
+
+Use [A01 at 14:00](https://www.youtube.com/watch?v=ln8wQt9uMTI&t=840s) to locate the L3 chapter. The available storyboards show broad routes. The player required sign-in for the full film. No frame here is attributed to a full-resolution stream. SÓNG occupies the existing game bay L3-28. No correspondence between its exact position and L03-06, photographic lens or original fixture measurements has been established. Other household and family displays are inferred from the programme.
