@@ -236,6 +236,44 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
     s.floor = paint(0xe6dbca, Finish.marble, 0.37);
     s.ceiling = paint(0xf2ebdf, Finish.stone, 0.83);
   }
+  if (id.startsWith('L3-')) {
+    if (u === 'sport' || u === 'shoes') {
+      s.fascia = paint(id === 'L3-28' || v % 3 ? 0x232629 : 0x973820, Finish.enamel, 0.33);
+      s.glazing = glass(0xb1ceda, 0.105);
+      s.top = paint(dark ? 0x64564e : 0xd3c9b5, Finish.stone, 0.49);
+      s.ceiling = paint(0x232329, Finish.enamel, 0.69);
+      s.lining = odd ? veneer(0x956140) : paint(0xa5a29b, Finish.stone, 0.65);
+      s.backing = paint(0x343337, Finish.slats, 0.47);
+      s.floor = paint(odd ? 0x817e76 : 0xb19f88, Finish.granite, 0.42);
+      s.fabric = paint(0xaf4931, Finish.fabric, 0.82);
+    } else if (u === 'home' || u === 'bedding') {
+      s.fascia = paint(odd ? 0x2c4941 : 0x594438, Finish.enamel, 0.39);
+      s.style = 1;
+      s.logo = 0xffeed3;
+      s.backing = veneer(u === 'bedding' ? 0xcaa779 : 0xaf754b);
+      s.trim = brass;
+      s.cabinetry = veneer(odd ? 0x965e3d : 0xcda375);
+      s.lining = veneer(0xf1d5a0);
+      s.top = paint(0xe5d7c2, Finish.stone, 0.434);
+      s.ceiling = paint(0xe3d8c8, Finish.enamel, 0.69);
+      s.floor = u === 'bedding' ? paint(0xb9a896, Finish.carpet, 0.772) : veneer(0xb18c66);
+    } else if (u === 'toys') {
+      s.fascia = paint([0x1d6d78, 0xba443a, 0x344660][v%3], Finish.enamel, 0.345);
+      s.lining = veneer(0xf1c992);
+      s.ceiling = 0xe9dece;
+      s.top = porcelain;
+      s.cabinetry = veneer(0xe0ac6c);
+      s.trim = steel(0xe5ad56, 0.313);
+    }
+  }
+  if (id === 'L3-28') {
+    // SÓNG: warm timber inside a restrained graphite storefront, with
+    // light concrete behind the dark exposed tracks. Keep the lease line.
+    s.trim = steel(0x363b3e, 0.44);
+    s.floor = paint(0xcaa477, Finish.wood, 0.48);
+    s.ceiling = paint(0xb4b1a8, Finish.stone, 0.79);
+    s.lining = paint(0xb5b0a5, Finish.stone, 0.67);
+  }
   if (id === 'L1-21') {
     s.fascia = paint(0x16272e, Finish.enamel, 0.325);
     s.cabinetry = veneer(0x51392e);

@@ -5,6 +5,7 @@ import { Atelier, discardBatch } from './atelier';
 import { apparel } from './apparel';
 import type { Library } from './assemblies';
 import { b2Dining, b2FoodItem, bakeryReturn } from './b2Dining';
+import { familyCase } from './familyFloor';
 import { bookItem } from './bookShop';
 import { teaItem } from './teaShop';
 import { casework, proxyCase } from './casework';
@@ -81,7 +82,13 @@ export function galleryRibbon(a: Atelier, d: Deck, mill: Mill) {
 export type RetailStats = { buildMs: number; peakJobMs: number; built: number; dropped: number };
 export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Library, stats: RetailStats) {
   const releasePrints =
-    d.label === 'L4' ? mill.folio.acquire() : hasShowroomLighting(d) ? mill.campaigns.acquire() : undefined;
+    d.label === 'L4'
+      ? mill.folio.acquire()
+      : d.label === 'L3'
+        ? mill.sport.acquire()
+        : hasShowroomLighting(d)
+          ? mill.campaigns.acquire()
+          : undefined;
   const diners = d.label === 'B2' ? diningLife(parent, d) : undefined;
   const studio = mill.floor(d),
     tiles: Tile[] = [];
@@ -114,6 +121,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
       else if (hasVanity(s)) vanityCounter(ctx, item);
       else if (s.id === 'L2-50') horology(ctx, item);
       else if (s.id === 'L2-49' || s.id === 'L2-51') apparel(ctx, item);
+      else if (d.label === 'L3') familyCase(ctx, room, item);
       else if (s.id === 'L4-14') bookItem(ctx, item);
       else if (s.id === 'L4-15' || s.id === 'L4-16') teaItem(ctx, item);
       else casework(ctx, room, item);

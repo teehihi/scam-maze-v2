@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { cpus, platform, release } from 'node:os';
 import { parseArgs } from 'node:util';
+import { familyPath, familySpawn, familyViews, trackPath } from './qa-saigon-family.mjs';
 import { walkB2 } from './qa-saigon-b2.mjs';
 import { gallerySpawn, walkGallery } from './qa-saigon-gallery.mjs';
 import { gardenPath, gardenSpawn, gardenViews, terracePath, terraceSpawn } from './qa-saigon-garden.mjs';
@@ -35,7 +36,7 @@ const mode = opt.mode,
   base = new URL(process.env.BASE || 'http://127.0.0.1:4173').origin;
 const width = Number(opt.width),
   height = Number(opt.height);
-if (!['benchmark', 'route', 'ride', 'survey', 'l1', 'b2', 'b2profile', 'gallery', 'galleryprofile', 'garden', 'gardenprofile', 'terrace', 'resume'].includes(mode)) throw Error('Unknown mode');
+if (!['benchmark', 'route', 'ride', 'survey', 'l1', 'b2', 'b2profile', 'gallery', 'galleryprofile', 'garden', 'gardenprofile', 'terrace', 'track', 'family', 'familyprofile', 'resume'].includes(mode)) throw Error('Unknown mode');
 if (opt.probe && (mode !== 'l1' || opt.film)) throw Error('Run L1 collision probes separately from the film');
 if (![width, height].every((x) => Number.isInteger(x) && x >= 180 && x <= 3840)) throw Error('Invalid viewport');
 const destination = path.resolve(opt.out);
@@ -47,14 +48,26 @@ const out = path.join(destination, mode),
 const log = (...a) => console.log(((Date.now() - stamp) * 0.001).toFixed(2), ...a);
 const playback = mode === 'ride' || mode === 'route';
 const entry = '/saigon?debug=1&hud=0&perf=1&perfTrace=1&perfHud=0';
-const query = mode === 'terrace' ? terraceSpawn : mode === 'garden' ? gardenSpawn : mode === 'gardenprofile' ? '&t=482.8,-21.14&ty=16.92&yaw=-1.45&pitch=-.02' : mode === 'gallery' || mode === 'galleryprofile' ? gallerySpawn : (mode === 'b2' || mode === 'b2profile') ? '&t=482.65,-21.15&ty=-9.08&yaw=1.57&pitch=.025' :
-  mode === 'ride'
-    ? '&t=489.5,-22.27&ty=.72&yaw=-1.57&pitch=.18'
-    : mode === 'l1'
-      ? '&t=411,-34&ty=0.17&yaw=-1.66&pitch=0.21'
-      : mode === 'route'
-        ? '&t=411,-34&ty=0.17&yaw=-1.57&pitch=0.08'
-        : '&t=406,-34&ty=0.17&yaw=-1.57&pitch=0.08';
+const b2Spawn = '&t=482.65,-21.15&ty=-9.08&yaw=1.57&pitch=.025';
+const starts = {
+  b2: b2Spawn,
+  b2profile: b2Spawn,
+  track: familySpawn,
+  family: familySpawn,
+  familyprofile: familySpawn,
+  gallery: gallerySpawn,
+  galleryprofile: gallerySpawn,
+  garden: gardenSpawn,
+  gardenprofile: '&t=482.8,-21.14&ty=16.92&yaw=-1.45&pitch=-.02',
+  terrace: terraceSpawn,
+  ride: '&t=489.5,-22.27&ty=.72&yaw=-1.57&pitch=.18',
+  l1: '&t=411,-34&ty=0.17&yaw=-1.66&pitch=0.21',
+  route: '&t=411,-34&ty=0.17&yaw=-1.57&pitch=0.08',
+};
+const walks = { track: trackPath, family: familyPath, garden: gardenPath, terrace: terracePath };
+const profiles = { familyprofile: familyViews, gardenprofile: gardenViews };
+if (profiles[mode] && opt.film) throw Error('Fixed camera profiles cannot record a walk');
+const query = starts[mode] ?? '&t=406,-34&ty=0.17&yaw=-1.57&pitch=0.08';
 const url = mode === 'resume' ? base + '/' : base + entry + query + '&hour=13&weather=clear';
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const chromium = playwright.chromium ?? playwright.default.chromium;
@@ -236,11 +249,11 @@ async function runEngine(page) {
     report.walk = await walkL1(page, destination, { film: opt.film, probe: opt.probe, viewport: report.viewport, log });
   else if (mode === 'b2') report.walk = await walkB2(page, destination, { film: opt.film, viewport: report.viewport, log });
   else if (mode === 'gallery') report.walk = await walkGallery(page, destination, { film: opt.film, viewport: report.viewport, log });
-  else if (mode === 'garden' || mode === 'terrace') report.walk = await walkGallery(page, destination, {
-    film: opt.film, viewport: report.viewport, log, pathSteps: mode === 'terrace' ? terracePath : gardenPath,
+  else if (walks[mode]) report.walk = await walkGallery(page, destination, {
+    film: opt.film, viewport: report.viewport, log, pathSteps: walks[mode],
   });
-  else if (mode === 'gardenprofile') {
-    for (const pose of gardenViews) await collect([...pose, 13, 'clear', 5]);
+  else if (profiles[mode]) {
+    for (const pose of profiles[mode]) await collect([...pose, 13, 'clear', 5]);
   }
   else if (mode === 'galleryprofile') {
     // Camera cuts only. Read back after warmup, with a matched viewport, lighting and field of view.

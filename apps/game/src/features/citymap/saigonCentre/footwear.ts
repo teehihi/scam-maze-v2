@@ -21,11 +21,25 @@ const last = [-0.153, -0.142, -0.106, -0.068, -0.032, 0.005, 0.037, 0.079, 0.117
 /** Lateral sections run from the toe spring to the heel, in metres.
  * The vamp folds back into an open collar. The upper and the rubber
  * welt follow different profiles on running shoes and dress flats. */
-export function makeShoe(a: Atelier, id: number) {
+export function makeShoe(
+  a: Atelier,
+  id: number,
+  kit?: {
+    upper: number;
+    tape: number;
+    sole: number;
+    ankle: number;
+  },
+) {
   const formal = id >= 3;
-  const rubber = paint(formal ? 0x5c4030 : 0xeee7db, Finish.fabric, 0.63);
-  const leather = paint(shell[id], formal ? Finish.enamel : Finish.textile, formal ? 0.415 : 0.71);
-  const tape = paint(accent[id], formal ? Finish.steel : Finish.fabric, formal ? 0.27 : 0.58, formal ? 0.68 : 0.04);
+  const rubber = paint(kit?.sole ?? (formal ? 0x5c4030 : 0xeee7db), Finish.fabric, 0.63);
+  const leather = paint(kit?.upper ?? shell[id], formal ? Finish.enamel : Finish.textile, formal ? 0.415 : 0.71);
+  const tape = paint(
+    kit?.tape ?? accent[id],
+    formal ? Finish.steel : Finish.fabric,
+    formal ? 0.27 : 0.58,
+    formal ? 0.68 : 0.04,
+  );
   const welt = paint(formal ? 0x2a1c18 : 0x383535, Finish.fabric, 0.69);
   const point = (j: number, h: number, k: number, offset = 0): V3 => {
     const shape = formal ? [0.78, 0.64, 0.77, 0.84, 0.86, 0.83, 0.89, 0.83, 0.9, 0.9, 0.84][j] : 1;
@@ -34,8 +48,11 @@ export function makeShoe(a: Atelier, id: number) {
       ? 0.009 * Math.max(0, 1 - j / 2) + 0.032 * Math.max(0, (j - 4) / 6)
       : Math.max(0, 1 - j / 2) * 0.02;
     const sole = rise + (formal ? 0.008 : 0.025 + (0.012 * j) / 10);
+    const heel = kit && j >= 5 ? kit.ankle * [0.2, 0.78, 0.98, 1, 0.98, 0.59][j - 5] : 0;
     const top =
-      sole + (formal ? [0.008, 0.024, 0.032, 0.041, 0.044, 0.041, 0.032, 0.034, 0.046, 0.058, 0.041][j] : upper[j]);
+      heel +
+      sole +
+      (formal ? [0.008, 0.024, 0.032, 0.041, 0.044, 0.041, 0.032, 0.034, 0.046, 0.058, 0.041][j] : upper[j]);
     const heights = [rise, rise + 0.005, sole, sole + (top - sole) * 0.67, top, top - 0.019, sole + 0.006];
     const scale = [0.965, 1.013, 1, 0.951, formal && j > 4 ? 0.873 : 0.718, 0.63, 0.5];
     return [last[j], heights[h], k * (scale[h] * w + offset)];
@@ -55,7 +72,9 @@ export function makeShoe(a: Atelier, id: number) {
                   ? ink
                   : j === 9 && !formal
                     ? tape
-                    : leather;
+                    : kit && (j === 1 || (j === 8 && h === 2))
+                      ? rubber
+                      : leather;
         a.quad(point(j - 1, h, k), point(j, h, k), point(j, h + 1, k), point(j - 1, h + 1, k), material);
       }
     }
@@ -80,6 +99,17 @@ export function makeShoe(a: Atelier, id: number) {
     // Stitched two-piece foxing and oblique textile insert.
     a.quad(point(3, 3, k, 0.002), point(4, 2, k, 0.002), point(6, 3, k, 0.002), point(5, 3, k, 0.002), tape);
     a.quad(point(6, 3, k, 0.002), point(4, 2, k, 0.002), point(7, 3, k, 0.002), point(8, 3, k, 0.002), tape);
+  }
+  if (kit) {
+    // Reflective piping runs around the outside of the midsole. The
+    // heel tang is anchored in the collar, above the contrast counter.
+    for (const k of [-1, 1])
+      for (let j = 3; j <= 9; j++) {
+        const p = point(j - 1, 2, k, 0.001),
+          q = point(j, 2, k, 0.001);
+        a.quad(p, q, [q[0], q[1] - 0.005, q[2]], [p[0], p[1] - 0.005, p[2]], tape);
+      }
+    a.box(0.129, 0.115 + kit.ankle, 0.0, 0.009, 0.048, 0.021, tape);
   }
   for (let j = 0; j < 5; j++) {
     const start = 3 + Math.floor(j / 2),

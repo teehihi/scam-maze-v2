@@ -1,15 +1,17 @@
 import * as T from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import type { AddKit } from './assemblies';
+import { familyCase } from './familyFloor';
 import { hangingRange } from './apparel';
 import { Atelier, discardBatch, Finish } from './atelier';
 import { interiorScheme } from './shopStyles';
 import { teaCeiling, teaItem } from './teaShop';
 import { campaignLibrary } from './campaigns';
-import { floorPlan, furnishingAt } from './fit';
+import { floorPlan, furnishingAt, rotated } from './fit';
 import { botanical, drinkCard, jacket, volumes } from './folio';
 import { makeShoe } from './footwear';
 import { brackets, galleryPlants } from './galleryPlants';
-import { includes, point } from './geometry';
+import { includes, point, project } from './geometry';
 import { hallLightField, hasShowroomLighting, makeHallLighting } from './hallLighting';
 import { watchTray } from './horology';
 import { leatherGoods } from './leather';
@@ -79,6 +81,59 @@ it('keeps the tea lounge lettering in front of the booth pilasters and top rail'
       }
   } finally {
     discardBatch(root);
+    mill.dispose();
+    stub.mockRestore();
+  }
+});
+
+it('fits L3 window stock inside the blockers and places the bases on solid shelves', () => {
+  const stub = canvasStub(),
+    mill = makeStudio(),
+    d = LEVELS[4];
+  const samples = new Map<string, T.Box3>();
+  const parent = new T.Group(),
+    ray = new T.Raycaster(),
+    down = new T.Vector3(0, -1, 0);
+  let checks = 0;
+  try {
+    for (const room of floorPlan(d).rooms) {
+      const { s } = room;
+      if (!['toys', 'bedding', 'home', 'sport', 'shoes', 'kids'].includes(s.use)) continue;
+      for (const item of room.items) {
+        const a = new Atelier(),
+          feet: T.Vector3[] = [];
+        const put: AddKit = (key, build, b, u, y, v, sx = 1, sy = 1, sz = 1, yaw = 0) => {
+          if (!/^(L3 |Last |Warm-up |Drape )/.test(key)) return;
+          if (!samples.has(key)) samples.set(key, boxOf(build));
+          const { min, max } = samples.get(key)!;
+          const at = rotated(b, u, v, 1, -yaw);
+          for (const x of [min.x, max.x])
+            for (const z of [min.z, max.z]) {
+              const [x0, z0] = point(at, x * sx, z * sz);
+              const [du, dv] = project(item.b, x0, z0);
+              if (Math.abs(du) > item.b.width / 2 || Math.abs(dv) > item.depth / 2)
+                throw Error('Overhang ' + [s.id, item.number, key, du, dv]);
+            }
+          if (!key.startsWith('Drape ')) feet.push(new T.Vector3(at.x, y + min.y * sy + 0.003, at.z));
+        };
+        familyCase({ a, s, st: interiorScheme(s), y: d.y, soffit: d.soffit, mill, put }, room, item);
+        if (!feet.length) continue;
+        const scene = a.emit(parent, mill.floor(d), 'shelf');
+        const body = scene.children.find((m) => m instanceof T.Mesh && m.material === mill.floor(d).solid)!;
+        for (const p of feet) {
+          ray.set(p, down);
+          const hit = ray.intersectObject(body, false)[0];
+          if (!hit || Math.abs(hit.distance - 0.003) > 0.0001)
+            throw Error('Unsupported ' + [s.id, item.number, p.x, p.y, p.z, hit?.distance]);
+          checks++;
+        }
+        discardBatch(scene);
+        scene.removeFromParent();
+      }
+    }
+    expect(checks).toBeGreaterThan(500);
+  } finally {
+    discardBatch(parent);
     mill.dispose();
     stub.mockRestore();
   }
@@ -223,6 +278,23 @@ describe('B1 and L2 trading galleries', () => {
       stub.mockRestore();
     }
   });
+  it('disposes the SÓNG sheet independently of the two adjacent floors', () => {
+    const stub = canvasStub(),
+      mill = makeStudio();
+    try {
+      const [l2, l3, l4] = [3, 4, 5].map((k) => mill.floor(LEVELS[k]).solid.uniforms.uInsert);
+      expect(l3.value).toBeNull();
+      const leave = mill.sport.acquire();
+      expect(l3.value?.image.width).toBe(1024);
+      expect(l2.value).toBeNull();
+      expect(l4.value).toBeNull();
+      leave();
+      expect(l3.value).toBeNull();
+    } finally {
+      mill.dispose();
+      stub.mockRestore();
+    }
+  });
   it('loads original jacket and tea art only on L4 and releases it separately', () => {
     const stub = canvasStub(),
       mill = makeStudio();
@@ -292,9 +364,7 @@ describe('B1 and L2 trading galleries', () => {
     ] as const) {
       const map = hallLightField(d);
       const at = (x: number, z: number) =>
-        (map.image.data as Uint8Array)[
-          (Math.floor((z + 48) * 4) * map.image.width + Math.floor((x + 96) * 4)) * 4
-        ];
+        (map.image.data as Uint8Array)[(Math.floor((z + 48) * 4) * map.image.width + Math.floor((x + 96) * 4)) * 4];
       expect(at(x, z)).toBeGreaterThan(at(p, q));
       map.dispose();
     }

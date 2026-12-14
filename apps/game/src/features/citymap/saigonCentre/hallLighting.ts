@@ -10,7 +10,7 @@ export function hasShowroomLighting(deck: Deck) {
 }
 
 export function usesHallLightField(deck: Deck) {
-  return hasShowroomLighting(deck) || deck.label === 'L4';
+  return hasShowroomLighting(deck) || deck.label === 'L3' || deck.label === 'L4';
 }
 
 /** Stamp contact, lamp spill and colour temperature from this floor's actual
@@ -49,7 +49,7 @@ export function hallLightField(deck: Deck = GROUND) {
     }
   }
   for (const { s, walls, items } of floor.rooms) {
-    const cool = s.use === 'cosmetics' || s.use === 'watch' || (deck !== GROUND && s.use === 'optics');
+    const cool = s.id === 'L3-28' || s.use === 'cosmetics' || s.use === 'watch' || (deck !== GROUND && s.use === 'optics');
     for (const wall of walls) stamp(wall.b, wall.depth, wall.kind === 'window' ? 0.78 : 0, cool, true);
     for (const i of items) {
       const power = i.kind === 'wall' || i.kind === 'mannequin' ? 0.86 : bodyCare(i.use) ? 1 : 0.45;

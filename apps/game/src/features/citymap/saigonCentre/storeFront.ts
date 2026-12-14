@@ -18,6 +18,7 @@ import { bodyCare, facesVoid, catering, rotated, valuables, type Room } from './
 import { borderDistance, point, type Bay } from './geometry';
 import { teaFascia, teaFloor, teaReturn } from './gardenPlan';
 import { horologyFront } from './horology';
+import { familyCeiling } from './familyCeiling';
 import { bookHead, bookCeiling } from './bookShop';
 import { teaCeiling } from './teaShop';
 import { opticFront } from './optics';
@@ -176,12 +177,19 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   }
   if (!fine) return lh;
   const entrance = s.entry * 0.5;
-  a.block(b, 0, y + lh - 0.046, 0.024, w - 0.055, 0.026, 0.197, bright ? cold : st.lamp);
+  const quietFrame = s.id === 'L3-28';
+  if (quietFrame) {
+    // Keep the public opening dark at the perimeter; the actual
+    // shop track lights read through the glass instead of an LED outline.
+    a.block(b, 0, y + lh - 0.046, 0.075, w - 0.055, 0.035, 0.145, st.trim);
+  } else {
+    a.block(b, 0, y + lh - 0.046, 0.024, w - 0.055, 0.026, 0.197, bright ? cold : st.lamp);
+  }
   a.block(b, 0, y + h - 0.116, -0.046, w - 0.051, 0.033, 0.027, st.trim);
   for (const k of [-1, 1]) {
     a.block(b, k * (w * 0.5 - 0.083), y + lh * 0.5, 0.121, 0.158, lh, 0.342, st.fascia);
     a.block(b, k * (entrance + 0.042), y + lh * 0.5, 0.117, 0.088, lh, 0.304, st.trim);
-    if (!food) {
+    if (!food && !quietFrame) {
       a.block(b, k * (w * 0.5 - 0.193), y + lh * 0.5, 0.033, 0.027, lh, 0.04, st.lamp);
       a.block(b, k * (entrance + 0.053), y + lh * 0.5, -0.041, 0.024, lh, 0.025, st.lamp);
     }
@@ -428,6 +436,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
   const floor = form === 'portal' ? veneer(0xc58d5d) : st.floor;
   if (s.id === 'L4-16') a.plane(teaFloor, y + 0.012, floor);
   else a.rug(b, 0, y + 0.012, depth * 0.5, w - 0.085, depth - 0.082, floor);
+  if (d.label === 'L3' && familyCeiling(a, d, s, st)) return;
   if (s.id === 'L4-14') return bookCeiling(a, d, s);
   if (s.id === 'L4-15' || s.id === 'L4-16') return teaCeiling(a, d, s, mill.print);
   if (!open) {

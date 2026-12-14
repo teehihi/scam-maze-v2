@@ -60,10 +60,19 @@ void main(){
       bump=.008;
     }else if(kind==6){
       vec2 s=uv/.69;
+      // The family department changes to staggered rectangular stone.
+      // Use a single grid across leases and the public aisle.
+      bool familyCourse=uFloor.x>9.&&uFloor.x<13.&&N.y>.95&&abs(p.y-uFloor.x)<.035&&
+         ((p.x<-23.&&p.z<5.)||p.z<-30.2);
+      if(familyCourse){
+        s=p.xz/vec2(.61,1.11);
+        s.y+=.5*mod(floor(s.x),2.);
+      }
       float shade=rand2(floor(s));
       rgb*=1.-.54*seam(s,.0045);
       rgb*=.95+.09*shade;
-      if(uFloor.x>9.&&uFloor.x<13.&&p.x<-23.&&p.z<5.)rgb*=shade<.19?.165:shade<.38?.52:1.;
+      if(familyCourse)rgb*=shade<.19?vec3(.17,.16,.16):shade<.41?vec3(.43,.398,.381):
+        shade<.7?vec3(.712,.651,.594):vec3(.97,.974,.966);
       if(uFloor.x>5.&&uFloor.x<8.&&p.x<-23.&&p.z<5.&&mod(floor(s.x),4.)<1.&&mod(floor(s.y),3.)<1.)rgb*=.17;
       #ifdef SC_GALLERY
       if(uFloor.x>5.&&uFloor.x<8.&&p.x>=-23.&&p.x<9.&&p.z<9.&&p.z>-8.){

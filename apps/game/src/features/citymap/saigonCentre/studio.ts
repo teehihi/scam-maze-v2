@@ -2,6 +2,7 @@ import * as T from 'three';
 import type { Studio } from './atelier';
 import { campaignLibrary } from './campaigns';
 import { printFolio } from './folio';
+import { printTrack } from './trackPrint';
 import { gardenCrowns } from './terraceGarden';
 import { usesHallLightField } from './hallLighting';
 import { makePrintRoom } from './printRoom';
@@ -52,6 +53,7 @@ function makeGrain(){
 export function makeStudio(){
   const print=makePrintRoom(),grain=makeGrain(),campaigns=campaignLibrary();
   const folio=campaignLibrary(printFolio,'Saigon Centre • L4 book jackets and drinks');
+  const sport=campaignLibrary(printTrack,'Saigon Centre • L3 track launch');
   const common={
     uNoise:{value:grain},uType:{value:print.sheet},uOrigin:{value:new T.Vector3(ORIGIN_X,0,ORIGIN_Z)},
     uSun:{value:new T.Vector3(-.5,.79,.21)},uCloud:{value:0},uNight:{value:0},uTime:{value:0},uRain:{value:0},
@@ -63,7 +65,7 @@ export function makeStudio(){
   function studio(deck:Deck,exterior=false):Studio {
     const gallery=usesHallLightField(deck);
     const local:Record<string,T.IUniform>=gallery?{
-      uInsert:deck.label==='L4'?folio.sampler:campaigns.sampler,
+      uInsert:deck.label==='L4'?folio.sampler:deck.label==='L3'?sport.sampler:campaigns.sampler,
       uHall:{value:null},uMirror:{value:null},uMirrorMatrix:{value:new T.Matrix4()},
       uReflect:{value:0},uReflectY:{value:deck.y},
     }:{};
@@ -95,10 +97,10 @@ export function makeStudio(){
     if(sun&&sun.lengthSq()>.001)common.uSun.value.copy(sun).normalize();
   }
   function dispose(){
-    print.dispose();grain.dispose();campaigns.dispose();folio.dispose();
+    print.dispose();grain.dispose();campaigns.dispose();folio.dispose();sport.dispose();
     for(const m of materials)m.dispose();
     materials.length=0;decks.clear();
   }
-  return {print,campaigns,folio,exterior,floor,common,update,dispose};
+  return {print,campaigns,folio,sport,exterior,floor,common,update,dispose};
 }
 export type Mill=ReturnType<typeof makeStudio>;
