@@ -34,7 +34,7 @@ import { boundsAt, GENERATED_TREE_CROWN_RADIUS_M, fitFurnitureFootprint, fitGene
 import type { WaterWeather } from "../testbus/openworld/world/waterWeather";
 import { mountCityRiverView, SAIGON_RIVER_ID } from "./cityRiverView";
 import { enamelledSteel } from "../testbus/openworld/world/exteriorFinishes";
-import { canalBankParts, canalMasonry } from "./cityThiNgheBank";
+import { BANK_CHUNK_METRES, canalBankParts, canalMasonry } from "./cityThiNgheBank";
 import { mountThiNgheWater, THI_NGHE_WATER_ID } from "./cityThiNgheWater";
 import { makeCityVacantGroundTexture } from "./cityVacantGround";
 import { RESIDENCE_GARAGE } from "./cityResidenceAmenitiesPlan";
@@ -796,7 +796,7 @@ const addChunked = (
       skyAccess.receive(stone);
       const rail = enamelledSteel(new THREE.MeshStandardMaterial({ roughness: .42 }));
       const pipe = new THREE.CylinderGeometry(.5, .5, 1, 8, 1, true).rotateZ(Math.PI / 2);
-      const local = { meters: 72, hysteresis: 10 };
+      const local = { meters: BANK_CHUNK_METRES, hysteresis: 10 };
       addDistanceChunks(cube, parts.stone, 145, { materials: stone, castShadow: false, receiveShadow: !SOFT_GL }, local);
       addDistanceChunks(pipe, parts.rail, 122, { materials: rail, castShadow: false, receiveShadow: !SOFT_GL }, local);
     }

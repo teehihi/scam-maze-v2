@@ -5,6 +5,7 @@ import type { Part } from "./cityMesh";
 const RAIL_HEIGHTS = [.44, .70, .98] as const;
 const RAIL_INSET = .19;
 const RAIL_SPAN_GAP = .009;
+export const BANK_CHUNK_METRES = 72;
 export type CanalRailRun = { start: number; end: number; z: number };
 
 /** Guard the existing water edge from inside its blocked strip. Leave the
@@ -44,10 +45,21 @@ export function canalBankParts(canal: CityRect, decks: readonly CityRect[]) {
           {x:center, y:-.18, z, sx:span, sy:.32, sz:.38, color:"#716f61"},
           {x:center, y:.14, z, sx:span - .008, sy:.074, sz:.378, color:concrete},
         );
+      }
+      // Straight, uncapped pipes have no visible breaks inside the posts.
+      // Join up to eight bays, preserving the original culling cell of every
+      // bay and the last support on each side of a bridge opening.
+      const cell = (i: number) => Math.floor((a + (i + .5) * span) / BANK_CHUNK_METRES);
+      for (let first = 0; first < count;) {
+        let next = first + 1;
+        while (next < count && next - first < 8 && cell(first) === cell(next)) next++;
+        const length = span * (next - first);
+        const x = a + first * span + length / 2;
         for (const h of RAIL_HEIGHTS) {
           const d = h > .9 ? .063 : .041;
-          rail.push({ x:center, y:h, z, sx:span, sy:d, sz:d, color:h>.9 ? "#537674" : "#3f625f" });
+          rail.push({x, y:h, z, sx:length, sy:d, sz:d, color:h>.9 ? "#537674" : "#3f625f"});
         }
+        first = next;
       }
     }
   }

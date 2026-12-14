@@ -14,14 +14,29 @@ it("supports a continuous kerb across clipped cells without capping an open gap"
   kerbs.append(path,()=>.16);
   const g=kerbs.build()!;
   const pos=g.getAttribute("position");
-  expect(pos.count).toBe(3*8);
-  expect(g.index!.count).toBe(3*18);
+  expect(pos.count).toBe(2*8);
+  expect(g.index!.count).toBe(2*18);
   const normal = g.getAttribute("normal");
   expect(normal.getZ(0)).toBeCloseTo(-1);
   expect(normal.getY(3)).toBeCloseTo(1);
-  const x = Array.from({length:6},(_,i)=>pos.getX(i*4));
-  expect(x).toEqual([0,1,1,3,5,8]);
-  expect(g.getAttribute("uv").getX(4)).toBeCloseTo(g.getAttribute("uv").getX(8));
+  const x = Array.from({length:4},(_,i)=>pos.getX(i*4));
+  expect(x).toEqual([0,3,5,8]);
+  const uv = g.getAttribute("uv");
+  expect(Array.from({length:4},(_,i)=>uv.getX(i*4))).toEqual(x);
+  g.dispose();
+});
+
+it("keeps all changes of grade and level while joining flat runs in either arrival order", () => {
+  const kerbs = new DraftKerbs([tile(road(0,16))]);
+  const piece = (x:number): SurfacePoint[] => [[x,0],[x+2,0],[x+2,2],[x,2]];
+  for (const x of [12,2,6,10,0,14,8,4]) {
+    kerbs.append(piece(x),v=>v<=6 ? .16 : v>=10 ? .04 : .16-.03*(v-6),()=>x>=14 ? .2 : .0);
+  }
+  const g = kerbs.build()!;
+  expect(g.index!.count).toBe(5 * 18);
+  const position = g.getAttribute("position");
+  const segments = Array.from({length:5},(_,i)=>[position.getX(8*i),position.getX(8*i+4)]);
+  expect(segments.sort((a,b)=>a[0]-b[0])).toEqual([[0,6],[6,8],[8,10],[10,14],[14,16]]);
   g.dispose();
 });
 

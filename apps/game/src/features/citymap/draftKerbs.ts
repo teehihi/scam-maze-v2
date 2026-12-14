@@ -3,6 +3,7 @@ import type { SurfacePoint, SurfaceTile } from "./citySurface";
 
 type Span = [from: number, to: number];
 type Edge = { tx: number; tz: number; offset: number; start: number; end: number; key: string };
+type Course = { edge: Edge; height: number; base: number; spans: Span[] };
 const precision = 1e5;
 
 // Surface polygons are counter-clockwise in XZ. The road meets the paving
@@ -40,6 +41,7 @@ export class DraftKerbs {
   private readonly position: number[] = [];
   private readonly uv: number[] = [];
   private readonly indices: number[] = [];
+  private readonly courses = new Map<string, Course>();
   private readonly lines: ReturnType<typeof indexAsphaltEdges>;
 
   constructor(tiles: Iterable<SurfaceTile>) {
@@ -56,18 +58,32 @@ export class DraftKerbs {
         if (lo >= e.end) break;
         const a = Math.max(lo,e.start), b = Math.min(hi,e.end);
         if (b-a < .002) continue;
-        this.ribbon(e,a,b,surfaceY,grade);
+        const za = e.tz*a - e.tx*e.offset, zb = e.tz*b - e.tx*e.offset;
+        const ha = surfaceY(e.tx*a + e.tz*e.offset, za), hb = surfaceY(e.tx*b + e.tz*e.offset, zb);
+        const ya = grade?.(za) ?? 0, yb = grade?.(zb) ?? 0;
+        if (ha !== hb || ya !== yb) {
+          // Keep every cut of a ramp and the bridge approaches.
+          this.ribbon(e, a, b, ha, hb, ya, yb);
+        } else {
+          const key = [e.key,ha,ya].join("/");
+          let line = this.courses.get(key);
+          if (!line) {
+            line = { edge: e, height: ha, base: ya, spans: [] };
+            this.courses.set(key, line);
+          }
+          line.spans.push([a,b]);
+        }
       }
     }
   }
 
-  private ribbon(e: Edge, from: number, to: number, surfaceY: Height, grade?: (z:number)=>number) {
+  private ribbon(e: Edge, from: number, to: number, ha: number, hb: number, ya: number, yb: number) {
     const {tx,tz,offset} = e;
     const first = this.position.length / 3;
     for (const t of [from,to]) {
       const x = tx*t + tz*offset, z = tz*t - tx*offset;
-      const h = surfaceY(x,z);
-      const base = grade?.(z) ?? 0;
+      const h = t === from ? ha : hb;
+      const base = t === from ? ya : yb;
       // Taper the edge courses to zero at a flush crossing. The small
       // underlap covers the join with aggregate below the asphalt.
       const width = Math.max(0,Math.min(1,(h-.004)/.11));
@@ -87,6 +103,22 @@ export class DraftKerbs {
   }
 
   build() {
+    // Flat cuts on the same line share normal, grade and world-metre UVs.
+    // Collapse internal tile seams only. Never bridge an unpaved opening.
+    for (const {edge, height, base, spans} of this.courses.values()) {
+      spans.sort((a,b) => a[0] - b[0]);
+      let [start, end] = spans[0];
+      for (let i=1; i<spans.length; i++) {
+        const [a,b] = spans[i];
+        if (a > end + 1 / precision) {
+          this.ribbon(edge,start,end,height,height,base,base);
+          start = a;
+        }
+        end = Math.max(b,end);
+      }
+      this.ribbon(edge,start,end,height,height,base,base);
+    }
+    this.courses.clear();
     if (!this.indices.length) return;
     const g = new BufferGeometry();
     g.setAttribute("position", new Float32BufferAttribute(this.position,3));
