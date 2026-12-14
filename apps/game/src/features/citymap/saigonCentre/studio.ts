@@ -2,6 +2,7 @@ import * as T from 'three';
 import type { Studio } from './atelier';
 import { campaignLibrary } from './campaigns';
 import { printFolio } from './folio';
+import { printDining } from './diningPrint';
 import { printTrack } from './trackPrint';
 import { gardenCrowns } from './terraceGarden';
 import { usesHallLightField } from './hallLighting';
@@ -54,6 +55,7 @@ export function makeStudio(){
   const print=makePrintRoom(),grain=makeGrain(),campaigns=campaignLibrary();
   const folio=campaignLibrary(printFolio,'Saigon Centre • L4 book jackets and drinks');
   const sport=campaignLibrary(printTrack,'Saigon Centre • L3 track launch');
+  const dining=campaignLibrary(printDining,'Saigon Centre • L5 menus and dish cards');
   const common={
     uNoise:{value:grain},uType:{value:print.sheet},uOrigin:{value:new T.Vector3(ORIGIN_X,0,ORIGIN_Z)},
     uSun:{value:new T.Vector3(-.5,.79,.21)},uCloud:{value:0},uNight:{value:0},uTime:{value:0},uRain:{value:0},
@@ -65,7 +67,7 @@ export function makeStudio(){
   function studio(deck:Deck,exterior=false):Studio {
     const gallery=usesHallLightField(deck);
     const local:Record<string,T.IUniform>=gallery?{
-      uInsert:deck.label==='L4'?folio.sampler:deck.label==='L3'?sport.sampler:campaigns.sampler,
+      uInsert:deck.label==='L5'?dining.sampler:deck.label==='L4'?folio.sampler:deck.label==='L3'?sport.sampler:campaigns.sampler,
       uHall:{value:null},uMirror:{value:null},uMirrorMatrix:{value:new T.Matrix4()},
       uReflect:{value:0},uReflectY:{value:deck.y},
     }:{};
@@ -75,7 +77,7 @@ export function makeStudio(){
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...common,...local,
           ...(exterior ? {uCrowns:{value:gardenCrowns}} : {}),
           uFloor:{value:new T.Vector2(deck.y,deck.soffit)},uExterior:{value:exterior?1:0}},
-        defines:exterior?{SC_GROUND:1,SC_CROWNS:gardenCrowns.length/4}:deck===GROUND?{SC_GROUND:1}:gallery?{SC_GALLERY:1}:{},
+        defines:exterior?{SC_GROUND:1,SC_CROWNS:gardenCrowns.length/4}:deck===GROUND?{SC_GROUND:1}:deck.label==='L5'?{SC_GALLERY:1,SC_DINING:1}:gallery?{SC_GALLERY:1}:{},
         vertexShader,fragmentShader:lighting+'\n'+body,
         side:T.DoubleSide,transparent,depthWrite:!transparent,fog:true,
       });
@@ -97,10 +99,10 @@ export function makeStudio(){
     if(sun&&sun.lengthSq()>.001)common.uSun.value.copy(sun).normalize();
   }
   function dispose(){
-    print.dispose();grain.dispose();campaigns.dispose();folio.dispose();sport.dispose();
+    print.dispose();grain.dispose();campaigns.dispose();folio.dispose();sport.dispose();dining.dispose();
     for(const m of materials)m.dispose();
     materials.length=0;decks.clear();
   }
-  return {print,campaigns,folio,sport,exterior,floor,common,update,dispose};
+  return {print,campaigns,folio,sport,dining,exterior,floor,common,update,dispose};
 }
 export type Mill=ReturnType<typeof makeStudio>;

@@ -1,4 +1,5 @@
 import { panel, point, rect, side, type Bay, type Ring } from './geometry';
+import { waveEntry, waveUnit } from './sushiPlan';
 import { LEVELS, PODIUM, type Deck } from './plan';
 
 /** Local tenant boundaries drawn around the common openings in the public
@@ -90,7 +91,7 @@ function draft(d: Deck) {
                 ),
               ),
             );
-    out.push({ id, name, use, form, front, depth, plan, width, centre, entry, variant });
+    out.push({ id, name, use, form, front, depth, plan, width, centre, entry: id===waveUnit ? waveEntry : entry, variant });
   }
   function bay(use: Use, name: string, x: number, z: number, r: number, b: number, at: Side, form: Form = 'shop') {
     add(use, name, entrance(x, z, r, b, at), at === 'W' || at === 'E' ? r - x : b - z, form);

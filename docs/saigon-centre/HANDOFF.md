@@ -62,3 +62,9 @@ Keep `2cd6767` and `217112d872d8a0c9f33a648bec23ab8d8d384f18` together over draf
 The remote parent of this work is `d633716d8037615d9eaf66fdbefac807fd25472f` on [draft #26](https://github.com/teehihi/scam-maze-v2/pull/26). Its tree is the same as local `5588361`, including both recovered garden commits and the full terrace return record. The local L3 source checkpoint is `fb23cc7cd6ea53c65d27296e37b8ceaa20d5d119` with tree `d9739537dcc736b20646a86689bac5906781a993`. Match tree IDs when comparing the local bundle with the GitHub commits.
 
 The original handoff already included the SÓNG material patch. Do not reapply it or the withdrawn display experiment. The [L3 test](QA.md#l3-sports-threshold) starts in the public corridor. Use `--mode=family` for the longer route south and east through the department store. The L5 work is tracked separately. The map export, existing B2 service cast and reviewed L1 frontage remain in place.
+
+## 14 December 2026 — dining checkpoint
+
+Use the current draft branch. The reviewed L3 commits, handed-off TSUKI geometry and provisional light-field work are integrated. Do not reapply the 21h patches, the historical dining patch or the old bundle ref. The new L5 plan includes front-adjusted island counters and the service returns. See [the L5 check](QA.md#l5-restaurant-fit-out--14-december-2026) and [visual sources](REFERENCES.md#l5-escalator-landing-and-restaurant-fronts).
+
+The `diningprofile` diagnostic contains fixed views. The `dining` input path starts on L5 and covers part of TSUKI. Neither is evidence of a street-to-roof journey. Keep the subsequent continuous walk, lift and resume results separate. At this checkpoint the priority is the common circulation and wet entrance review, then the public activity layer and full input validation.

@@ -86,3 +86,9 @@ The L4 drawing now follows the furnished tea lounge. The sheltered shopfront vie
 The original L3 fittings and material work have been integrated with the training display, rail, footwear wall, window artwork and stock on both sides of the threshold at SÓNG. The entry podium replaced an existing rail within its collision footprint. The second pass separated reflective table surfaces and softened the contact layers.
 
 See [the visual survey](REFERENCES.md#l3-sports-and-training) and [runtime evidence](QA.md#l3-sports-threshold). The exact tenant mapping, remaining leases and hardware performance are still subject to review.
+
+## 14 December 2026 — L5 open kitchens and dining arcade
+
+- Integrated the three reviewed L3 changes on top of `d633716`. The draft reached `8fd0ef8` with matching Git trees. Applied the L5 handoff once to that tree and verified its contents against the bundle before further development.
+- Fitted the atrium restaurant, four market counters, noodle, charcoal, hot-pot, coffee and sushi service. Added Vietnamese menus, order and pickup positions, lit windows, customer seating, cooking stations, staff access, illustrated relief and a revised [L5 plan](plans/L5.svg).
+- [QA](QA.md#l5-restaurant-fit-out--14-december-2026) records the separate clearance, dish, drawing and view checks. The full-building gameplay pass and floor-by-floor follow-up remain open at this checkpoint.

@@ -5,6 +5,11 @@ import { Atelier, discardBatch } from './atelier';
 import { apparel } from './apparel';
 import type { Library } from './assemblies';
 import { b2Dining, b2FoodItem, bakeryReturn } from './b2Dining';
+import { diningRoom } from './diningRoom';
+import { marketItem } from './diningMarket';
+import { waveUnit } from './sushiPlan';
+import { waveProxy } from './sushiFront';
+import { sushiCase } from './sushiService';
 import { familyCase } from './familyFloor';
 import { bookItem } from './bookShop';
 import { teaItem } from './teaShop';
@@ -75,14 +80,19 @@ export function galleryRibbon(a: Atelier, d: Deck, mill: Mill) {
     storeFront(a, d, room, mill, false);
     const st = interiorScheme(s);
     for (const i of room.items)
-      if (i.kind !== 'plant' && borderDistance(i.b, -6, 21) < 25.4) proxyCase(a, i, d.y, st, s);
+      if (i.kind !== 'plant' && borderDistance(i.b, -6, 21) < 25.4) {
+        if (s.id===waveUnit) waveProxy(a,i,d.y);
+        else proxyCase(a, i, d.y, st, s);
+      }
   }
 }
 
 export type RetailStats = { buildMs: number; peakJobMs: number; built: number; dropped: number };
 export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Library, stats: RetailStats) {
   const releasePrints =
-    d.label === 'L4'
+    d.label === 'L5'
+      ? mill.dining.acquire()
+      : d.label === 'L4'
       ? mill.folio.acquire()
       : d.label === 'L3'
         ? mill.sport.acquire()
@@ -108,12 +118,16 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
       const s = room.s,
         st = interiorScheme(s);
       if (!close) {
-        proxyCase(a, item, d.y, st, s);
+        if(s.id===waveUnit) waveProxy(a,item,d.y);
+        else proxyCase(a, item, d.y, st, s);
         continue;
       }
       a.shade(item.b, 0, d.y + 0.016, 0, item.b.width + 0.84, item.depth + 0.76, 0.38);
       const ctx = { a, y: d.y, soffit: d.soffit, s, st, put: batch.put, mill };
       if (b2FoodItem(d, item)) b2Dining(ctx, item);
+      else if(s.id===waveUnit) sushiCase(ctx,item);
+      else if(d.label==='L5' && s.form==='island') marketItem(ctx,item);
+      else if(d.label==='L5' && s.use!=='wc') diningRoom(ctx,room,item);
       else if (s.id === 'B1-27') optics(ctx, item);
       else if (s.id === 'B1-28') leather(ctx, item);
       else if (s.id === 'B1-29' && (item.kind === 'wall' || item.kind === 'plinth')) trainers(ctx, item);

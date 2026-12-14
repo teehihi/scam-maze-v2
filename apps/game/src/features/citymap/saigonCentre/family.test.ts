@@ -90,6 +90,27 @@ describe('L3 sport and family shop fittings', () => {
     }
   });
 
+  it('supports the three headless looks without crossing the podium or overlapping the wall', () => {
+    const room = floorPlan(d).rooms.find((r) => r.s.id === 'L3-28')!;
+    const i = room.items.find((i) => i.number === 13)!;
+    expect(i.kind).toBe('rail');
+    const counts = new Set<number>();
+    for (let j = 0; j < 3; ++j) {
+      const { box, triangles } = geometry((a) => trackLook(a, j, true));
+      expect(box.min.y).toBeCloseTo(0, 5);
+      expect(box.max.y).toBeCloseTo(1.572, 3);
+      const size = [1.04, 1.046, 1.021][j];
+      const q = box.applyMatrix4(
+        new T.Matrix4().makeRotationY((j - 1) * 0.24).scale(new T.Vector3().setScalar(size)),
+      );
+      q.translate(new T.Vector3(0.812 * (j - 1), 0, j === 1 ? 0.133 : -0.122));
+      expect(Math.max(Math.abs(q.min.z), Math.abs(q.max.z))).toBeLessThan(i.depth * 0.5);
+      expect(Math.max(Math.abs(q.min.x), Math.abs(q.max.x))).toBeLessThan(i.b.width * 0.5);
+      counts.add(triangles);
+    }
+    expect(counts.size).toBe(3);
+  });
+
   it('leaves a continuous walking lane past the glass and through the four entries', () => {
     const m = createCentreMotion(furnishingAt);
     const walk = [

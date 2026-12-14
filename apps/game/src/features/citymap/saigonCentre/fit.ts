@@ -2,6 +2,7 @@ import { clamp, point, side, type Bay, type Point } from './geometry';
 import { type Deck } from './plan';
 import { programme, type Space, type Use } from './programme';
 import { gardenBoundary, GARDEN_LEVEL, outdoorSeats, teaReturn } from './gardenPlan';
+import { wavePlan, waveUnit } from './sushiPlan';
 import { COLUMNS } from './structure';
 
 export type Fitting =
@@ -28,7 +29,7 @@ export type Fitting =
   | 'directory'
   | 'banquette'
   | 'kitchen';
-export type Placement = { b: Bay; depth: number };
+export type Placement = { b: Bay; depth: number; round?: boolean };
 export type Item = Placement & { kind: Fitting; number: number; use: Use };
 export type Partition = Placement & { kind: 'back' | 'side' | 'window' | 'service' | 'privacy' };
 export type Room = { s: Space; walls: Partition[]; items: Item[] };
@@ -58,9 +59,10 @@ export function rotated(base: Bay, u: number, v: number, width: number, turn = 0
     s = Math.sin(turn);
   return { x, z, dx: base.dx * c - base.dz * s, dz: base.dz * c + base.dx * s, width };
 }
-export function insideBlock({ b, depth }: Placement, x: number, z: number, r = 0) {
+export function insideBlock({ b, depth, round }: Placement, x: number, z: number, r = 0) {
   const dx = x - b.x,
     dz = z - b.z;
+  if(round) return dx*dx+dz*dz < (b.width*.5+r)**2;
   return Math.abs(dx * b.dx + dz * b.dz) < b.width / 2 + r && Math.abs(dz * b.dx - dx * b.dz) < depth / 2 + r;
 }
 
@@ -127,6 +129,7 @@ export function furnish(s: Space): Room {
         continue;
       }
       if (form !== 'portal') wall('side', k * (a - 0.063), d * 0.5, d - 0.015, 0.126, -k * right);
+      if(s.id===waveUnit) continue;
       wall(use === 'wc' ? 'side' : 'window', (k * (w + entry)) / 4, 0.123, (w - entry) / 2, 0.18);
     }
   }
@@ -141,6 +144,12 @@ export function furnish(s: Space): Room {
     return room;
   }
   if (form === 'island') {
+    // The two long stalls beside the upper department landing serve
+    // towards the public side. Leave a full work lane within the lease.
+    if (s.id === 'L5-16' || s.id === 'L5-17') {
+      for (const k of [-1, 1]) item('counter', k * w / 4, 0.612, w / 2 - 0.12, 1.014);
+      return room;
+    }
     const alongW = w >= d,
       long = Math.max(w, d),
       short = Math.min(w, d);
@@ -165,12 +174,16 @@ export function furnish(s: Space): Room {
         item(kind, alongW ? t : -off, d / 2 + (alongW ? off : t), span - 0.22, size, turn);
       }
     }
-    if (double && long > 3.34) {
+    if (double && long > 3.34 && s.id !== 'L5-18') {
       item('screen', 0, d / 2, Math.min(long * 0.41, 3.8), 0.18, alongW ? 0 : right);
     }
     return room;
   }
 
+  if(s.id===waveUnit){
+    wavePlan(room,item);
+    return room;
+  }
   if (catering(use)) {
     if (s.id === 'L4-15') {
       // The tea lounge shares service with the bar across the aisle.
@@ -184,6 +197,11 @@ export function furnish(s: Space): Room {
     const quick = form === 'food' || d < 4.9;
     if (quick) {
       const length = Math.max(1.7, w - 0.9);
+      if (s.id === 'L5-23') {
+        // The atrium window stays open behind the pass. Chilled prep and
+        // service cabinets occupy only the side bays outside the centre.
+        for(const k of [-1,1]) item('kitchen',k*8.628,2.19,3.463,.914);
+      }
       if (d > 3.04) item('kitchen', 0, d - 0.63, Math.min(12, w - 0.64), 0.86);
       item('counter', 0, clamp(d * 0.31, 0.81, 1.49), Math.min(12, length), Math.min(0.99, d * 0.34));
       if (w > 15) item('plant', -a + 0.91, 1.22, 0.92, 0.92);
@@ -192,18 +210,23 @@ export function furnish(s: Space): Room {
     const open = use === 'court';
     const bar =
       !open && (use === 'bakery' || use === 'tea' || use === 'cafe' || use === 'sushi' || use === 'dessert');
-    const tail = open ? 0.24 : bar ? 2.95 : 1.47;
+    // Offset an open pass from the cookline. Keep end access for staff,
+    // a cross aisle for guests and the existing front-door centreline.
+    const pass = s.id.startsWith('L5-') && d >= 8.5 &&
+      (use === 'noodles' || use === 'grill' || bar || s.id === 'L5-12');
+    const tail = open ? 0.24 : pass ? 4.49 : bar ? 2.95 : 1.47;
     if (!open) {
       const pieces = Math.max(1, Math.ceil((w - 0.68) / 8));
       const span = (w - 0.63) / pieces;
       for (let j = 0; j < pieces; j++) item('kitchen', (j - (pieces - 1) / 2) * span, d - 0.71, span - 0.028, 0.92);
-      if (bar) item('counter', 0, d - 2.38, Math.min(w - 1.96, 11.8), 0.92);
+      if (pass) item('counter', 0, d - 2.76, Math.min(w - 3.46, 11.8), 0.98);
+      else if (bar) item('counter', 0, d - 2.38, Math.min(w - 1.96, 11.8), 0.92);
       if (!bar && w > 6.05) item('host', -entry * 0.5 - 0.41, 1.07, 1.01, 0.72);
     }
     const maxV = d - tail,
       first = open ? 0.36 : 1.8,
       free = maxV - first;
-    const rows = Math.floor((free + 0.16) / 2.74);
+    const rows = Math.max(pass && free >= 2.16 ? 1 : 0, Math.floor((free + 0.16) / 2.74));
     if (rows > 0) {
       const columns = Math.floor((a - 1.08) / 2.56);
       for (const k of [-1, 1])

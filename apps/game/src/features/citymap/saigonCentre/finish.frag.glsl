@@ -231,6 +231,52 @@ void main(){
       teeth=mix(teeth,.28,fade);
     #endif
     rgb*=.68+.46*teeth;
+  #ifdef SC_DINING
+  }else if(kind==28){
+    // Paint read through the clear ribbed facing. Stagger the dots,
+    // vary their radii and filter to an average tint at grazing angles.
+    vec2 s=uv*vec2(25.4,24.2);
+    vec2 grad=fwidth(s);
+    s.x+=.51*mod(floor(s.y),2.);
+    vec2 cell=floor(s);
+    vec2 paper=cell*.039;
+    float cloud=texture2D(uNoise,paper*vec2(.188,.46)+vec2(.032*sin(paper.y*1.8),.067*sin(paper.x*1.52))).r;
+    float v=cloud+.204*(rand2(cell)-.5)+.176*sin(paper.y*1.91+sin(paper.x*.62))-.022*paper.y;
+    vec3 spot=mix(vec3(.005,.027,.111),vec3(.015,.305,.411),smoothstep(.14,.594,v));
+    spot=mix(spot,vec3(.378,.724,.788),smoothstep(.523,.831,v));
+    float r=length(fract(s)-.5);
+    float aa=min(.46,max(grad.x,grad.y)*.63);
+    float coverage=1.-smoothstep(.486-aa,.563+aa,r);
+    rgb*=mix(vec3(.669,.803,.876),spot,mix(coverage,.812,smoothstep(.61,1.79,length(grad))));
+    rgb*=.74+.56*exp(-abs(uv.y-2.99)*3.61);
+    bump=.001;
+  }else if(kind==29||kind==30){
+    // Scalloped perforated steel and the wider, softer shadows below
+    // the downlights share a repeat but have independent projections.
+    vec2 s=uv*(kind==29?vec2(13.,23.):vec2(8.,13.7));
+    vec2 edge=fwidth(s);
+    s.x+=.5*mod(floor(s.y),2.);
+    float h=fract(s.y);
+    float x=abs(fract(s.x)-.5);
+    float spread=h-.12-1.66*x*x;
+    float spread2=h-1.12+1.66*(.5-x)*(.5-x);
+    float dist=min(abs(spread),abs(spread2));
+    if(kind==29){
+      // A subpixel steel filigree aliased to bright moving pinholes at
+      // the restaurant entry. Let the open stencil fade before that limit.
+      float projected=max(edge.x,edge.y);
+      float width=.077*(1.-smoothstep(.094,.31,projected));
+      if(dist>=width)discard;
+      rgb*=.71+.21*rand2(floor(s));
+      rough=max(rough,.49);
+    }else{
+      float wall=smoothstep(.04,.95,uv.y);
+      float umbra=.17+.34*exp(-abs(uv.y-2.12));
+      rgb*=1.-wall*umbra*(1.-smoothstep(.015,.342+edge.x*.21,dist));
+      float lamp=abs(fract((uv.x-.21)/1.41)-.5);
+      rgb*=.83+.62*exp(-lamp*lamp*8.-pow(abs((uv.y-2.39)*1.07),2.));
+    }
+  #endif
   }else if(kind==13){
     vec2 f=uv/vec2(.3,.095);f.x+=mod(floor(f.y),2.)*.5;
     rgb*=.86+.23*rand2(floor(f));

@@ -18,8 +18,12 @@ import { bodyCare, facesVoid, catering, rotated, valuables, type Room } from './
 import { borderDistance, point, type Bay } from './geometry';
 import { teaFascia, teaFloor, teaReturn } from './gardenPlan';
 import { horologyFront } from './horology';
+import { waveUnit } from './sushiPlan';
+import { waveFront } from './sushiFront';
 import { familyCeiling } from './familyCeiling';
 import { bookHead, bookCeiling } from './bookShop';
+import { restaurantHead, restaurantWindow, restaurantSoffit } from './diningFront';
+import { marketFront } from './diningMarket';
 import { teaCeiling } from './teaShop';
 import { opticFront } from './optics';
 import { GROUND, type Deck } from './plan';
@@ -380,6 +384,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
     return;
   }
   if (form === 'island') {
+    if (d.label === 'L5') return marketFront(a,d,s,mill,fine);
     if (s.id === 'L2-50') return horologyFront(a, d, s, mill.print, fine);
     if (s.id === 'L2-49' || s.id === 'L2-51') return apparelFront(a, d, s, mill.print, fine);
     if (hasVanity(s)) return vanityFront(a, d, s, mill.print, fine);
@@ -387,9 +392,14 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
     if (fine && depth > 1.7) a.rug(b, 0, y + 0.014, depth * 0.5, w, depth, st.floor);
     return;
   }
+  if (s.id===waveUnit) {
+    for(const part of walls)if(part.kind!=='window')a.block(part.b,0,y+h/2,0,part.b.width,h,part.depth,st.lining);
+    return waveFront(a,d,s,mill.print,fine);
+  }
   const food = catering(use),
     open = form === 'open';
-  const lintel = open
+  const restaurant = d.label === 'L5' && food;
+  const lintel = restaurant ? restaurantHead(a,d,s,mill,st,fine) : open
     ? h
     : s.id === 'L4-14'
       ? bookHead(a, d, s, mill.print, fine)
@@ -400,7 +410,8 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
           : frontSign(a, s, st, y, h, mill, fine);
   for (const { b: f, kind, depth: t } of walls) {
     if (kind === 'window') {
-      glazing(a, f, y, lintel, st, fine, food);
+      if(restaurant) restaurantWindow(a, f, s, y, lintel, st, fine);
+      else glazing(a, f, y, lintel, st, fine, food);
       continue;
     }
     if ((kind === 'back' || kind === 'side') && (facesVoid(f) || entryReturn(s, f))) {
@@ -436,6 +447,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
   const floor = form === 'portal' ? veneer(0xc58d5d) : st.floor;
   if (s.id === 'L4-16') a.plane(teaFloor, y + 0.012, floor);
   else a.rug(b, 0, y + 0.012, depth * 0.5, w - 0.085, depth - 0.082, floor);
+  if (restaurant) return restaurantSoffit(a,d,s,st);
   if (d.label === 'L3' && familyCeiling(a, d, s, st)) return;
   if (s.id === 'L4-14') return bookCeiling(a, d, s);
   if (s.id === 'L4-15' || s.id === 'L4-16') return teaCeiling(a, d, s, mill.print);

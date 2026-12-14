@@ -251,7 +251,7 @@ const ovenGlow = light(0xff9927, 1.34);
 const coffee = paint(0x572516, Finish.enamel, 0.39);
 
 /** Espresso group, steam arms, hopper, tamper and warming cups. */
-function coffeeMachine(a: Atelier, dark: boolean) {
+export function coffeeMachine(a: Atelier, dark: boolean) {
   const enamel = dark ? red : green;
   a.box(0.086, 0.036, 0, 0.633, 0.069, 0.409, steelPan);
   a.box(0.086, 0.125, 0.137, 0.627, 0.241, 0.167, enamel);
@@ -274,7 +274,7 @@ function coffeeMachine(a: Atelier, dark: boolean) {
   for (let i = 0; i < 10; i++) a.box(i * 0.052 - 0.153, 0.079, -0.057, 0.009, 0.016, 0.241, nickel);
 }
 
-function brothLine(a: Atelier, kind: number) {
+export function brothLine(a: Atelier, kind: number) {
   a.box(0, 0.042, 0, 1.062, 0.078, 0.647, steelPan);
   for (let j = 0; j < 3; j++) {
     const x = (j - 1) * 0.329,
@@ -297,7 +297,7 @@ function brothLine(a: Atelier, kind: number) {
   }
 }
 
-function tray(a: Atelier, style: number) {
+export function tray(a: Atelier, style: number) {
   const pastry = style < 3;
   const china = style === 5 ? green : style === 4 ? red : ceramic;
   const wood = style === 2 ? walnut : style === 1 ? beech : steelPan;
@@ -461,7 +461,7 @@ function displayFood(c: Joinery, i: Item) {
   }
 }
 
-function stackKitchen(a: Atelier, style: number) {
+export function stackKitchen(a: Atelier, style: number) {
   const pastry = style === 0;
   for (let j = 0; j < 5; j++) {
     const x = (j - 2) * 0.181;
@@ -521,7 +521,7 @@ function bakeryOven(a: Atelier) {
       a.tube([0.441, h + k * 0.121, -0.239], [0.441, h + k * 0.121, -0.282], 0.035, k % 2 ? steelPan : ovenGlow, 8);
   }
 }
-function basin(a: Atelier) {
+export function basin(a: Atelier) {
   a.box(0, 0.012, 0, 0.748, 0.024, 0.486, nickel);
   a.box(0, 0.022, 0, 0.657, 0.009, 0.391, steelPan);
   a.round(0, 0.026, 0, 0.047, 0.011, nickel, 8);

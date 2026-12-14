@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { cpus, platform, release } from 'node:os';
 import { parseArgs } from 'node:util';
+import { diningPath, diningSpawn, diningViews } from './qa-saigon-dining.mjs';
 import { familyPath, familySpawn, familyViews, trackPath } from './qa-saigon-family.mjs';
 import { walkB2 } from './qa-saigon-b2.mjs';
 import { gallerySpawn, walkGallery } from './qa-saigon-gallery.mjs';
@@ -36,7 +37,7 @@ const mode = opt.mode,
   base = new URL(process.env.BASE || 'http://127.0.0.1:4173').origin;
 const width = Number(opt.width),
   height = Number(opt.height);
-if (!['benchmark', 'route', 'ride', 'survey', 'l1', 'b2', 'b2profile', 'gallery', 'galleryprofile', 'garden', 'gardenprofile', 'terrace', 'track', 'family', 'familyprofile', 'resume'].includes(mode)) throw Error('Unknown mode');
+if (!['benchmark', 'route', 'ride', 'survey', 'l1', 'b2', 'b2profile', 'gallery', 'galleryprofile', 'garden', 'gardenprofile', 'terrace', 'dining', 'diningprofile', 'track', 'family', 'familyprofile', 'resume'].includes(mode)) throw Error('Unknown mode');
 if (opt.probe && (mode !== 'l1' || opt.film)) throw Error('Run L1 collision probes separately from the film');
 if (![width, height].every((x) => Number.isInteger(x) && x >= 180 && x <= 3840)) throw Error('Invalid viewport');
 const destination = path.resolve(opt.out);
@@ -53,6 +54,8 @@ const starts = {
   b2: b2Spawn,
   b2profile: b2Spawn,
   track: familySpawn,
+  dining: diningSpawn,
+  diningprofile: diningSpawn,
   family: familySpawn,
   familyprofile: familySpawn,
   gallery: gallerySpawn,
@@ -64,8 +67,8 @@ const starts = {
   l1: '&t=411,-34&ty=0.17&yaw=-1.66&pitch=0.21',
   route: '&t=411,-34&ty=0.17&yaw=-1.57&pitch=0.08',
 };
-const walks = { track: trackPath, family: familyPath, garden: gardenPath, terrace: terracePath };
-const profiles = { familyprofile: familyViews, gardenprofile: gardenViews };
+const walks = { dining: diningPath, track: trackPath, family: familyPath, garden: gardenPath, terrace: terracePath };
+const profiles = { diningprofile: diningViews, familyprofile: familyViews, gardenprofile: gardenViews };
 if (profiles[mode] && opt.film) throw Error('Fixed camera profiles cannot record a walk');
 const query = starts[mode] ?? '&t=406,-34&ty=0.17&yaw=-1.57&pitch=0.08';
 const url = mode === 'resume' ? base + '/' : base + entry + query + '&hour=13&weather=clear';

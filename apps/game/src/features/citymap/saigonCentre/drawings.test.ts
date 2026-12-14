@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 import { catering, bodyCare, floorPlan, garments, rotated, valuables, type Placement } from './fit';
 import { area, point, rect, type Point, type Ring } from './geometry';
 import { bed, gardenFixed, gardenGate, gardenOpening, outdoorSeats, teaFloor } from './gardenPlan';
+import { waveUnit } from './sushiPlan';
 import { roots } from './terraceGarden';
 import {
   ATRIUM,
@@ -85,6 +86,7 @@ function ring(p: Ring, fill: string, line = 'none', width = 1, opacity = 1) {
 function path(b: Placement) {
   const w = b.b.width * 0.5,
     d = b.depth * 0.5;
+  if (b.round) return Array.from({length:24},(_,j)=>point(b.b,w*Math.cos(j*Math.PI/12),d*Math.sin(j*Math.PI/12)));
   return rect(-w, -d, w, d).map(([u, v]) => point(b.b, u, v));
 }
 function plan(d: Deck) {
@@ -147,13 +149,14 @@ function plan(d: Deck) {
       label(973, 830, d === GROUND ? 'GALLERY' : 'ATRIUM', 16, 'middle', ink, 700),
     );
   for (const [x, z] of columns) out.push(ring(rect(x - 0.395, z - 0.395, x + 0.395, z + 0.395), '#596061'));
-  for (const { s, items } of rooms) {
+  for (const { s, items, walls } of rooms) {
     const h = colour[category(s)];
     out.push(
       '<g><title>' + escape(s.id + '  ' + s.name + '  ·  ' + s.use) + '</title>',
       ring(s.id === 'L4-16' ? teaFloor : s.plan, h, h, 1.6, 0.21),
     );
     if (s.use !== 'core') {
+      if(s.id===waveUnit)for(const part of walls)if(part.kind==='window') out.push(ring(path(part),'#094e71'));
       for (const i of items) out.push(ring(path(i), h, 'none', 0, 0.45));
       const face = rotated(s.front, 0, 0, Math.min(s.entry, 4.6));
       if (s.form !== 'open' && s.form !== 'island') out.push(ring(path({ b: face, depth: 0.23 }), '#fffefa'));

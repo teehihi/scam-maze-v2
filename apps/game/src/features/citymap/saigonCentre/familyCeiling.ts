@@ -64,13 +64,14 @@ export function familyCeiling(a: Atelier, d: Deck, s: Space, st: Scheme) {
       a.block(b, off, y - 0.082, l / 2, 0.059, 0.014, l - 1.41, cool);
     }
     if (s.id === 'L3-28') {
-      // Warm bell pendants over the lower islands; three suspended
-      // chevrons share a ridge over the axis of the five-metre entry.
+      // The two bell pendants flank the training display. Viewed through
+      // the entrance, three lines meet above the centre of the plinth.
+      const centre = 2.5475;
       const copper = paint(0xb0874f, Finish.steel, 0.4, 0.5);
       for (const k of [-1, 1]) {
         for (const v of [3.3, 5.95]) {
-          const u = k * 3.56;
-          const h0 = y - 0.724;
+          const u = v < 4 ? k * 3.56 : centre + k * 1.94;
+          const h0 = y - (v < 4 ? 0.724 : 1.017);
           a.tube(locate(b, u, h - 0.123, v), locate(b, u, h0 + 0.187, v), 0.011, rail, 6);
           form(
             a,
@@ -90,17 +91,17 @@ export function familyCeiling(a: Atelier, d: Deck, s: Space, st: Scheme) {
           a.round(...locate(b, u, h0 - 0.013, v), 0.165, 0.029, soft, 14);
         }
         for (let j = 0; j < 3; j++) {
-          const z = 1.54 + j * 0.294;
-          const start = locate(b, 0, y - 0.614, z),
-            end = locate(b, 2.12 * k, y - 0.614, z + 1.052);
+          const z = 4.966 + j * 0.325;
+          const start = locate(b, centre, y - 0.676, z),
+            end = locate(b, centre + 2.12 * k, y - 0.676, z - 1.02);
           a.beam(start, end, 0.108, 0.091, rail);
           start[1] -= 0.056;
           end[1] -= 0.056;
           a.beam(start, end, 0.074, 0.027, cool);
           if (j !== 1)
             a.tube(
-              locate(b, 2.12 * k, y - 0.61, z + 1.052),
-              locate(b, 2.12 * k, h - 0.13, z + 1.052),
+              locate(b, centre + 2.12 * k, y - 0.676, z - 1.02),
+              locate(b, centre + 2.12 * k, h - 0.13, z - 1.02),
               0.009,
               rail,
               5,
