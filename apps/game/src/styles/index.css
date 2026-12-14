@@ -299,6 +299,8 @@ input, textarea, [contenteditable="true"] {
 
 /* A compact action rail: no panel or animation narration over the plate. */
 .rice-context-stack {
+  --rice-row: 1.85rem;
+  --rice-key: 1.22rem;
   position: absolute;
   top: clamp(4rem, 27vh, 13rem);
   left: clamp(.9rem, 3.5vw, 4.5rem);
@@ -312,10 +314,26 @@ input, textarea, [contenteditable="true"] {
   color: #f6f4f1;
   text-shadow: 0 1px 3px #100e16, 0 0 7px #100e1699;
 }
-.rice-context-action { pointer-events: auto; cursor: pointer; display: flex; min-height: 1.85rem; align-items: center; gap: .5rem; border-radius: .2rem; }
+/* A single rail links the actual controls, from the first to the last key.
+   Keep it off for a lone action (e.g. during a pour). */
+.rice-context-stack:has(> .rice-context-action + .rice-context-action)::before {
+  content: "";
+  position: absolute;
+  inset-block: calc(var(--rice-row) / 2);
+  left: calc(var(--rice-key) / 2 - 1px);
+  width: 2px;
+  background: #ece9e4;
+  box-shadow: 0 0 0 1px #151218d9;
+  pointer-events: none;
+}
+.rice-context-action > span {
+  -webkit-text-stroke: 2px #171318;
+  paint-order: stroke fill;
+}
+.rice-context-action { pointer-events: auto; cursor: pointer; display: flex; min-height: var(--rice-row); align-items: center; gap: .5rem; border-radius: .2rem; }
 .rice-context-action:is(:hover,:focus-visible,[data-held=true]) { color: #ece0ff; }
 .rice-context-action:focus-visible { outline: 1px solid #ece0ff; outline-offset: .2rem; }
-.rice-context-action kbd { display: grid; place-items: center; width: 1.22rem; height: 1.22rem; border: 1px solid #ffffffcc; border-radius: 4px; background: #f7f5f0; color: #18161d; box-shadow: 0 1px 3px #100e1673; font-size: .67rem; font-weight: 650; line-height: 1; text-shadow: none; }
+.rice-context-action kbd { display: grid; place-items: center; position: relative; width: var(--rice-key); height: var(--rice-key); border: 1px solid #ffffffcc; border-radius: 4px; background: #f7f5f0; color: #18161d; box-shadow: 0 1px 3px #100e1673; font-size: .67rem; font-weight: 650; line-height: 1; text-shadow: none; }
 .rice-context-action[data-held=true] kbd { background: #dfd4f5; border-color: #dfd4f5; }
-@media (pointer: coarse) { .rice-context-action { min-height: 2.75rem; } }
+@media (pointer: coarse) { .rice-context-stack { --rice-row: 2.75rem; } }
 @media (max-width: 650px) { .rice-context-stack { top: 12vh; left: 3vw; } }

@@ -10,7 +10,7 @@ it('uses open real holes, a rolled rim and actual utensils',()=>{
   const nearWall=(angle:number)=>{
     const direction=new Vector3(Math.sin(angle),0,Math.cos(angle));
     const eye=direction.clone().multiplyScalar(.058);eye.y=.008+.0166*.5;
-    return new Raycaster(eye,direction.negate(),.001,.016).intersectObject(cup,true);
+    return new Raycaster(eye,direction.negate(),.001,.016).intersectObject(cup.children[0],false);
   };
   expect(nearWall(Math.PI*2*.50/18)).toHaveLength(0);
   expect(nearWall(Math.PI*2*.95/18).length).toBeGreaterThan(0);
@@ -29,13 +29,13 @@ it('bundles static props by material and keeps them within the existing table',(
   disposeScene(group);
 });
 
-it('gives all four caddy spoons pressed steel bowls and a distinct reflective material',()=>{
+it('gives all three caddy spoons pressed steel bowls and a distinct reflective material',()=>{
   const cup=perforatedCaddy();
   const parts:Mesh[]=[];
   cup.traverse(node=>{
     if(node instanceof Mesh&&node.material.name==='inox-caddy-spoons')parts.push(node);
   });
-  expect(parts).toHaveLength(8);
+  expect(parts).toHaveLength(6);
   expect(new Set(parts.map(part=>part.material)).size).toBe(1);
   const steel=parts[0].material as MeshStandardMaterial;
   expect(steel.metalness).toBeGreaterThan(.8);
@@ -45,6 +45,33 @@ it('gives all four caddy spoons pressed steel bowls and a distinct reflective ma
   const size=head.boundingBox!.getSize(new Vector3());
   expect(size.y).toBeGreaterThan(.05);
   expect(size.z).toBeLessThan(.011);
-  expect(new Set(parts.map(part=>part.parent)).size).toBe(4);
+  expect(new Set(parts.map(part=>part.parent)).size).toBe(3);
+  disposeScene(cup);
+});
+
+it('keeps every caddy utensil disjoint and inside the holder up to the lip',()=>{
+  const cup=perforatedCaddy();
+  cup.updateMatrixWorld(true);
+  const items=cup.children.filter(node=>/^caddy-(chopstick|spoon)-/.test(node.name));
+  expect(items).toHaveLength(13);
+  const p=new Vector3();
+  const boxes=items.map(item=>{
+    const bounds:Box3[]=[];
+    item.traverse(node=>{
+      if(!(node instanceof Mesh))return;
+      const vertices=node.geometry.attributes.position;
+      for(let i=0;i<vertices.count;i++){
+        p.fromBufferAttribute(vertices,i).applyMatrix4(node.matrixWorld);
+        if(p.y<=.121)expect(Math.hypot(p.x,p.z),item.name+' at the rim').toBeLessThan(.047);
+      }
+      bounds.push(new Box3().setFromObject(node,true));
+    });
+    return bounds;
+  });
+  for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
+    for(const a of boxes[i])for(const b of boxes[j]){
+      expect(a.intersectsBox(b),items[i].name+' versus '+items[j].name).toBe(false);
+    }
+  }
   disposeScene(cup);
 });

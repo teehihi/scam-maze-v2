@@ -88,20 +88,31 @@ export function perforatedCaddy(){
   caddy.add(shadow(new T.Mesh(mesh,steel)),ring(r-.0004,.0021,h,steel),ring(r-.001,.0021,.003,steel));
   const base=cylinder(r-.001,r-.003,.003,dark);base.position.y=.006;caddy.add(base);
   const wood=[mat(0xbc864d,.74),mat(0xcfa366,.70),mat(0x8b6038,.7)];
-  for(let i=0;i<13;i++){
-    const h0=.181+rng(i+81)*.032,a=i*2.4,rad=.006+rng(i)*.022;
-    const stick=cylinder(.00235,.0014,h0,wood[i%3],7);
-    stick.position.set(Math.cos(a)*rad,.018+h0/2,Math.sin(a)*rad);
-    stick.rotation.x=(rng(i+11)-.5)*.24; stick.rotation.z=(rng(i+41)-.5)*.22;caddy.add(stick);
+  // Two separate compartments in the packing layout, not geometry through
+  // geometry. Negative Z holds staggered pairs; positive Z has three thin
+  // spoon slots with clearance through the rolled rim and above it.
+  const stickSlots=[
+    [-.018,-.034],[-.006,-.035],[.006,-.035],[.018,-.033],
+    [-.025,-.022],[-.012,-.023],[.001,-.023],[.014,-.023],[.026,-.021],
+    [.002,-.011],
+  ];
+  for(const [i,[x,z]] of stickSlots.entries()){
+    const length=.181+rng(i+81)*.032, stalk=cylinder(.00235,.0014,length,wood[i%3],7);
+    stalk.name='caddy-chopstick-'+i;
+    stalk.position.set(x,.0075+length/2,z);
+    // Tiny variations rather than randomly crossing the utensil lanes.
+    stalk.rotation.set((i%2?.007:-.006),i*.55,(i%3-1)*.008);
+    caddy.add(stalk);
   }
   const cutlery=caddyCutlery();
-  for(let i=0;i<4;i++){
-    const angle=i*1.58;
+  for(let i=0;i<3;i++){
     const spoon=new T.Group();
+    spoon.name='caddy-spoon-'+i;
     spoon.add(shadow(new T.Mesh(cutlery.handle.clone(),cutlery.material)),
       shadow(new T.Mesh(cutlery.bowl.clone(),cutlery.material)));
-    spoon.position.set(.026*Math.cos(angle),.012,.025*Math.sin(angle));
-    spoon.rotation.set((i%2?.055:-.032),-angle+Math.PI/2,(i%2?.079:-.068));
+    spoon.position.set([-.006,.006,-.004][i],-.008,.004+.017*i);
+    spoon.rotation.set(.018,0,(i%2?.011:-.011));
+    spoon.scale.y=[1.01,.99,1.04][i];
     caddy.add(spoon);
   }
   cutlery.bowl.dispose();
@@ -152,14 +163,14 @@ function caddyCutlery(){
   ].map(([x,y])=>new T.Vector2(x,y)),28);
   press.scale(1,1,1.40);
   press.rotateX(Math.PI/2);
-  press.translate(0,.149,.0017);
+  press.translate(0,.160,.0017);
   const bowl=press.toNonIndexed();
   press.dispose();
   const shape=new T.Shape();
-  shape.moveTo(-.005,.137);
+  shape.moveTo(-.005,.149);
   shape.bezierCurveTo(-.0029,.104,-.0041,.061,-.007,.026);
   shape.bezierCurveTo(-.008,.014,.008,.014,.007,.026);
-  shape.bezierCurveTo(.0041,.061,.0029,.104,.005,.137);
+  shape.bezierCurveTo(.0041,.061,.0029,.104,.005,.149);
   shape.closePath();
   const handle=new T.ExtrudeGeometry(shape,{depth:.0011,bevelSize:.00045,
     bevelThickness:.00035,bevelSegments:2,curveSegments:8});
