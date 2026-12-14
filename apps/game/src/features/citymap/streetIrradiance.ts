@@ -42,6 +42,9 @@ export class StreetIrradiance {
   update(x: number, z: number, sun: Vector3, cloud: number, useMap: boolean) {
     const left = quantize(x), top = quantize(z);
     this.bounds.w = MathUtils.smoothstep(sun.y, .04, .23) * (1 - .86 * MathUtils.smoothstep(cloud, .25, .95));
+    // Animated traffic reuses the light list and leaves the static map untouched.
+    const slope = -1 / Math.max(.48, sun.y);
+    this.lights.uniforms.uVehicleShadow.value.set(sun.x * slope, sun.z * slope, useMap ? .22 : .91);
     const lampsOn = this.lights.uniforms.uStreetLight.value.x > .001;
     if (left === this.bounds.x && top === this.bounds.y && useMap === this.useMap && lampsOn === this.lampsOn &&
         (this.direction.dot(sun) > .99997 || (this.direction.y <= .04 && sun.y <= .04))) return false;
@@ -148,7 +151,7 @@ export class StreetIrradiance {
     const previous = material.onBeforeCompile;
     const previousKey = material.customProgramCacheKey;
     const key = previousKey.call(material);
-    material.customProgramCacheKey = () => key + "-street-sky-v2";
+    material.customProgramCacheKey = () => key + "-street-sky-v3";
     material.onBeforeCompile = (shader, renderer) => {
       previous.call(material, shader, renderer);
       if (shader.uniforms.uStreetIrradiance) return;

@@ -69,3 +69,29 @@ it("sorts into four persistent slots and fades the last emitter as the fifth app
   lights.update(0, 0, 1, .7, [8, -12, 12, 3, 1].map(x => vehicle(x)));
   expect(emitters[14]).toBe(0);
 });
+
+it("follows moving tyres through daylight without relighting fixtures or re-uploading the block", () => {
+  const sky = new StreetIrradiance([], []);
+  sky.lights.sources.push({ x: 0, z: 2, height: 4, output: .62 });
+  const { uCarLamps, uStreetLight, uVehicleShadow, uWetLamps, uRoadCars } = sky.lights.uniforms;
+  const sun = new Vector3(1, 1, 0).normalize();
+  sky.lights.update(0, 0, 0, .7, [vehicle(-2, false), vehicle(8)]);
+  sky.update(0, 0, sun, .15, false);
+  expect(uStreetLight.value.x).toBe(0);
+  expect(uWetLamps.value.every(v => v === 0)).toBe(true);
+  expect(uCarLamps.value[2]).toBe(1);
+  expect(uRoadCars.value[0]).toBe(8);
+  expect(uVehicleShadow.value.x).toBeCloseTo(-1);
+  expect(uVehicleShadow.value.y).toBeCloseTo(0);
+  const fallback = uVehicleShadow.value.z;
+  const version = sky.texture.version;
+  sky.lights.update(0, 0, 0, .7, [vehicle(7)]);
+  expect(sky.update(0, 0, sun, .15, false)).toBe(false);
+  expect(sky.texture.version).toBe(version);
+  expect(uRoadCars.value[0]).toBe(7);
+  sky.update(0, 0, sun, .15, true);
+  expect(uVehicleShadow.value.z).toBeLessThan(fallback);
+  sky.lights.update(0, 0, 0, 0, []);
+  expect(uCarLamps.value[2]).toBe(0);
+  sky.texture.dispose();
+});

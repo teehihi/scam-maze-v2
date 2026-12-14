@@ -36,7 +36,7 @@ import { RESIDENCE_GARAGE } from "./cityResidenceAmenitiesPlan";
 import { residenceRectOutsideHole } from "./cityResidencePlan";
 import { addSongXanhFacadeBounce, songXanhStreetLightWeight } from "./citySongXanhNight";
 import { mountSouthBackdrop } from "./citySouthSkyline";
-import { insideVinfastLot, vinfastLotClear } from "./vinfastShowroomSite";
+import { insideVinfastLot, vinfastLotClear, VINFAST_BUILDING, VINFAST_X } from "./vinfastShowroomSite";
 import { PARK_TURF_CELL_METERS, parkTurfGeometry, parkTurfProfile, planParkTurf } from "./cityParkTurf";
 import { mountParkModels } from "./cityParkModels";
 import { buildQ10PocketPark, medianPlantings, Q10_POCKET_PARK } from "./cityPocketPark";
@@ -235,6 +235,10 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   if (opts.nativeShade && SOFT_GL) skyAccess.crowns.push(...opts.nativeShade.crowns);
   const sources = skyAccess.lights.sources;
   if (opts.nativeShade) sources.push(...opts.nativeShade.streetSources);
+  // Three samples across the luminous showroom fascia, facing the pavement.
+  if (vinfastSiteReady) for (const offset of [-4.95, 0, 4.95]) {
+    sources.push({ x: VINFAST_X + offset, z: VINFAST_BUILDING.z0 - .201, height: 5.37, output: -.78 });
+  }
   for (const { x, z } of meshData.lampEmitters) sources.push({ x, z, height: 7.68, output: .52 });
   for (const panel of meshData.litFrontages) if (panel.y < 4.2 && Math.max(panel.sx, panel.sz) > .8) {
     sources.push({ x: panel.x, z: panel.z, height: Math.max(2.1, panel.y), output: .36 });
