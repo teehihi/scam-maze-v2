@@ -194,6 +194,7 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = fal
   const { x0, x1, z0, z1, entry, court, sideEntrances } = BINH_TAY;
   const group = new T.Group();
   group.name = "BinhTay-hall";
+  const groundContacts: (Solid & {heightM?:number})[] = [];
   root.add(group);
   const gold = createWorldFacadePBR("painted_plaster_wall", "#dcab69", 2.7, 0.79, 0.86);
   const aislePlaster = createWorldFacadePBR("painted_plaster_wall", "#c3b8a1", 2.2, 0.53, 0.94);
@@ -487,6 +488,7 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = fal
       box(group, [x, 2.36, z], [0.28, 4.45, 0.31], aislePlaster);
       box(group, [x, 0.34, z], [0.43, 0.33, 0.48], damp, false);
       box(group, [x, 4.46, z], [0.51, 0.13, 0.53], ivory, false);
+      groundContacts.push({...rect(x,z,.28,.31),heightM:4.45},rect(x,z,.43,.48));
       solids.push(rect(x, z, 0.32, 0.34));
     }
     box(group, [x, 4.51, (court.z0 + court.z1) * 0.5], [0.44, 0.30, court.z1 - court.z0 + 0.45], redBeam, false);
@@ -515,10 +517,15 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = fal
   }
   for (const x of [-1.06, 1.06]) if (x < 0) box(group, [courtX + x, Y + 0.87, courtZ], [0.10, 0.30, 2.19], stone);
   for (const z of [-1.1, 1.1]) box(group, [courtX, Y + 0.87, courtZ + z], [2.1, 0.30, 0.10], stone);
+  groundContacts.push(
+    {...rect(courtX,courtZ,2.70,2.70*1.19),heightM:.565},
+    {...rect(courtX,courtZ-.47,.56,.32),heightM:2.01},
+  );
   solids.push(rect(courtX, courtZ, 2.73, 3.26));
   for (const {x,z} of BINH_TAY_PLANTERS) {
     box(group, [x, Y + 0.20, z], [0.92, 0.40, 0.88], stone);
     box(group, [x, Y + 0.405, z], [0.80, 0.017, 0.77], earth, false);
+    groundContacts.push({...rect(x,z,.92,.88),heightM:.40});
     solids.push(rect(x, z, 0.92, 0.88));
   }
 
@@ -542,6 +549,7 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = fal
   batch(lighting);
   return {
     group,
+    groundContacts,
     roofMaterial: roofCladding,
     courtPavingMaterial: skyCourtPaving,
     interiorFloorMaterial: terrazzo,

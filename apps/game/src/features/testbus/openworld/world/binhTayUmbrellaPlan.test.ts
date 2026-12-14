@@ -1,8 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { BINH_TAY, BINH_TAY_PLANTERS } from "./binhTaySite";
-import { BINH_TAY_UMBRELLAS, BINH_TAY_UMBRELLA_FOOTPRINT } from "./binhTayUmbrellaPlan";
+import { CityRainShelterField } from "./cityRainShelterField";
+import { BINH_TAY_UMBRELLAS, BINH_TAY_UMBRELLA_FOOTPRINT, courtUmbrellaShelter } from "./binhTayUmbrellaPlan";
 
 describe("Bình Tây outdoor umbrellas", () => {
+  it("protects a standing listener and the pavement below the fabric but leaves the gap open", () => {
+    const {bases,awnings} = courtUmbrellaShelter();
+    const cover = new CityRainShelterField(awnings);
+    expect(bases).toHaveLength(2);
+    for (const {x,z} of BINH_TAY_UMBRELLAS) {
+      expect(cover.roofAbove(x+.46,1.82,z)?.surface).toBe("awning");
+      expect(cover.sheltered(x+.54,.18,z+.48)).toBe(true);
+      expect(cover.sheltered(x+.92,.18,z+.96)).toBe(false);
+      expect(cover.sheltered(x,2.68,z)).toBe(false);
+      expect(cover.sheltered(x,.18,z+1.20)).toBe(false);
+      expect(cover.sheltered(x,.18,-132)).toBe(false);
+    }
+    cover.dispose();
+  });
   it("places both canopies within the open court without obstructing doors or the memorial", () => {
     const { court, entry } = BINH_TAY;
     const radius = 1.17;

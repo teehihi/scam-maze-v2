@@ -5,7 +5,7 @@ import * as T from "three";
 import { describe, expect, it, vi } from "vitest";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as lighting from "./courtyardLight";
-import { buildBoardingHouse } from "./boardingHouse";
+import { buildBoardingHouse, STAIR } from "./boardingHouse";
 import { mergeStaticMeshesByMaterial } from "./meshBatcher";
 import { collectCourtyard, pack, bake, sceneKey, layoutPath, texturePath } from "../../../../../scripts/bakeCourtyard.ts";
 
@@ -51,6 +51,23 @@ describe("boarding light field", () => {
       expect(floor(22,-10.8,1)).toBeGreaterThan(1.7*floor(22,-13.5,1));
       expect(floor(22,-10.8,0)).toBeGreaterThan(floor(19.3,-12.5,0)+120);
       expect(floor(24.75,-12.76,2)).toBeGreaterThan(20);
+      // A world-aligned approximation to the sloping stringer left
+      // most visible stair faces at the zero-distance floor (46/255).
+      const run = (STAIR.xTop - STAIR.xBottom) / STAIR.steps;
+      const profile = [STAIR.z0 + (STAIR.z1 - STAIR.z0)/2, run+.02, .28, STAIR.z1 - STAIR.z0]
+        .map(m => Math.round(m * 1000)).join(",");
+      const steps = Object.keys(expected).filter(k => k.endsWith("," + profile));
+      expect(steps).toHaveLength(STAIR.steps);
+      for (const key of steps) {
+        // -X is the riser seen from the gate. +Y is the tread.
+        for (const face of [4,8]) {
+          const [x,y,w,h] = expected[key].slice(face,face+4);
+          const i = x + Math.floor((w-1)/2);
+          const j = y + Math.floor((h-1)/2);
+          const openness = pixels[j*(3*size+1)+1+3*i];
+          expect(openness, key + " face " + face).toBeGreaterThan(80);
+        }
+      }
       expect(attach).toHaveBeenCalledTimes(1);
     } finally {
       attach.mockRestore();load.mockRestore();textures.mockRestore();

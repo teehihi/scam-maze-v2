@@ -2,6 +2,7 @@ import { CHAPTER1_REAL_MS_PER_GAME_MINUTE } from "../../../../game/narrative/wor
 import { adaptExposure, streetExposure } from "../../../citymap/saigonLightBalance";
 import { createStreetFleet, type StreetFleet } from "../simulation/streetFleet";
 import { createBoardingPropLoader } from "../simulation/boardingProps";
+import { TextureWarmupQueue } from "./textureWarmupQueue";
 import { approvedBinhTayLayout } from "./binhTayExpansionPlan";
 import { activeSaigonMap, showBinhTayAnnexTest } from "../../../citymap/draftCityView";
 import { binhTayAnnexWalkY } from "./binhTayExpansionPlan";
@@ -418,8 +419,7 @@ export class OpenWorldEngine {
   private prevFridgeAnim = -1;
   private wasRoomMoving = false;
   private indoorShadowDirty = true;
-  private texWarmupQueue: T.Texture[] = [];
-  private queuedTexSet = new Set<T.Texture>();
+  private readonly texWarmupQueue = new TextureWarmupQueue();
   private unsubPbrWarmup: (() => void) | null = null;
   private warmupRT: T.WebGLRenderTarget;
   private warmupViewRT: T.WebGLRenderTarget | null = null;
@@ -1323,9 +1323,7 @@ export class OpenWorldEngine {
     }
   }
   private enqueueTexture(tx: T.Texture) {
-    if (this.queuedTexSet.has(tx)) return;
-    this.queuedTexSet.add(tx);
-    this.texWarmupQueue.push(tx);
+    this.texWarmupQueue.enqueue(tx);
   }
 
   /** Queues every texture of every material in the scene (also in hidden groups) for a gentle upload, one per frame. */
@@ -2907,8 +2905,8 @@ export class OpenWorldEngine {
     // PHASE 0 ZERO-STUTTER GPU WARMUP:
     // 1. Drain up to 2 queued exterior/streamed textures per frame into VRAM (<0.4ms) while player is in Room 6.07!
     for (let u = 0, n = this.texWarmupQueue.length > 60 ? 2 : 1; u < n && this.texWarmupQueue.length > 0; u++) {
-      const nextTex = this.texWarmupQueue.shift()!;
-      if (nextTex.image) {
+      const nextTex = this.texWarmupQueue.take();
+      if (nextTex?.image) {
         const uploadStart = perf?.now();
         this.renderer.initTexture(nextTex);
         if (uploadStart !== undefined) perf!.recordWork("textureUploadSubmit",uploadStart);
@@ -3342,6 +3340,7 @@ export class OpenWorldEngine {
     this.releaseDebugHandle = undefined;
     this.perf?.rendererDetached(this.renderer);
     this.unsubPbrWarmup?.();
+    this.texWarmupQueue.dispose();
     cancelAnimationFrame(this.raf);
     this.cleanupListeners();
     this.audio.dispose();

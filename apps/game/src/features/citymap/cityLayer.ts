@@ -154,7 +154,7 @@ export interface CityLayer {
   root: THREE.Group;
   surface: CitySurface;
   vinfastSiteReady: boolean;
-  streetLighting: Pick<StreetIrradiance, "texture" | "bounds">;
+  streetLighting: Pick<StreetIrradiance, "texture" | "bounds" | "addFixtures">;
   foliageAt(x: number, z: number): number;
   streetCrossingClearance: ReturnType<typeof planCrossingLandings> | undefined;
   rejectedUtilitySites: CityMesh["rejectedUtilitySites"];

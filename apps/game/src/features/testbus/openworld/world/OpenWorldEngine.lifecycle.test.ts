@@ -6,7 +6,7 @@ const browser = window as Window & { __saigonWorld?: unknown };
 function ownedRuntime() {
   const disposable = { dispose: vi.fn() };
   const engine = Object.assign(Object.create(OpenWorldEngine.prototype), {
-    external: null, raf: 0, cleanupListeners: vi.fn(), audio: disposable,
+    external: null, raf: 0, texWarmupQueue: disposable, cleanupListeners: vi.fn(), audio: disposable,
     traffic: disposable, streamer: disposable, atmosphere: disposable,
     districts: disposable, boardingHouse: disposable, street: disposable,
     cast: disposable, storyNpcs: disposable, humanPresence: new Map(),

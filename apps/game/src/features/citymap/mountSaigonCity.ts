@@ -49,6 +49,7 @@ import { installCityTrafficRecovery } from "./cityTrafficRecovery";
 import { addCityPedestrianPopulation, type CityPedestrianPopulation } from "./cityPedestrians";
 import { CITY_LOCAL_SOCIAL_SITES } from "./cityAmbientBehavior";
 import { streetRainRoofs } from "../testbus/openworld/world/rainRunoff";
+import { courtUmbrellaShelter } from "../testbus/openworld/world/binhTayUmbrellaPlan";
 import { collectNativeRainCovers } from "../testbus/openworld/world/cityRainShelterField";
 import * as THREE from "three";
 import type { OpenWorldEngine } from "../testbus/openworld/world/OpenWorldEngine";
@@ -388,7 +389,11 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           update() {},
         };
     engine.atmosphere.setStreetLighting(layer.streetLighting);
-    engine.atmosphere.setCityRainCovers([...layer.pedestrianAwnings, ...nearbyRoofs]);
+    const rainCovers = [...layer.pedestrianAwnings, ...nearbyRoofs];
+    const market = engine.districts.choLon;
+    layer.streetLighting?.addFixtures(market.groundContacts);
+    let umbrellaShade = false;
+    engine.atmosphere.setCityRainCovers(rainCovers);
     if ("disposeBuildingAssets" in layer) stopBuildingAssets = layer.disposeBuildingAssets;
     if ("disposeMetroAsset" in layer) stopMetroAsset = layer.disposeMetroAsset;
     if ("disposeBroadleaf" in layer) stopBroadleaf = layer.disposeBroadleaf;
@@ -846,6 +851,14 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       update(dt: number, elapsedSeconds: number, rawFrameSeconds = dt) {
         if (cancelled) return;
         coreAttachment.update(dt, elapsedSeconds);
+        // Static stalls stream once. A failed or pending umbrella download
+        // must leave the court open both to the rain and to sunlight.
+        if (!umbrellaShade && market.umbrellasReady) {
+          umbrellaShade = true;
+          const {bases,awnings} = courtUmbrellaShelter();
+          layer.streetLighting?.addFixtures(bases,awnings);
+          engine.atmosphere.setCityRainCovers([...rainCovers,...awnings]);
+        }
         const { x, y: earY, z } = engine.camera.position;
         // Re-evaluate the local sound mix only after a meaningful move.
         // The Web Audio gain ramps interpolate between these spatial samples.

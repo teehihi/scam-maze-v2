@@ -1,10 +1,10 @@
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { disposeScene } from "../simulation/scene-kit";
-import { CURB_HEIGHT } from "../simulation/boarding";
-import { BINH_TAY_UMBRELLAS } from "./binhTayUmbrellaPlan";
+import {
+  BINH_TAY_UMBRELLAS, COURT_UMBRELLA_BASE_Y, COURT_UMBRELLA_DIAMETER, COURT_UMBRELLA_HEIGHT,
+} from "./binhTayUmbrellaPlan";
 
-const DIAMETER = 2.34;
 /** Two opposite edges of the sky court, leaving the entrance axis and the memorial clear. */
 export async function mountBinhTayUmbrellas(parent: T.Group, signal?: AbortSignal) {
   if (signal?.aborted || parent.getObjectByName("binh-tay-courtyard-umbrellas")) return false;
@@ -29,10 +29,10 @@ export async function mountBinhTayUmbrellas(parent: T.Group, signal?: AbortSigna
     const at = bounds.getCenter(new T.Vector3());
     geometry.translate(-at.x, -bounds.min.y, -at.z);
     // Keep the fabric away from walls while retaining clearance for the player when upright.
-    geometry.scale(DIAMETER / size.x, 2.47 / size.y, DIAMETER / size.z);
+    geometry.scale(COURT_UMBRELLA_DIAMETER / size.x, COURT_UMBRELLA_HEIGHT / size.y, COURT_UMBRELLA_DIAMETER / size.z);
     const mesh = new T.Mesh(geometry, source.material);
     mesh.name = `binh-tay-umbrella-${i + 1}`;
-    mesh.position.set(spec.x, CURB_HEIGHT + .019, spec.z);
+    mesh.position.set(spec.x, COURT_UMBRELLA_BASE_Y, spec.z);
     mesh.rotation.y = spec.yaw;
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);

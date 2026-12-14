@@ -12,11 +12,12 @@ interface Face {
   key:string; i:number; o:Vector3; a:Vector3; b:Vector3; n:Vector3;
   x:number; y:number; w:number; h:number;
 }
-type Box = { bounds:Box3; emits:boolean };
+type OrientedBounds = { inverse:number[]; lo:number[]; hi:number[] };
+type Box = { bounds:Box3; emits:boolean; local?:OrientedBounds };
 type Sheet = { origin:Vector3; tilt:number; halfWidth:number; halfDepth:number };
 type Lamp = {x:number; y:number; z:number; distance:number; intensity:number};
 type Ray = { x:number; y:number; z:number; X:number; Y:number; Z:number };
-type Node = Ray & { leaf:boolean; emits:boolean; next:number };
+type Node = Ray & { leaf:boolean; emits:boolean; next:number; local?:OrientedBounds };
 type Model = { faces: Face[]; boxes:Box[]; sheet:Sheet };
 
 function chunk(name:string, data:Buffer) {
@@ -61,7 +62,13 @@ export function collectCourtyard(root:Group, materials:MeshStandardMaterial[], g
       geo.computeBoundingBox();
       const bounds = geo.boundingBox.clone().applyMatrix4(item.matrix);
       if (bounds.max.x < 13.1 || bounds.max.y < .10) continue;
-      boxes.push({bounds, emits:item.material.userData.courtyardWindow === true});
+      // The world AABB only bounds the search. Treating a sloped
+      // stringer's AABB as solid buries the treads and risers inside it.
+      const local = item.quaternion.w === 1 ? undefined : {
+        inverse:item.matrix.clone().invert().elements,
+        lo:geo.boundingBox.min.toArray(), hi:geo.boundingBox.max.toArray(),
+      };
+      boxes.push({bounds, emits:item.material.userData.courtyardWindow === true, local});
     }
     if (!key || !materials.includes(item.material) || pos.count !== (key.startsWith("p")?4:24)) continue;
     if (item.position.x < 13.38) continue; // The gate aperture is editable.
@@ -105,7 +112,7 @@ function tree(boxes:Box[]) {
     for(const b of group) bounds.union(b.bounds);
     const {min,max}=bounds;
     const node={x:min.x,y:min.y,z:min.z,X:max.x,Y:max.y,Z:max.z,
-      leaf:group.length===1,emits:group[0].emits, next:0};
+      leaf:group.length===1,emits:group[0].emits, next:0,local:group.length===1 ? group[0].local : undefined};
     nodes.push(node);
     if(!node.leaf) {
       const dims=bounds.getSize(new Vector3());
@@ -135,6 +142,26 @@ function hemisphere(face:Face, count:number) {
   return rays;
 }
 
+// Transform the ray to the box frame, leaving the local direction
+// unnormalised so the hit distance remains in world metres.
+function orientedHit(x:number,y:number,z:number,dir:Ray,box:OrientedBounds,limit:number) {
+  const m=box.inverse;
+  let near=0,far=limit;
+  for (let k=0;k<3;k++) {
+    const origin=m[k]*x+m[k+4]*y+m[k+8]*z+m[k+12];
+    const velocity=m[k]*dir.x+m[k+4]*dir.y+m[k+8]*dir.z;
+    if (Math.abs(velocity)<1e-12) {
+      if (origin<box.lo[k] || origin>box.hi[k]) return limit;
+      continue;
+    }
+    const a=(box.lo[k]-origin)/velocity, b=(box.hi[k]-origin)/velocity;
+    near=Math.max(near,Math.min(a,b));
+    far=Math.min(far,Math.max(a,b));
+    if (near>=far) return limit;
+  }
+  return near;
+}
+
 function trace(x:number,y:number,z:number,dir:Ray,nodes:Node[],sheet:Sheet) {
   let hit=20,lit=false;
   const o=sheet.origin;
@@ -149,7 +176,9 @@ function trace(x:number,y:number,z:number,dir:Ray,nodes:Node[],sheet:Sheet) {
     const far=Math.min(hit,Math.max(ax,bx),Math.max(ay,by),Math.max(az,bz));
     if(near>=far) {i=b.next;continue;}
     if(b.leaf) {
-      hit=near;
+      const distance=b.local ? orientedHit(x,y,z,dir,b.local,hit) : near;
+      if(distance>=hit) {i++;continue;}
+      hit=distance;
       lit=b.emits && dir.z<0 && z>b.Z;
       if(hit===0) break;
     }

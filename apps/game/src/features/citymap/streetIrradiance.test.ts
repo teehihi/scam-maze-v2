@@ -84,3 +84,22 @@ it("preserves an existing paving program and gives it a separate shader cache en
   expect(shader.uniforms.uStreetIrradiance.value).toBe(sky.texture);
   expect(shader.fragmentShader).toContain("reflectedLight.directDiffuse *= direct");
 });
+
+it("updates streamed bases and projected awnings even at a fixed camera and hour", () => {
+  const field = new StreetIrradiance([], []);
+  const sun = new Vector3(1,1,0).normalize();
+  field.update(0,0,sun,.08,false);
+  expect(field.update(0,0,sun,.08,false)).toBe(false);
+  expect(pixel(field,-1,0).shade).toBe(0);
+  field.addFixtures([{x0:-.21,x1:.21,z0:-.21,z1:.21,heightM:2}],
+    [{x0:4,x1:6,z0:-1,z1:1,roofY:2}]);
+  expect(field.update(0,0,sun,.08,false)).toBe(true);
+  expect(pixel(field,0,0).contact).toBeGreaterThan(100);
+  expect(pixel(field,-1,0).shade).toBeGreaterThan(200);
+  expect(pixel(field,3,0).shade).toBeGreaterThan(200);
+  expect(pixel(field,5,0).shade).toBe(0);
+  field.update(0,0,sun,.08,true);
+  expect(pixel(field,-1,0).shade).toBe(0);
+  expect(pixel(field,0,0).contact).toBeGreaterThan(100);
+  field.texture.dispose();
+});

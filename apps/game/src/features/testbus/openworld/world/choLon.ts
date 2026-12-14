@@ -39,6 +39,8 @@ export interface ChoLonHandles {
   lightSpecs: PooledLightSpec[];
   setTradingHour(hour: number, secondsPerHour?: number): void;
   rainRoofs: MarketRainRoof[];
+  groundContacts: (Solid & {heightM?:number})[];
+  readonly umbrellasReady: boolean;
   updateAmbientMarket(time: number, x: number, z: number): void;
   /** Customer's side of Cô Ba's counter, aimed toward her; a story checkpoint. */
   cobaStall: { x: number; z: number; yaw: number };
@@ -208,6 +210,7 @@ export function buildChoLon(
     lightSpecsLocal.push({ x: -24.68, y: 3.49, z, color: 0xffe6bc, intensity: 18, distance: 10.5, decay: 2 });
   }
   lightSpecsLocal.push({ x: -18.94, y: 3.65, z: -136.0, color: 0xffcf94, intensity: 12, distance: 8.0, decay: 2 });
+  let umbrellasReady = false;
   const stalls = new T.Group();
   stalls.name = "BinhTay-stalls";
   stalls.visible = false;
@@ -219,6 +222,7 @@ export function buildChoLon(
   const chairLeg = material(0x455153, 0.61, 0.39);
   for (const [i, slot] of BINH_TAY_STALLS.entries()) {
     solids.push(rect(slot.x, slot.z, slot.depth, slot.width));
+    hall.groundContacts.push(rect(slot.x,slot.z,slot.depth,slot.width));
     const facing = Math.sign(slot.yaw);
     // Tuck the clerk's seat centrally behind the counter, between the stock crates.
     const seatX = slot.x - facing * 0.94, seatZ = slot.z + (i % 2 ? 0.20 : -0.20);
@@ -232,6 +236,7 @@ export function buildChoLon(
         box(stalls, [seatX + dx, CURB_HEIGHT + 0.128, seatZ + dz], [0.025, 0.255, 0.025], chairLeg, false);
       }
     }
+    hall.groundContacts.push({...rect(seatX,seatZ,.26,.26),heightM:.29});
     solids.push(rect(seatX, seatZ, 0.3, 0.31));
   }
   for (const fixture of planBinhTayInterior(BINH_TAY_STALLS).fixtures) {
@@ -259,7 +264,9 @@ export function buildChoLon(
         !layout && hall.applyRoof(signal),
         hall.applyFloors(signal, annexFloor),
         import("./binhTayRealProps").then(({ mountBinhTayRealProps }) => mountBinhTayRealProps(hall.group, signal, routeProps)),
-        import("./binhTayUmbrellas").then(({ mountBinhTayUmbrellas }) => mountBinhTayUmbrellas(stalls,signal)),
+        import("./binhTayUmbrellas").then(async ({ mountBinhTayUmbrellas }) => {
+          umbrellasReady = await mountBinhTayUmbrellas(stalls,signal);
+        }),
         import("./binhTayStallModels").then(({ mountBinhTayStallModels }) => mountBinhTayStallModels(stalls,signal)),
       ]);
     },
@@ -426,6 +433,8 @@ export function buildChoLon(
   lightSpecs.push(...lightSpecsLocal);
   return {
     root: chunk, solids, lightSpecs: lightSpecsLocal,
+    groundContacts: hall.groundContacts,
+    get umbrellasReady() { return umbrellasReady; },
     rainRoofs: binhTayRainRoofs(layout ?? (showExpansion === true ? true : undefined)),
     setTradingHour: (hour,rate)=>{hourNow=hour;marketSecondsPerHour=rate;hall.setHour(hour);setAnnexPavingHour?.(hour);},
     updateAmbientMarket: (time,x,z)=>{updateAnnexDoors?.(hourNow,x,z,marketSecondsPerHour);for(const tick of updateIndoorMerchants)tick(hourNow,time,x,z,marketSecondsPerHour);prepareFishWorkers?.(time,x,z);updateLiveFish?.(hourNow,time,x,z);updateFishWorker?.(hourNow,time,x,z);tickWorkingHall?.(hourNow,time,x,z);},

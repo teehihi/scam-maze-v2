@@ -11,6 +11,7 @@ const quantize = (v: number) => Math.round(v / CELL) * CELL - SPAN / 2;
 const start = (u: number) => Math.max(0, Math.ceil(u * SCALE - .5));
 const end = (u: number) => Math.min(SIDE - 1, Math.floor(u * SCALE - .5));
 type Block = CityRect & { heightM: number; walkable?: boolean };
+type Fixture = CityRect & { heightM?: number };
 type Crown = { x: number; z: number; height: number; rx: number; rz: number; shadowMapped?: boolean };
 
 /**
@@ -26,17 +27,25 @@ export class StreetIrradiance {
   readonly bounds = new Vector4(0, 0, 1 / SPAN, 0);
   private readonly direction = new Vector3();
   private readonly buildings: readonly Block[];
-  private readonly awnings: readonly FlatRainCover[];
+  private readonly awnings: FlatRainCover[];
   private useMap?: boolean;
   private lampsOn = false;
   readonly crowns: Crown[] = [];
-  readonly contacts: CityRect[] = [];
+  readonly contacts: Fixture[] = [];
 
   constructor(buildings: readonly Block[], awnings: readonly FlatRainCover[]) {
     this.buildings = buildings.filter(b => !b.walkable && b.heightM > 0);
-    this.awnings = awnings;
+    this.awnings = [...awnings];
     this.texture.minFilter = this.texture.magFilter = LinearFilter;
     this.texture.name = "street-sky-visibility";
+  }
+
+  /** Install nearby streamed props once, including when the sun and
+   * player have stayed still throughout the asset download. */
+  addFixtures(bases: readonly Fixture[], awnings: readonly FlatRainCover[] = []) {
+    this.contacts.push(...bases);
+    this.awnings.push(...awnings);
+    this.useMap = undefined;
   }
 
   /** Keep the same acoustic radius and leaf sources when GPU shadows take over. */
@@ -79,8 +88,16 @@ export class StreetIrradiance {
     }
     for (const b of this.contacts) {
       const x0 = b.x0 - left, x1 = b.x1 - left, z0 = b.z0 - top, z1 = b.z1 - top;
-      if (x1 < -1 || z1 < -1 || x0 > SPAN + 1 || z0 > SPAN + 1) continue;
-      this.contact(x0, x1, z0, z1, .44, .8);
+      if (x1 >= -1 && z1 >= -1 && x0 <= SPAN + 1 && z0 <= SPAN + 1) {
+        this.contact(x0, x1, z0, z1, .44, .8);
+      }
+      if (b.heightM && !useMap && sun.y > .04) {
+        const ax = b.heightM*dx, az = b.heightM*dz;
+        if (x1+Math.max(0,ax) >= 0 && z1+Math.max(0,az) >= 0 &&
+            x0+Math.min(0,ax) <= SPAN && z0+Math.min(0,az) <= SPAN) {
+          this.sweep(x0,x1,z0,z1,ax,az);
+        }
+      }
     }
     // Project the sheet at its real height. The gap underneath is open.
     for (const b of this.awnings) {
