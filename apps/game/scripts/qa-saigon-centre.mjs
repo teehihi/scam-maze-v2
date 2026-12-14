@@ -6,11 +6,14 @@
  *   node scripts/qa-saigon-centre.mjs --software --out=/tmp/saigon-1
  *   node scripts/qa-saigon-centre.mjs --mode=route --width=406 --height=230
  *   node scripts/qa-saigon-centre.mjs --mode=ride
+ *   node scripts/qa-saigon-centre.mjs --mode=l1 --film --width=1600 --height=900
+ *   node scripts/qa-saigon-centre.mjs --mode=l1 --probe --software --width=416 --height=234
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { cpus, platform, release } from 'node:os';
 import { parseArgs } from 'node:util';
+import { walkL1 } from './qa-saigon-l1.mjs';
 
 const { values: opt } = parseArgs({
   options: {
@@ -19,6 +22,7 @@ const { values: opt } = parseArgs({
     software: { type: 'boolean' },
     control: { type: 'boolean' },
     film: { type: 'boolean' },
+    probe: { type: 'boolean' },
     width: { type: 'string', default: '800' },
     height: { type: 'string', default: '450' },
   },
@@ -27,7 +31,8 @@ const mode = opt.mode,
   base = new URL(process.env.BASE || 'http://127.0.0.1:4173').origin;
 const width = Number(opt.width),
   height = Number(opt.height);
-if (!['benchmark', 'route', 'ride', 'survey'].includes(mode)) throw Error('Unknown mode');
+if (!['benchmark', 'route', 'ride', 'survey', 'l1'].includes(mode)) throw Error('Unknown mode');
+if (opt.probe && (mode !== 'l1' || opt.film)) throw Error('Run L1 collision probes separately from the film');
 if (![width, height].every((x) => Number.isInteger(x) && x >= 180 && x <= 3840)) throw Error('Invalid viewport');
 const destination = path.resolve(opt.out);
 if (fs.existsSync(destination) && fs.readdirSync(destination).length)
@@ -41,9 +46,11 @@ const entry = '/saigon?debug=1&hud=0&perf=1&perfTrace=1&perfHud=0';
 const query =
   mode === 'ride'
     ? '&t=489.5,-22.27&ty=.72&yaw=-1.57&pitch=.18'
-    : mode === 'route'
-      ? '&t=411,-34&ty=0.17&yaw=-1.57&pitch=0.08'
-      : '&t=406,-34&ty=0.17&yaw=-1.57&pitch=0.08';
+    : mode === 'l1'
+      ? '&t=411,-34&ty=0.17&yaw=-1.66&pitch=0.21'
+      : mode === 'route'
+        ? '&t=411,-34&ty=0.17&yaw=-1.57&pitch=0.08'
+        : '&t=406,-34&ty=0.17&yaw=-1.57&pitch=0.08';
 const url = base + entry + query + '&hour=13&weather=clear';
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const chromium = playwright.chromium ?? playwright.default.chromium;
@@ -211,7 +218,9 @@ try {
     fs.writeFileSync(out + '-' + id + '.json', JSON.stringify(data, null, 2));
   };
 
-  if (playback) await route(page, collect);
+  if (mode === 'l1')
+    report.walk = await walkL1(page, destination, { film: opt.film, probe: opt.probe, viewport: report.viewport, log });
+  else if (playback) await route(page, collect);
   else {
     const poses =
       mode === 'survey'

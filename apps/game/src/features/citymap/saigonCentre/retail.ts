@@ -7,6 +7,7 @@ import { floorPlan, type Item, type Room } from './fit';
 import { borderDistance, project, type Bay } from './geometry';
 import { STREET, type Deck } from './plan';
 import { interiorScheme } from './shopStyles';
+import { entryReturn } from './arcade';
 import { storeFront } from './storeFront';
 import type { Mill } from './studio';
 
@@ -62,7 +63,7 @@ export function galleryRibbon(a: Atelier, d: Deck, mill: Mill) {
     storeFront(a, d, room, mill, false);
     const st = interiorScheme(s);
     for (const i of room.items)
-      if (i.kind !== 'plant' && borderDistance(i.b, -6, 21) < 25.4) proxyCase(a, i, d.y, st);
+      if (i.kind !== 'plant' && borderDistance(i.b, -6, 21) < 25.4) proxyCase(a, i, d.y, st, s);
   }
 }
 
@@ -83,7 +84,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
       const s = room.s,
         st = interiorScheme(s);
       if (!close) {
-        proxyCase(a, item, d.y, st);
+        proxyCase(a, item, d.y, st, s);
         continue;
       }
       a.shade(item.b, 0, d.y + 0.016, 0, item.b.width + 0.84, item.depth + 0.76, 0.38);
@@ -163,6 +164,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
       } of t.cases) {
         const [u, v] = project(s.front, x, z);
         const directlyVisible =
+          (item.kind === 'wall' && (entryReturn(s, item.b) || s.id === 'L1-21')) ||
           v < 0.12 ||
           s.form === 'island' ||
           s.form === 'open' ||

@@ -22,6 +22,11 @@ it('keeps the skyline cold, restores on the saved floor, retires detail and scop
     expect(site.root.children).toHaveLength(1);
     expect(site.stats()).toMatchObject({loads:0,labels:0,near:false,detail:[]});
     expect(site.zone(300,0,0)).toBeUndefined();
+    expect(site.zone(410.4,.16,-34)).toBeUndefined();
+    expect(site.zone(411,.16,-34)).toBe('Lê Lợi');
+    expect(site.zone(421,.16,-34)).toBe('Saigon Centre · Lê Lợi');
+    expect(site.zone(439.1,.72,-32.45)).toBe('Saigon Centre · L1');
+    expect(site.zone(411,.16,CENTRE_LOT.z1+1)).toBeUndefined();
     expect(site.zone(ORIGIN_X,LEVELS[1].y,ORIGIN_Z)).toBe('Saigon Centre · B1');
     camera.position.set(310,1.79,-37);
     frame();

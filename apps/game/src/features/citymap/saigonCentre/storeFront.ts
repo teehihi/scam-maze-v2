@@ -12,6 +12,7 @@ import {
   veneer,
   type Skin,
 } from './atelier';
+import { entryReturn, leLoiWindow } from './arcade';
 import { bodyCare, facesVoid, catering, rotated, valuables, type Room } from './fit';
 import { borderDistance, point, type Bay } from './geometry';
 import { GROUND, type Deck } from './plan';
@@ -56,15 +57,16 @@ function service(a: Atelier, b: Bay, y: number, h: number, depth: number) {
   }
 }
 
-function glazing(a: Atelier, b: Bay, y: number, h: number, st: Scheme, fine: boolean, restaurant: boolean) {
+function glazing(a: Atelier, b: Bay, y: number, h: number, st: Scheme, fine: boolean, restaurant: boolean, collection = false) {
   const w = b.width;
-  const parts = Math.max(1, Math.round(w / (restaurant ? 1.04 : 1.81)));
+  const parts = collection ? 4 : Math.max(1, Math.round(w / (restaurant ? 1.04 : 1.81)));
   const rail = restaurant ? st.cabinetry : st.trim;
   const raised = restaurant ? 0.56 : 0.077;
   a.block(b, 0, y + raised / 2, 0, w, raised, 0.175, rail);
   a.face(b, 0, y + (h + raised) * 0.5, 0, w, h - raised, st.glazing);
   for (let i = 0; i <= parts; i++) {
-    const u = w * (i / parts - 0.5);
+    // A clear pane per pair of looks. Avoid a seam through each face.
+    const u = collection && i > 0 && i < parts ? (i-2)*(w-2.135)/3 + .085 : w * (i / parts - 0.5);
     if (restaurant || i === 0 || i === parts)
       a.block(b, u, y + h * 0.5, 0, restaurant ? 0.071 : 0.037, h, 0.12, rail);
     else if (fine) a.block(b, u, y + h * 0.5, 0, 0.016, h - 0.08, 0.021, glassEdge);
@@ -170,7 +172,7 @@ function galleryWindow(
     b = rotated(wall, 0, 0, span, Math.PI);
   const food = catering(s.use);
   const height = food ? 2.66 : 3.04;
-  glazing(a, b, y, height, st, fine, food);
+  glazing(a, b, y, height, st, fine, food, s.id === 'L1-21');
   const cap = h - height;
   a.block(b, 0, y + height + cap * 0.5, 0, span, cap, 0.216, st.fascia);
   a.block(b, 0, y + height, -0.057, span - 0.056, 0.055, 0.262, st.trim);
@@ -249,6 +251,7 @@ function streetWindow(a: Atelier, s: Space, st: Scheme, d: Deck, mill: Mill, fin
   );
   if (!street) return;
   const outside = rotated(b, 0, depth - 0.026, w, Math.PI);
+  if (street === d.walls[26]) return leLoiWindow(a, s, outside, mill, fine);
   const y = d.y,
     span = Math.min(w - 0.16, 11.4);
   a.block(outside, 0, y + 2.31, 0, w - 0.03, 4.62, 0.06, st.fascia);
@@ -313,7 +316,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
       glazing(a, f, y, lintel, st, fine, food);
       continue;
     }
-    if ((kind === 'back' || kind === 'side') && facesVoid(f)) {
+    if ((kind === 'back' || kind === 'side') && (facesVoid(f) || entryReturn(s, f))) {
       galleryWindow(a, f, s, y, h, st, mill, fine);
       continue;
     }

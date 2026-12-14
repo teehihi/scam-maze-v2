@@ -1,8 +1,9 @@
 import * as T from 'three';
 import { difference } from 'polygon-clipping';
+import { form } from './forms';
 import { Atelier, axis, brass, clear, Finish, glass, light, locate, nickel, paint, porcelain, steel, type Skin } from './atelier';
 import { borderDistance, includes, panel, point, sides, type Bay, type Ring } from './geometry';
-import { ATRIUM, BANKS, cuts, ENTRANCES, GROUND, LEVELS, LIFTS, PODIUM, ROOF, SLAB, STREET, TERRACE, type Deck } from './plan';
+import { ATRIUM, BANKS, cuts, ENTRANCES, GROUND, LEVELS, LIFTS, PAVING_Y, PODIUM, ROOF, SLAB, STREET, TERRACE, type Deck } from './plan';
 
 const ivory=0xeee8dc;
 const pearl=paint(0xf5f2ee,Finish.enamel,.415);
@@ -94,7 +95,12 @@ export function slab(a:Atelier,d:Deck) {
       a.block(b,0,(h+d.y)/2,-.072,b.width,.005+h-d.y,.16,0xe3d8c6);
       a.block(b,0,d.y+.102,.018,b.width,.205,.044,brass);
     }
-    if(d!==GROUND)a.block(b,0,(h+d.nextY)/2,.012,b.width,d.nextY-h,.11,0xd9d4cd);
+    if(d!==GROUND){
+      // The oblique B1 wall runs *outside* the L1 outline at Lê Lợi.
+      // Stop its trim under the paving instead of drawing it across the steps.
+      const top=d.index===STREET-1&&b===d.walls[0]?PAVING_Y-.008:d.nextY;
+      a.block(b,0,(h+top)/2,.012,b.width,top-h,.11,0xd9d4cd);
+    }
   }
 }
 
@@ -166,6 +172,29 @@ export function roofRuns(offsetX:number,offsetZ:number) {
   return runs;
 }
 
+// Shallow stepped coves over the Lê Lợi lobby and beauty hall. They hang
+// below the existing soffit and tuck the original grid behind their backs.
+function lobbyCoves(a:Atelier,h:number){
+  for(const [x,z,rx,rz] of [[-66.8,2.47,3.29,2.26],[-38,-2.86,3.92,4.8],[-15.28,-1.47,3.88,5.52]]){
+    const b=axis(x,z);
+    const ceiling=h-.122;
+    form(a,b,0,ceiling,0,[[0,rx,rz],[.12,rx,rz]],pearl,56);
+    // Return the section to the inside edge so the underside remains open.
+    form(a,b,0,ceiling,0,[[-.026,rx-.06,rz-.06],[-.026,rx-.6,rz-.6]],cove,56,1,false);
+    const band=[[-.014,rx-.126,rz-.126],[-.142,rx-.158,rz-.158],
+      [-.171,rx-.204,rz-.204],[-.171,rx-.54,rz-.54],
+      [-.136,rx-.561,rz-.561],[-.02,rx-.54,rz-.54]] as const;
+    form(a,b,0,ceiling,0,band,ivory,56,1,false);
+    form(a,b,0,ceiling,0,[[-.106,rx-.142,rz-.142],[-.131,rx-.147,rz-.147]],brass,56,1,false);
+    for(let i=0;i<18;i++){
+      const t=i*Math.PI/9;
+      const u=x+Math.cos(t)*(rx-.366),v=z+Math.sin(t)*(rz-.366);
+      a.round(u,ceiling-.177,v,.078,.018,grille,10);
+      a.round(u,ceiling-.188,v,.053,.009,cove,10);
+    }
+  }
+}
+
 /** Build recessed lights on active levels only. Group the two concentric
  * cylinders into a single instanced draw, with shallow baffles and warm lenses. */
 export function lightingGrid(parent:T.Object3D,studio:import('./atelier').Studio,d:Deck){
@@ -177,6 +206,7 @@ export function lightingGrid(parent:T.Object3D,studio:import('./atelier').Studio
   a.round(0,0,0,.093,.039,0x777068,8,.118);
   a.round(0,-.016,0,.064,.019,light(temperature,3.45),8);
   const lines=new Atelier();
+  if(d===GROUND)lobbyCoves(lines,h);
   for(let i=-32;i<=13;i++)for(let j=-16;j<=17;j++) {
     const x=i*2.8,z=j*2.8;
     if(!free(x,z))continue;

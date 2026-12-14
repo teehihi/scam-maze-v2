@@ -50,6 +50,7 @@ export function makeStudio(){
   const common={
     uNoise:{value:grain},uType:{value:print.sheet},uOrigin:{value:new T.Vector3(ORIGIN_X,0,ORIGIN_Z)},
     uSun:{value:new T.Vector3(-.5,.79,.21)},uCloud:{value:0},uNight:{value:0},uTime:{value:0},uRain:{value:0},
+    uHall:{value:null as T.DataTexture|null},
     uMirror:{value:null as T.Texture|null},uMirrorMatrix:{value:new T.Matrix4()},uReflect:{value:0},
     uReflectY:{value:GROUND.y as number},
   };
@@ -60,6 +61,7 @@ export function makeStudio(){
         name:'Saigon Centre • '+(exterior?'envelope':deck.label)+' '+name,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...common,
           uFloor:{value:new T.Vector2(deck.y,deck.soffit)},uExterior:{value:exterior?1:0}},
+        defines:deck===GROUND?{SC_GROUND:1}:{},
         vertexShader,fragmentShader:lighting+'\n'+body,
         side:T.DoubleSide,transparent,depthWrite:!transparent,fog:true,
       });

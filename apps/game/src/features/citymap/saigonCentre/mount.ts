@@ -1,14 +1,16 @@
 import * as T from 'three';
 import { browserFrameWork } from '../../../game/world/streaming/frameWorkQueue';
 import { Atelier, discardBatch, GALLERY_LAYER } from './atelier';
+import { galleryPanels } from './arcade';
 import { sampleLibrary } from './assemblies';
 import { floorPlan, furnishingAt } from './fit';
 import { createRetail, galleryRibbon, type Retail } from './retail';
 import { envelope, gateLeaves, pedestal, skyline, towers } from './facade';
-import { borderDistance, includes, sides } from './geometry';
+import { borderDistance, includes, project, sides } from './geometry';
+import { makeHallLighting } from './hallLighting';
 import { cabin, movingStairs, shaft, truss } from './mechanical';
 import { createCentreMotion } from './motion';
-import { ATRIUM, FLIGHTS, GROUND, LEVELS, ORIGIN_X, ORIGIN_Z, PODIUM, STREET, nearestDeck, type Deck } from './plan';
+import { ATRIUM, ENTRANCES, FLIGHTS, GROUND, LEVELS, ORIGIN_X, ORIGIN_Z, PODIUM, STREET, nearestDeck, type Deck } from './plan';
 import { CENTRE_LOT, insideCentreLot } from './site';
 import { columns, lightingGrid, onTerrace, roofLantern, roofRuns, slab } from './structure';
 import { suspendedDisplay } from './suspended';
@@ -16,9 +18,13 @@ import { makeStudio, type Mill } from './studio';
 
 const perimeter=sides(PODIUM);
 const voidEdge=sides(ATRIUM);
+// The edited Lê Lợi sidewalk reaches the original walk at the property line.
+// Use its curb for the HUD only. The site boundary still excludes public space.
+const leLoiCurb=410.4045307764268;
+const leLoiFront=GROUND.walls[ENTRANCES.find(e=>e.id==='le-loi')!.wall];
 const distance=(x:number,z:number)=>Math.hypot(Math.max(0,CENTRE_LOT.x0-x,x-CENTRE_LOT.x1),Math.max(0,CENTRE_LOT.z0-z,z-CENTRE_LOT.z1));
 type Anchor={x:number;y?:number;z:number};
-type Tier={shell:T.Group;ribbon?:T.Group;detail?:T.Group;retail?:Retail;seen:number};
+type Tier={shell:T.Group;ribbon?:T.Group;detail?:T.Group;retail?:Retail;lighting?:ReturnType<typeof makeHallLighting>;seen:number};
 type Layer={
   group:T.Group;mill:Mill;plates:Tier[];tick:(()=>void)[];installation:T.Group;
   crown:T.Group;entrances:T.Group;
@@ -124,9 +130,11 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false){
     group.name=d.label+' architectural detail';
     const kit=new Atelier();
     columns(kit,d,floorPlan(d).columns);
+    if(d===GROUND)galleryPanels(kit,near.mill);
     kit.emit(group,studio,d.label+' supports');
     lightingGrid(group,studio,d);
     near.plates[d.index].retail=createRetail(group,d,near.mill,library,retailStats);
+    if(d===GROUND)near.plates[STREET].lighting=makeHallLighting(group,studio,near.mill,compact);
     const ribbon=near.plates[d.index].ribbon;
     if(ribbon)ribbon.visible=false;
     near.group.add(group);
@@ -142,6 +150,7 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false){
     },true);
   }
   function release(p:Tier){
+    p.lighting?.dispose();p.lighting=undefined;
     p.retail?.dispose();p.retail=undefined;
     if(p.ribbon)p.ribbon.visible=true;
     if(p.detail){discardBatch(p.detail);p.detail=undefined;stats.released++;}
@@ -214,13 +223,15 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false){
       }
     });
   }
-  function preparePass(camera:T.PerspectiveCamera){
+  function preparePass(camera:T.PerspectiveCamera,renderer?:T.WebGLRenderer){
     stats.enclosed=false;
     if(!near)return;
+    near.mill.common.uReflect.value=0;
     camera.getWorldDirection(look);
     const x=camera.position.x-ORIGIN_X,z=camera.position.z-ORIGIN_Z;
     const d=nearestDeck(camera.position.y-1.62);
     if(!includes(d.outline,x,z)||onTerrace(d,x,z))return;
+    if(d===GROUND&&renderer)near.plates[STREET].lighting?.draw(renderer,camera);
     // Preserve the street at doors and the open garden. Street simulation
     // and streaming continue regardless of the temporary camera mask.
     if(d===GROUND&&d.walls.some(b=>borderDistance(b,x,z)<(x< -52?15:8)))return;
@@ -230,6 +241,11 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false){
     return ()=>{camera.layers.mask=mask;};
   }
   function zone(x:number,y:number,z:number){
+    if(y>=-.25&&y<2.4&&z>CENTRE_LOT.z0&&z<CENTRE_LOT.z1&&x>=leLoiCurb){
+      if(x<=CENTRE_LOT.x0)return 'Lê Lợi';
+      const [u,v]=project(leLoiFront,x-ORIGIN_X,z-ORIGIN_Z);
+      if(v<0&&Math.abs(u)<=leLoiFront.width/2)return 'Saigon Centre · Lê Lợi';
+    }
     if(!insideCentreLot(x,z))return;
     return 'Saigon Centre · '+nearestDeck(y).label;
   }

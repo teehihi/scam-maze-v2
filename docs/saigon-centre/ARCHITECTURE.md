@@ -53,6 +53,12 @@ The enclosed pass temporarily selects layer 27 and restores the previous camera 
 
 The new materials use a shared grain tile, a lettering and illustrated poster sheet drawn at runtime, finish parameters in vertex attributes, and the city's sun, cloud, rain and night inputs. The fixture and skylight responses are approximations. Physical illuminance and measured BRDF data are unavailable.
 
+### L1 daylight and reflections
+
+The Lê Lợi forecourt and front windows share the exterior daylight model. The HUD uses the edited curb and oblique wall to distinguish the public sidewalk, the approach and L1. The original parcel and collision queries are unchanged.
+
+While L1 is resident, `hallLighting.ts` samples the oriented wall, column and furniture footprints into one 768 × 576 RGBA8 texture. It supplies contact, window spill, colour temperature and tall-object occlusion to the L1 shader. The L1 marble also uses a mirrored view of the opaque low-detail batches. The pass shares geometry, omits glass, stock instances and the city, and reuses the last projection for small camera changes. Its mipmapped target is 320 × 180 on the compact path and 512 × 288 otherwise. The shared field, target and mirror references are released with the L1 detail tier. This approximation can miss a moving object or a newly exposed edge of a display.
+
 ## Fit-out drawings
 
 The plans are measured in local deck coordinates and indexed by fictional storefront. Select an SVG to inspect labels, thresholds, cases, circulation and lift positions. The 268 public zones include concessions, department-store sections, counters, reception and public conveniences. The count does not measure actual tenants.
@@ -76,3 +82,5 @@ Floor records in `programme.ts` and `fit.ts` determine walls and doors, clear wi
 The sector grid is 17 × 15 m. Fronts and furnishings are assigned to the cell carrying their centres. Visibility uses distance to oriented segments and furniture edges. A separate low detail band along the atrium stays with the corresponding slab. The occupied floor receives coarse physical joinery. The world frame queue then promotes nearby sectors and instantiates the items on shelves in those sectors. A shop can cross several cells. Navigability is independent of hydration and uses an index of rotated footprints in 4 m cells.
 
 Stock variants, mannequins, rail assemblies and their components are authored in metres. Shared geometry is released when the last instanced sector using that design is retired. Opaque, transparent and shadow batches share a shader family with packed material traits, vertex pigment and signed-byte normals. The layout is a reconstruction, and the commercial identities and products are fictional.
+
+The street niches in `arcade.ts` live between the Lê Lợi glazing and the existing lease backs. The lobby displays occupy existing shelf positions. The beauty islands use `cosmetics.ts` for their profiles, trays and instanced tester sets. The GENT wall units use `windowDisplay.ts` and `collection.ts` to keep the plinths, poses and garment colours aligned as detail streams in. The beauty illustration shares unused space on the lettering sheet. No change to a floor drawing is needed to replace a display within its footprint.

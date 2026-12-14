@@ -4,6 +4,9 @@ varying vec3 vColour;
 varying vec2 vSt;
 varying vec4 vFx;
 uniform sampler2D uNoise;
+#ifdef SC_GROUND
+uniform sampler2D uHall;
+#endif
 uniform sampler2D uType;
 uniform float uNight;
 uniform float uCloud;
@@ -65,6 +68,22 @@ vec3 ceiling(vec3 p,vec3 ray,float rough){
   vec2 fac=vec2(atan(ray.x,ray.z)*4.,ray.y*4.);
   float pane=rand2(floor(fac+vec2(.05*p.x,.11*p.y)));
   vec3 side=mix(vec3(.051,.037,.026),vec3(1.05,.93,.88),pane*pane);
+  #ifdef SC_GROUND
+    // Broad shop windows, a dark fascia and the edge of a light box. Project
+    // onto a local room instead of flashing between random directions.
+    vec2 axis=abs(ray.x)>abs(ray.z)?vec2(1.,0.):vec2(0.,1.);
+    vec3 wall=p+ray*min(14.,5.2/max(.35,abs(dot(axis,ray.xz))));
+    vec2 bay=vec2(dot(wall.xz,axis.yx)/2.38,wall.y/3.9);
+    float frame=abs(fract(bay.x)-.5);
+    float lamp=aaLine(frame-.439,.015,.027+rough*.18);
+    vec3 warm=mix(vec3(.025,.018,.015),vec3(.47,.31,.2),smoothstep(-.04,.57,.56-frame));
+    vec3 shop=warm*(.53+.47*rand2(vec2(floor(bay.x),17.)));
+    shop+=champagne*lamp*.8;
+    shop*=1.-.78*smoothstep(.76,.82,bay.y);
+    side=mix(vec3(.225,.17,.13),shop,smoothstep(.03,.31,bay.y));
+    side+=champagne*aaLine(bay.y-.804,.01,.024+rough*.14)*1.41;
+    side=mix(side,vec3(.48,.39,.27),smoothstep(1.22,1.52,bay.y));
+  #endif
   vec3 above=daylight*tint+champagne*(hot+(line*.18+rail*.1)/r);
   return mix(side,above,smoothstep(.04,.34,ray.y));
 }
@@ -99,10 +118,58 @@ vec3 finishColour(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float glow,v
   indirect+=champagne*.33*exp(-1.7*abs(max(court.x,court.y)))*atrium;
   indirect+=vec3(.16,.128,.092)*exp(-abs(mod(p.z+.82+4.2,8.4)-4.2)*.98)*down;
   indirect*=.69+.31*smoothstep(.0,.45,min(abs(p.y-uFloor.x),abs(p.y-uFloor.y))+.48*abs(N.y));
+  #ifdef SC_GROUND
+    if(uExterior<.5){
+      vec4 field=texture2D(uHall,(p.xz+vec2(96.,48.))/vec2(128.,96.));
+      float offset=p.y-uFloor.x;
+      float foot=1.-smoothstep(.01,.72,offset);
+      float shop=field.g*(1.-smoothstep(2.24,4.54,offset));
+      float well=1.-smoothstep(-.42,3.7,max(court.x,court.y));
+      vec3 wash=mix(vec3(1.,.728,.46),vec3(1.,.88,.806),field.b);
+      vec3 bounce=mix(vec3(1.,.827,.69),vec3(1.,.949,.883),well*.71);
+      // Recessed fixtures throw pools on the counter and paving. The soffit
+      // receives indirect light and light from the recessed cove, never the beam.
+      float cove=exp(-abs(mod(p.z+.82+4.2,8.4)-4.2)*3.36);
+      float spot=exp(-dot(q,q)*10.6);
+      float lambert=sat(.49+.42*top+.23*N.x-.18*N.z-.66*down);
+      float lift=.64+.36*smoothstep(.12,1.1,offset);
+      indirect=bounce*(.216+.056*top+.082*down)*(.86+.26*lambert);
+      indirect+=champagne*(.035+.222*spot)*lambert;
+      indirect+=wash*shop*(.12+.34*lambert)*lift;
+      indirect+=vec3(1.,.774,.519)*(.38*cove+.102*field.a)*down;
+      indirect+=daylight*skylight*(.34+.18*top-.205*down);
+      indirect+=champagne*.20*exp(-1.85*abs(max(court.x,court.y)))*atrium;
+      indirect+=daylight*well*(.086+.12*day)*(1.-.41*uCloud);
+      ao*=1.-.47*field.r*foot-.22*field.a*(1.-foot)*down;
+      ao*=.72+.28*smoothstep(.0,.32,abs(offset)+.41*abs(N.y));
+      // A soft strip catches rolled edges and satin. Enough directionality
+      // to see the folds even in the ivory outfits.
+      float rimLight=sat(dot(N,vec3(-.69,.66,-.297)));
+      indirect+=wash*.175*rimLight*(1.-down)*smoothstep(.21,.88,offset);
+      if(vFx.x>14.5&&vFx.x<15.5){
+        indirect*=.60+.53*lambert;
+        indirect+=champagne*.39*rimLight*pow(1.-sat(dot(N,V)),2.);
+      }
+    } else {
+      direct*=vec3(.78,.798,.819);
+      float edge=p.x+.546*p.z+73.66;
+      float shelter=1.-smoothstep(.36,4.,abs(edge));
+      direct*=1.-shelter*top*.44;
+    }
+  #endif
   vec3 diffuse=mix(indirect,direct,uExterior);
   float specWeight=(1.-.73*rough);
   vec3 diffuseTerm=albedo*diffuse*(1.-metal*.9);
   vec3 glossy=F*env*specWeight*(1.+.42*top*(1.-metal));
+  #ifdef SC_GROUND
+    if(uExterior<.5){
+      float floorGloss=step(abs(p.y-uFloor.x),.045)*step(.975,N.y)*(1.-smoothstep(.31,.55,rough));
+      diffuseTerm*=1.-floorGloss*(.078+.24*rim);
+      glossy*=1.+floorGloss*(.58+.28*rim);
+      if(vFx.x>20.5&&vFx.x<21.5)glossy+=champagne*.154*pow(abs(dot(V,vec3(.264,.86,.436))),9.);
+      glow*=.79;
+    }
+  #endif
   vec3 lamps=glow*albedo*mix(1.,1.25-.32*day,uExterior);
   return (diffuseTerm+glossy)*ao+lamps;
 }

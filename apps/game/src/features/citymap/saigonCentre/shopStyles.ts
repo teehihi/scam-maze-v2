@@ -53,7 +53,7 @@ export function watchPrint(use: Use) {
   if (use === 'home' || use === 'bedding') return 6;
   return 5;
 }
-export function interiorScheme({ use: u, variant: v, form }: Space): Scheme {
+export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme {
   const odd = v % 2 === 1,
     ink = inks[v % inks.length];
   const dark = odd || u === 'sport' || u === 'tech';
@@ -178,6 +178,28 @@ export function interiorScheme({ use: u, variant: v, form }: Space): Scheme {
     s.trim = dark ? black : bronze;
     s.cabinetry = odd ? walnut : porcelain;
     s.floor = odd ? veneer(0xbf976d) : paint(0xafa195, Finish.carpet, 0.72);
+  }
+  if (id.startsWith('L1-') && form === 'island' && bodyCare(u)) {
+    const shade = id === 'L1-41' ? 0x641d33 : id === 'L1-42' ? 0x9b5653 :
+      id === 'L1-35' ? 0x21473d : id === 'L1-44' ? 0x25333c : [0x633f35,0x34393d,0x33242c][v%3];
+    s.cabinetry = paint(shade, Finish.slats, .35, .115);
+    s.fascia = paint(shade, Finish.enamel, .22, .12);
+    s.trim = id === 'L1-42' ? steel(0xeab090,.23) : gold;
+    s.logo = 0xffeac5;
+    s.style = id === 'L1-35' ? 0 : 1;
+    s.backing = paint(0x37282a, Finish.enamel, .27);
+    s.top = paint(id === 'L1-35' ? 0xc8c9ae : 0xf4ddc4, Finish.marble, .264);
+    s.lamp = light(0xffe1ad, 1.7);
+  }
+  if (id === 'L1-21') {
+    s.fascia = paint(0x16272e, Finish.enamel, .325);
+    s.cabinetry = veneer(0x51392e);
+    s.top = paint(0xc2a783, Finish.stone, .32);
+    s.backing = paint(0x34433f, Finish.slats, .39);
+    s.trim = steel(0xb08858, .31);
+    s.glazing = glass(0xb2cdd0, .092);
+    s.logo = 0xffebc9;
+    s.style = 1;
   }
   if (form === 'portal') {
     s.fascia = 0xb82528;

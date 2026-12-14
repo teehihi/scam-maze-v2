@@ -1,12 +1,16 @@
 import { Atelier, black, Finish, glass, light, locate, paint, porcelain, steel } from './atelier';
+import { arcadeShelf, entryReturn, lobbyStock } from './arcade';
 import { type AddKit } from './assemblies';
-import { garmentsOnRail, mannequin } from './clothing';
+import { beautyCounter, beautyIsland, beautyScreen, beautySilhouette } from './cosmetics';
+import { folded, garmentsOnRail, mannequin } from './clothing';
+import { windowModel } from './collection';
 import { bodyCare, facesVoid, garments, rotated, valuables, type Item, type Room } from './fit';
 import type { Bay } from './geometry';
 import { retailStock } from './products';
 import type { Space, Use } from './programme';
 import type { Scheme } from './shopStyles';
 import type { Mill } from './studio';
+import { collectionWindow } from './windowDisplay';
 
 const lamp = light(0xffecd3, 2.32),
   metal = steel(0x545258, 0.29);
@@ -60,11 +64,22 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
     const style = (r + level + Math.floor(j / 2)) % 3;
     const garment = use === 'luggage' ? 0.76 : 1;
     const scaleX = Math.min(w, 1.34);
+    const knit = c.s.id === 'L1-21' && use === 'fashion';
+    const x = u + (j - (n - 1) * 0.5) * w;
+    const travel = c.s.id === 'L1-09' && use === 'luggage';
+    if (travel || (use === 'bags' && (c.s.id === 'L1-03' || c.s.id === 'L1-08'))) {
+      // The double-faced cabinets under the windows have less headroom
+      // than the tall wall bays. Keep every extended handle below the lip.
+      const mix = (r + level + j) % 4;
+      c.put('L1 ' + use + ' bay ' + mix, (a) => lobbyStock(a, mix, travel),
+        b, x, h, v, scaleX, travel ? 0.69 : 0.72, 1);
+      continue;
+    }
     c.put(
-      'goods ' + use + ' ' + style,
-      (a) => retailStock(a, use, style),
+      (knit ? 'folded GENT ' : 'goods ' + use + ' ') + style,
+      (a) => knit ? folded(a, style, true) : retailStock(a, use, style),
       b,
-      u + (j - (n - 1) * 0.5) * w,
+      x,
       h,
       v,
       scaleX,
@@ -79,7 +94,9 @@ function hanger(c: Joinery, b: Bay, h: number, v: number, w: number, style: numb
   c.a.tube(locate(b, -w / 2, h, v), locate(b, w / 2, h, v), 0.019, c.st.trim, 7);
   for (let j = 0; j < n; j++) {
     const r = (style + Math.floor(j / 2)) % 4;
-    c.put('clothes ' + r, (a) => garmentsOnRail(a, r), b, (j - (n - 1) / 2) * size, h, v, size, 1, 1);
+    const tailored = c.s.id === 'L1-21';
+    c.put((tailored?'GENT rail ':'clothes ') + r, (a) => garmentsOnRail(a,r,tailored), b,
+      (j - (n - 1) / 2) * size, h, v, size, 1, 1);
   }
 }
 
@@ -156,6 +173,7 @@ function showcase(c: Joinery, item: Item) {
   const { a, y, st, s } = c,
     { depth: d, b: inside } = item,
     w = inside.width;
+  if (s.id === 'L1-21') return collectionWindow(a, s, item, y, st, c);
   const b = rotated(inside, 0, 0, w, Math.PI);
   const n = Math.max(1, Math.round(w / 1.58));
   const h = 3.04;
@@ -293,6 +311,7 @@ function displayIsland(c: Joinery, item: Item) {
   const { a, y, s, st } = c,
     { b, depth: d, use, number: i } = item,
     w = b.width;
+  if (beautyIsland(s) && w >= 2.7) return beautyCounter(c, item);
   const jewelry = valuables(use),
     beauty = bodyCare(use);
   const h = jewelry ? 0.784 : beauty ? 0.904 : 0.814;
@@ -357,11 +376,11 @@ function runway(c: Joinery, i: Item) {
     const v = (i.number + j + s.variant) % 5;
     const size = s.use === 'kids' ? 0.78 : 1 - 0.021 * (j % 3);
     c.put(
-      'model ' + v,
-      (a) => mannequin(a, v),
+      (s.id === 'L1-21' ? 'GENT look ' : 'model ') + v,
+      (a) => s.id === 'L1-21' ? windowModel(a, v) : mannequin(a, v),
       b,
       (j - (n - 1) / 2) * step,
-      y + 0.3,
+      y + (s.id === 'L1-21' ? 0.2975 : 0.3),
       0,
       size,
       size,
@@ -389,10 +408,14 @@ function padded(c: Joinery, i: Item) {
 
 /** Coarse geometry remains in the aperture even while the high detail
  * sector is draining. All tiers share the same fixture centres. */
-export function proxyCase(a: Atelier, i: Item, y: number, st: Scheme) {
+export function proxyCase(a: Atelier, i: Item, y: number, st: Scheme, s: Space) {
   const { kind: k, b, depth: d } = i,
     w = b.width;
+  if (k === 'sales' && beautyIsland(s) && w >= 2.7) return beautySilhouette(a, i, y, st);
+  if (k === 'wall' && entryReturn(s, b))
+    return arcadeShelf(a, s, rotated(b, 0, 0, w, Math.PI), y, d, false);
   if (k === 'wall' && facesVoid(b)) {
+    if (s.id === 'L1-21') return collectionWindow(a, s, i, y, st);
     const f = rotated(b, 0, 0, w, Math.PI);
     a.block(f, 0, y + 1.51, d * 0.44, w, 3.02, 0.062, st.backing);
     a.block(f, 0, y + 0.217, 0, w, 0.428, d, st.cabinetry);
@@ -483,6 +506,8 @@ export function casework(c: Joinery, r: Room, i: Item) {
     case 'rail':
       return rail(c, i);
     case 'wall':
+      if (entryReturn(c.s, i.b))
+        return arcadeShelf(c.a, c.s, rotated(i.b, 0, 0, i.b.width, Math.PI), c.y, i.depth, true);
       return facesVoid(i.b) ? showcase(c, i) : propsWall(c, i);
     case 'cabinet':
       return displayCabinet(c, i);
@@ -492,6 +517,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
     case 'mannequin':
       return runway(c, i);
     case 'screen': {
+      if (beautyIsland(c.s)) return beautyScreen(c, i);
       const { b, depth: d } = i;
       a.block(b, 0, y + 1.07, 0, b.width, 2.14, d, st.fascia);
       for (const k of [-1, 1]) {
@@ -520,5 +546,5 @@ export function casework(c: Joinery, r: Room, i: Item) {
         return;
       }
   }
-  proxyCase(a, i, y, st);
+  proxyCase(a, i, y, st, c.s);
 }

@@ -149,7 +149,7 @@ export function mannequin(a: Atelier, style: number) {
   }
 }
 
-export function folded(a: Atelier, index: number) {
+export function folded(a: Atelier, index: number, tailored = false) {
   const sw = swatches[index % 4],
     rng = random(index + 1);
   for (let j = 0; j < 3; j++) {
@@ -158,6 +158,14 @@ export function folded(a: Atelier, index: number) {
     for (let i = 0; i < n; i++) {
       const tone = threads(sw[(j * 2 + Math.floor(rng() * 2)) % 7]);
       const b = axis(x + (rng() - 0.5) * 0.031, 0, 0.085 * (rng() - 0.5));
+      if(tailored){
+        form(a,b,0,i*.047,0,[[0,.132,.148],[.011,.145,.159],[.033,.145,.16],[.047,.134,.147]],tone,12,.47);
+        if(i===n-1){
+          form(a,b,0,(i+1)*.047,.073,[[0,.062,.038],[.019,.061,.036],[.02,.045,.028]],tone);
+          for(let k=0;k<3;k++)a.round(...locate(b,0,(i+1)*.047+.001,.008-.044*k),.006,.003,porcelain,7);
+        }
+        continue;
+      }
       a.block(b, 0, 0.025 + i * 0.047, 0, 0.291, 0.046, 0.317, tone);
       a.block(b, 0, 0.041 + i * 0.047, -0.158, 0.262, 0.013, 0.008, tone);
       if (i === n - 1) a.block(b, -0.078, 0.051 + i * 0.047, 0, 0.042, 0.003, 0.313, 0xebdfc7);
@@ -167,7 +175,7 @@ export function folded(a: Atelier, index: number) {
 
 /** The model origin is the hanging bar, not the floor. One metre of rail
  * contains eight hangers with folded shoulders and shaped sleeve seams. */
-export function garmentsOnRail(a: Atelier, index: number) {
+export function garmentsOnRail(a: Atelier, index: number, tailored = false) {
   const sw = swatches[index % 4],
     rng = random(index * 11 + 2);
   const jeans = index === 0;
@@ -176,7 +184,10 @@ export function garmentsOnRail(a: Atelier, index: number) {
     const b = axis(x, 0.012 * (rng() - 0.5), -1.48 + rng() * 0.27);
     const colour = threads(sw[Math.min(6, Math.floor(i * 0.86))]);
     const h = jeans ? 0.73 : 0.765 + rng() * 0.13;
-    arc(a, b, 0, -0.019, 0, 0.031, 0.041, 0.005, nickel, 5, -0.21, 3.65);
+    if(tailored){
+      arc(a,b,0,-.005,0,.026,.028,.004,nickel,9,-.32,3.86);
+      a.tube(locate(b,-.024,-.016,0),locate(b,0,-.042,0),.004,nickel,6);
+    } else arc(a, b, 0, -0.019, 0, 0.031, 0.041, 0.005, nickel, 5, -0.21, 3.65);
     for (const k of [-1, 1])
       a.beam(locate(b, 0, -0.041, 0), locate(b, 0.186 * k, -0.115, 0), 0.018, 0.024, 0x987656);
     if (jeans) {
@@ -198,9 +209,14 @@ export function garmentsOnRail(a: Atelier, index: number) {
         [-0.072, 0.094, 0.038],
       ],
       colour,
-      6,
+      tailored ? 12 : 6,
       0.54,
     );
+    if(tailored){
+      form(a,b,0,-.106,0,[[0,.093,.046],[.029,.085,.041],[.037,.066,.039]],colour,10);
+      a.block(b,0,-.406,-.044,.02,.548,.006,colour);
+      for(let j=0;j<5;j++)a.oval(...locate(b,0,-.184-j*.109,-.049),.006,.006,.004,brass,6,3);
+    }
     for (const k of [-1, 1]) {
       const top = locate(b, 0.147 * k, -0.152, 0),
         end = locate(b, 0.234 * k, -0.37 - rng() * 0.06, 0);
@@ -249,6 +265,22 @@ export function shoes(a: Atelier, index: number) {
     shoe(a, b, paint(sw[(index + i * 2) % 7], Finish.fabric, 0.49), i % 2 === 0 ? porcelain : 0x3c302a);
   }
 }
+/** Hard-shell carry-on with retractable handle. y is the wheel contact plane. */
+export function carryOn(a: Atelier, b: Bay, y: number, skin: Skin, grip = 0.73) {
+  form(a, b, 0, y, 0, [
+    [0.042, 0.162, 0.102],
+    [0.069, 0.194, 0.124],
+    [0.5, 0.194, 0.124],
+    [0.527, 0.163, 0.102],
+  ], skin, 12, 0.28);
+  for (const k of [-1, 1]) {
+    a.block(b, k * 0.079, y + (grip + 0.45) / 2, 0.069, 0.016, grip - 0.44, 0.014, nickel);
+    a.block(b, k * 0.14, y + 0.03, 0, 0.046, 0.06, 0.062, black);
+  }
+  a.block(b, 0, y + grip, 0.07, 0.178, 0.022, 0.032, black);
+  for (let j = -3; j <= 3; j++) a.block(b, 0.044 * j, y + 0.288, -0.121, 0.015, 0.409, 0.013, skin);
+}
+
 export function handBags(a: Atelier, index: number, suitcase = false) {
   const tones = [0x875038, 0x262223, 0x9c2f42, 0xa37d5a, 0xe2bb9f, 0x39465a];
   const n = suitcase ? 2 : 3;
@@ -256,28 +288,7 @@ export function handBags(a: Atelier, index: number, suitcase = false) {
     const b = axis((i - (n - 1) * 0.5) * (0.99 / n), 0.018 * (i % 2), i === 0 ? 0.19 : -0.09);
     const skin = paint(tones[(i + index) % 6], Finish.fabric, 0.37, 0.08);
     if (suitcase) {
-      form(
-        a,
-        b,
-        0,
-        0,
-        0,
-        [
-          [0.042, 0.162, 0.102],
-          [0.069, 0.194, 0.124],
-          [0.5, 0.194, 0.124],
-          [0.527, 0.163, 0.102],
-        ],
-        skin,
-        12,
-        0.28,
-      );
-      for (const k of [-1, 1]) {
-        a.block(b, k * 0.079, 0.59, 0.069, 0.016, 0.29, 0.014, nickel);
-        a.block(b, k * 0.14, 0.035, 0, 0.046, 0.059, 0.062, black);
-      }
-      a.block(b, 0, 0.73, 0.07, 0.178, 0.022, 0.032, black);
-      for (let j = -3; j <= 3; j++) a.block(b, 0.044 * j, 0.288, -0.121, 0.015, 0.409, 0.013, skin);
+      carryOn(a, b, 0, skin);
     } else {
       form(
         a,

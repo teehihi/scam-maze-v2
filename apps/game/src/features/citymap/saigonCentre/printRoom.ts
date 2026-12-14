@@ -24,7 +24,8 @@ export function makePrintRoom(){
     const key=style+' '+text;
     let box=labels.get(key);
     if(!box){
-      const i=labels.size,x=i%12*170,y=672+Math.floor(i/12)*38;
+      const i=labels.size,late=i>=288,n=late?i-288:i,cols=late?10:12;
+      const x=n%cols*170,y=(late?1584:672)+Math.floor(n/cols)*38;
       if(y+38>size)throw Error('Saigon Centre lettering sheet capacity exceeded');
       c.fillStyle='#fff';type(text,x+85,y+20,164,28,style);
       const width=Math.min(164,Math.ceil(c.measureText(text).width)+6);
@@ -88,6 +89,51 @@ export function makePrintRoom(){
     }
     c.restore();c.fillStyle=ink;type('S A I G O N',128,610,210,15,1);c.fillRect(107,642,42,1);c.restore();
   });
+  // Reserve the lower right two columns of the final twelve label rows
+  // for an original illustration on the ÉTÉ beauty spine.
+  const portraitUV=uv(1700,1584,340,452);
+  c.save();
+  c.translate(1700,1584);
+  c.beginPath();c.rect(0,0,340,452);c.clip();
+  const blush=c.createLinearGradient(0,0,340,452);
+  blush.addColorStop(0,'#fbe5cd');blush.addColorStop(.52,'#eaa881');blush.addColorStop(1,'#c95e57');
+  c.fillStyle=blush;c.fillRect(0,0,340,452);
+  disc(195,161,129,'#f9c488');
+  // Fashion profile, swept chignon, lip colour and a gilded earring.
+  c.fillStyle='#803744';c.beginPath();c.moveTo(78,95);
+  c.bezierCurveTo(144,14,245,47,250,131);
+  c.bezierCurveTo(249,158,260,165,277,185);
+  c.quadraticCurveTo(286,192,265,197);
+  c.lineTo(261,214);c.lineTo(266,220);c.lineTo(259,227);c.lineTo(264,235);
+  c.bezierCurveTo(256,269,260,278,201,265);
+  c.bezierCurveTo(178,336,232,328,280,367);
+  c.lineTo(340,452);c.lineTo(0,452);c.lineTo(0,395);
+  c.bezierCurveTo(90,324,157,364,116,233);c.closePath();c.fill();
+  const hair='#311c2b';
+  disc(42,187,67,hair);disc(80,135,63,hair);
+  c.fillStyle=hair;c.beginPath();c.moveTo(39,149);
+  c.bezierCurveTo(36,12,216,-4,250,107);
+  c.quadraticCurveTo(231,93,221,76);
+  c.bezierCurveTo(177,162,140,121,121,237);
+  c.quadraticCurveTo(77,244,39,149);c.fill();
+  c.beginPath();c.moveTo(202,154);c.quadraticCurveTo(221,169,244,158);
+  c.quadraticCurveTo(235,181,202,154);c.fill();
+  c.strokeStyle=hair;c.lineWidth=4;c.beginPath();c.moveTo(203,141);c.quadraticCurveTo(227,127,240,138);c.stroke();
+  c.fillStyle='#f36256';c.beginPath();c.moveTo(230,219);c.quadraticCurveTo(256,212,266,220);
+  c.lineTo(259,227);c.lineTo(264,235);c.quadraticCurveTo(243,237,230,219);c.fill();
+  c.strokeStyle='#f7ce86';c.lineWidth=4;c.beginPath();c.arc(130,237,37,0,Math.PI*2);c.stroke();
+  disc(139,198,9,'#ffdfa4');disc(138,195,4,'#fff7d5');
+  c.lineWidth=1.5;
+  for(let j=0;j<7;j++){
+    c.beginPath();c.moveTo(-8,88+j*12);c.bezierCurveTo(48,103+j*13,135,24+j*13,185,40+j*9);c.stroke();
+  }
+  c.fillStyle='#471f31';c.beginPath();c.moveTo(0,350);c.lineTo(126,310);
+  c.quadraticCurveTo(119,372,246,349);c.lineTo(340,436);c.lineTo(340,452);c.lineTo(0,452);c.fill();
+  c.fillStyle='#fff3d5';type('É T É',170,397,212,48,1);
+  c.restore();
+  function portrait(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number){
+    a.face(b,u,y,v,w,h,paint(0xffffff,Finish.sign,.38,.03,.42),portraitUV);
+  }
   function sign(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,text:string,
     rgb=0xfff8e6,style=0,glow=1.27,inside=false){
     const uv=label(text,style);
@@ -97,6 +143,6 @@ export function makePrintRoom(){
   function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
     a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
   }
-  return {sheet,label,sign,poster,prints,get used(){return labels.size;},dispose(){sheet.dispose();canvas.width=canvas.height=1;}};
+  return {sheet,label,sign,poster,portrait,prints,get used(){return labels.size;},dispose(){sheet.dispose();canvas.width=canvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;

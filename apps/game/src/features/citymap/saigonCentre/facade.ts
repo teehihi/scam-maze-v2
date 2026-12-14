@@ -1,8 +1,9 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Atelier, axis, black, brass, clear, Finish, glass, light, locate, nickel, paint, steel, type Skin } from './atelier';
-import { panel, point, side, sides, type Bay, type Ring } from './geometry';
+import { panel, point, project, side, sides, type Bay, type Ring } from './geometry';
 import { ENTRANCES, GROUND, LEVELS, localLot, PAVING_Y, PODIUM, ROOF, TOWERS, type Entrance } from './plan';
+import { programme } from './programme';
 import type { Mill } from './studio';
 import type { CentreMotion } from './motion';
 
@@ -79,6 +80,23 @@ function glazed(a:Atelier,b:Bay,lo:number,hi:number,material:Skin,width=1.65,mul
   for(let i=0;i<=count;i++)a.block(b,b.width*(i/count-.5),(lo+hi)/2,-.014,.066,hi-lo,.14,mullion);
   for(const y of [lo+.044,hi-.057])a.block(b,0,y,-.03,b.width,.09,.18,mullion);
 }
+/** Glazed end panels between the Lê Lợi leases. Stay inside the glazing
+ * rail. The two wall pieces supplied here already exclude the entrance. */
+function streetPier(a:Atelier,b:Bay,mill:Mill,start:number,end:number){
+  const span=end-start;
+  if(span<.21)return;
+  const u=(start+end)/2,y=GROUND.y+2.11;
+  a.block(b,u,y,.138,span,4.13,.105,paint(0x302426,Finish.slats,.4));
+  for(const s of [-1,1]){
+    a.block(b,u+s*(span/2-.089),y,.071,.033,3.96,.044,brass);
+    a.block(b,u+s*(span/2-.142),y,.066,.022,3.88,.02,gold);
+  }
+  if(span<1.32)return;
+  const w=Math.min(1.35,span-.37);
+  a.block(b,u,y,.066,w+.093,3.41,.033,brass);
+  mill.print.poster(a,b,u,y,.043,w,3.32,span>3?5:6);
+}
+
 export function pedestal(a:Atelier,mill:Mill){
   a.plane(localLot,PAVING_Y,paint(0xb6a596,Finish.granite,.59),[GROUND.outline]);
   for(const b of sides(localLot))a.block(b,0,-.09,.011,b.width,.49,.02,0x887773);
@@ -96,6 +114,24 @@ export function pedestal(a:Atelier,mill:Mill){
         a.block(p,0,g+4.95,.025,p.width,1.64,.22,front?anodized:bronze);
         a.block(p,0,g+4.125,-.115,p.width,.037,.16,gold);
         a.block(p,0,g+.11,-.024,p.width,.19,.19,black);
+        if(entry?.id==='le-loi'){
+          // Register the fascia to the actual leases along this wall.
+          let end=-p.width/2;
+          for(const s of programme(GROUND)){
+            const [u,v]=project(p,...point(s.front,0,s.depth));
+            if(Math.abs(v-.39)>.01||Math.abs(u)>p.width/2)continue;
+            streetPier(a,p,mill,end,u-s.width*.5);
+            end=u+s.width*.5;
+            mill.print.sign(a,p,u,g+4.88,-.105,Math.min(6.64,s.width*.81),.87,s.name,0xfff3d3,1,1.24);
+            for(const k of [-1,1]){
+              const x=u+k*(s.width*.5-.053);
+              a.block(p,x,g+2.9,-.072,.14,5.8,.35,anodized);
+              a.block(p,x,g+2.9,-.257,.021,5.61,.026,brass);
+            }
+          }
+          streetPier(a,p,mill,end,p.width/2);
+          return;
+        }
         const n=Math.max(1,Math.floor(p.width/11.9));
         for(let j=0;j<n;j++){
           const w=p.width/n,u=-p.width/2+(j+.5)*w;
@@ -125,7 +161,25 @@ function gate(a:Atelier,e:Entrance,mill:Mill){
     a.block(b,0,PAVING_Y+h-.04,-d-.008,w-.16,.034,.018,light(0xffe3ba,cube?2.45:1.12));
     a.block(b,0,PAVING_Y+h+.004,-d+.045,w,.011,.042,0x363332);
   }
-  const finish=dept?bronze:silver;
+  const main=e.id==='le-loi',finish=main?brass:dept?bronze:silver;
+  if(main){
+    a.rug(b,0,y+.008,1.323,e.opening+.427,2.48,paint(0x352f31,Finish.carpet,.81));
+    for(const k of [-1,1]){
+      a.block(b,k*(w/2-.18),y+2.79,-.307,.24,5.54,.047,brass);
+      a.block(b,k*(w/2-.18),y+2.35,-.337,.051,4.43,.018,light(0xffdd9c,1.69));
+      a.block(b,k*(w/2-.63),y+1.986,-.174,.046,3.44,.095,brass);
+    }
+    for(const v of [-.62,-2.3])
+      a.block(b,0,y+3.804,v,w+.625,.069,.289,steel(0x61585a,.38));
+    for(let j=-3;j<=3;j++)for(const v of [-.62,-2.3]){
+      const pt=locate(b,j*1.47,y+3.763,v);
+      a.round(...pt,.122,.018,brass,12);
+      a.round(pt[0],pt[1]-.014,pt[2],.098,.011,light(0xffdc9b,2.24),12);
+    }
+    a.block(b,0,y+3.737,-.317,w-.61,.042,.068,gold);
+    a.block(b,0,y+3.58,-.083,e.opening,.278,.193,anodized);
+    mill.print.sign(a,b,0,y+3.577,-.19,2.32,.25,'LÊ LỢI',0xfff5db,3,1.31);
+  }
   for(const s of [-1,1]){
     const u=(w-side)/2*s;
     glazed(a,panel(b,u,0,side),y,y+clearH,glass(0x9dbbc4,.18),1.52,finish);
@@ -138,7 +192,7 @@ function gate(a:Atelier,e:Entrance,mill:Mill){
   glazed(a,b,y+clearH+.24,y+5.78,dept?bronze:glass(0x7695ab,.23),1.61,finish);
   const canopy=dept?1.8:cube?3.5:2.8;
   if(!cube){
-    a.block(b,0,y+3.99,-canopy/2,w+.62,.22,canopy+.16,dept?bronze:clear);
+    a.block(b,0,y+3.99,-canopy/2,w+.62,.22,canopy+.16,dept?bronze:main?glass(0x84c5b5,.36):clear);
     for(const u of [-.46,-.23,0,.23,.46]){
       a.block(b,u*w,y+3.87,-canopy/2,.075,.19,canopy,nickel);
       if(!dept)a.tube(locate(b,u*w,y+3.99,-canopy*.92),locate(b,u*w,y+5.41,-.12),.024,steel(0x6a767c));
@@ -146,7 +200,13 @@ function gate(a:Atelier,e:Entrance,mill:Mill){
     a.block(b,0,y+4,-canopy-.12,w+.65,.25,.19,finish);
     a.block(b,0,y+3.912,-canopy-.219,w+.53,.032,.032,light(0xffedd0));
     a.block(b,0,y+4.75,-.19,w,1.22,.23,dept?bronze:anodized);
-    mill.print.sign(a,b,0,y+4.72,-.323,Math.min(6.8,b.width*.9),1.03,dept?'MIZUHANA':'SAIGON CENTRE',0xfffcf0,1,1.56);
+    if(main){
+      a.block(b,0,y+4.65,-canopy-.096,7.08,1.076,.145,paint(0x17232a,Finish.enamel,.29,.16));
+      a.block(b,0,y+5.191,-canopy-.092,7.12,.043,.162,brass);
+      mill.print.sign(a,b,0,y+4.645,-canopy-.188,6.71,1.021,'SAIGON CENTRE',0xfff2d7,1,1.61);
+    }else{
+      mill.print.sign(a,b,0,y+4.72,-.323,Math.min(6.8,b.width*.9),1.03,dept?'MIZUHANA':'SAIGON CENTRE',0xfffcf0,1,1.56);
+    }
   }
   mill.print.sign(a,b,0,y+3.48,.118,3.4,.46,dept?'NAM KỲ KHỞI NGHĨA':e.id==='le-loi'?'LÊ LỢI':e.id==='drop-off'?'HUỲNH THÚC KHÁNG':'PASTEUR',0xfffbdf,3,1,true);
 }

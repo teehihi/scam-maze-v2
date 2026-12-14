@@ -79,7 +79,7 @@ export class Atelier {
   }
   get triangles(){return (this.solid.faces.length+this.clear.faces.length+this.shadow.faces.length)/3;}
 
-  quad(a:V3,b:V3,c:V3,d:V3,skin:Skin,uv:RectUV=uv1,normalA?:V3,normalB?:V3) {
+  quad(a:V3,b:V3,c:V3,d:V3,skin:Skin,uv:RectUV=uv1,normalA?:V3,normalB?:V3,normalC?:V3,normalD?:V3) {
     const m=colour(skin),buf=this.target(m),i=buf.pos.length/3;
     // The end of a petal or folded fabric panel can taper to a point.
     // Use the other triangle when two corners coincide.
@@ -91,7 +91,7 @@ export class Atelier {
     }
     const o=normalB??n;
     buf.vertex(a,n,uv[0],uv[1],m);buf.vertex(b,o,uv[2],uv[1],m);
-    buf.vertex(c,o,uv[2],uv[3],m);buf.vertex(d,n,uv[0],uv[3],m);
+    buf.vertex(c,normalC??o,uv[2],uv[3],m);buf.vertex(d,normalD??n,uv[0],uv[3],m);
     buf.faces.push(i,i+1,i+2,i,i+2,i+3);
   }
   block(bay:Bay,u:number,y:number,v:number,w:number,h:number,d:number,skin:Skin) {
