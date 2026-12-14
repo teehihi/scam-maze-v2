@@ -325,6 +325,8 @@ function stand(a: Atelier, b: Bay, u: number, h: number, v: number) {
   }
 }
 
+const fasciaBottom = 3.07;
+
 // The seats face one another, with room for trays along the brass
 // ledge behind the banquette. The entire assembly stays inside the
 // footprint used by the stair-to-tea route, including pulled-out chairs.
@@ -381,14 +383,12 @@ function teaBooth(c: Joinery, i: Item) {
   const z = back + 0.054;
   for (const k of [-1, 1]) {
     const center = k * (w * 0.5 - 0.104);
-    a.block(b, center, y + 1.923, z, 0.208, 3.844, 0.146, timber);
-    a.block(b, center - 0.097 * k, y + 2.423, z - 0.095, 0.021, 2.722, 0.021, amber);
+    a.block(b, center, y + fasciaBottom / 2, z, 0.208, fasciaBottom, 0.146, timber);
+    a.block(b, center - 0.097 * k, y + 2.058, z - 0.095, 0.021, 1.99, 0.021, amber);
   }
-  for (let j = 0; j < 20; j++) a.block(b, (j - 9.5) * 0.089, y + 2.32, z + 0.005, 0.061, 2.52, 0.082, honey);
+  for (let j = 0; j < 20; j++) a.block(b, (j - 9.5) * 0.089, y + 2.058, z + 0.005, 0.061, 1.995, 0.082, honey);
   a.block(b, 0, y + 2.188, z - 0.054, 1.143, 1.634, 0.072, black);
   folio(a, b, 0, y + 2.188, z - 0.093, 1.084, 1.571, botanical(right ? 0 : 1));
-  a.block(b, 0, y + 3.58, z - 0.105, w - 0.141, 0.073, 0.29, timber);
-  a.block(b, 0, y + 3.53, z - 0.176, w - 0.254, 0.015, 0.116, amber);
   for (let n = 0; n < 3; n++) {
     const u = (n - 1) * w * 0.304;
     const offset = n === 1 ? 0.045 : -0.013;
@@ -841,8 +841,13 @@ export function teaCeiling(a: Atelier, d: Deck, s: Space, print: PrintRoom) {
   if (open) {
     const pad = depth - 0.09;
     a.block(b, 0, y + 1.951, pad, w - 0.094, 3.902, 0.114, timber);
-    a.block(b, 0, y + 3.354, pad - 0.071, w - 0.323, 0.725, 0.083, celadon);
-    print.sign(a, b, 0, y + 3.354, pad - 0.119, 4.304, 0.53, 'TRÀ MỘC', 0xffe9bb, 1, 1.33);
-    for (const k of [-1, 1]) a.block(b, k * 3.957, y + 3.358, pad - 0.12, 0.462, 0.016, 0.012, brass);
+    // One fascia spans both booths, with the lettering outboard of the
+    // pilasters. Stop the battens below the continuous light strip.
+    const face = depth - 0.51;
+    const center = y + fasciaBottom + 0.36;
+    a.block(b, 0, center, face + 0.185, w - 0.323, 0.72, 0.37, celadon);
+    a.block(b, 0, y + fasciaBottom - 0.013, face + 0.069, w - 0.44, 0.026, 0.052, amber);
+    print.sign(a, b, 0, center, face - 0.008, 4.304, 0.53, 'TRÀ MỘC', 0xffe9bb, 1, 1.33);
+    for (const k of [-1, 1]) a.block(b, k * 3.957, center, face - 0.009, 0.462, 0.016, 0.012, brass);
   }
 }

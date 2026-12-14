@@ -1,7 +1,9 @@
 import * as T from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { hangingRange } from './apparel';
-import { Atelier, discardBatch } from './atelier';
+import { Atelier, discardBatch, Finish } from './atelier';
+import { interiorScheme } from './shopStyles';
+import { teaCeiling, teaItem } from './teaShop';
 import { campaignLibrary } from './campaigns';
 import { floorPlan, furnishingAt } from './fit';
 import { botanical, drinkCard, jacket, volumes } from './folio';
@@ -42,6 +44,45 @@ function canvasStub() {
     .spyOn(HTMLCanvasElement.prototype, 'getContext')
     .mockImplementation((() => ctx) as unknown as typeof HTMLCanvasElement.prototype.getContext);
 }
+
+it('keeps the tea lounge lettering in front of the booth pilasters and top rail', () => {
+  const stub = canvasStub(),
+    mill = makeStudio();
+  const d = LEVELS[5];
+  const { s, items } = floorPlan(d).rooms.find((r) => r.s.id === 'L4-15')!;
+  const a = new Atelier();
+  const root = new T.Group();
+  try {
+    teaCeiling(a, d, s, mill.print);
+    const ctx = { a, s, y: d.y, soffit: d.soffit, mill, st: interiorScheme(s), put: () => {} };
+    for (const item of items) if (item.kind === 'booth') teaItem(ctx, item);
+    const group = a.emit(root, mill.floor(d), 'tea fascia');
+    const solid = group.children.find((o) => o instanceof T.Mesh && o.material === mill.floor(d).solid) as T.Mesh;
+    const { position, traits } = solid.geometry.attributes;
+    const bound = new T.Box3();
+    for (let i = 0; i < position.count; i++) {
+      if (traits.getX(i) === Finish.sign) bound.expandByPoint(new T.Vector3().fromBufferAttribute(position, i));
+    }
+    expect(bound.isEmpty()).toBe(false);
+    const step = new T.Vector3(-s.front.dz, 0, s.front.dx);
+    // Probe the upper and lower part of every 5% of the printed face
+    // from the seating side, including the joints between booths.
+    const ray = new T.Raycaster();
+    for (let j = 1; j < 20; j++)
+      for (const v of [0.17, 0.5, 0.86]) {
+        const target = bound.min.clone().lerp(bound.max, j / 20);
+        target.y = T.MathUtils.lerp(bound.min.y, bound.max.y, v);
+        ray.set(target.clone().addScaledVector(step, -1.3), step);
+        const first = ray.intersectObject(solid, false)[0];
+        expect(first?.distance).toBeCloseTo(1.3, 3);
+        expect(traits.getX(first.face!.a)).toBe(Finish.sign);
+      }
+  } finally {
+    discardBatch(root);
+    mill.dispose();
+    stub.mockRestore();
+  }
+});
 
 describe('B1 and L2 trading galleries', () => {
   it('locates concessions on their surveyed frontages and keeps their counters solid before any mesh is loaded', () => {
@@ -251,7 +292,9 @@ describe('B1 and L2 trading galleries', () => {
     ] as const) {
       const map = hallLightField(d);
       const at = (x: number, z: number) =>
-        (map.image.data as Uint8Array)[(Math.floor((z + 48) * 4) * map.image.width + Math.floor((x + 96) * 4)) * 4];
+        (map.image.data as Uint8Array)[
+          (Math.floor((z + 48) * 4) * map.image.width + Math.floor((x + 96) * 4)) * 4
+        ];
       expect(at(x, z)).toBeGreaterThan(at(p, q));
       map.dispose();
     }

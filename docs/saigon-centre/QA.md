@@ -287,3 +287,9 @@ node apps/game/scripts/qa-saigon-centre.mjs --mode=l1 --software --width=416 --h
 ```
 
 The recovered dry court showed large rectangular highlights across the wood. A fixed-camera comparison at 13:00 in clear weather showed the scattered horizon on the replacement boards, with the change to the tree mix concentrated in the existing beds. The first implementation reduced the ten-pose mean from 697 to 484 draws. This was a development comparison with concurrent work on the machine. The subsequent office occlusion test and denser flowering crowns changed the final workload. Neither run establishes a hardware frame rate.
+
+### Tea lounge sightline
+
+The first native terrace take from `2cd6767` exposed two booth posts across the letters above the long table. A ray cast from 1.30 m in front of the print hit the wood at 1.171 m. The posts now terminate under one fascia with a recessed light strip. The test in `gallery.test.ts` samples 19 positions across the lettering at three heights and requires an unobstructed hit on the printed face. The outdoor route, tea fixtures, player blockers and floor drawing are unchanged. The later take stops slightly sooner on the way to TRANG so that the whole shop sign fits the 64° vertical field of view.
+
+An early 416 × 234 `garden` run ended when the Chromium target closed after sample 810 during a concurrent build and capture. The player had used the floor selector, walked from L2 to the L4 tea shop and stopped against its counter at local z = 6.161 m. This incomplete run does not cover the door or garden. A complete walk must start again from L2. Keep the browser runs separate when profiling memory.
