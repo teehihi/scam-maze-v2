@@ -1,8 +1,9 @@
-import { Object3D, Vector3 } from 'three';
+import { MathUtils, Object3D, Quaternion, Vector3 } from 'three';
 import type { RiceDish } from '../../../../game/narrative/chapter1/riceMeal';
-import { kitchenAt, kitchenOffset } from '../world/riceKitchen';
+import { dirtyTrayDock,kitchenAt, kitchenOffset } from '../world/riceKitchen';
 import { createSpeechPose, sampleSpeechPose } from './visemeSampler';
 import type { RiceClosingCue } from './riceClosing';
+import { teaTrayDock } from './riceTea';
 import { riceVendorTracks } from './riceVendorTracks.generated';
 import { backAtCart, putDown, returnAt, sampleRiceService, type RiceServicePose } from './riceVendorMotion';
 
@@ -33,7 +34,7 @@ function speaker(line?: string, time?: number, lang: Lang = 'vi') {
  * Joints are in cart blocking space (ground at y=0); face samples use the
  * original take's playback time, not the elapsed time since the order. */
 export interface RiceMerchant {
-  act(pose: RiceServicePose): void;
+  act(pose: RiceServicePose, clearing?:'walk'|'grip', returningGlass?:Vector3, glassGripWeight?:number): void;
   say(cue: ReturnType<typeof speaker>): void;
   configure?(table:Object3D,dish:RiceDish):void;
   ambient?(worldGrip:Vector3|undefined, focus:Vector3|undefined, seconds:number, dt:number, hands?:'right'|'left'|'push'|'tarp', atGrill?:boolean, closing?:RiceClosingCue): Vector3|undefined;
@@ -76,6 +77,8 @@ export function createRiceVendor(station: RiceVendorStation) {
   const configured = !!merchant && !!rig;
   const origins = new Map<Object3D,Vector3>();
   let porcelain: Object3D | undefined;
+  let clearing = 0;
+  let glassOrigin:Vector3|undefined;
   let elapsed = 0, pauseForReply = 0, started = false, released = false, disposed = false;
   const location = {
     x:table.position.x, z:table.position.z,
@@ -106,6 +109,74 @@ export function createRiceVendor(station: RiceVendorStation) {
   }
   return {
     ready: Promise.resolve(configured),
+    returned: () => !started || elapsed>=backAtCart,
+    clear(dt:number, glass?:Object3D) {
+      if(!merchant||!rig||disposed||!Number.isFinite(dt)||dt<=0) return false;
+      const pickup=3.96, lift=5.06,total=9.52;
+      clearing=Math.min(total,clearing+dt);
+      const smooth=(t:number,a:number,b:number)=>MathUtils.smoothstep(t,a,b);
+      let pose:RiceServicePose;
+      let use:'walk'|'grip'='walk';
+      let glassGrip:Vector3|undefined;
+      let gripWeight=0;
+      if(clearing<pickup){
+        pose=sampleRiceService(MathUtils.lerp(5.84,putDown,Math.min(1,clearing/3.06)),location);
+        if(glass&&clearing>=2.9&&glass.parent===table){
+          glassOrigin ??= glass.position.clone();
+          const f=smooth(clearing,3.10,3.58);
+          const to=table.worldToLocal(plate.localToWorld(teaTrayDock.clone()));
+          glass.position.lerpVectors(glassOrigin,to,f);
+          glass.position.y+=.052*Math.sin(Math.PI*f);
+          if(clearing>=3.58){
+            // Put the actual base on the recessed steel, inside the lip.
+            // From here the tray, not the vendor's wrist, supports the cup.
+            plate.add(glass);
+            glass.position.copy(teaTrayDock);
+          }
+        }
+        if(glass&&clearing>=2.9&&clearing<3.84){
+          glassGrip=glass.localToWorld(new Vector3());
+          const reach=smooth(clearing,2.9,3.10)-smooth(clearing,3.58,3.84);
+          const offset=new Vector3(-.047,-.009,0).applyQuaternion(surface.getWorldQuaternion(new Quaternion()));
+          glassGrip.add(offset);
+          gripWeight=reach;
+        }
+        if(clearing>3.63){
+          pose.carrying=smooth(clearing,3.63,pickup);
+          use='grip';
+        }
+      }else if(clearing<lift){
+        pose=sampleRiceService(MathUtils.lerp(putDown,8.22,(clearing-pickup)/(lift-pickup)),location);
+        pose.carrying=1;use='grip';
+      }else{
+        const t=clearing-lift;
+        pose=sampleRiceService(returnAt+Math.min(3.25,t*.86),location);
+        const first=sampleRiceService(8.22,location);
+        const turn=smooth(t,0,1.07);
+        const forward=new Vector3(Math.sin(pose.heading),0,Math.cos(pose.heading));
+        const follow=pose.root.clone().addScaledVector(forward,.338);
+        follow.y+=.216;
+        const drop=new Vector3(kitchenOffset.x+dirtyTrayDock.z,dirtyTrayDock.y,kitchenOffset.z-dirtyTrayDock.x);
+        const settle=smooth(t,3.34,4.46);
+        const tilt=new Quaternion().setFromAxisAngle(new Vector3(0,1,0),pose.heading-Math.PI/2+location.yaw);
+        const dockAngle=new Quaternion().setFromAxisAngle(new Vector3(0,1,0),Math.PI/2);
+        pose.tray.position.copy(first.tray.position).lerp(follow,turn).lerp(drop,settle);
+        pose.tray.quaternion.copy(first.tray.quaternion).slerp(tilt,turn).slerp(dockAngle,settle);
+        pose.carrying=1;use='grip';
+      }
+      if(clearing>=pickup){
+        handoff.position.copy(pose.tray.position);
+        handoff.position.y-=location.height;
+        handoff.quaternion.copy(pose.tray.quaternion);
+        // At first lift the tray transform exactly matches the tabletop.
+        // Move the same plate with consumed portions still hidden.
+        if(plate.parent!==handoff)handoff.add(plate);
+        plate.position.set(0,0,0);plate.quaternion.identity();
+      }
+      merchant.act(pose,use,glassGrip,gripWeight);
+      merchant.say(speaker(undefined));
+      return clearing>=total;
+    },
     update(dt:number,phase:RiceVendorStage,line?:string,lineTime?:number,lang?:Lang): boolean {
       if (!merchant || !rig || disposed || !Number.isFinite(dt) || dt<0) return false;
       if (released && elapsed===backAtCart) return false;

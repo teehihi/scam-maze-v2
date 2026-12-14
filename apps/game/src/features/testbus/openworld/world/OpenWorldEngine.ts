@@ -2593,7 +2593,8 @@ export class OpenWorldEngine {
     this.wasIndoors = indoors;
 
     // Suppress outdoor planar wet reflector while indoors AND during the first 4 frames of stepping outside!
-    const clockHours = this.external?.clockHours?.();
+    const labHour = import.meta.env.DEV ? this.scene.userData.s06LabHour : undefined;
+    const clockHours = typeof labHour === 'number' ? labHour : this.external?.clockHours?.();
     if (clockHours !== null && clockHours !== undefined) {
       this.atmosphere.state.autoCycle = false;
       this.atmosphere.setTimeOfDay(clockHours);

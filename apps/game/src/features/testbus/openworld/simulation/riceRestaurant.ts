@@ -54,7 +54,7 @@ export function createRiceRestaurant(store: ChapterStore, rig: RiceRig) {
     plate.updateMatrix();
   }
   function draw(current: RiceOrder | undefined, frame: BiteFrame | null) {
-    plate.visible = !!current && !current.paid && current.seat !== null;
+    plate.visible = !!current && (!current.paid || !!current.clearing) && current.seat !== null;
     if (current && plate.visible) {
       anchor(current.served ? table : handoff);
       for (const [index, parts] of mouthfuls.entries()) {
@@ -93,6 +93,12 @@ export function createRiceRestaurant(store: ChapterStore, rig: RiceRig) {
           current.paid || current.bites >= mouthfuls.length) return false;
       active = { id: current.id, index: current.bites, elapsed: 0, swallowed: false };
       draw(current, sample(0, current.bites));
+      return true;
+    },
+    finish() {
+      const current = order();
+      if (active || !current || !dispatch({ type: 'RICE_MEAL', step: 'finish', id: current.id })) return false;
+      rig.animateUtensil(null);
       return true;
     },
     pay() {

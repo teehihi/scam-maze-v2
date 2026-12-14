@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { activeSaigonMap } from '../../../citymap/draftCityView';
 import { riceCanopyOrigin } from './riceCanopy';
+import {ROUTE_MARKET_CYCLO} from './saigonRouteProps';
 import { BINH_TAY } from './binhTaySite';
 import { buildChoLon } from './choLon';
 import { riceCounterSite as diner } from '../../../chapter1/room/riceCounterSite';
@@ -38,7 +39,7 @@ describe('Bình Tây public-side rice kitchen', () => {
   it('keeps the cart and tables on approved pavement but off the paths to A3–A5 and the three gates', () => {
     const market = buildChoLon(new Group(), { register() {} } as unknown as Parameters<typeof buildChoLon>[1], [], [],
       undefined, undefined, true, true);
-    const occupied = [...market.solids, ...BINH_TAY_APPROACH_PROPS.map(routePropFootprint)];
+    const occupied = [...market.solids, routePropFootprint(ROUTE_MARKET_CYCLO), ...BINH_TAY_APPROACH_PROPS.map(routePropFootprint)];
     for (const prop of [diner, slot]) {
       const footprint = routePropFootprint(prop);
       expect(fitsApprovedSidewalk(prop,activeSaigonMap(''))).toBe(true);

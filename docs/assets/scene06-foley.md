@@ -18,3 +18,10 @@ OwlStorm tea recording (not a new recording of fish sauce): bandpass
 830–7200 Hz, reversed and forward liquid fragments, tempo 1/.89/.8/.95
 with 70 ms crossfades. Releasing the control stops the clip; set-down
 reuses the existing ceramic recording.
+
+Cutlery physics adds [Falling Bamboo](https://freesound.org/people/AyeJayCee/sounds/326299/)
+(AyeJayCee, CC0) and [Bamboo hit](https://freesound.org/people/michorvath/sounds/386888/)
+(michorvath, CC0) for `bamboo.mp3` and `caddy-table.mp3`. Both are 450 ms
+maximum, mono, filtered at 120 Hz–7 kHz. Stainless contact uses a short mono edit of [struck tablespoon 1.aif](https://freesound.org/people/bcimmet/sounds/215543/)
+(bcimmet, CC0) as `caddy-steel.mp3`. These are activated by
+the simulated contact threshold, not a looping shake animation.

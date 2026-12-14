@@ -1,6 +1,6 @@
 import type { Object3D } from 'three';
 import type { ChapterStore } from '../../../../game/narrative/store';
-import { sauceCapacity, mouthfuls, type RiceOrder } from '../../../../game/narrative/chapter1/riceMeal';
+import { sauceCapacity, mouthfuls, riceTeaCapacity, type RiceOrder } from '../../../../game/narrative/chapter1/riceMeal';
 import type { OpenWorldEngine } from '../world/OpenWorldEngine';
 import { disposeScene } from './scene-kit';
 import { makeRiceDish } from './riceDish';
@@ -26,6 +26,8 @@ interface ServiceInput {
   speaker: () => RiceVoice;
   sfx: () => number;
   onPlace: () => void;
+  canClear?: () => boolean;
+  onClearing?: (active:boolean) => void;
   onStatus: (status: RiceStatus) => void;
 }
 const movement = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
@@ -50,6 +52,7 @@ export function mountRiceService(input: ServiceInput) {
   let pouring: {time:number; flow:number; held:boolean; sounding:boolean} | undefined;
   let drinking: number | undefined;
   let elapsed = 0, offerPending = false;
+  let isClearing=false, pickupVendor:ReturnType<typeof createRiceVendor>|undefined;
   // Prevent a late drink from competing with the handoff. A real server
   // starts lifting the tray after 5.28 s; the art-free fallback slides it
   // onto the table from 2.4 s. Do not start the delivery beat mid-sip.
@@ -123,7 +126,7 @@ export function mountRiceService(input: ServiceInput) {
   }
   function finishTea() {
     if (drinking === undefined) return;
-    tea?.(0, mouth);
+    tea?.(0, mouth, store.getState().riceMeal?.order?.teaSips??0);
     hand?.animate(null, utensil.spoon);
     drinking = undefined;
     notify();
@@ -134,10 +137,13 @@ export function mountRiceService(input: ServiceInput) {
     if (interrupted || !current || current.id !== order.id || current.paid) return finishTea();
     const last = drinking;
     drinking += dt;
-    if (last < sipAt && drinking >= sipAt) effects.playCue('tea');
+    if (last < sipAt && drinking >= sipAt) {
+      if(!store.dispatch({type:'RICE_MEAL',step:'tea',id:order.id,sip:(current.teaSips??0)+1}).accepted)return finishTea();
+      effects.playCue('tea');
+    }
     if (last < putDownAt && drinking >= putDownAt) effects.playCue('set-down');
     if (drinking >= sipSeconds) return finishTea();
-    hand.drink(glass, tea(drinking, mouth));
+    hand.drink(glass, tea(drinking, mouth, store.getState().riceMeal?.order?.teaSips??0));
   }
   plate.visible = false;
   const station = { surface, table, handoff, plate, side, portions, dish: order.dish };
@@ -173,6 +179,7 @@ export function mountRiceService(input: ServiceInput) {
     if (glass) {
       dockTea(table,glass);
       tea = teaMotion(glass);
+      tea(0,mouth,store.getState().riceMeal?.order?.teaSips??0);
     }
     failed ||= !loaded;
     plate.visible = loaded && served;
@@ -213,8 +220,26 @@ export function mountRiceService(input: ServiceInput) {
       releaseSauce();
       effects.stop();
     } else {
-      const interrupted = !inReach() || blocked() || !seated;
+      const current=store.getState().riceMeal?.order;
       const { line, time, lang } = input.speaker();
+      if(initialized && current?.id===order.id && current.clearing){
+        seated=false;
+        if(!isClearing&&vendor&&!vendor.returned())vendor.update(dt,'served',line,time,lang);
+        else if(!isClearing&&!blocked()&&!line&&input.canClear?.()!==false&&prepareRiceMerchant(station)){
+          isClearing=true;
+          input.onClearing?.(true);
+          pickupVendor=createRiceVendor(station);
+        }
+        if(isClearing&&pickupVendor?.clear(dt,glass)){
+          plate.visible=false;
+          if(glass)glass.visible=false;
+          input.onClearing?.(false);
+          store.dispatch({type:'RICE_MEAL',step:'clear',id:order.id});
+        }
+        if(!disposed)raf=requestAnimationFrame(tick);
+        return;
+      }
+      const interrupted = !inReach() || blocked() || !seated;
       effects.setGain(input.sfx());
       if (interrupted) effects.stop();
       if (pouring) updateSauce(dt, interrupted);
@@ -280,8 +305,16 @@ export function mountRiceService(input: ServiceInput) {
     pressTea() {
       if ((status !== 'ready' && status !== 'waiting') || !canDrink() || !glass || !tea || input.paused() || blocked() || !inReach()) return false;
       const current = store.getState().riceMeal?.order;
-      if (!current || current.id !== order.id || current.paid) return false;
+      if (!current || current.id !== order.id || current.paid || (current.teaSips??0)>=riceTeaCapacity) return false;
       drinking = 0;
+      notify();
+      return true;
+    },
+    finish() {
+      if(pouring||offerPending||drinking!==undefined||!inReach()||blocked()||!service.finish())return false;
+      seated=false;
+      finishTea();
+      effects.stop();
       notify();
       return true;
     },
@@ -293,6 +326,8 @@ export function mountRiceService(input: ServiceInput) {
       effects.dispose();
       subject.abort();
       vendor?.dispose();
+      pickupVendor?.dispose();
+      input.onClearing?.(false);
       staff?.dispose();
       hand?.dispose();
       utensil.dispose();

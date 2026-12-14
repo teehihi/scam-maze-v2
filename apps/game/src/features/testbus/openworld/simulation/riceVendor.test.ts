@@ -52,7 +52,7 @@ async function stage(loc: ServingLocation, staff = true) {
   const detach=staff ? bindRiceMerchant(surface,{act,say}) : ()=>{};
   const service=createRiceVendor({surface,table,handoff,plate,side:Math.sign(loc.x),portions,dish:loc.dish});
   const rig=kitchenAt(surface)!.rig!;
-  return {receiver,plate,portions,table,handoff,rig,service,act,say,
+  return {receiver,surface,plate,portions,table,handoff,rig,service,act,say,
     dispose() { service.dispose();detach();receiver.dispose(); }};
 }
 
@@ -174,4 +174,37 @@ describe('V6 Scene 06 vendor acceptance rig (no replacement actor)',()=>{
     expect(penetration).toBe(0);
     expect(wristSpeed).toBeLessThan(2.3);
   });
+});
+
+it('picks up the existing tray at its tabletop socket, preserving eaten portions',async()=>{
+  const location=locations[0];
+  const ctx=await stage(location);
+  try{
+    ctx.table.add(ctx.plate);
+    ctx.portions.get('rice1')!.visible=false;
+    ctx.portions.get('main1')!.visible=false;
+    const take=createRiceVendor({...ctx,side:1,dish:location.dish});
+    const glass=new Group();ctx.table.add(glass);glass.position.set(.107,.049025,-.211);
+    const tabletop=ctx.table.getWorldPosition(new Vector3());
+    const prior=tabletop.clone();
+    let moving=false,maxTravel=0,finished=false;
+    for(let i=0;i<574;i++){
+      finished=take.clear(1/60,glass);
+      if(ctx.plate.parent===ctx.handoff){
+        const point=ctx.plate.getWorldPosition(new Vector3());
+        const distance=point.distanceTo(prior);
+        expect(distance,'tray displacement at frame '+i).toBeLessThan(.043);
+        moving ||= point.distanceTo(tabletop)>.01;
+        maxTravel=Math.max(maxTravel,point.distanceTo(tabletop));
+        prior.copy(point);
+      }
+      expect(ctx.portions.get('rice1')?.visible).toBe(false);
+      expect(ctx.portions.get('main1')?.visible).toBe(false);
+    }
+    expect(moving&&finished).toBe(true);
+    expect(maxTravel).toBeGreaterThan(1.35);
+    expect(ctx.plate.parent).toBe(ctx.handoff);
+    expect(glass.parent).toBe(ctx.plate);
+    take.dispose();
+  }finally{ctx.dispose();}
 });

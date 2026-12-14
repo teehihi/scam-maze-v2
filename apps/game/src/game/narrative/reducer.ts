@@ -958,12 +958,12 @@ function applyAction(state: ChapterState, action: Exclude<CoreAction, { type: "R
       return accept(next.riceMeal ? next : { ...next, riceMeal: { metVendor: true } });
     }
     case "RICE_MEAL": {
-      if (state.story?.phase === "waiting" && state.story.riceTalk) return reject(REASONS.itemActionUnavailable);
-      if (state.status !== "playing" || (state.call.current && action.step !== "serve")) return reject(REASONS.itemActionUnavailable);
+      if (state.story?.phase === "waiting" && state.story.riceTalk && action.step !== "clear") return reject(REASONS.itemActionUnavailable);
+      if (state.status !== "playing" || (state.call.current && action.step !== "serve" && action.step !== "clear")) return reject(REASONS.itemActionUnavailable);
       const riceMeal = progressRiceMeal(state.riceMeal, action, state.resources.cash, state.story?.phase === "waiting");
       if (!riceMeal) return reject(REASONS.itemActionUnavailable);
       const next = { ...state, riceMeal };
-      if (action.step === "pay" && riceMeal.order) {
+      if ((action.step === "pay" || action.step === "order" && action.prepay) && riceMeal.order) {
         const { dish, id } = riceMeal.order;
         return accept(recordTransaction(next, scenario, "rice-meal", -riceMenu[dish].price, null, "rice-meal", String(id)));
       }
@@ -999,7 +999,7 @@ function applyAction(state: ChapterState, action: Exclude<CoreAction, { type: "R
       if (!state.story || state.status !== "playing" || state.call.current || state.conversation || state.resources.timeMinutes <= 0)
         return reject(REASONS.itemActionUnavailable);
       const order = state.riceMeal?.order;
-      const reserved = order && !order.paid ? riceMenu[order.dish].price : 0;
+      const reserved = order && !order.paid && !order.prepaid ? riceMenu[order.dish].price : 0;
       const now = elapsedMinutes(state, scenario);
       if (action.step === "wait") {
         const minutes = rentalWaitMinutes(state.story, now);
