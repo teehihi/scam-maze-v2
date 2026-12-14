@@ -1,10 +1,10 @@
 import { windShelterUniforms } from "./windShelter";
 import { enamelledSteel, stainedOak } from "./exteriorFinishes";
-import { lightCourtyard } from "./courtyardLight";
+import { lightCourtyard, shelterFixtures } from "./courtyardLight";
 import { condenserFan, curtainedWindow, fitBoardingWindow } from "./boardingWindows";
 import { streetGlass } from "./streetGlass";
 import { windVertex, windField } from "./windField";
-import { alignCourtyardSlabs, courtyardTinRoof, gateEave, addDoorHardware, addYardDrain } from "./boardingSurfaces";
+import { shoeStand, alignCourtyardSlabs, courtyardTinRoof, gateEave, addDoorHardware, addYardDrain } from "./boardingSurfaces";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createBoardingPropLoader, type BoardingProp } from "../simulation/boardingProps";
@@ -438,8 +438,10 @@ export function buildBoardingHouse(
   // 5. EXTERIOR SHELL AROUND "THE ROOM" (P. 6.07) — ZERO INTERIOR ALTERATION!
   // =========================================================================
   // Exterior South facade (Z = -14.58) with exact cutout for Room 6.07 doorway (X: [22.74, 23.66], Y: [3.20, 5.26])
-  box(root, [21.05, Y2 + 1.4, -14.58], [3.38, 2.8, 0.14], wallMint); // west of door (19.36..22.74)
-  box(root, [24.16, Y2 + 1.4, -14.58], [1.02, 2.8, 0.14], wallMint); // east of door (23.65..24.67)
+  // Return the ends into the neighbouring masonry by 2 cm. The former
+  // gaps admitted a bright strip of sky. Preserve the doorway and front plane.
+  box(root, [21.02, Y2 + 1.4, -14.605], [3.44, 2.8, .19], wallMint); // west (19.30..22.74)
+  box(root, [24.175, Y2 + 1.4, -14.605], [1.05, 2.8, .19], wallMint); // east (23.65..24.70)
   box(root, [23.2, Y2 + 2.43, -14.58], [0.96, 0.74, 0.14], wallMint); // transom above door
   // Room 6.07 blue enamel Vietnamese door number plaque + electric meter outside the room!
   plane(root, [22.46, Y2 + 1.78, -14.5], [0.28, 0.13], textLabel("P. 6.07", "#14426b", "#fff6d4", 180, 84, 44));
@@ -673,9 +675,7 @@ export function buildBoardingHouse(
 
   // 4. Resident Shoe Racks, Wall Fire Extinguisher, Saigon Plastic Stools & Drainage Grate
   for (const sx of [18.85, 25.55]) {
-    box(root, [sx, Y2 + 0.24, -14.42], [0.68, 0.46, 0.26], woodDoor);
-    box(root, [sx - 0.14, Y2 + 0.5, -14.42], [0.1, 0.06, 0.22], bluePlastic, false);
-    box(root, [sx + 0.02, Y2 + 0.5, -14.42], [0.1, 0.06, 0.22], bluePlastic, false);
+    shoeStand(root, sx, Y2, woodDoor, darkIron, bluePlastic);
   }
   const fireExt = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 0.46, 12), redPaint);
   fireExt.position.set(19.38, Y2 + 1.15, -14.48);
@@ -793,6 +793,7 @@ export function buildBoardingHouse(
 
   // Batch ~260 static boarding-house meshes by material down to ~16 GPU draw calls (ZERO visual change!)
   const isMovingStructure = (object: T.Object3D) => object === gate.group || object === storeroom.group;
+  shelterFixtures([aluFrame, darkIron, casing, greenIron, bluePlastic, warmWindow, glass, pvcPipe]);
   const courtyardLight = lightCourtyard(root, [wallCream, wallMint, yardTile, balconyTile, concrete, woodDoor, blueDoor]);
   mergeStaticMeshesByMaterial(root,isMovingStructure);
   freezeStaticMatrices(root,isMovingStructure);

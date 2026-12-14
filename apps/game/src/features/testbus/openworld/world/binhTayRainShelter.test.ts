@@ -53,6 +53,30 @@ it("shares shelter state across streaks, ground splashes and low mist", () => {
   rain.dispose();
 });
 
+it("uses one sheltered instanced draw for spray and its ground wave",()=>{
+  const scene = new T.Scene();
+  const rain = new RealisticRainSystem(scene, true, true);
+  const eye = new T.Vector3(10, 1.78, -8);
+  const impacts: T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial>[] = [];
+  scene.traverse(o=>{
+    if (o instanceof T.Mesh && o.geometry.getAttribute("aSpOff")) impacts.push(o);
+  });
+  expect(impacts).toHaveLength(1);
+  const [hit] = impacts;
+  rain.update(1,eye,1,.8,0,0,.8,.6,.41);
+  expect(hit.material.forceSinglePass).toBe(true);
+  expect(hit.material.uniforms.uFilm.value).toBe(.41);
+  expect(hit.material.vertexShader).toContain("vMarketRainWorld = worldPos");
+  expect(hit.geometry.index?.count).toBe(12);
+  expect(hit.geometry.instanceCount).toBe(rain.diagnostics().splashes);
+  const full = rain.diagnostics().streaks;
+  rain.update(1.05,eye,.25,.25,.1,0);
+  expect(rain.diagnostics().streaks).toBeLessThan(full/4);
+  rain.update(1.10,eye,0,.25,.1,0);
+  expect(rain.diagnostics().splashes).toBe(0);
+  rain.dispose();
+});
+
 it("moves the vendor roof with the actual opening, including after a field rebuild", () => {
   const rain = new RealisticRainSystem(new T.Scene(), true, true);
   const canopy = { x: -113, y: 2.1, z: 231, radius: 1.5, rise: .32 };

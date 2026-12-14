@@ -1,6 +1,7 @@
 // From apps/game, SCAMMAZE_BAKE_COURTYARD=1 pnpm exec vitest run courtyardLight.test.ts
 // The test supplies production geometry before batching. No network or WebGL.
 import { Box3, Matrix3, Vector3, Mesh, type Group, type MeshStandardMaterial } from "three";
+import { createHash } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
 import { writeFileSync } from "node:fs";
 
@@ -13,6 +14,7 @@ interface Face {
 }
 type Box = { bounds:Box3; emits:boolean };
 type Sheet = { origin:Vector3; tilt:number; halfWidth:number; halfDepth:number };
+type Lamp = {x:number; y:number; z:number; distance:number; intensity:number};
 type Ray = { x:number; y:number; z:number; X:number; Y:number; Z:number };
 type Node = Ray & { leaf:boolean; emits:boolean; next:number };
 type Model = { faces: Face[]; boxes:Box[]; sheet:Sheet };
@@ -27,7 +29,7 @@ function chunk(name:string, data:Buffer) {
 
 // One-pixel gutter plus texel-centre sampling. A single linear RGB PNG
 // stores local openness, sky visibility and the window view factor.
-function writeAtlas(pixels:Buffer, size:number) {
+function writeAtlas(pixels:Buffer, size:number, fingerprint:string) {
   const stride = size*3;
   const rows = Buffer.alloc((stride+1)*size);
   for (let j=0;j<size;j++) pixels.copy(rows,j*(stride+1)+1,j*stride,(j+1)*stride);
@@ -36,7 +38,7 @@ function writeAtlas(pixels:Buffer, size:number) {
   header.writeUInt32BE(size,4);
   writeFileSync(texturePath, Buffer.concat([
     Buffer.from([137,80,78,71,13,10,26,10]),chunk("IHDR",header),
-    chunk("IDAT",deflateSync(rows,{level:9})),chunk("IEND",Buffer.alloc(0)),
+    chunk("IDAT",deflateSync(rows,{level:9})),chunk("tEXt",Buffer.from("scene\0"+fingerprint)),chunk("IEND",Buffer.alloc(0)),
   ]));
 }
 
@@ -59,7 +61,7 @@ export function collectCourtyard(root:Group, materials:MeshStandardMaterial[], g
       geo.computeBoundingBox();
       const bounds = geo.boundingBox.clone().applyMatrix4(item.matrix);
       if (bounds.max.x < 13.1 || bounds.max.y < .10) continue;
-      boxes.push({bounds, emits:item.material.customProgramCacheKey() === "boarding-curtain-v1"});
+      boxes.push({bounds, emits:item.material.userData.courtyardWindow === true});
     }
     if (!key || !materials.includes(item.material) || pos.count !== (key.startsWith("p")?4:24)) continue;
     if (item.position.x < 13.38) continue; // The gate aperture is editable.
@@ -156,7 +158,32 @@ function trace(x:number,y:number,z:number,dir:Ray,nodes:Node[],sheet:Sheet) {
   return lit?-hit:hit;
 }
 
-export function bake(courtyard:Model, size:number) {
+/** Only fixed, authored luminaires. Approximate a local diffuse return
+ * from the actual lamp, cut both by the casing and by intervening walls.
+ * The direct term still belongs to the live point-light pool. */
+function lampReturn(p:Vector3,n:Vector3,lamps:Lamp[],nodes:Node[],sheet:Sheet) {
+  let total=0;
+  for(const lamp of lamps) {
+    const dx=lamp.x-p.x,dy=lamp.y-p.y,dz=lamp.z-p.z;
+    const cosine=dx*n.x+dy*n.y+dz*n.z;
+    const distSq=dx*dx+dy*dy+dz*dz;
+    const rangeSq=lamp.distance*lamp.distance;
+    if(cosine<=0 || distSq>=rangeSq) continue;
+    const dist=Math.sqrt(distSq);
+    const ray={x:dx/dist,y:dy/dist,z:dz/dist,X:dist/(dx||1e-10),Y:dist/(dy||1e-10),Z:dist/(dz||1e-10)};
+    if(Math.abs(trace(p.x,p.y,p.z,ray,nodes,sheet))<dist-.04) continue;
+    total+=lamp.intensity*(cosine/dist)*(1-(distSq/rangeSq)**2)**2/(distSq+.45);
+  }
+  return .29 * total / (1+.36*total);
+}
+
+export function sceneKey(model:Model,lamps:Lamp[]) {
+  const fields={boxes:model.boxes,sheet:model.sheet,lights:lamps.map(l=>[l.x,l.y,l.z,l.intensity,l.distance])};
+  const raw=JSON.stringify(fields,(_k,v)=>typeof v==="number"?Math.round(v*1000):v);
+  return createHash("sha256").update(raw).digest("hex");
+}
+
+export function bake(courtyard:Model, size:number, lamps:Lamp[]) {
   const {faces,boxes,sheet}=courtyard;
   const {layout,scale}=pack(faces,size);
   const nodes=tree(boxes);
@@ -181,7 +208,7 @@ export function bake(courtyard:Model, size:number) {
       const idx=3*((f.y+j)*size+f.x+i);
       pixels[idx]=Math.round(255*(.18+.82*clear/count));
       pixels[idx+1]=Math.round(255*sky/count);
-      pixels[idx+2]=Math.round(255*light/count);
+      pixels[idx+2]=Math.round(255*Math.min(1,light/count+lampReturn(p,f.n,lamps,nodes,sheet)));
       texels++;
     }
     for(let j=-1;j<=f.h;j++) for(let i=-1;i<=f.w;i++) {
@@ -190,7 +217,7 @@ export function bake(courtyard:Model, size:number) {
       pixels.copy(pixels,3*((f.y+j)*size+f.x+i),3*from,3*from+3);
     }
   }
-  writeAtlas(pixels,size);
+  writeAtlas(pixels,size,sceneKey(courtyard,lamps));
   const lines=Object.entries(layout).map(([key,chart])=>"  "+JSON.stringify(key)+": "+JSON.stringify(chart));
   writeFileSync(layoutPath,"{\n"+lines.join(",\n")+"\n}\n");
   console.log({surfaces:faces.length,texels,scale,blockers:boxes.length,rays:texels*count});

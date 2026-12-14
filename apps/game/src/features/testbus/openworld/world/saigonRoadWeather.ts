@@ -1,4 +1,5 @@
 import { MathUtils, type MeshStandardMaterial, type ShaderMaterial } from "three";
+import { roadAggregateFor } from "./roadAggregate";
 import { groundShelterGLSL, groundShelterUniforms } from "./groundShelter";
 import { roadReliefGLSL, roadRippleGLSL } from "./roadDrainage";
 
@@ -32,9 +33,11 @@ export function installSaigonRoadWeather(
   uniforms: RoadWeatherUniforms,
   { dryFinish = "city", animateRain = true }: RoadWeatherOptions = {},
 ) {
-  mat.customProgramCacheKey = () => `saigon-road-weather-v2-${dryFinish}-${animateRain ? "ripples" : "static"}`;
+  let mineralMap: ReturnType<typeof roadAggregateFor> | undefined;
+  mat.customProgramCacheKey = () => `saigon-road-weather-v4-${dryFinish}-${animateRain ? "ripples" : "static"}`;
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, groundShelterUniforms, {
+      uRoadAggregate: { value: mineralMap ??= roadAggregateFor(mat) },
       uRoadWet: uniforms.uWetness, uRoadNight: uniforms.uNight,
       uRoadTime: uniforms.uTime, uRoadRain: uniforms.uRain,
       uRoadFilm: uniforms.uFilm ?? uniforms.uWetness,
@@ -56,6 +59,7 @@ export function installSaigonRoadWeather(
       .replace("#include <common>", `
         #include <common>
         #define SAIGON_ROAD_FINISH
+        uniform sampler2D uRoadAggregate;
         uniform float uRoadWet, uRoadNight, uRoadTime, uRoadRain, uRoadFilm, uRoadStanding;
         varying vec3 vRoadWorld;
         varying float vRoadSlope;
@@ -73,12 +77,24 @@ export function installSaigonRoadWeather(
         float fineGrain = 0.5;
         if (grainWeight > 0.0) fineGrain = roadNoise(roadXZ * 14.0);
 
+        // Rotate the grain independently from the longitudinal tyre scan.
+        // Gradients stay continuous even at the edge of the near detail band.
+        mat2 turn = mat2(.848,.530,-.530,.848);
+        vec2 stoneUV = turn * roadXZ / 1.024;
+        vec2 stoneDx = dFdx(stoneUV), stoneDy = dFdy(stoneUV);
+        float chip = 0.;
+        vec2 stoneSlope = vec2(0.);
+        if (grainWeight > 0.0) {
+          vec3 mineral = textureGrad(uRoadAggregate,stoneUV,stoneDx,stoneDy).rgb;
+          chip = (mineral.r - .51) * grainWeight * (1.05 - .35*roadDetail);
+          stoneSlope = transpose(turn) * (mineral.gb - .5) * grainWeight;
+        }
         // Old aggregate bleaches towards warm grey. Darker binder survives
         // in irregular repair patches. Keep the tyre traces from the scan.
         float binder = smoothstep(.62, .71, roadMacro * .69 + roadDetail * .24 + fineGrain * .07);
         float grit = (fineGrain - .5) * grainWeight;
         vec3 dust = mix(vec3(1.07,1.025,.95), vec3(.78,.80,.83), binder);
-        diffuseColor.rgb *= dust * (.98 + (roadDetail - .5) * .21 + grit * .22);
+        diffuseColor.rgb *= dust * (.98 + (roadDetail - .5) * .21 + grit * .22 + chip * .90);
 
         float roadDamp = 0.0, roadFilm = 0.0;
         if (uRoadWet > .0) {
@@ -90,7 +106,7 @@ export function installSaigonRoadWeather(
             roadPuddle = smoothstep(.91, 1.17, basin + min(uRoadStanding, roadFilm) * .46)
                        * smoothstep(.0, .12, roadFilm) * smoothstep(.9975, .9999, vRoadSlope);
           }
-          diffuseColor.rgb *= 1.0 - .29 * roadDamp - .09 * roadFilm - .11 * roadPuddle;
+          diffuseColor.rgb *= 1.0 - .27 * roadDamp - .07 * roadFilm - .10 * roadPuddle;
         }
       `)
       .replace("#include <roughnessmap_fragment>", `
@@ -99,7 +115,7 @@ export function installSaigonRoadWeather(
         // global roughness multiplier, including under dry awnings.
         float dryGrain = roughnessFactor / max(.01,roughness);
         float dryRoughness = clamp(${dryRoad[dryFinish].roughness} * dryGrain + grit * .14 - .09 * binder, .53, .98);
-        float roadWetRoughness = mix(dryRoughness - roadDamp * .09, .32 + grit * .13, roadFilm);
+        float roadWetRoughness = mix(dryRoughness - roadDamp * .09, .32 + grit * .13, roadFilm) + chip * .095;
         roughnessFactor = mix(roadWetRoughness, .085 + .06 * uRoadRain, roadPuddle);
       `)
       .replace("#include <metalnessmap_fragment>", `
@@ -111,6 +127,8 @@ export function installSaigonRoadWeather(
         #ifdef USE_NORMALMAP
           normal = normalize(mix(normal, nonPerturbedNormal, roadPuddle * .90 + roadFilm * .08));
         #endif
+        vec2 aggregate = stoneSlope * (1.-.64*roadFilm) * (1.-roadPuddle) * .63;
+        normal = normalize(normal + mat3(viewMatrix) * vec3(aggregate.x,0.,aggregate.y));
         ${animateRain ? `
         if (uRoadRain > 0.02 && roadPuddle > 0.08 && vRoadSlope > 0.7) {
           vec3 eyeOffset = cameraPosition - vRoadWorld;

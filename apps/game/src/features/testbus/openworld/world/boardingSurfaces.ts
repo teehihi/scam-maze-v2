@@ -1,5 +1,5 @@
-import { box } from "../simulation/scene-kit";
-import { Box3, PlaneGeometry, Vector3, MeshStandardMaterial, type Mesh, type Group, type Material } from "three";
+import { box, mesh, tube } from "../simulation/scene-kit";
+import { Box3, CylinderGeometry, PlaneGeometry, Vector3, MeshStandardMaterial, type Mesh, type Group, type Material } from "three";
 import { HY3D_BOARDING_GATE } from "./boardingHouseGateHy3d";
 
 /** The shared slab photograph is a four-by-four sheet. A 40 cm course must
@@ -73,4 +73,19 @@ export function addYardDrain(root: Group, floor: number, iron: Material) {
   for (let i = -5; i <= 5; i++) for (const side of [-1, 1]) {
     box(root, [x + side * .136, y, z + .046 * i], [.236, .012, .022], iron, false);
   }
+}
+
+/** Match the original rack dimensions. Leave the fronts open and ground
+ * the two sandals on the top shelf on either side of the playable room. */
+export function shoeStand(root: Group, x: number, level: number, oak: Material, dark: Material, plastic: Material) {
+  const z = -14.42;
+  box(root, [x,level+.24,z-.117], [.68,.46,.026], oak, false);
+  for (const side of [-1,1]) {
+    box(root, [x+side*.325,level+.24,z+.013], [.03,.46,.234], oak, false);
+    const sx = x - .06 + .076 * side;
+    const sole = mesh(root, new CylinderGeometry(1,1,.017,14), plastic, [sx,level+.4785,z], false);
+    sole.scale.set(.051,1,.116);
+    tube(root, [[sx-.047,level+.486,z],[sx,level+.516,z-.054],[sx+.047,level+.486,z]], .011, dark, 6);
+  }
+  for (const h of [.022,.24,.458]) box(root, [x,level+h,z+.013], [.62,.024,.234], oak, false);
 }

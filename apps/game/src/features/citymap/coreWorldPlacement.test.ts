@@ -41,6 +41,17 @@ afterEach(() => {
 });
 
 describe("the attached core neighborhood world transform", () => {
+  it("omits depth-only geometry when the preview has no shadow camera", async () => {
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      queueMicrotask(() => callback(0));
+      return 1;
+    });
+    const world = await buildCoreWorld(33, -12, { nolife: true, shadowProxies: false });
+    expect(shadowBakePositions).toEqual([]);
+    expect(world.root.position.toArray()).toEqual([33, 0, -12]);
+    world.dispose();
+  });
+
   it("builds shadow proxies at the local origin, then exposes the placed wrapper", async () => {
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
       queueMicrotask(() => callback(0));

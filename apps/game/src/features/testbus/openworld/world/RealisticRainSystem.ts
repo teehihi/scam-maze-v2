@@ -61,7 +61,7 @@ export class RealisticRainSystem {
     } : undefined;
 
     // 1. KHUPHO RAIN STREAKS (1 DRAW CALL, see KhuphoRain.ts)
-    this.streaks = new KhuphoRain(software ? 1800 : 7000, roomMin, roomMax, coffeeRoof);
+    this.streaks = new KhuphoRain(software ? 3600 : 7200, roomMin, roomMax, coffeeRoof);
     this.root.add(this.streaks.object);
     const baseQuad = new T.PlaneGeometry(1, 1);
     let rng = 20260711;
@@ -73,11 +73,15 @@ export class RealisticRainSystem {
     // =========================================================================
     // 2. DELICATE REALISTIC MICRO-SPLASH MIST & HAIRLINE RIPPLES (1 DRAW CALL!)
     // =========================================================================
-    const splashCount = software ? 200 : 750;
+    const splashCount = software ? 320 : 750;
     const splashGeo = new T.InstancedBufferGeometry();
-    splashGeo.index = baseQuad.index;
-    splashGeo.attributes.position = baseQuad.attributes.position;
-    splashGeo.attributes.uv = baseQuad.attributes.uv;
+    // Each impact shares its lifetime, floor and shelter query between a
+    // camera-facing spray and a horizontal wave. One instanced draw.
+    const positions = baseQuad.getAttribute("position").array;
+    const uv = baseQuad.getAttribute("uv").array;
+    splashGeo.setIndex([0,2,1, 2,3,1, 4,6,5, 6,7,5]);
+    splashGeo.setAttribute("position",new T.Float32BufferAttribute([...positions,...positions],3));
+    splashGeo.setAttribute("uv",new T.Float32BufferAttribute([...uv,...uv],2));
     splashGeo.instanceCount = splashCount;
 
     this.impacts = new RainImpacts(splashCount, rand);
@@ -88,14 +92,16 @@ export class RealisticRainSystem {
     this.splashMat = new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: T.NormalBlending, // Delicate translucent water splash — NEVER bright white sticker donuts!
+      blending: T.NormalBlending,
       side: T.DoubleSide,
+      forceSinglePass: true,
       uniforms: {
         uTime: { value: 0 },
         uCamPos: { value: new T.Vector3() },
         uRain: { value: 0.4 },
         uNight: { value: 0.9 },
         uArea: { value: IMPACT_SPAN },
+        uFilm: { value: 0 },
       },
       vertexShader: /* glsl */ `
         attribute vec4 aSpOff;
@@ -107,8 +113,11 @@ export class RealisticRainSystem {
         varying vec2 vUv;
         varying float vLife;
         varying float vAlpha;
+        varying float vSheet;
+        uniform float uFilm;
 
         void main() {
+          vSheet = step(4., float(gl_VertexID));
           vUv = uv;
           if (aSpOff.w < -900. || aSpSeed.y > uRain * 1.05) {
             gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -130,9 +139,14 @@ export class RealisticRainSystem {
           vec3 worldPos = center + right * (position.x * w) + vec3(0.0, position.y * h, 0.0);
 
           float dist = length(cameraPosition.xz - xz);
-          float nearF = smoothstep(0.8, 2.0, dist);
+          float nearF = smoothstep(0.25, 1.1, dist);
           float farF = 1.0 - smoothstep(5.5, uArea * 0.46, dist);
-          vAlpha = nearF * farF * sin(life * 3.14159) * (0.08 + uRain * 0.14);
+          vAlpha = nearF * farF * sin(life * 3.14159) * (0.11 + uRain * 0.20);
+          if (vSheet > .5) {
+            float diameter = .075 + life * (.20 + .12*aSpSeed.x);
+            worldPos = vec3(xz.x,aSpOff.w+.012,xz.y) + vec3(position.x,0.,-position.y)*diameter;
+            vAlpha *= uFilm*(1.-life)*(1.-smoothstep(3.,8.,dist));
+          }
 
           gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
         }
@@ -142,6 +156,7 @@ export class RealisticRainSystem {
         varying vec2 vUv;
         varying float vLife;
         varying float vAlpha;
+        varying float vSheet;
 
         void main() {
           if (vAlpha <= 0.002) discard;
@@ -153,6 +168,14 @@ export class RealisticRainSystem {
           float d3 = exp(-dot(p - vec2( 0.02, 0.35 * (1.0 - vLife)), p - vec2( 0.02, 0.35 * (1.0 - vLife))) * 32.0);
           float mask = puff * 0.42 + (d1 + d2 + d3) * 0.55;
 
+          if (vSheet > .5) {
+            // Opposing glints on the wave front with a softer trailing crest.
+            float radial = length(p);
+            float aa = max(.044,fwidth(radial));
+            vec2 delta = abs(radial-vec2(.77,.54));
+            vec2 ridges = 1.-smoothstep(vec2(0.),vec2(aa+.035),delta);
+            mask = (ridges.x+.43*ridges.y)*(.23+.77*abs(p.y))*min(1.,.23/aa);
+          }
           vec3 col = mix(vec3(0.78, 0.82, 0.86), vec3(0.38, 0.44, 0.54), uNight);
           gl_FragColor = vec4(col, mask * vAlpha);
           #include <tonemapping_fragment>
@@ -188,6 +211,7 @@ export class RealisticRainSystem {
 
     this.mistMat = new T.ShaderMaterial({
       transparent: true,
+      forceSinglePass: true,
       depthWrite: false,
       side: T.DoubleSide,
       uniforms: {
@@ -229,7 +253,7 @@ export class RealisticRainSystem {
           float dist = length(cameraPosition - center);
           float nearF = smoothstep(6.5, 13.0, dist);
           float farF = 1.0 - smoothstep(15.0, 23.0, dist);
-          vAlpha = nearF * farF * smoothstep(0.25, 1.0, uRain) * 0.065;
+          vAlpha = nearF * farF * smoothstep(0.25, 1.0, uRain) * 0.098;
 
           gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
         }
@@ -353,6 +377,7 @@ export class RealisticRainSystem {
     this.splashMat.uniforms.uTime.value = elapsed;
     this.splashMat.uniforms.uCamPos.value.copy(camPos);
     this.splashMat.uniforms.uRain.value = rainIntensity;
+    this.splashMat.uniforms.uFilm.value = waterFilm;
     this.splashMat.uniforms.uNight.value = nightFactor;
 
     if (this.mistMesh.visible) {

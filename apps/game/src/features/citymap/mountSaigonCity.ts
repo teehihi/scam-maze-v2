@@ -583,6 +583,8 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       const coreBuildStarted = performance.now();
       const attachment = coreAttachment;
       void buildCoreWorld(city.core.x, city.core.z, {
+        // The Chapter host can change its shadow budget after mounting.
+        shadowProxies: options.skyPresentation === "chapter" || engine.renderer.shadowMap.enabled,
         streetFleet: engine.streetFleet,
         adjustLot:review?index=>{
           const e=coreReviewPlots[index];if(!e)return undefined;

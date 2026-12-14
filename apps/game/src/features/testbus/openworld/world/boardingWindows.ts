@@ -9,6 +9,7 @@ export function curtainedWindow() {
   const material = new MeshStandardMaterial({
     color: 0x314043, emissive: 0xffcf97, emissiveIntensity: .01, roughness: .17,
   });
+  material.userData.courtyardWindow = true;
   streetGlass(material);
   const pane = material.onBeforeCompile;
   material.customProgramCacheKey = () => "boarding-curtain-v1";

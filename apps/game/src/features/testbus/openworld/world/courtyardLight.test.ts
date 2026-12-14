@@ -7,7 +7,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as lighting from "./courtyardLight";
 import { buildBoardingHouse } from "./boardingHouse";
 import { mergeStaticMeshesByMaterial } from "./meshBatcher";
-import { collectCourtyard, pack, bake, layoutPath, texturePath } from "../../../../../scripts/bakeCourtyard.ts";
+import { collectCourtyard, pack, bake, sceneKey, layoutPath, texturePath } from "../../../../../scripts/bakeCourtyard.ts";
 
 vi.mock("./foliageAndProps", () => ({buildRealisticPottedPlants: () => {}}));
 vi.mock("../simulation/scene-kit", async original => {
@@ -19,18 +19,27 @@ describe("boarding light field", () => {
   it("matches the fixed structure and excludes movable doors and the editable entrance", () => {
     const load=vi.spyOn(GLTFLoader.prototype,"loadAsync").mockRejectedValue(new Error("offline"));
     const textures=vi.spyOn(T.TextureLoader.prototype,"load").mockImplementation(()=>new T.Texture());
+    let model!: ReturnType<typeof collectCourtyard>;
     const attach=vi.spyOn(lighting,"lightCourtyard").mockImplementation((root,mats)=>{
-      const model=collectCourtyard(root,mats,lighting.courtyardKey);
+      model=collectCourtyard(root,mats,lighting.courtyardKey);
+      return undefined;
+    });
+    try {
+      const house=buildBoardingHouse(new T.Scene(),undefined,true);
+      house.setEnvironment(1,0,0);
+      const lamps=house.lightSpecs.filter(s=>s.x>13.38 && s.intensity>0);
+      house.dispose();
       const size=lighting.ATLAS_SIZE;
       expect(model.boxes.filter(b=>b.emits)).toHaveLength(7);
       expect(model.faces.length).toBeGreaterThan(100);
       expect(model.faces.every(f=>f.key[0]==="p"||Number(f.key.split(",")[0])>=13380)).toBe(true);
-      if(process.env.SCAMMAZE_BAKE_COURTYARD==="1") bake(model,size);
+      if(process.env.SCAMMAZE_BAKE_COURTYARD==="1") bake(model,size,lamps);
       const expected=JSON.parse(readFileSync(layoutPath,"utf8"));
       expect(pack(model.faces,size).layout).toEqual(expected);
       const png=readFileSync(texturePath);
       expect([png.readUInt32BE(16),png.readUInt32BE(20)]).toEqual([size,size]);
       expect(png[25]).toBe(2); // linear RGB, no premultiplied alpha
+      expect(png.includes(Buffer.from(sceneKey(model,lamps)))).toBe(true);
       // The baker writes a single unfiltered IDAT after the header.
       const pixels=inflateSync(png.subarray(41,41+png.readUInt32BE(33)));
       const [u,v,width,height]=expected["p22400,164,-10500,18600,0,0,0,0,-8200"];
@@ -41,10 +50,7 @@ describe("boarding light field", () => {
       };
       expect(floor(22,-10.8,1)).toBeGreaterThan(1.7*floor(22,-13.5,1));
       expect(floor(22,-10.8,0)).toBeGreaterThan(floor(19.3,-12.5,0)+120);
-      return undefined;
-    });
-    try {
-      buildBoardingHouse(new T.Scene(),undefined,true).dispose();
+      expect(floor(24.75,-12.76,2)).toBeGreaterThan(20);
       expect(attach).toHaveBeenCalledTimes(1);
     } finally {
       attach.mockRestore();load.mockRestore();textures.mockRestore();

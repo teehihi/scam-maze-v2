@@ -54,6 +54,14 @@ describe("Saigon wet road look", () => {
     }
   });
 
+  it("resolves aggregate in world metres on both tiers before film flattens the grain",()=>{
+    for (const animateRain of [true,false]) {
+      const {shader} = build("city",animateRain);
+      expect(shader.fragmentShader).toContain("textureGrad(uRoadAggregate,stoneUV,stoneDx,stoneDy)");
+      expect(shader.fragmentShader).toContain("stoneSlope * (1.-.64*roadFilm) * (1.-roadPuddle)");
+    }
+  });
+
   it("keeps basic pooled gloss but compiles out ripple normals on the software fallback", () => {
     const shader = build("city", false).shader.fragmentShader;
     expect(shader).toContain("roadWetRoughness");

@@ -63,6 +63,9 @@ export interface CoreWorldOptions {
    * model quét. Bật bằng `?humans=1` khi cần đúng model.
    */
   humans?: boolean;
+  /** Skip duplicate depth-only geometry on renderers without shadow maps.
+   * Keep the actual colour meshes and their cast flags in that case. */
+  shadowProxies?: boolean;
   /** Live Saigon keeps model-backed life only; legacy previews may still use placeholders. */
   modelsOnly?: boolean;
   /** Xe "báo thủ" chạy ẩu. Mặc định tắt cho nhẹ; `?baothu=1` để bật. */
@@ -144,7 +147,7 @@ export async function buildCoreWorld(x: number, z: number, opts: CoreWorldOption
 
   // Gộp hình khối tĩnh như màn gốc: cùng số hình, ít lệnh vẽ hơn nhiều.
   for (const g of PERSON_GROUPS) mergeRigidParts(g);
-  buildShadowProxies(root);
+  if (opts.shadowProxies !== false) buildShadowProxies(root);
   mergeHouseShells(houses, root);
   mergeDevices(houses);
 

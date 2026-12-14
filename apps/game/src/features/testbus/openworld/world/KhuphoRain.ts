@@ -83,25 +83,25 @@ export class KhuphoRain {
           float speed = 5.6 + size * 4.1;
           // Spend part of the same line budget close to the eye. Both
           // volumes wrap at fixed world coordinates, even while walking.
-          float closeLayer = step(.62, fract(sd * 149.));
+          float closeLayer = step(.54, fract(sd * 149.));
           float radius = mix(20., 6.5, closeLayer);
-          float height = mix(26., 12., closeLayer);
-          float below = mix(8.5, 3.5, closeLayer);
+          float height = mix(23., 10.5, closeLayer);
+          float below = mix(6., 2.7, closeLayer);
           float ty = mod(p.y * (height/26.) - uTime * speed - uCam.y + below, height);
           vec3 head;
           vec2 path = p.xz * (radius/20.) + uDrift + .07 * sin(p.yx + uTime * 2.);
           head.xz = uCam.xz + mod(path - uCam.xz + radius, 2.*radius) - radius;
           head.y = ty + uCam.y - below;
           vec3 velocity = vec3(uWind.x, -speed, uWind.y) - uVelocity;
-          vec3 q = head - velocity * (.019 + .013 * size) * tail;
+          vec3 q = head - velocity * (.016 + .011 * size) * tail;
           vec2 e = abs(head.xz - uCam.xz) / radius;
           float edge = 1.0 - smoothstep(0.78, 1.0, max(e.x, e.y));
           float near = smoothstep(.8, 2.35, length(head - uCam));
           float h = smoothstep(0., 1.5, ty) * (1. - smoothstep(height-2., height, ty));
           float on = smoothstep(sd - .02, sd + .001, uDensity);
           float curtain = .79 + .21 * sin(dot(head.xz - uDrift * .5, vec2(.36,-.28)));
-          float distanceFade = 1. - .82 * smoothstep(3., 18., length(head - uCam));
-          on *= curtain * distanceFade * (.52 + .48 * size) * (1. - .23 * closeLayer);
+          float distanceFade = 1. - .74 * smoothstep(3., 18., length(head - uCam));
+          on *= curtain * distanceFade * (.55 + .45 * size) * (1. - .18 * closeLayer);
           float forward = max(0., dot(normalize(head - uCam), uRainSun));
           vDropLight = vec3(1. + .42 * pow(forward, 6.) * (1.-uRainNight));
           vec2 field = (head.xz - uRainDomain.xy) * uRainDomain.z;
@@ -152,13 +152,15 @@ export class KhuphoRain {
     if (drift) u.uDrift.value.copy(drift);
     (u.uCam.value as T.Vector3).copy(camPos);
     (u.uWind.value as T.Vector2).copy(wind);
-    u.uDensity.value = Math.min(1, intensity * 1.05);
+    // Reserve the extra close-range samples for the storm core. Keep the
+    // number of lines proportional to the shader's actual visibility cut.
+    u.uDensity.value = Math.min(1, intensity * (.64 + .41 * intensity));
     // Lines catch less light at night; lightning flashes light them up.
     const day = 1 - nightFactor * 0.79;
     (u.uTint.value as T.Color).setRGB(0.78 * day + flash * 0.2, 0.84 * day + flash * 0.2, 0.9 * day + flash * 0.25);
     u.uOpacity.value = 0.62 + 0.3 * intensity;
     // Draw only the streaks that can pass the threshold.
-    const drawn = Math.max(2, Math.ceil(Math.min(1, intensity * 1.05) * this.count) * 2);
+    const drawn = Math.max(2, Math.ceil(Math.min(1, u.uDensity.value + .02) * this.count) * 2);
     if (drawn !== this.drawn) {
       this.drawn = drawn;
       this.object.geometry.setDrawRange(0, drawn);
