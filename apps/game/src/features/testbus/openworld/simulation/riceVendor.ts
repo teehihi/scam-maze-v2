@@ -3,6 +3,7 @@ import type { RiceDish } from '../../../../game/narrative/chapter1/riceMeal';
 import { dirtyTrayDock,kitchenAt, kitchenOffset } from '../world/riceKitchen';
 import { createSpeechPose, sampleSpeechPose } from './visemeSampler';
 import type { RiceClosingCue } from './riceClosing';
+import { teaTrayDock } from './riceTea';
 import { riceVendorTracks } from './riceVendorTracks.generated';
 import { backAtCart, putDown, returnAt, sampleRiceService, type RiceServicePose } from './riceVendorMotion';
 
@@ -33,7 +34,7 @@ function speaker(line?: string, time?: number, lang: Lang = 'vi') {
  * Joints are in cart blocking space (ground at y=0); face samples use the
  * original take's playback time, not the elapsed time since the order. */
 export interface RiceMerchant {
-  act(pose: RiceServicePose, clearing?:'walk'|'grip', returningGlass?:Vector3): void;
+  act(pose: RiceServicePose, clearing?:'walk'|'grip', returningGlass?:Vector3, glassGripWeight?:number): void;
   say(cue: ReturnType<typeof speaker>): void;
   configure?(table:Object3D,dish:RiceDish):void;
   ambient?(worldGrip:Vector3|undefined, focus:Vector3|undefined, seconds:number, dt:number, hands?:'right'|'left'|'push'|'tarp', atGrill?:boolean, closing?:RiceClosingCue): Vector3|undefined;
@@ -77,6 +78,7 @@ export function createRiceVendor(station: RiceVendorStation) {
   const origins = new Map<Object3D,Vector3>();
   let porcelain: Object3D | undefined;
   let clearing = 0;
+  let glassOrigin:Vector3|undefined;
   let elapsed = 0, pauseForReply = 0, started = false, released = false, disposed = false;
   const location = {
     x:table.position.x, z:table.position.z,
@@ -116,19 +118,28 @@ export function createRiceVendor(station: RiceVendorStation) {
       let pose:RiceServicePose;
       let use:'walk'|'grip'='walk';
       let glassGrip:Vector3|undefined;
+      let gripWeight=0;
       if(clearing<pickup){
         pose=sampleRiceService(MathUtils.lerp(5.84,putDown,Math.min(1,clearing/3.06)),location);
-        if(glass&&clearing>=2.9&&clearing<=3.66&&glass.parent!==plate){
+        if(glass&&clearing>=2.9&&glass.parent===table){
+          glassOrigin ??= glass.position.clone();
           const f=smooth(clearing,3.10,3.58);
-          const from=new Vector3(.107,.050375-.00135,-.211);
-          const to=new Vector3(.144,.065,-.116);
-          const g=from.clone().lerp(to,f);
-          g.y+=.052*Math.sin(Math.PI*f);
-          if(glass.parent!==table)table.add(glass);
-          glass.position.copy(g);
-          glassGrip=glass.getWorldPosition(new Vector3());
-          glassGrip.x-=.018;
-          if(clearing>=3.58)plate.attach(glass);
+          const to=table.worldToLocal(plate.localToWorld(teaTrayDock.clone()));
+          glass.position.lerpVectors(glassOrigin,to,f);
+          glass.position.y+=.052*Math.sin(Math.PI*f);
+          if(clearing>=3.58){
+            // Put the actual base on the recessed steel, inside the lip.
+            // From here the tray, not the vendor's wrist, supports the cup.
+            plate.add(glass);
+            glass.position.copy(teaTrayDock);
+          }
+        }
+        if(glass&&clearing>=2.9&&clearing<3.84){
+          glassGrip=glass.localToWorld(new Vector3());
+          const reach=smooth(clearing,2.9,3.10)-smooth(clearing,3.58,3.84);
+          const offset=new Vector3(-.047,-.009,0).applyQuaternion(surface.getWorldQuaternion(new Quaternion()));
+          glassGrip.add(offset);
+          gripWeight=reach;
         }
         if(clearing>3.63){
           pose.carrying=smooth(clearing,3.63,pickup);
@@ -162,7 +173,7 @@ export function createRiceVendor(station: RiceVendorStation) {
         if(plate.parent!==handoff)handoff.add(plate);
         plate.position.set(0,0,0);plate.quaternion.identity();
       }
-      merchant.act(pose,use,glassGrip);
+      merchant.act(pose,use,glassGrip,gripWeight);
       merchant.say(speaker(undefined));
       return clearing>=total;
     },

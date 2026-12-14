@@ -155,7 +155,7 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
   let alive = true;
   const driver: RiceMerchant = {
     configure,
-    act(pose, clearing, returningGlass) {
+    act(pose, clearing, returningGlass, glassGripWeight=0) {
       if (!alive) return;
       actor.position.set(0,-height,0);
       actor.rotation.y=0;
@@ -179,7 +179,7 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
             .applyQuaternion(pose.tray.quaternion).add(pose.tray.position);
           rim.y-=height;surface.localToWorld(rim);
           if(clearing==='grip')wrist.lerp(rim,pose.carrying);
-          if(returningGlass&&sign===1)wrist.copy(returningGlass);
+          if(returningGlass&&sign===1)wrist.lerp(returningGlass,glassGripWeight);
           arm(end,wrist,sign);
         }
         if(pose.carrying===1&&clearing==='grip'){

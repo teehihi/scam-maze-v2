@@ -10,7 +10,7 @@ import { ARMS_MODEL_PATH } from '../../../player/runtime/CharacterAssetCache';
 import { mouthfuls } from '../../../../game/narrative/chapter1/riceMeal';
 import { rigRiceHand } from './riceHand';
 import { makeRiceDish, RICE_MODELS } from './riceDish';
-import { dockTea, teaLean, teaMotion, sipSeconds, sipAt } from './riceTea';
+import { dockTea, teaTrayDock, teaLean, teaMotion, sipSeconds, sipAt } from './riceTea';
 import { makeRiceSpoon } from './riceSpoon';
 import { riceSeat, setLunchTable } from './riceTable';
 import { fitRouteProp, ROUTE_PROP_URL } from '../world/saigonRouteProps';
@@ -430,4 +430,24 @@ describe('S06 physical meal rig', () => {
     expect([...dish.portions.values()].every(p=>p.visible)).toBe(true);
     hand.dispose(); dish.dispose(); disposeScene(dish.plate); disposeScene(tableRoot); disposeScene(source);
   }, 12000);
+});
+
+it('supports the full iced-tea base on the actual recessed tray, clear of the plate and rim',async()=>{
+  const dish=makeRiceDish('pork',name=>disk(RICE_MODELS+name+'.glb'));
+  expect(await dish.ready).toBe(true);
+  const tray=dish.plate.getObjectByName('tray')!;
+  const glass=dish.plate.getObjectByName('traDa')!;
+  glass.position.copy(teaTrayDock);
+  dish.plate.updateMatrixWorld(true);
+  const base=new T.Box3().setFromObject(glass).min.y;
+  const ray=new T.Raycaster();
+  for(let i=0;i<13;i++){
+    const angle=i/12*Math.PI*2, radius=i===12?0:.025;
+    ray.set(new T.Vector3(teaTrayDock.x+Math.cos(angle)*radius,.1,teaTrayDock.z+Math.sin(angle)*radius),new T.Vector3(0,-1,0));
+    const [floor]=ray.intersectObject(tray,true);
+    expect(floor).toBeDefined();
+    expect(Math.abs(base-floor.point.y)).toBeLessThan(.0004);
+    expect(ray.intersectObject(dish.plate.getObjectByName('porcelain')!,true)).toHaveLength(0);
+  }
+  disposeScene(dish.plate);
 });

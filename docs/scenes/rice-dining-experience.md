@@ -53,3 +53,8 @@ fixture is not part of the production bundle or an end-to-end Chapter 1 run.
   between sampled frames. It is silent, not footage of a continuous story
   playthrough. PNGs are fresh game captures, not concept images. Bottle
   and caddy detail screenshots come from the later material polish.
+- Cleanup correction: the glass now lands inside the tray rim, with the
+  base on the recessed steel rather than above the lip. The wrist blends
+  in for pickup and out after setdown; the same glass then moves rigidly
+  with the tray. An actual-GLB ray test checks the centre and 12 points
+  around the foot against the steel and the ceramic plate.

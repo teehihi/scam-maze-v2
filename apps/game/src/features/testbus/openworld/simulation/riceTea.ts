@@ -7,6 +7,8 @@ export const sipSeconds = 3.52;
 export const sipAt = 1.53;
 export const putDownAt = 2.93;
 const glassY = .050375;
+const glassBase = .00135;
+export const teaTrayDock = new T.Vector3(.109, glassY-glassBase+.00125, -.108);
 const rim = new T.Vector3(0, .099 - glassY, .0305);
 const axisX = new T.Vector3(1,0,0), axisY = new T.Vector3(0,1,0);
 const smooth = T.MathUtils.smoothstep;
@@ -19,7 +21,7 @@ export function teaLean(t?: number) {
 // raised tray floor. Keep the quantized node and its full material hierarchy.
 export function dockTea(table: T.Object3D, glass: T.Object3D) {
   table.add(glass);
-  glass.position.set(.107, glassY-.00135, -.211);
+  glass.position.set(.107, glassY-glassBase, -.211);
 }
 export function teaMotion(glass: T.Object3D) {
   const dock = glass.position.clone();
