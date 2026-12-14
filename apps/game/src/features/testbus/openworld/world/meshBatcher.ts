@@ -64,6 +64,14 @@ export function mergeStaticMeshesByMaterial(
 
         // Strip extra mismatched attributes (e.g. uv1/color/tangent) while ensuring position + normal + uv exist
         const keep = new Set(["position", "normal", "uv"]);
+        if (mat instanceof T.MeshStandardMaterial && mat.aoMap?.channel === 1) {
+          // A baked lightmap can share its material with an uncharted return
+          // or threshold. Keep those triangles on the neutral corner.
+          keep.add("uv1");
+          if (!clone.hasAttribute("uv1")) {
+            clone.setAttribute("uv1", new T.BufferAttribute(new Float32Array(2 * clone.attributes.position.count), 2));
+          }
+        }
         for (const attrName of Object.keys(clone.attributes)) {
           if (!keep.has(attrName)) clone.deleteAttribute(attrName);
         }

@@ -1,5 +1,7 @@
 import { windShelterUniforms } from "./windShelter";
 import { enamelledSteel, stainedOak } from "./exteriorFinishes";
+import { lightCourtyard } from "./courtyardLight";
+import { condenserFan, curtainedWindow, fitBoardingWindow } from "./boardingWindows";
 import { streetGlass } from "./streetGlass";
 import { windVertex, windField } from "./windField";
 import { alignCourtyardSlabs, courtyardTinRoof, gateEave, addDoorHardware, addYardDrain } from "./boardingSurfaces";
@@ -188,12 +190,7 @@ export function buildBoardingHouse(
     envMapIntensity: 1.4,
   });
   streetGlass(glass);
-  const warmWindow = new T.MeshStandardMaterial({
-    color: 0x2a3538,
-    emissive: new T.Color(0xffc87a),
-    emissiveIntensity: 0.55,
-    roughness: 0.25,
-  });
+  const warmWindow = curtainedWindow();
   emissives.push(warmWindow);
 
   const warmLampMat = lamp(0xffdfaa, 1.8);
@@ -386,9 +383,9 @@ export function buildBoardingHouse(
     addDoorHardware(root, u.x - .65, Y1, -14.64, .92, blueDoor, aluFrame, true);
     box(root, [u.x - 0.65, Y1 + 2.11, -14.65], [1.02, 0.08, 0.12], concrete);
     // Security iron-bar louvered window
-    box(root, [u.x + 0.62, Y1 + 1.42, -14.68], [1.05, 1.05, 0.08], warmWindow);
+    fitBoardingWindow(root, u.x + .62, Y1 + 1.42, -14.68, 1.05, 1.05, warmWindow, aluFrame, concrete);
     for (let k = -2; k <= 2; k++) {
-      box(root, [u.x + 0.62 + k * 0.21, Y1 + 1.42, -14.62], [0.02, 1.04, 0.02], greenIron);
+      box(root, [u.x + 0.62 + k * 0.21, Y1 + 1.42, -14.59], [0.02, 1.04, 0.02], greenIron);
     }
     // Room number plaque + electric meter
     plane(root, [u.x - 0.65, Y1 + 1.85, -14.62], [0.24, 0.11], textLabel(u.label, "#18466b", "#fff5d2", 160, 72, 42));
@@ -402,7 +399,7 @@ export function buildBoardingHouse(
   // Floor 2 structural deck under The Room & neighbors (Z: [-19.15, -14.65], Y = 3.04..3.20)
   box(root, [22.5, Y2 - 0.11, -16.9], [18.4, 0.2, 4.55], concrete, false);
   // Floor 2 open corridor balcony slab (X: [19.1, 31.7], Z: [-14.70, -12.40], Y = 3.20)
-  box(root, [25.4, Y2 - 0.11, -13.55], [12.6, 0.22, 2.3], concrete, false);
+  box(root, [25.4, Y2 - 0.11, -13.55], [12.6, 0.22, 2.3], concrete);
   const balcFloor = plane(root, [25.4, Y2 + 0.004, -13.55], [12.5, 2.24], balconyTile, 0, -Math.PI / 2);
   alignCourtyardSlabs(balcFloor);
   balcFloor.receiveShadow = true;
@@ -419,7 +416,7 @@ export function buildBoardingHouse(
   // P. 6.06 door & louvered window facing south over the staircase
   box(root, [18.2, Y2 + 1.04, -14.63], [0.88, 2.04, 0.08], woodDoor);
   addDoorHardware(root, 18.2, Y2, -14.59, .88, woodDoor, aluFrame, false);
-  box(root, [16.4, Y2 + 1.45, -14.63], [1.1, 1.05, 0.08], warmWindow);
+  fitBoardingWindow(root, 16.4, Y2 + 1.45, -14.63, 1.1, 1.05, warmWindow, aluFrame, concrete);
   plane(root, [18.2, Y2 + 1.85, -14.57], [0.24, 0.11], textLabel("P. 6.06", "#18466b", "#fff5d2", 160, 72, 42));
 
   // East Neighbor Units (P. 6.08 & P. 6.09): X: [24.68, 31.6], Z: [-19.1, -14.65], Y: [3.20, 6.0]
@@ -428,12 +425,13 @@ export function buildBoardingHouse(
   for (const [ux, code] of [[26.2, "P. 6.08"], [29.6, "P. 6.09"]] as const) {
     box(root, [ux, Y2 + 1.04, -14.63], [0.88, 2.04, 0.08], woodDoor);
     addDoorHardware(root, ux, Y2, -14.59, .88, woodDoor, aluFrame, false);
-    box(root, [ux + 1.25, Y2 + 1.45, -14.63], [1.0, 1.0, 0.08], warmWindow);
+    fitBoardingWindow(root, ux + 1.25, Y2 + 1.45, -14.63, 1, 1, warmWindow, aluFrame, concrete);
     plane(root, [ux, Y2 + 1.85, -14.57], [0.24, 0.11], textLabel(code, "#18466b", "#fff5d2", 160, 72, 42));
     box(root, [ux - 0.65, Y2 + 1.72, -14.6], [0.22, 0.3, 0.1], aluFrame);
     plane(root, [ux - 0.65, Y2 + 1.72, -14.545], [0.2, 0.27], electricMeterMat(code));
     // AC outdoor unit mounted on wall
     rounded(root, [ux + 1.25, Y2 + 2.38, -14.44], [0.68, 0.42, 0.28], 0.025, aluFrame);
+    condenserFan(root, ux+1.14, Y2+2.38, -14.30, .16, darkIron, aluFrame);
   }
 
   // =========================================================================
@@ -665,12 +663,10 @@ export function buildBoardingHouse(
   }
 
   // 3. Outdoor AC Condenser Units (Dàn nóng máy lạnh) with fan grilles & brackets
+  const casing = material(0xdcdad2, .62, .06);
   for (const [ax, ay, az] of [[25.8, Y2 + 2.2, -14.32], [29.4, Y2 + 2.2, -14.32], [26.0, Y1 + 2.25, -14.32]]) {
-    box(root, [ax, ay, az], [0.78, 0.54, 0.3], material(0xdcdad2, 0.62, 0.15));
-    const fanRim = new T.Mesh(new T.CylinderGeometry(0.19, 0.19, 0.04, 16), darkIron);
-    fanRim.rotation.x = Math.PI / 2;
-    fanRim.position.set(ax - 0.12, ay, az + 0.15);
-    root.add(fanRim);
+    box(root, [ax, ay, az], [0.78, 0.54, 0.3], casing);
+    condenserFan(root, ax-.12, ay, az+.15, .19, darkIron, aluFrame);
     box(root, [ax - 0.28, ay - 0.3, az - 0.02], [0.04, 0.04, 0.34], darkIron, false);
     box(root, [ax + 0.28, ay - 0.3, az - 0.02], [0.04, 0.04, 0.34], darkIron, false);
   }
@@ -797,6 +793,7 @@ export function buildBoardingHouse(
 
   // Batch ~260 static boarding-house meshes by material down to ~16 GPU draw calls (ZERO visual change!)
   const isMovingStructure = (object: T.Object3D) => object === gate.group || object === storeroom.group;
+  const courtyardLight = lightCourtyard(root, [wallCream, wallMint, yardTile, balconyTile, concrete, woodDoor, blueDoor]);
   mergeStaticMeshesByMaterial(root,isMovingStructure);
   freezeStaticMatrices(root,isMovingStructure);
 
@@ -843,7 +840,7 @@ export function buildBoardingHouse(
       const deskLit = T.MathUtils.smoothstep(nightFactor, .16, .63);
       deskLampLens.emissiveIntensity = deskLit * 2.3;
       deskLight.intensity = deskLit * 5.05;
-      warmWindow.emissiveIntensity = 0.08 + lit * 1.15;
+      warmWindow.emissiveIntensity = .008 + lit * .95;
       warmLampMat.emissiveIntensity = 0.25 + lit * 2.5;
       coolTubeMat.emissiveIntensity = 0.25 + lit * 2.1;
       gateLight.intensity = lit * 20.0;
@@ -863,6 +860,7 @@ export function buildBoardingHouse(
       }
     },
     dispose() {
+      courtyardLight?.dispose();
       gate.dispose();
       storeroom.dispose();
       disposed = true;
