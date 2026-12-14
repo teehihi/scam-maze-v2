@@ -54,3 +54,36 @@ Use `docs/performance/MAIN_FLOW_VERIFICATION.md` for actual New Game and Continu
 `docs/performance/SAIGON_DEVICE_TIERS.md` for the loading, streaming, and steady-state suites.
 Keep renderer, device, resolution, and quality fixed when comparing revisions. The
 cloud software browser has not verified stable full-world traversal or hardware FPS.
+
+## Sharing the exterior with another building
+
+The city, Chapter 1 and streamed storefronts share one `OpenWorldEngine`. In an
+extension such as the mall, keep the current renderer, camera, environment and
+game clock. Read `engine.atmosphere.state` for the current solar elevation,
+cloud cover, rain, wind, wetness, film and puddles. The story derives the
+calendar and weather from the gameplay clock. The inspection controls on
+`/saigon?debug=1` belong to the standalone city route.
+
+- For masonry, use `createWorldFacadePBR` or apply `injectTropicalWeathering`
+  to a standard material before adding local shader hooks. Preserve the previous
+  compile callback and cache key when composing patches. Base colour and
+  emissive photographs are sRGB. Normal, roughness, visibility and light data
+  stay linear. Keep the final display conversion in the owning renderer.
+- Mark exterior pavements with `material.userData.saigonGround` before
+  `collectNativeRainCovers` runs. For a fixed horizontal roof on a native root,
+  call `retainRainRoof(mesh)` after local placement and before batching. The
+  surviving parent provides the world transform. Split an atrium into real
+  roof strips so rain and direct sunlight can still reach the opening.
+- Register late shade footprints with `streetLighting.addFixtures` after the
+  corresponding asset has mounted. Keep the complete rain cover list when
+  calling `setCityRainCovers`. The umbrella path in `mountSaigonCity` shows
+  how a failed load can leave the opening clear. Keep gameplay collision and
+  visual resource ownership separate.
+- Prefer existing environment reflections. The canal, pool and street use the
+  per-renderer guard in `saigonPlanarPass`. Their targets are local, allocated
+  on demand and excluded from ordinary texture warmup. Release owned GPU data
+  on teardown and cancel asynchronous work when the owner leaves.
+- Inspect `window.__saigonEngine.getEnvironment()` in debug mode. A settled
+  exterior main frame should show an inactive planar pass, a stable target
+  count and no new failed passes. See [the environment record](../performance/LIVING_SAIGON.md)
+  for calibration, bake commands and verification limits.

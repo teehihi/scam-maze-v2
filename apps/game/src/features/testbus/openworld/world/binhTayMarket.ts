@@ -550,10 +550,11 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = fal
     }
   }
   batch(lighting);
-  const setLightField = lightBinhTayHall(group, roofCladding);
+  const light = lightBinhTayHall(group, roofCladding);
   return {
     group,
     groundContacts,
+    shadeStalls: light.receive,
     roofMaterial: roofCladding,
     courtPavingMaterial: skyCourtPaving,
     interiorFloorMaterial: terrazzo,
@@ -567,7 +568,7 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = fal
         for(const result of [roof,normals,field])if(result.status==="fulfilled")result.value.dispose();
         return;
       }
-      if (field.status === "fulfilled") setLightField(field.value);
+      if (field.status === "fulfilled") light.setField(field.value);
       if (roof.status === "fulfilled") {
         roofCladding.map = roof.value;
         roofCladding.color.set(0xd4ac97);

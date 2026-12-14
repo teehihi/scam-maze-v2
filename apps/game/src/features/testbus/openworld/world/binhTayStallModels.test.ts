@@ -17,7 +17,8 @@ describe("Binh Tay model hydration",()=>{
     vi.spyOn(browserFrameWork,"enqueue").mockImplementation((_,fn)=>{pending.add(fn);return()=>{pending.delete(fn);};});
     const load=vi.spyOn(GLTFLoader.prototype,"loadAsync").mockImplementation(async()=>fixture().gltf);
     const root=new T.Group(),controller=new AbortController();
-    const done=mountBinhTayStallModels(root,controller.signal);
+    const shade = vi.fn((pack:T.Group) => expect(pack.parent).toBeNull());
+    const done=mountBinhTayStallModels(root,controller.signal,shade);
     await flush();
     expect(load).toHaveBeenCalledTimes(2);
     expect(root.children).toHaveLength(0);
@@ -26,6 +27,7 @@ describe("Binh Tay model hydration",()=>{
     pending.delete(first);first();
     await flush();
     expect(root.children).toHaveLength(1);
+    expect(shade).toHaveBeenCalledExactlyOnceWith(root.children[0]);
     expect(load).toHaveBeenCalledTimes(3);
     controller.abort();
     await done;
@@ -38,12 +40,14 @@ describe("Binh Tay model hydration",()=>{
     const release:Array<()=>void>=[];
     vi.spyOn(GLTFLoader.prototype,"loadAsync").mockImplementation(()=>new Promise<GLTF>(resolve=>release.push(()=>resolve(item.gltf))));
     const enqueue=vi.spyOn(browserFrameWork,"enqueue");
-    const pending=mountBinhTayStallModels(root,controller.signal);
+    const shade = vi.fn();
+    const pending=mountBinhTayStallModels(root,controller.signal,shade);
     controller.abort();
     release.forEach(done=>done());
     await pending;
     expect(item.dispose).toHaveBeenCalledTimes(2);
     expect(enqueue).not.toHaveBeenCalled();
+    expect(shade).not.toHaveBeenCalled();
     expect(root.children).toHaveLength(0);
   });
 });

@@ -140,4 +140,5 @@ export function mountBinhTayForegroundMerch(stalls: T.Group, plan: readonly Mark
     geo.rotation.y=slot.yaw;row.add(geo);
   }
   stalls.add(row);
+  return row;
 }

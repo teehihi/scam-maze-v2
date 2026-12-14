@@ -76,23 +76,27 @@ const indirect = (floor: boolean) => /* glsl */ `
   #include <aomap_fragment>
   if (uHallReady > .5) {
     // Move the sample out of the occupied voxel, towards the visible face.
-    vec3 probe = vHallPoint + .16 * inverseTransformDirection(normal, viewMatrix);
+    vec3 face = inverseTransformDirection(normal, viewMatrix);
+    vec3 probe = vHallPoint + .16 * face;
     vec3 q = (probe - vec3(${volume.x}.,${volume.y}.,${volume.z}.))
       / vec3(${volume.width}.,${volume.height}.,${volume.depth}.);
     vec2 rim = min(q.xz, vec2(1.)-q.xz);
     float w = smoothstep(.0,.022,min(rim.x,rim.y)) * (1.-smoothstep(.89,1.,q.y));
-    ${floor ? "w *= .46;" : ""}
     if (w > 0.) {
+      float access = w * ${floor ? ".46" : "1."};
       vec3 field = hallLight(q);
       float sky = smoothstep(.015,.91,field.r);
       float contact = mix(.45, 1., smoothstep(.18,.89,field.g));
       // Filtered skylight gives way to secondary light from the red tile
       // soffits and cream plaster. The floor already has baked aisle tint.
       vec3 ambient = mix(vec3(.46,.40,.34), vec3(1.), sky);
-      reflectedLight.indirectDiffuse *= mix(vec3(1.), ambient * contact, w);
-      reflectedLight.indirectSpecular *= mix(1., (.25+.75*sky)*contact,w);
-      // The nine fixed reflector strips contribute a short, occluded return.
-      reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.114,.105,.088) * field.b * w;
+      reflectedLight.indirectDiffuse *= mix(vec3(1.), ambient * contact, access);
+      reflectedLight.indirectSpecular *= mix(1., (.25+.75*sky)*contact,access);
+      // The nine fixed tubes stay visible beyond the live light pool.
+      // Their irradiance at a horizontal floor probe is about 7% of the
+      // near-fixture value. A vertical face receives the softer return.
+      float strip = field.b * w * (.39 + .61 * max(0.,face.y));
+      reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.98,.91,.79) * strip;
     }
   }
 `;
@@ -100,14 +104,21 @@ const indirect = (floor: boolean) => /* glsl */ `
 export function lightBinhTayHall(root: Group, owner: MeshStandardMaterial) {
   const field = { value: null as Texture | null };
   const ready = { value: 0 };
-  const receivers = new Set<MeshStandardMaterial>();
-  root.traverse(mesh => {
-    if (!(mesh instanceof Mesh)) return;
-    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-      if (m instanceof MeshStandardMaterial && !m.transparent) receivers.add(m);
-    }
-  });
-  for (const mat of receivers) {
+  // Late packs may share materials across several meshes. Patch once without
+  // retaining them after their streaming owner releases a pack.
+  const receivers = new WeakSet<MeshStandardMaterial>();
+  let disposed = false;
+  function receive(group: Group) {
+    if (disposed) return;
+    group.traverse(mesh => {
+      if (!(mesh instanceof Mesh)) return;
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        if (m instanceof MeshStandardMaterial && !m.transparent && !receivers.has(m)) patch(m);
+      }
+    });
+  }
+  function patch(mat: MeshStandardMaterial) {
+    receivers.add(mat);
     const previous = mat.onBeforeCompile;
     const key = mat.customProgramCacheKey();
     const floor = !!mat.userData.saigonGround;
@@ -122,15 +133,16 @@ export function lightBinhTayHall(root: Group, owner: MeshStandardMaterial) {
         .replace("#include <aomap_fragment>", indirect(floor));
       if (!floor) shader.fragmentShader = shader.fragmentShader.replace("#include <lights_fragment_begin>", directLighting);
     };
+    mat.needsUpdate = true;
   }
-  let disposed = false;
+  receive(root);
   owner.addEventListener("dispose", () => {
     disposed = true;
     field.value?.dispose();
     field.value = null;
     ready.value = 0;
   });
-  return (map: Texture) => {
+  function setField(map: Texture) {
     if (disposed) {
       map.dispose();
       return;
@@ -144,5 +156,6 @@ export function lightBinhTayHall(root: Group, owner: MeshStandardMaterial) {
     if (field.value !== map) field.value?.dispose();
     field.value = map;
     ready.value = 1;
-  };
+  }
+  return { setField, receive };
 }

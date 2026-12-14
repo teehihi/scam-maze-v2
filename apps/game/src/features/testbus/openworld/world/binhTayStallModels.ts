@@ -36,7 +36,9 @@ const MODEL_FILE: Record<MarketModel,string> = {
   apples:"fixtures/crate-of-apples.glb", "wall-fan":"fixtures/wall-exhaust-fan.glb",
 };
 
-export async function mountBinhTayStallModels(root: T.Group, signal?:AbortSignal): Promise<void> {
+export async function mountBinhTayStallModels(
+  root: T.Group, signal?: AbortSignal, shade?: (pack: T.Group) => void,
+): Promise<void> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const {fixtures,jars} = planBinhTayInterior(BINH_TAY_STALLS);
   const kinds=[...new Set(fixtures.map(s=>s.model))];
@@ -102,6 +104,7 @@ export async function mountBinhTayStallModels(root: T.Group, signal?:AbortSignal
         });
         if (pack.children.length) {
           if (kind === "stock-shelf") cartonMounted = mountBinhTayWholesaleStock(pack, slots, wornCarton);
+          shade?.(pack);
           root.add(pack);
         }
         return pack.children.length>0;
@@ -136,5 +139,8 @@ export async function mountBinhTayStallModels(root: T.Group, signal?:AbortSignal
   contacts.name = "BinhTay-stock-contact-shadows";
   root.add(contacts);
   // No hovering props if the browser fails to decode the actual table.
-  if (loaded.includes("display-case")) mountBinhTayDryGoods(root, jars);
+  if (loaded.includes("display-case")) {
+    const goods = mountBinhTayDryGoods(root, jars);
+    if (goods) shade?.(goods);
+  }
 }

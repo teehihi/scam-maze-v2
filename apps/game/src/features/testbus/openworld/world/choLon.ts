@@ -260,7 +260,8 @@ export function buildChoLon(
     hydrate: async (signal) => {
       if(signal.aborted)return;
       hall.signStalls(stalls);
-      mountBinhTayForegroundMerch(stalls, BINH_TAY_STALLS);
+      const goods = mountBinhTayForegroundMerch(stalls, BINH_TAY_STALLS);
+      if (goods) hall.shadeStalls(goods);
       await Promise.allSettled([
         !layout && hall.applyRoof(signal),
         hall.applyFloors(signal, annexFloor),
@@ -268,7 +269,7 @@ export function buildChoLon(
         import("./binhTayUmbrellas").then(async ({ mountBinhTayUmbrellas }) => {
           umbrellasReady = await mountBinhTayUmbrellas(stalls,signal);
         }),
-        import("./binhTayStallModels").then(({ mountBinhTayStallModels }) => mountBinhTayStallModels(stalls,signal)),
+        import("./binhTayStallModels").then(({ mountBinhTayStallModels }) => mountBinhTayStallModels(stalls,signal,hall.shadeStalls)),
       ]);
     },
   });

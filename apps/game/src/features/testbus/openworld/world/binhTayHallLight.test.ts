@@ -50,7 +50,7 @@ describe("Bình Tây light volume", () => {
     const owner = new T.MeshStandardMaterial(), floor = new T.MeshStandardMaterial();
     floor.userData.saigonGround = true;
     group.add(new T.Mesh(new T.BoxGeometry(), owner), new T.Mesh(new T.PlaneGeometry(), floor));
-    const set = lightBinhTayHall(group, owner);
+    const {setField: set, receive} = lightBinhTayHall(group, owner);
     function compile(mat: T.MeshStandardMaterial) {
       const s = { ...T.ShaderLib.standard, uniforms: {} } as Parameters<typeof mat.onBeforeCompile>[0];
       mat.onBeforeCompile(s, {} as T.WebGLRenderer);
@@ -66,6 +66,22 @@ describe("Bình Tây light volume", () => {
     const released = vi.spyOn(texture, "dispose"), rejected = vi.spyOn(late, "dispose");
     set(texture);
     expect(a.uniforms.uHallReady.value).toBe(1);
+    const pack = new T.Group();
+    const porcelain = new T.MeshStandardMaterial();
+    const glass = new T.MeshPhysicalMaterial({transparent:true, opacity:.2});
+    const lamp = new T.MeshBasicMaterial();
+    const geometry = new T.BoxGeometry();
+    pack.add(new T.Mesh(geometry, [porcelain, porcelain, glass, lamp]));
+    const keepGlass = glass.onBeforeCompile, keepLamp = lamp.onBeforeCompile;
+    receive(pack);
+    const patched = porcelain.onBeforeCompile;
+    receive(pack);
+    expect(porcelain.onBeforeCompile).toBe(patched);
+    expect(compile(porcelain).uniforms.uHallField).toBe(a.uniforms.uHallField);
+    expect(glass.onBeforeCompile).toBe(keepGlass);
+    expect(lamp.onBeforeCompile).toBe(keepLamp);
+    disposeScene(pack);
+    expect(released).not.toHaveBeenCalled();
     expect(texture.generateMipmaps).toBe(false);
     expect(texture.flipY).toBe(false);
     expect(texture.colorSpace).toBe(T.NoColorSpace);

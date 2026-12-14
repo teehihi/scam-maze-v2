@@ -59,4 +59,5 @@ export function mountBinhTayDryGoods(root: T.Group, jars: readonly MarketJar[]) 
     }),selected,"Screw caps");
   }
   root.add(group);
+  return group;
 }
