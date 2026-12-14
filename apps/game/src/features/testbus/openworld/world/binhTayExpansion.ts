@@ -4,7 +4,7 @@ import { makeIndoorStall, makeIndoorStallRuntime, reserveBinhTayCollider } from 
 import * as T from "three";
 import { rect, type Solid } from "../simulation/boarding";
 import { batch, box, label, material, plane } from "../simulation/scene-kit";
-import { createWorldFacadePBR } from "./pbrTextures";
+import { createWorldFacadePBR, injectTropicalWeathering } from "./pbrTextures";
 import type { AnnexMeatBay } from "./binhTayAnnexMeat";
 import { buildBinhTayHipRoof } from "./binhTayMarket";
 import { binhTayShedHeight, buildBinhTayStreetCanopy, decorateBinhTayArcade } from "./binhTayStreetArchitecture";
@@ -26,8 +26,12 @@ const GROUND = .021;
 // baked into a tiny repeatable atlas, leaving one draw call for the whole court.
 const SLAB_X=.52, SLAB_Z=.34;
 function courtyardFinish() {
-  const walk=new T.MeshBasicMaterial({color:0xa3aaae,side:T.DoubleSide,toneMapped:false,fog:false});
+  const walk=new T.MeshStandardMaterial({color:0xa3aaae,side:T.DoubleSide,roughness:.86});
   const stone=walk.clone();
+  for (const material of [walk,stone]) {
+    material.userData.saigonGround = true;
+    injectTropicalWeathering(material, "floor", .78);
+  }
   const size=128;
   const pixels=new Uint8Array(size*size*4);
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
@@ -52,7 +56,8 @@ function courtyardFinish() {
   stone.map=map;
   stone.name="BinhTay-annex-grey-stone";
   const twilightTint=new T.Color(0xb5a89e);
-  const nightTone=new T.Color(0x3f4650);
+  // Leave most of the falloff to the same skylight and artificial sources as the hall.
+  const nightTone=new T.Color(0x90989e);
   const daylightWalk=new T.Color(0xa3aaae);
   const daylightStone=new T.Color(0xffffff);
   function setPavingHour(hour:number) {
@@ -65,12 +70,14 @@ function courtyardFinish() {
   return {walk,stone,setPavingHour};
 }
 
-function buildStaggeredCourt(material:T.MeshBasicMaterial) {
+function buildStaggeredCourt(material:T.MeshStandardMaterial) {
   const geo=stoneGeometry(BINH_TAY_NEW_COURT);
   const pos=geo.getAttribute("position"),uv=geo.getAttribute("uv");
   for(let i=0;i<uv.count;i++)uv.setXY(i,pos.getX(i)/(2*SLAB_X),-pos.getZ(i)/(2*SLAB_Z));
   const court=new T.Mesh(geo,material);
   court.name="BinhTay-annex-court-pavers";
+  court.userData.keepDraftNative = true;
+  court.receiveShadow = true;
   // This single slab is already gated by district streaming.
   court.frustumCulled=false;
   court.renderOrder=999;
@@ -94,7 +101,7 @@ function stoneGeometry({x0,x1,z0,z1}:{x0:number;x1:number;z0:number;z1:number}, 
 
 const WING_HEIGHT = 4.42;
 
-export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.Material, indoorFloor: T.Material, layout?: BinhTayLayout) {
+export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.Material, indoorFloor: T.MeshStandardMaterial, layout?: BinhTayLayout) {
   const indoors = layout?.indoors ?? BINH_TAY_ANNEX_INDOORS;
   const southShift = layout?.southShift ?? 0;
   // The old clock-gate hall still owns the story; these are the publicly walkable annexes.
@@ -121,8 +128,10 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
   const marketWorn = typeof location === "undefined" || new URLSearchParams(location.search).get("marketFinish") !== "0";
   const annexTerrazzo = marketWorn ? indoorFloor.clone() : indoorFloor;
   if (marketWorn) {
-    annexTerrazzo.customProgramCacheKey = () => "binh-tay-aged-terrazzo-v1";
-    annexTerrazzo.onBeforeCompile = shader => {
+    const weather = indoorFloor.onBeforeCompile;
+    annexTerrazzo.customProgramCacheKey = () => "binh-tay-aged-terrazzo-v2";
+    annexTerrazzo.onBeforeCompile = (shader, renderer) => {
+      weather.call(annexTerrazzo, shader, renderer);
       shader.vertexShader = "varying vec2 vBinhTayFloorXZ;\n" + shader.vertexShader.replace(
         "#include <project_vertex>", "#include <project_vertex>\nvBinhTayFloorXZ=(modelMatrix*vec4(transformed,1.)).xz;");
       shader.fragmentShader = "varying vec2 vBinhTayFloorXZ;\n"+BINH_TAY_FLOOR_AGE_GLSL+shader.fragmentShader.replace(
@@ -1248,6 +1257,7 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
     if(mesh instanceof T.Mesh){
       mesh.name=mesh.material===walk?"BinhTay-annex-paved-walk":"BinhTay-annex-terrazzo";
       if(mesh.material===walk)mesh.renderOrder=998;
+      else mesh.userData.keepDraftNative=true;
     }
   }
   batch(wings);
@@ -1268,5 +1278,5 @@ export function buildBinhTayExpansion(root: T.Group, solids: Solid[], tiles: T.M
     solids.push(slot.collider);
   }
   rollingStalls?.update(10, Infinity, Infinity);
-  return { paving, wings, setPavingHour, rollingStalls, updateAnnexTrading, meatBays, realIndoorStock };
+  return { paving, wings, annexTerrazzo, setPavingHour, rollingStalls, updateAnnexTrading, meatBays, realIndoorStock };
 }

@@ -374,8 +374,12 @@ describe("Bình Tây playable hall", () => {
   it("renders jointed stone above generic sidewalk without repainting the surveyed street", () => {
     const {chunks,handles}=run(new T.Group(),true);
     const annex=chunks.find(c=>c.id==="binh-tay-expansion")!;
-    const court=annex.near.getObjectByName("BinhTay-annex-court-pavers") as T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>;
+    const court=annex.near.getObjectByName("BinhTay-annex-court-pavers") as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>;
     expect(court.material.side).toBe(T.DoubleSide);
+    expect(court.material.isMeshStandardMaterial).toBe(true);
+    expect(court.userData.keepDraftNative).toBe(true);
+    expect(court.material.userData.saigonGround).toBe(true);
+    expect(annex.near.getObjectByName("BinhTay-annex-terrazzo")?.userData.keepDraftNative).toBe(true);
     expect(court.material.depthTest && court.material.depthWrite).toBe(true);
     expect(court.geometry.groups).toHaveLength(0);
     const atlas=court.material.map as T.DataTexture;

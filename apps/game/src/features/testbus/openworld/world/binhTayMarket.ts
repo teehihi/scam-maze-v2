@@ -227,9 +227,12 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = fal
   };
   const hallFloor = receive(group, binhTayFloorGeometry(Y + 0.011), terrazzo);
   hallFloor.name = "BinhTay-wholesale-terrazzo";
-  // The exposed courtyard uses long, staggered stone flags, not the indoor
-  // terrazzo or a wall-weathering shader. Eight columns per atlas repeat.
-  slab(court.x0, court.x1, court.z0, court.z1, Y + 0.018, skyCourtPaving, 4.8).name = "BinhTay-sky-court-paving";
+  // Both custom floors are inside the surveyed hall. The generic draft
+  // sidewalk eraser would clone their materials before the scans arrive.
+  hallFloor.userData.keepDraftNative = true;
+  const courtFloor = slab(court.x0, court.x1, court.z0, court.z1, Y + .018, skyCourtPaving, 4.8);
+  courtFloor.name = "BinhTay-sky-court-paving";
+  courtFloor.userData.keepDraftNative = true;
   slab(x1, -18.85, z0 + 0.15, z1 - 0.15, Y + 0.022, plaza, 2.3);
   for (const x of [court.x0 + 0.12, court.x1 - 0.12, -26.02, -23.97]) {
     slab(x - 0.045, x + 0.045, z0 + 0.38, z1 - 0.38, Y + 0.016, stepBorder, 1);
@@ -561,7 +564,7 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = fal
       }
       roofCladding.needsUpdate = true;
     },
-    async applyFloors(signal: AbortSignal) {
+    async applyFloors(signal: AbortSignal, annexFloor?: T.MeshStandardMaterial) {
       const [floor, paving] = await Promise.allSettled([
         fileTexture("terrazzo-hall.webp", true),
         fileTexture("garden-pavers-color.webp", true, `${import.meta.env.BASE_URL}assets/saigon/park/`),
@@ -574,6 +577,11 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = fal
         terrazzo.map = floor.value;
         terrazzo.color.set(0xc3b8a4);
         terrazzo.needsUpdate = true;
+        if (annexFloor && annexFloor !== terrazzo) {
+          annexFloor.map = floor.value;
+          annexFloor.color.copy(terrazzo.color);
+          annexFloor.needsUpdate = true;
+        }
       }
       if (paving.status === "fulfilled") {
         skyCourtPaving.map = paving.value;

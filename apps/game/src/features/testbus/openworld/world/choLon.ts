@@ -66,6 +66,7 @@ export function buildChoLon(
   const hall = buildBinhTayHall(chunk, solids, !!showExpansion);
   const updateIndoorMerchants: Array<(hour:number,time:number,x:number,z:number,secondsPerHour?:number)=>void> = [];
   let updateAnnexDoors: ((hour:number,x:number,z:number,secondsPerHour?:number)=>void) | undefined;
+  let annexFloor: T.MeshStandardMaterial | undefined;
   let setAnnexPavingHour: ((hour:number)=>void) | undefined;
   let hourNow=10;
   let marketSecondsPerHour:number|undefined;
@@ -78,6 +79,7 @@ export function buildChoLon(
     expansion.visible = false; // Wait for the normal district-streaming visit.
     root.add(expansion);
     const annex = buildBinhTayExpansion(expansion, solids, hall.roofMaterial, hall.interiorFloorMaterial, layout);
+    annexFloor = annex.annexTerrazzo;
     setAnnexPavingHour=annex.setPavingHour;
     updateAnnexDoors=annex.updateAnnexTrading;
     // Shelves and wares are already batched by room. Cull each set cheaply
@@ -255,7 +257,7 @@ export function buildChoLon(
       mountBinhTayForegroundMerch(stalls, BINH_TAY_STALLS);
       await Promise.allSettled([
         !layout && hall.applyRoof(signal),
-        hall.applyFloors(signal),
+        hall.applyFloors(signal, annexFloor),
         import("./binhTayRealProps").then(({ mountBinhTayRealProps }) => mountBinhTayRealProps(hall.group, signal, routeProps)),
         import("./binhTayUmbrellas").then(({ mountBinhTayUmbrellas }) => mountBinhTayUmbrellas(stalls,signal)),
         import("./binhTayStallModels").then(({ mountBinhTayStallModels }) => mountBinhTayStallModels(stalls,signal)),
