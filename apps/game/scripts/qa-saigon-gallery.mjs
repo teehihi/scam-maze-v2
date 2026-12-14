@@ -142,6 +142,29 @@ export async function walkGallery(page, destination, { film, viewport, log, path
         wall = performance.now(),
         rides = [],
         stops = [];
+      // Read the rendered leaves independently of the collision code. The
+      // west lift crosses z = 9.7 too, outside the storefront's jambs.
+      const garden = pathSteps.some(([op, floor]) => op === 'check' && floor === 'L4');
+      const crossings = [];
+      let leaves;
+      function gardenDoor() {
+        if (!garden || !p.zone.endsWith('L4')) return;
+        if (!leaves && Math.abs(p.x + 47.82) < 3.5 && Math.abs(p.z - 9.7) < 9) {
+          leaves = [-1, 1].map((k) => api.engine.scene.getObjectByName('L4 sliding glass ' + k));
+          if (leaves.some((leaf) => !leaf)) throw Error('Missing L4 sliding glass');
+        }
+        if (!leaves) return;
+        const door = leaves.map((leaf) => round(leaf.position.x));
+        if (Math.abs(door[0] + door[1]) > 0.003 || door[0] < 0 || door[0] > 1.281)
+          throw Error('Asymmetric garden doors ' + door);
+        if (last && Math.abs(p.x + 47.82) < 2.65 && (last.z < 9.7) !== (p.z < 9.7)) {
+          if (door[0] < 1.277 || Math.abs(p.x + 47.82) > 0.98) throw Error('Closed garden crossing');
+          crossings.push({ index, x: p.x, z: p.z, outbound: p.z > last.z, door, closed: null });
+        }
+        const latest = crossings.at(-1);
+        if (latest && latest.closed == null && door[0] < 0.003) latest.closed = index;
+        return door;
+      }
       async function frame(shot = '') {
         await tick();
         p = state();
@@ -158,6 +181,7 @@ export async function walkGallery(page, destination, { film, viewport, log, path
         )
           throw Error('Discontinuous movement ' + JSON.stringify({ p, last, time }));
         const step = {
+          door: gardenDoor(),
           index: index++,
           time,
           ...p,
@@ -329,7 +353,13 @@ export async function walkGallery(page, destination, { film, viewport, log, path
         window.removeEventListener('keyup', key, true);
         await Promise.all(send);
       }
-      return { frames: index, seconds: last.time, wallMs: last.wallMs, rides, stops };
+      if (garden) {
+        const bothWays = pathSteps.some(([op, floor]) => op === 'lift' && floor === 'L4');
+        if (crossings.length !== (bothWays ? 2 : 1) ||
+            crossings.some((c, i) => c.outbound !== (i === 0) || c.closed == null))
+          throw Error('Missing open, crossing or close ' + JSON.stringify(crossings));
+      }
+      return { frames: index, seconds: last.time, wallMs: last.wallMs, rides, stops, crossings };
     },
     { viewport, film, pathSteps },
   );
