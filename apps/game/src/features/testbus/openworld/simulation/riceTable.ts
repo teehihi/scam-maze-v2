@@ -14,25 +14,38 @@ export function setLunchTable(root: T.Group, site: { x:number; y:number; z:numbe
     const source = geo.getAttribute('position');
     const positions = new T.Float32BufferAttribute(new Float32Array(source.count * 3), 3);
     const toLocal = child.matrixWorld.clone().invert();
+    const isTableware = new Uint8Array(source.count);
     for (let i = 0; i < source.count; i++) {
-      point.fromBufferAttribute(source, i).applyMatrix4(child.matrixWorld).sub(origin);
-      if (point.y > .7344) {
-        if (point.z > .21) { point.x += .17; point.z -= .66; } // chopstick caddy
-        else if (point.z < -.14) point.z -= .126; // napkins
-        else {
-          // Three squeeze bottles, including their separately meshed nozzles.
-          const [x, z] = point.z > .11 ? [-.215, -.438] : point.z > 0 ? [-.122, -.422] : [-.12, -.379];
-          point.x += x;
-          point.z += z;
-        }
-      } else if (point.y < .35 && point.z > .5 && Math.abs(point.x) < .24) {
-        point.x -= .57;
-        point.z -= 1.13;
-      }
+      point.fromBufferAttribute(source,i).applyMatrix4(child.matrixWorld).sub(origin);
+      if(point.y>.73445)isTableware[i]=1;
+      else if(point.y<.35&&point.z>.5&&Math.abs(point.x)<.24){point.x-=.57;point.z-=1.13;}
       point.add(origin).applyMatrix4(toLocal);
-      positions.setXYZ(i, point.x, point.y, point.z);
+      positions.setXYZ(i,point.x,point.y,point.z);
     }
-    geo.setAttribute('position', positions);
+    // Authored table top measures 0.734 m above the apron. Remove only
+    // the baked props above it, not the painted steel, legs or stools.
+    const sourceIndex=geo.index, indices:number[]=[];
+    for(let i=0;i<(sourceIndex?.count??source.count);i+=3){
+      const a=sourceIndex?.getX(i)??i,b=sourceIndex?.getX(i+1)??i+1,c=sourceIndex?.getX(i+2)??i+2;
+      if(isTableware[a]+isTableware[b]+isTableware[c]>=2)continue;
+      indices.push(a,b,c);
+    }
+    geo.setIndex(indices);
+    geo.setAttribute('position',positions);
+    if(child.material instanceof T.MeshStandardMaterial){
+      const metal=child.material, floor=site.y.toFixed(5);
+      metal.onBeforeCompile=s=>{
+        s.vertexShader='varying vec3 vRiceSteel;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRiceSteel=(modelMatrix*vec4(position,1.)).xyz;');
+        s.fragmentShader='varying vec3 vRiceSteel;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+          float top=smoothstep(.703,.729,vRiceSteel.y-${floor});
+          float brushed=sin(vRiceSteel.z*4460.+sin(vRiceSteel.x*17.)*.4);
+          float stains=sin(vRiceSteel.x*65.)*sin(vRiceSteel.z*68.);
+          roughnessFactor=mix(roughnessFactor,.43+.052*brushed+.022*stains,top);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.415,.413)*(.95+.036*brushed+.02*stains),.69*top);`)
+          .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.56,top);');
+      };
+      metal.customProgramCacheKey=()=> 'rice-table-brushed-'+floor;
+    }
     geo.computeBoundingBox();
     geo.computeBoundingSphere();
   });

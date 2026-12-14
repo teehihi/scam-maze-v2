@@ -3,7 +3,7 @@ import { riceClosingCue,ricePushAnchor,type RiceClosingCue } from '../simulation
 import { grillGrip, grillPivot, mountRiceGrillLife } from './riceGrillLife';
 import { mountRiceCanopy,riceCanopyOrigin } from './riceCanopy';
 import type { Vector3 } from 'three';
-import { Box3, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Object3D } from 'three';
+import { Box3, BoxGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { OpenWorldEngine } from './OpenWorldEngine';
@@ -13,6 +13,7 @@ import type { Solid } from '../simulation/boarding';
 
 // Offset from the surveyed table. +X goes to the street, +Z along the frontage.
 // The cook works between the shutters and the cart, and serves from the +Z end.
+export const dirtyTrayDock = {x:.11,y:.857,z:-.385} as const;
 export const kitchenOffset = { x: .615, z: 2.05, top: .8405 } as const;
 export function kitchenSlot(x: number, z: number) {
   return { x: x + kitchenOffset.x, z: z + kitchenOffset.z + .255, maxWidth: .68, maxDepth: 2.11 };
@@ -141,6 +142,19 @@ export function mountRiceKitchen(world: OpenWorldEngine, surface: Object3D, grou
     bar.name='Hanh cart push rail';
     bar.position.set(x,y,z);bar.rotation.z=Math.PI/2;bar.castShadow=true;
     source.add(bar);
+    // A dedicated return shelf along the operator side, not the food pans.
+    const trayShelf=new Group();trayShelf.name='Hanh used-tray return dock';
+    trayShelf.position.set(dirtyTrayDock.x,dirtyTrayDock.y,dirtyTrayDock.z);
+    const shelfMaterial=new MeshStandardMaterial({color:0x677475,roughness:.55,metalness:.63});
+    for(const [w,h,d,x,y,z] of [
+      [.365,.016,.268,0,-.008,0], [.365,.022,.009,0,.006,.129],
+      [.010,.022,.268,.178,.006,0],[.010,.022,.268,-.178,.006,0],
+      [.046,.056,.119,-.131,-.041,.052],[.046,.056,.119,.131,-.041,.052],
+    ]){
+      const part=new Mesh(new BoxGeometry(w,h,d),shelfMaterial);
+      part.position.set(x,y,z);part.castShadow=part.receiveShadow=true;trayShelf.add(part);
+    }
+    source.add(trayShelf);
     for(const sign of [-1,1]){
       const bracket=new Mesh(new CylinderGeometry(.012,.012,.074,10),material);
       bracket.rotation.x=Math.PI/2;
@@ -148,7 +162,7 @@ export function mountRiceKitchen(world: OpenWorldEngine, surface: Object3D, grou
     }
   };
   let living=false, lifeGrill:ReturnType<typeof mountRiceGrillLife>|undefined, canopy:ReturnType<typeof mountRiceCanopy>|undefined;
-  let chorePaddle=false, tapping=false, pendingTap=false;
+  let chorePaddle=false, tapping=false, pendingTap=false, handlingFood=false;
   let contactSound:HTMLAudioElement|undefined;
   let visualHour=17, lastFrame=0, timeShown=0, backBy=0, priorPark=0, lastState:ReturnType<typeof sampleRiceTrading>|undefined;
   kitchens.set(surface, binding);
@@ -198,7 +212,7 @@ export function mountRiceKitchen(world: OpenWorldEngine, surface: Object3D, grou
   const poll = window.setInterval(refresh, 650);
   return {
     enableLiving(){living=true;},
-    merchantBusy(){return !!lastState?.work || timeShown<backBy;},
+    merchantBusy(){return handlingFood || timeShown<backBy;},
     work(weekday:number, reserved:boolean, serving:boolean, paused:boolean){
       const rig=binding.rig;
       if(!rig||!lifeGrill||!canopy||!world.feet)return;
@@ -213,6 +227,7 @@ export function mountRiceKitchen(world: OpenWorldEngine, surface: Object3D, grou
       const staff=!!binding.ambient&&distance<14;
       const sample=sampleRiceTrading(hour,weekday);
       const live=!paused&&!reserved&&staff;
+      handlingFood=live&&!!sample.work;
       if(live&&(sample.work||sample.chore?.kind==='check'))backBy=timeShown+1.30;
       if(!paused){
         // While serving, keep the last visible food configuration. Cut

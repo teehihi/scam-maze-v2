@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {riceTeaCapacity} from '../../../../game/narrative/chapter1/riceMeal';
 
 // Free iced tea is a reversible interaction, not a billable dish or a bite.
 // The measured pivot is the centre of the glass (its own quantization origin).
@@ -25,7 +26,7 @@ export function teaMotion(glass: T.Object3D) {
   const point = new T.Vector3(), near = new T.Vector3();
   const tilt = new T.Quaternion(), yaw = new T.Quaternion();
   const fluids: (() => void)[] = [];
-  let slope = 0;
+  let slope = 0, fill = 1;
   // Opposite sides of the upper surface rise and fall with the angle of
   // the glass. Keep the tea inside the tapered wall on its lowered side.
   // Float individual ice cubes as rigid islands rather than shearing them.
@@ -60,7 +61,7 @@ export function teaMotion(glass: T.Object3D) {
       fluids.push(() => {
         for (const cube of cubes) {
           const z = point.copy(cube.centre).applyQuaternion(yaw).z;
-          const shift = Math.min(z * slope, (.0989 - glassY)/glass.scale.y - cube.max);
+          const shift = Math.min(z * slope, (.0989 - glassY)/glass.scale.y - cube.max) - (1-fill)*.042/glass.scale.y;
           for (const i of cube.indices) attr.setY(i,base[i*3+1]+shift);
         }
         attr.needsUpdate = true;
@@ -77,7 +78,8 @@ export function teaMotion(glass: T.Object3D) {
         const localSlope = slope * smooth(height,.02,.070);
         const rise = point.set(x,0,z).applyQuaternion(yaw).z * localSlope;
         const radial = 1 + Math.min(0,rise) * .065;
-        attr.setXYZ(i,x*radial,y+rise*radial,z*radial);
+        const bottom=(.010-glassY)/glass.scale.y;
+        attr.setXYZ(i,x*radial,bottom+(y+rise*radial-bottom)*Math.max(.03,fill),z*radial);
         point.fromArray(original,i*3);
         if (localSlope) {
           point.x += 2*yaw.w*yaw.y * point.y * localSlope;
@@ -89,7 +91,7 @@ export function teaMotion(glass: T.Object3D) {
       normal.needsUpdate = attr.needsUpdate = true;
     });
   });
-  return function sample(seconds: number, mouth: T.Vector3) {
+  return function sample(seconds: number, mouth: T.Vector3, consumed=0) {
     const approach = 1 - smooth(seconds,0,.49) + smooth(seconds,3.04,sipSeconds);
     const raised = smooth(seconds,.59,1.52) - smooth(seconds,2.15,putDownAt);
     const tip = smooth(seconds,1.38,1.85) - smooth(seconds,1.97,2.25);
@@ -103,8 +105,11 @@ export function teaMotion(glass: T.Object3D) {
     glass.position.y += .052 * 4 * raised * (1-raised);
     glass.position.x += .028 * 4 * raised * (1-raised);
     const nextSlope = Math.tan(angle);
-    if (slope !== nextSlope || slope > 0) {
+    const nextFill=1-T.MathUtils.clamp(consumed/riceTeaCapacity,0,1);
+    if (slope !== nextSlope || slope > 0 || nextFill!==fill) {
       slope = nextSlope;
+      fill = nextFill;
+      glass.traverse(node=>{if(node instanceof T.Mesh&&node.material.name==='Tea')node.visible=fill>0;});
       for (const update of fluids) update();
     }
     return approach;

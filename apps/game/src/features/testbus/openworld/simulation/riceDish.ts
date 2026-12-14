@@ -1,7 +1,7 @@
 // Scene 06. Two small, order-scoped Blender models: shared tableware, rice and
 // sides, then only the selected main. The grip socket is the base of the tray
 // directly under the plate; +Z faces Alex. Dimensions are in metres.
-import { Box3, Group, Mesh, Object3D } from 'three';
+import { Box3, Group, Mesh, MeshStandardMaterial, Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mouthfuls, type RiceDish } from '../../../../game/narrative/chapter1/riceMeal';
@@ -87,6 +87,20 @@ export function makeRiceDish(dish: RiceDish, fetchModel = load) {
           if (material.transparent) {
             material.depthWrite = false;
             node.renderOrder = transparentLayers[material.name] ?? 0;
+          }
+          if(material.name==='Glass'&&material instanceof MeshStandardMaterial){
+            material.onBeforeCompile=s=>{
+              s.vertexShader='varying vec3 vIcedTea;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvIcedTea=(modelMatrix*vec4(position,1.)).xyz-modelMatrix[3].xyz;');
+              s.fragmentShader='varying vec3 vIcedTea;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+                vec2 beadGrid=vec2(atan(vIcedTea.x,vIcedTea.z)*.029,vIcedTea.y)*390.;
+                vec2 tile=floor(beadGrid);
+                float seed=fract(sin(dot(tile,vec2(17.812,41.733)))*27183.);
+                vec2 d=(fract(beadGrid)-vec2(.3+.35*seed,.35+.27*fract(seed*29.)))*vec2(1.,.73);
+                float bead=(1.-smoothstep(.05,.16,length(d)))*step(.57,seed);
+                diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.83,.89,.88),bead*.31);
+                diffuseColor.a=clamp(diffuseColor.a+bead*.23,0.,1.);`);
+            };
+            material.customProgramCacheKey=()=> 'rice-glass-condensation';
           }
           // The shallow cut edge is viewed almost lengthwise from the seat.
           if (material.name === 'Fibres') {

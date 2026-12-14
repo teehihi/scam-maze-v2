@@ -10,7 +10,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { ChapterStore } from '../../../game/narrative/store';
 import { atRiceConversation } from '../../../game/narrative/chapter1/riceVendor';
 import { RiceVendorTalk } from './RiceVendorTalk';
-import { casualRiceReply, mouthfuls, sauceCapacity, riceMenu, type RiceDish } from '../../../game/narrative/chapter1/riceMeal';
+import { casualRiceReply, mouthfuls, sauceCapacity, riceTeaCapacity, riceMenu, type RiceDish } from '../../../game/narrative/chapter1/riceMeal';
 import { mission03V6Lines, type Mission03V6LineId } from '../../../game/narrative/chapter1/mission03V6Lines';
 import { lineVoiceClock } from '../device/lineVoice';
 import { useV6Line } from './useV6Line';
@@ -18,6 +18,7 @@ import { useChapterState } from '../useChapterState';
 import { disposeScene } from '../../testbus/openworld/simulation/scene-kit';
 import { RICE_MODELS } from '../../testbus/openworld/simulation/riceDish';
 import { mountRiceService, type RiceStatus, type RiceVoice } from '../../testbus/openworld/simulation/riceService';
+import { riceTableware } from '../../testbus/openworld/simulation/riceTableware';
 import { setLunchTable } from '../../testbus/openworld/simulation/riceTable';
 import { mountRiceKitchen } from '../../testbus/openworld/world/riceKitchen';
 import { fitsApprovedSidewalk } from '../../testbus/openworld/world/saigonNeighborhoodProps';
@@ -60,15 +61,20 @@ function mountCounter(world: OpenWorldEngine, source: T.Group) {
   const release = world.addStreetFixtureCollider(rect);
   const surface = new T.Group();
   surface.position.set(site.x, top + .001, site.z);
-  world.outdoorRoot.add(root, surface);
+  root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});
+  const dinnerProps=riceTableware(top-site.y);
+  dinnerProps.position.set(site.x,site.y,site.z);
+  world.outdoorRoot.add(root, surface, dinnerProps);
   const kitchen = mountRiceKitchen(world, surface, site.y);
   kitchen.enableLiving();
-  return { surface, kitchen, dispose() {
+  return { surface, kitchen, dinnerProps, dispose() {
     kitchen.dispose();
     release();
     root.removeFromParent();
     surface.removeFromParent();
     disposeScene(root);
+    dinnerProps.removeFromParent();
+    disposeScene(dinnerProps);
   } };
 }
 
@@ -95,6 +101,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     s.story?.deposit?.phase === 'call');
   const driver = useRef<ReturnType<typeof mountRiceService> | null>(null);
   const [status, setStatus] = useState<RiceStatus>('loading');
+  const clearingActive=useRef(false);
   const [attempt, retry] = useState(0);
   const blocked = () => isPaused.current || world.onBus || !!world.storyNpcs.getActiveDialogue() ||
     bridge.overlayOpen() || !!store.getState().conversation || !!store.getState().call.current || store.getState().phone.open ||
@@ -167,9 +174,10 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     if (!siteView) return;
     const refresh = () => {
       if (isPaused.current) return;
+      siteView.dinnerProps.visible=within(16);
       const state=store.getState();
       const story=state.story?.phase==='waiting'||atRiceConversation(state.story);
-      const catering=!!state.riceMeal?.order&&!state.riceMeal.order.paid;
+      const catering=!!state.riceMeal?.order&&(!state.riceMeal.order.paid||!!state.riceMeal.order.clearing);
       const hour=world.atmosphere?.state.timeOfDay??17;
       const open=publicRiceHours(hour)||story||catering;
       setTrading(open);
@@ -192,7 +200,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
       const { line, time, lang } = speaker();
       const current=store.getState(), order=current.riceMeal?.order;
       const waiting=current.story?.phase==='waiting'||atRiceConversation(current.story);
-      const serving=!!order?.seat&&!order.paid;
+      const serving=!!order?.seat&&(!order.paid||clearingActive.current);
       const reserve=!!line||menuRef.current||!!order&&!order.paid||waiting&&inReach();
       siteView.kitchen.work(simulatedClock(current.resources.timeMinutes).isoWeekday,reserve,serving,isPaused.current||document.hidden);
       siteView.kitchen.setSpeech(line, time, lang, isPaused.current || document.hidden ? 0 : local.current.sfxGain);
@@ -225,11 +233,13 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
   // Do not rebuild visual state on every accepted bite; the driver owns the current animation.
   useEffect(() => {
     const current = store.getState().riceMeal?.order;
-    if (!siteView || !current?.seat || current.paid) return;
+    if (!siteView || !current?.seat || (current.paid&&!current.clearing)) return;
     const session = mountRiceService({
       surface: siteView.surface, world, store, order: current,
       paused: () => isPaused.current, blocked, inReach, speaker, sfx: () => local.current.sfxGain,
       onStatus: setStatus,
+      canClear: () => within(13) && !siteView.kitchen.merchantBusy(),
+      onClearing: active => { clearingActive.current=active; },
       onPlace: () => {
         // Older saved orders did not carry a durable serving cue.
         if (current.cue === undefined) setLines(['m03.s06.rice_vendor.06', 'm03.s06.rice_vendor.07']);
@@ -240,11 +250,12 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
       driver.current = null;
       session.dispose();
     };
-  }, [siteView, world, store, bridge, order?.id, order?.seat, order?.paid, attempt]);
+  }, [siteView, world, store, bridge, order?.id, order?.seat, order?.cleared, attempt]);
 
   const choose = (code: string) => {
     if (line || !near || !inReach() || blocked()) return;
     const current = store.getState().riceMeal?.order;
+    if (current?.clearing) return;
     if (!current || current.paid) {
       if (code === 'KeyE' || (code === 'KeyX' && !declined && !menu && !current)) {
         if (!store.getState().riceMeal && !store.dispatch({ type:'RICE_MEAL',step:'greet' }).accepted) return;
@@ -255,7 +266,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
         setMenu(!skip);
       } else if (menu) {
         const dish = dishes.find((_,i)=>code === 'Digit'+(i+1));
-        if (dish && store.dispatch({type:'RICE_MEAL',step:'order',dish,id:(current?.id ?? 0)+1,dialogue:true,...(!waitingForViewing ? { casual:true } : {})}).accepted) {
+        if (dish && store.dispatch({type:'RICE_MEAL',step:'order',dish,id:(current?.id ?? 0)+1,dialogue:true,prepay:true,...(!waitingForViewing ? { casual:true } : {})}).accepted) {
           setMenu(false);
         }
       }
@@ -265,7 +276,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     else if (code === 'KeyE' && (current.served || status === 'away')) driver.current?.pressEat();
     else if (code === 'KeyH' && current.served) driver.current?.holdSauce();
     else if (code === 'KeyG' && current.seat) driver.current?.pressTea();
-    else if (code === 'KeyB' && current.served && driver.current?.pay()) setLines([]);
+    else if (code === 'KeyF' && current.served && driver.current?.finish()) setLines([]);
   };
   // Keep this listener stable even if a capture-phase HUD updates on keydown.
   // Re-registering during event propagation can consume the physical E press.
@@ -274,7 +285,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
         event.altKey || event.metaKey || event.ctrlKey ||
         !(event.code === 'KeyE' ||
           (event.code === 'KeyX' && waitingForViewing && !menu && !declined && !order) ||
-          (event.code === 'KeyB' && order?.served && !order.paid) ||
+          (event.code === 'KeyF' && order?.served && !order.paid && (status === 'ready' || status === 'away')) ||
           (event.code === 'KeyH' && order?.served && !order.paid) ||
           (event.code === 'KeyG' && order?.seat && !order.paid) ||
           (menu && /^Digit[1-4]$/.test(event.code)))) return;
@@ -298,7 +309,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     };
   }, []);
   const cash = useChapterState(store, s=>s.resources.cash);
-  if (!trading || !audible || paused || blockingDevice) return null;
+  if (!trading || !audible || paused || blockingDevice || order?.clearing) return null;
   if (atTalk) return <RiceVendorTalk store={store} locale={lang} gain={voiceGain}
     available={() => {
       if (inReach() && !blocked()) return true;
@@ -316,7 +327,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
   const captions: Record<RiceStatus, string> = vi ? {
     pour:'Thả để dừng chế nước mắm', redock:'Đặt chén xuống',
     delivery:'Cơm sắp tới…', sip:'Đang uống trà đá', waiting:'Chị đang chuẩn bị món…', loading:'Đang dọn bàn…', unavailable:'Không tải được món hoặc tay Alex.',
-    ready:'Ăn một muỗng', away:'Ngồi lại', grasp:'Cầm muỗng', lower:'Đưa muỗng xuống',
+    ready:'Ăn', away:'Ngồi lại', grasp:'Cầm muỗng', lower:'Đưa muỗng xuống',
     scoop:'Xúc cơm', lift:'Đưa lên miệng', eat:'Ăn', chew:'Nhai', swallow:'Nuốt', return:'Hạ muỗng',
   } : {
     pour:'Release to stop pouring', redock:'Returning the bowl',
@@ -326,8 +337,41 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
   };
   const plate = order && !order.paid;
   const showingMenu = line === menuLine && menu;
-  const eating = order?.served && !['loading','ready','unavailable','away'].includes(status);
   const complete = order?.bites === mouthfuls.length;
+  const teaAvailable = (order?.teaSips??0)<riceTeaCapacity;
+  const sauceAvailable = !complete && (order?.sauceMl??0)<sauceCapacity;
+  const contextControl=(code:string,label:string)=><button type="button" key={code}
+    className="rice-context-action" onClick={()=>choose(code)}>
+    <kbd aria-hidden="true">{code.replace(/Key|Digit/,'')}</kbd><span>{label}</span>
+  </button>;
+  if (plate&&order.served&&!line) return (
+    <div data-touch className="absolute inset-0 z-30 pointer-events-none">
+      <section className="rice-context-stack" aria-label={vi?'Tương tác bữa ăn':'Dining actions'}>
+        {status==='ready'&&<>
+          {!complete&&contextControl('KeyE',captions.ready)}
+          {teaAvailable&&contextControl('KeyG',vi?'Uống trà đá':'Drink iced tea')}
+        </>}
+        {((status==='ready'&&sauceAvailable)||status==='pour')&&<button key="pour-sauce" type="button" className="rice-context-action touch-none select-none"
+            onPointerDown={e=>{
+              if(status!=='ready'||e.button!==0||!e.isPrimary)return;
+              e.preventDefault();
+              e.currentTarget.setPointerCapture(e.pointerId);
+              choose('KeyH');
+            }}
+            onPointerUp={()=>driver.current?.releaseSauce()}
+            onPointerCancel={()=>driver.current?.releaseSauce()}
+            onLostPointerCapture={()=>driver.current?.releaseSauce()}
+            onContextMenu={e=>e.preventDefault()}>
+            <kbd aria-hidden="true">H</kbd><span>{status==='pour'?captions.pour:vi?'Giữ để chế nước mắm':'Hold to pour fish sauce'}</span>
+          </button>}
+        {status==='ready'&&contextControl('KeyF',vi?'Ăn xong':'Finish meal')}
+        {status==='away'&&<>{contextControl('KeyE',captions.away)}{contextControl('KeyF',vi?'Ăn xong':'Finish meal')}</>}
+        {status==='unavailable'&&contextControl('KeyE',vi?'Tải lại':'Retry')}
+        {!['ready','away','unavailable','pour'].includes(status)&&<span data-rice-status={status} role="status"
+          className="rice-context-caption">{captions[status]}</span>}
+      </section>
+    </div>
+  );
   if (!line && !menu && !plate && !waitingForViewing) return (
     <div data-touch className="pointer-events-none absolute inset-0 z-30">
       <StreetActionPrompt prompt={vi ? '[E] Xem thực đơn · Quán cơm' : '[E] View menu · Rice stall'}
@@ -360,38 +404,10 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
           {!menu && !declined && !order && button('KeyX',vi?'Không mua':'No thanks')}
         </div>}
       </> : <>
-        <strong className="block px-2 text-lilac [@media(max-width:1050px)]:hidden">{riceMenu[order.dish][lang]}</strong>
         {!order.seat ? button('KeyE',vi?'Chọn chỗ này':'Choose this place') : <>
-          {order.served && <div className="mx-2 my-2 flex gap-1 [@media(max-width:1050px)]:basis-full" aria-label={order.bites + '/' + mouthfuls.length}>
-            {mouthfuls.map(([part],i) => <i key={part} className={'h-1 grow rounded ' + (i<order.bites?'bg-white/20':'bg-lavender')}/>)}
-          </div>}
-          {status === 'sip' && !order.served ? <p className="px-2 py-2">{captions.waiting}</p>
-            : status === 'sip' ? button('KeyE', complete ? (vi ? 'Đã ăn xong' : 'Meal finished') : captions.ready, true)
-            : status === 'away' || (status === 'ready' && !complete)
-            ? button('KeyE', captions[status])
-            : <p className="px-2 py-2" data-rice-status={status}>{complete && !eating ? vi?'Đã ăn xong':'Meal finished' : captions[status]}</p>}
-          {status === 'unavailable' && button('KeyE',vi?'Tải lại':'Retry')}
-          {(order.served || status === 'waiting' || status === 'sip') && <div data-rice-status={status === 'sip' ? status : undefined}>
-            {button('KeyG', status === 'sip' ? captions.sip : vi?'Uống trà đá':'Drink iced tea', status !== 'ready' && status !== 'waiting')}
-          </div>}
-          {order.served && !complete && ['ready','pour','redock'].includes(status) &&
-            <button type="button" className={`${controlClass} touch-none select-none`}
-              disabled={(order.sauceMl??0)>=sauceCapacity && status==='ready'}
-              onPointerDown={e=>{
-                if (e.button!==0 || !e.isPrimary || status!=='ready') return;
-                e.preventDefault();
-                e.currentTarget.setPointerCapture(e.pointerId);
-                choose('KeyH');
-              }}
-              onLostPointerCapture={()=>driver.current?.releaseSauce()}
-              onPointerCancel={()=>driver.current?.releaseSauce()}
-              onPointerUp={()=>driver.current?.releaseSauce()}
-              onContextMenu={e=>e.preventDefault()}>
-              <kbd aria-hidden="true" className={STREET_ACTION.keycap}>H</kbd>
-              <span>{vi?'Giữ để chế nước mắm':'Hold to pour fish sauce'} · <span className="whitespace-nowrap">{sauceCapacity-(order.sauceMl??0)} ml</span></span>
-            </button>}
-          {order.served && button('KeyB',(vi?'Thanh toán · ':'Pay · ')+money(riceMenu[order.dish].price),
-            eating || cash<riceMenu[order.dish].price)}
+          <p className="px-2 py-2" data-rice-status={status}>{captions[status]}</p>
+          {status==='unavailable'&&button('KeyE',vi?'Tải lại':'Retry')}
+          {status==='waiting'&&teaAvailable&&button('KeyG',vi?'Uống trà đá':'Drink iced tea')}
         </>}
       </>}
     </section>}

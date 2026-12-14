@@ -9,7 +9,7 @@ import { mountRiceService, type RiceStatus } from './riceService';
 
 // Exercise the service clock, chapter actions and camera exit independently of
 // network/texture decoding. The real GLB vertex and skin path is in riceHand.test.
-vi.mock('./riceVendor', () => ({createRiceVendor: () => ({ready:Promise.resolve(false),dispose() {}})}));
+vi.mock('./riceVendor', () => ({prepareRiceMerchant: () => true, createRiceVendor: () => ({ready:Promise.resolve(false),returned:()=>true,dispose() {}})}));
 vi.mock('./riceHand', () => ({loadRiceHand: async () => ({
   arm:new Group(), drink() {}, pour() {}, animate() {}, dispose() {},
 })}));
@@ -56,8 +56,7 @@ async function seated(served = true, seat: 1|2 = 1) {
     inReach:()=>true, paused:()=>paused, blocked:()=>blocked,
     speaker:()=>({lang:'vi'}), sfx:()=>1, onPlace, onStatus:s=>{status=s;},
   });
-  await Promise.resolve();
-  await Promise.resolve();
+  for(let i=0;i<8;i++) await Promise.resolve();
   const glass = surface.getObjectByName('traDa')!;
   return {
     store, service, glass, plate:surface.getObjectByName('dish')!, onPlace, status:()=>status, walk:()=>view(new Set(['KeyW'])),
@@ -139,7 +138,9 @@ describe('Scene 06: bites and free iced tea share one physical hand',() => {
       advance(1);
     }
     advance(2);
-    expect(store.getState()).toBe(before);
+    expect(store.getState().resources).toEqual(before.resources);
+    expect(store.getState().device.ledger).toEqual(before.device.ledger);
+    expect(store.getState().riceMeal?.order?.teaSips).toBe(1);
     expect(cues.mock.calls.map(([cue])=>cue)).toEqual(['tea','set-down']);
     expect(status()).toBe('ready');
     service.pressEat();

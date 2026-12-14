@@ -98,6 +98,9 @@ function tableHost(canvas: HTMLCanvasElement, output: HTMLElement, walking: () =
   const rain=tradingReview?new RealisticRainSystem(scene,params.has("lite"),true):undefined;
   const climate={timeOfDay:17,rainIntensity:0,windStrength:.32,nightFactor:0};
   let view='street';
+  let detail='';
+  if(params.has('photo'))Object.assign(window,{reviewRiceDetails(next:string){detail=next;}});
+
   if(tradingReview)Object.assign(window,{reviewRiceShift(minute:number,nextView:string,wet=false){
     climate.timeOfDay=minute/60;
     climate.rainIntensity=wet?.66:0;
@@ -131,6 +134,19 @@ function tableHost(canvas: HTMLCanvasElement, output: HTMLElement, walking: () =
       camera.position.copy(world.feet);
       camera.position.y += 1.61;
       camera.lookAt(x, ground + .86, z + 1.22);
+    }
+    if(detail==='caddy'){
+      camera.position.set(x+.45,ground+.96,z-.47);
+      camera.lookAt(x+.168,ground+.835,z-.312);
+    }else if(detail==='bottles'){
+      camera.position.set(x+.23,ground+.99,z-.62);
+      camera.lookAt(x-.103,ground+.791,z-.302);
+    }else if(detail==='tea'){
+      camera.position.set(x+.54,ground+.948,z+.012);
+      camera.lookAt(x+.321,ground+.788,z-.107);
+    }else if(detail==='cleanup'){
+      camera.position.set(x+2.48,ground+1.48,z+.22);
+      camera.lookAt(x+.12,ground+.89,z+1.02);
     }
     if(tradingReview){
       if(view==='grill'){
@@ -186,12 +202,16 @@ function RiceScene() {
   const [keyName, setKey] = useState('');
   const [serial, next] = useState(0);
   const [performance, showStats] = useState(params.has('fps'));
+  if(params.has('photo'))Object.assign(window,{reviewRiceOrder:()=>{
+    const s=store?.getState();
+    return {order:s?.riceMeal?.order,cash:s?.resources.cash,ledger:s?.device.ledger};
+  }});
   useEffect(() => {
     const host = tableHost(canvas.current!, stats.current!, () => walking.current);
     setWorld(host.world);
     let timer = 0;
     function down(e: KeyboardEvent) {
-      if (e.repeat || !['KeyE','KeyB','KeyG','KeyH','KeyX','Digit1','Digit2','Digit3','Digit4'].includes(e.code)) return;
+      if (e.repeat || !['KeyE','KeyF','KeyG','KeyH','KeyX','Digit1','Digit2','Digit3','Digit4'].includes(e.code)) return;
       queueMicrotask(()=>setKey(e.code.replace(/Key|Digit/,'')));
       clearTimeout(timer);
       timer = window.setTimeout(()=>setKey(''), 410);
