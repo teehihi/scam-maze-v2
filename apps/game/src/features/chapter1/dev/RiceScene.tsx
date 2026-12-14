@@ -144,6 +144,13 @@ function tableHost(canvas: HTMLCanvasElement, output: HTMLElement, walking: () =
     }else if(detail==='tea'){
       camera.position.set(x+.22,ground+.93,z+.038);
       camera.lookAt(x-.101,ground+.784,z-.107);
+    }else if(detail.startsWith('orbit:')){
+      const yaw=Number(detail.slice(6));
+      if(Number.isFinite(yaw)){
+        const lookX=x+.018,lookZ=z-.266;
+        camera.position.set(lookX+Math.cos(yaw)*.53,ground+.99,lookZ+Math.sin(yaw)*.53);
+        camera.lookAt(lookX,ground+.817,lookZ);
+      }
     }else if(detail==='cleanup'){
       camera.position.set(x+2.48,ground+1.48,z+.22);
       camera.lookAt(x+.12,ground+.89,z+1.02);

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { expect,it } from 'vitest';
+import {readFileSync} from 'node:fs';
 import {Box3,DataTexture,Mesh,MeshStandardMaterial,Raycaster,Vector3} from 'three';
 import {perforatedCaddy,riceTableware} from './riceTableware';
 import {disposeScene} from './scene-kit';
@@ -74,4 +75,18 @@ it('keeps every caddy utensil disjoint and inside the holder up to the lip',()=>
     }
   }
   disposeScene(cup);
+});
+
+it('ships a compressed Blender set with three separate films and visible fill volumes',()=>{
+  const bytes=readFileSync('public/assets/chapter1/rice/table-accessories.glb');
+  const json=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
+  const materials=json.materials as {name:string;alphaMode?:string;normalTexture?: unknown;pbrMetallicRoughness?:{baseColorTexture?:unknown;metallicRoughnessTexture?:unknown}}[];
+  expect(bytes.length).toBeLessThan(480_000);
+  expect(json.extensionsUsed).toContain('EXT_meshopt_compression');
+  expect(materials.filter(m=>m.name.startsWith('PET wall')&&m.alphaMode==='BLEND')).toHaveLength(3);
+  expect(materials.filter(m=>m.name.startsWith('Condiment volume'))).toHaveLength(3);
+  expect(materials.filter(m=>m.name.startsWith('Printed label')&&m.pbrMetallicRoughness?.baseColorTexture)).toHaveLength(3);
+  expect(materials.find(m=>m.name.startsWith('Soft embossed'))?.normalTexture).toBeDefined();
+  const solid=materials.find(m=>m.name.startsWith('Pulled mould'));
+  expect(solid?.pbrMetallicRoughness?.metallicRoughnessTexture).toBeDefined();
 });

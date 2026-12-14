@@ -61,3 +61,44 @@ fixture is not part of the production bundle or an end-to-end Chapter 1 run.
 - Dining HUD only prompts available actions. Eating, swallowing, sipping,
   delivery and returning the bowl are shown through animation without text.
   While the pour control is held, only its keycap highlights.
+
+## Tabletop art pass
+
+This is an art-only follow-up. The table/chair transforms, tray, meal meshes,
+payment, spoon use, tea sip count, water-level animation and quest logic are
+unchanged. The previously requested action rail links the white keycaps and
+outlines the labels. The caddy's utensils occupy distinct fixed slots, tested
+against one another and the true inner wall.
+
+- Research: [Bình dân table setting and service at Ba Ghiền](https://vnexpress.net/tiem-com-tam-michelin-duy-nhat-o-tp-hcm-4803887.html),
+  [Thành Tuấn stainless utensil holder](https://siphukiennoithat.com/ong-dua-muong-de-ban-co-nap-day-inox-sus-304-tt-051/),
+  [Duy Tân plastic tissue cases](https://duytan.com/Data/Sites/1/media/catalogue/e-cata-2025/ecatalogue_catalogue-gd-duy-tan_15_01_2024.pdf#page=9),
+  and Cholimex's [chili](https://cholimexfood.com.vn/tuong-ot-cholimex-250g/) and
+  [black bean](https://cholimexfood.com.vn/tuong-den-230g/) products. No reference
+  photographs or commercial marks were copied into textures.
+- Authored Blender GLB: a tapered polypropylene case with a seam and recessed
+  slot, thin draped paper with fiber normals, and three semitransparent PET
+  condiment bottles with nozzle ridges, molded threads, separate fill levels
+  and original printed labels. Geometry is authored in metres; material
+  groups are joined and the GLB is compressed with meshopt.
+- The stainless caddy retains actual perforations, continuous double walls, a
+  rolled top and a stamped bottom. Rounded bamboo profiles carry distinct
+  color, normal and roughness textures. Pressed bowls and their rounded
+  handles are on separate lanes.
+- The glass retains its real double-wall geometry and weighted base; the
+  optical shading pass adds a thin reflective rim, subtle condensation,
+  clearer ice facets and depth-dependent amber absorption. It approximates
+  transmission in the existing pass, not ray-traced refraction. The
+  ice/fluid geometry and motion controller remain the same.
+- Packed shelf additions: 32,928 triangles, 20 material groups, 7 textures,
+  roughly 323 KiB, loaded asynchronously once for the stall and hidden with
+  the existing distance gate. No new screen-space or reflection capture pass.
+  This size isn't a full-city GPU performance measurement.
+
+Reproduce the Blender asset from the repository root:
+
+```sh
+python scripts/asset-build/rice_table_labels.py /tmp/s06-props
+blender -b -t 2 --python scripts/asset-build/rice_table_assets.py -- /tmp/s06-props/table-accessories.glb
+node scripts/asset-build/rice_table_pack.mjs /tmp/s06-props/table-accessories.glb apps/game/public/assets/chapter1/rice/table-accessories.glb
+```

@@ -65,9 +65,25 @@ function mountCounter(world: OpenWorldEngine, source: T.Group) {
   const dinnerProps=riceTableware(top-site.y);
   dinnerProps.position.set(site.x,site.y,site.z);
   world.outdoorRoot.add(root, surface, dinnerProps);
+  let disposed=false;
+  const propsLoader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  propsLoader.load(RICE_MODELS+'table-accessories.glb',({scene})=>{
+    if(disposed){disposeScene(scene);return;}
+    scene.position.y=top-site.y;
+    scene.name='S06 · vật dụng bàn dựng bằng Blender';
+    scene.traverse(node=>{
+      if(!(node instanceof T.Mesh))return;
+      node.receiveShadow=true;
+      node.castShadow=!node.material.transparent;
+      if(node.material.transparent){node.material.depthWrite=false;node.renderOrder=2;}
+      if(node.material.map)node.material.map.anisotropy=4;
+    });
+    dinnerProps.add(scene);
+  },undefined,error=>console.warn('S06 tabletop accessories unavailable:',error));
   const kitchen = mountRiceKitchen(world, surface, site.y);
   kitchen.enableLiving();
   return { surface, kitchen, dinnerProps, dispose() {
+    disposed=true;
     kitchen.dispose();
     release();
     root.removeFromParent();

@@ -1,0 +1,12 @@
+import {createRequire} from 'node:module';
+const req=createRequire(new URL('../../apps/game/package.json',import.meta.url));
+const {NodeIO}=req('@gltf-transform/core');
+const {ALL_EXTENSIONS}=req('@gltf-transform/extensions');
+const {meshopt,dedup,prune}=req('@gltf-transform/functions');
+const {MeshoptEncoder}=req('meshoptimizer');
+await MeshoptEncoder.ready;
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder});
+const doc=await io.read(process.argv[2]);
+await doc.transform(dedup(),prune(),meshopt({encoder:MeshoptEncoder,level:'medium',quantizePosition:14}));
+await io.write(process.argv[3],doc);
+console.log('triangles:',doc.getRoot().listMeshes().flatMap(m=>m.listPrimitives()).reduce((n,p)=>n+p.getIndices().getCount()/3,0),'materials:',doc.getRoot().listMaterials().length,'textures:',doc.getRoot().listTextures().length);

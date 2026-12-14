@@ -1,7 +1,50 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
-const rng=(i:number)=>((Math.sin(i*127.1+61.71)*43758.5453)%1+1)%1;
+const grainNoise=(x:number,y:number)=>Math.sin(x*4.4+Math.sin(y*.086)*2.1)*.51+
+  Math.sin(x*9.8+Math.sin(y*.224+x*.62))*.30+Math.cos(x*1.21+y*.08)*.19;
+function bambooMaterials(){
+  const size=64, length=128, base=new Uint8Array(size*length*4), normal=new Uint8Array(base.length);
+  const rough=new Uint8Array(base.length);
+  for(let y=0;y<length;y++)for(let x=0;x<size;x++){
+    const i=(y*size+x)*4, g=grainNoise(x*.35,y*.51);
+    const long=grainNoise(x*.13,y*.071), highlight=1+.23*g+.12*long;
+    base.set([151*highlight,102*highlight,53*highlight,255],i);
+    normal.set([128+21*(g-grainNoise((x+1)*.35,y*.51)),128+9*(g-grainNoise(x*.35,(y+1)*.51)),251,255],i);
+    const r=177+31*g;rough.set([r,r,r,255],i);
+  }
+  function map(pixels:Uint8Array,color=false){
+    const texture=new T.DataTexture(pixels,size,length);
+    texture.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;
+    texture.generateMipmaps=true;
+    texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;
+    texture.needsUpdate=true;
+    return texture;
+  }
+  const albedo=map(base,true), details=map(normal), tooth=map(rough);
+  return [0xf5daaa,0xc19b6d,0xdfc09d].map(color=>new T.MeshStandardMaterial({
+    name:'bamboo-grain',color,map:albedo,normalMap:details,normalScale:new T.Vector2(.35,.35),
+    roughness:.92,roughnessMap:tooth,
+  }));
+}
+function bambooStick(length:number,material:T.Material){
+  const rings=[[0,.00105],[.006,.00134],[.024,.00155],[.72,.00216],[.965,.00228],[.988,.00218],[1,.00176]] as const;
+  const p:number[]=[],uv:number[]=[],idx:number[]=[];
+  for(const [fraction,r] of rings)for(let n=0;n<=16;n++){
+    const a=n/16*2*Math.PI, exponent=.70+.26*(1-fraction);
+    const c=Math.cos(a),s=Math.sin(a);
+    p.push(Math.sign(c)*Math.abs(c)**exponent*r,(fraction-.5)*length,Math.sign(s)*Math.abs(s)**exponent*r);
+    uv.push(n/16,fraction);
+  }
+  for(let j=0;j<rings.length-1;j++)for(let n=0;n<16;n++){
+    const a=j*17+n,b=a+17;idx.push(a,b,a+1,b,b+1,a+1);
+  }
+  for(let n=1;n<15;n++){const top=(rings.length-1)*17;idx.push(0,n,n+1,top,top+n+1,top+n);}
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  g.setIndex(idx);g.computeVertexNormals();
+  return shadow(new T.Mesh(g,material));
+}
 const shadow=(m:T.Mesh)=>{m.castShadow=true;m.receiveShadow=true;return m;};
 const mat=(color:number,roughness=.48,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
 export function brushedSteel(color=0x9faaa8,roughness=.44){
@@ -16,10 +59,6 @@ export function brushedSteel(color=0x9faaa8,roughness=.44){
   };
   steel.customProgramCacheKey=()=> 'rice-stainless-v1';
   return steel;
-}
-const cylinder=(r1:number,r2:number,h:number,material:T.Material,n=28)=>shadow(new T.Mesh(new T.CylinderGeometry(r1,r2,h,n),material));
-function lathe(profile:readonly (readonly [number,number])[],material:T.Material,segs=32){
-  return shadow(new T.Mesh(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),segs),material));
 }
 function ring(r:number,width:number,y:number,material:T.Material){
   const obj=shadow(new T.Mesh(new T.TorusGeometry(r,width,8,40),material));
@@ -84,10 +123,16 @@ export function perforatedCaddy(){
   const steel=brushedSteel(0xb2bcbd,.49),dark=brushedSteel(0x899495,.53);
   steel.metalness=.56;
   steel.side=T.DoubleSide;
+  steel.envMap=smallTableReflection();steel.envMapIntensity=.65;
   const caddy=new T.Group();caddy.name='Ống đũa inox · lỗ xuyên';
   caddy.add(shadow(new T.Mesh(mesh,steel)),ring(r-.0004,.0021,h,steel),ring(r-.001,.0021,.003,steel));
-  const base=cylinder(r-.001,r-.003,.003,dark);base.position.y=.006;caddy.add(base);
-  const wood=[mat(0xbc864d,.74),mat(0xcfa366,.70),mat(0x8b6038,.7)];
+  // Stamped bottom insert with an elevated seating ring and rounded seam.
+  const baseProfile=[
+    [0,.002],[.037,.002],[.042,.0025],[.045,.003],[.0465,.0041],
+    [.0468,.006],[.0464,.0071],[.043,.0073],[.041,.0075],[0,.0075],
+  ].map(([rr,y])=>new T.Vector2(rr,y));
+  caddy.add(shadow(new T.Mesh(new T.LatheGeometry(baseProfile,72),dark)));
+  const wood=bambooMaterials();
   // Two separate compartments in the packing layout, not geometry through
   // geometry. Negative Z holds staggered pairs; positive Z has three thin
   // spoon slots with clearance through the rolled rim and above it.
@@ -97,7 +142,7 @@ export function perforatedCaddy(){
     [.002,-.011],
   ];
   for(const [i,[x,z]] of stickSlots.entries()){
-    const length=.181+rng(i+81)*.032, stalk=cylinder(.00235,.0014,length,wood[i%3],7);
+    const length=[.191,.204,.194,.216,.189,.201,.208,.196,.212,.199][i], stalk=bambooStick(length,wood[i%3]);
     stalk.name='caddy-chopstick-'+i;
     stalk.position.set(x,.0075+length/2,z);
     // Tiny variations rather than randomly crossing the utensil lanes.
@@ -121,7 +166,7 @@ export function perforatedCaddy(){
 }
 // A local, low-resolution reflection fill keeps polished metal readable under
 // the awning without requiring a second scene render or a static highlight.
-function cutleryReflections() {
+export function smallTableReflection() {
   const width = 64, height = 32;
   const pixels = new Uint8Array(width * height * 4);
   for (let y = 0; y < height; y++) {
@@ -152,7 +197,7 @@ function cutleryReflections() {
 function caddyCutlery(){
   const material=new T.MeshStandardMaterial({
     name:'inox-caddy-spoons',color:0xd9dfe1,metalness:.85,roughness:.24,
-    envMap:cutleryReflections(),envMapIntensity:.95,
+    envMap:smallTableReflection(),envMapIntensity:.95,
   });
   // Pressed oval bowl: open basin, curved outside and a rolled lip, not a
   // solid ellipsoid. The head points up and its length is about 5 cm.
@@ -183,76 +228,6 @@ function caddyCutlery(){
   return {material,bowl,handle};
 }
 
-function rounded(w:number,h:number,r:number){
-  const x=-w/2,y=-h/2,s=new T.Shape();
-  s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);
-  s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
-  s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;
-}
-function tissueBox(){
-  const group=new T.Group();group.name='Hộp khăn giấy có khe rút';
-  const shell=new T.ExtrudeGeometry(rounded(.153,.102,.012),{depth:.058,bevelEnabled:true,bevelSegments:3,bevelSize:.004,bevelThickness:.003,curveSegments:6});
-  shell.rotateX(-Math.PI/2);
-  const box=shadow(new T.Mesh(shell,mat(0x78282c,.58)));
-  group.add(box);
-  const topShape=rounded(.153,.102,.012),slot=rounded(.088,.018,.008);
-  topShape.holes.push(slot);
-  const top=new T.ExtrudeGeometry(topShape,{depth:.002,bevelEnabled:true,bevelSize:.002,bevelThickness:.001,bevelSegments:2,curveSegments:6});
-  top.rotateX(-Math.PI/2);
-  const cap=shadow(new T.Mesh(top,mat(0x9b3d38,.58)));cap.position.y=.065;group.add(cap);
-  const white=mat(0xefebe3,.95);white.side=T.DoubleSide;
-  for(let j=0;j<2;j++){
-    const sheet=new T.PlaneGeometry(.081,.075,16,9);
-    const a=sheet.getAttribute('position');
-    for(let i=0;i<a.count;i++){
-      const x=a.getX(i),v=a.getY(i)/.075+.5;
-      a.setXYZ(i,x*(.89+.19*v),.065+v*.046-.012*v*v+
-        v*(.006*Math.sin(x*170+v*3+j)+.002*Math.sin(x*470+v*9)),.001+j*.004+v*.031*(j?1:-1)+v*.009*Math.cos(x*89));
-    }
-    sheet.computeVertexNormals();group.add(shadow(new T.Mesh(sheet,white)));
-  }
-  return group;
-}
-function brand(label:string,accent:string){
-  if(typeof document==='undefined')return undefined;
-  const cvs=document.createElement('canvas');cvs.width=256;cvs.height=128;
-  const c=cvs.getContext('2d');if(!c)return undefined;
-  c.fillStyle='#eee1bf';c.fillRect(0,0,256,128);
-  c.fillStyle=accent;c.fillRect(0,5,256,16);c.fillRect(0,97,256,25);
-  c.fillStyle='#422b26';c.textAlign='center';
-  c.font='bold 18px sans-serif';c.fillText('BẾP NHÀ',128,48);
-  c.font='bold 26px sans-serif';c.fillText(label,128,78);
-  c.font='14px sans-serif';c.fillText('GIA VỊ BÀN ĂN',128,95);
-  const map=new T.CanvasTexture(cvs);map.colorSpace=T.SRGBColorSpace;
-  return map;
-}
-function bottle(kind:number){
-  const g=new T.Group();
-  const [label,color,cap,accent]=[
-    ['NƯỚC TƯƠNG',0x351c17,0xb33430,'#783d2b'],
-    ['TƯƠNG ỚT',0xa93222,0xb92825,'#a8382e'],
-    ['NƯỚC MẮM',0x9c5625,0xd9a246,'#8c5c2c'],
-  ][kind] as [string,number,number,string];
-  g.name=label;
-  const scale=[1,.91,.86][kind];g.scale.setScalar(scale);
-  const liquid=mat(color,.41);
-  const plastic=mat(kind===1?0xad4130:0xb99478,.29);
-  plastic.transparent=kind!==1;plastic.opacity=kind===1?1:.70;plastic.depthWrite=kind===1;
-  g.add(lathe([[0,.004],[.021,.004],[.024,.011],[.023,.037],[.023,.092],
-    [.020,.112],[.015,.13],[.012,.135],[0,.135]],plastic));
-  if(kind!==1)g.add(lathe([[0,.008],[.020,.008],[.022,.014],[.0219,.102+kind*.005],[0,.102+kind*.005]],liquid));
-  const nozzle=mat(cap,.46);
-  g.add(lathe([[.011,.13],[.016,.132],[.016,.142],[.014,.145],[.010,.148],
-    [.005,.165],[.0035,.171],[.0028,.172],[0,.172]],nozzle,28));
-  for(let i=0;i<20;i++){
-    const rib=cylinder(.00068,.00068,.009,nozzle,5);
-    const a=i*Math.PI/10;rib.position.set(.0156*Math.sin(a),.138,.0156*Math.cos(a));g.add(rib);
-  }
-  const labelMat=mat(0xffffff,.71);const map=brand(label,accent);if(map)labelMat.map=map;
-  const band=new T.Mesh(new T.CylinderGeometry(.0235,.0235,.033,32,1,true),labelMat);
-  band.position.y=.054;band.receiveShadow=true;g.add(band);
-  return g;
-}
 // Static mugs, rods and bottle-cap ribs share material and draw group. Keep
 // the entire set removable by proximity without a draw call per chopstick/rib.
 function batchStatic(group:T.Group){
@@ -281,12 +256,7 @@ function batchStatic(group:T.Group){
 export function riceTableware(height:number){
   const set=new T.Group();set.name='Quán cơm · vật dụng bàn cố định';
   const caddy=perforatedCaddy();caddy.position.set(.168,height,-.312);
-  const tissues=tissueBox();tissues.position.set(.008,height,-.300);tissues.rotation.y=.15;
-  set.add(caddy,tissues);
-  for(let i=0;i<3;i++){
-    const b=bottle(i);b.position.set(-.228+(i%2)*.021,height,-.209-i*.077);
-    b.rotation.y=.29+i*.39;set.add(b);
-  }
+  set.add(caddy);
   set.children.forEach(o=>{if(o instanceof T.Group)batchStatic(o);});
   set.traverse(o=>{if(o instanceof T.Mesh){o.receiveShadow=true;}});
   return set;
