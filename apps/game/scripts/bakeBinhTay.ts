@@ -1,5 +1,6 @@
 // Use the production hall built by binhTayHallLight.test.ts to avoid a parallel level model.
-import { Box3, InstancedMesh, Mesh, MeshStandardMaterial, SkinnedMesh, Triangle, Vector3, type Group, type Object3D } from "three";
+import { makeLightGrid } from "./traceLightGrid";
+import { InstancedMesh, Mesh, MeshStandardMaterial, SkinnedMesh, Triangle, Vector3, type Group, type Object3D } from "three";
 import { createHash } from "node:crypto";
 import { HALL_FIELD_FILE, HALL_VOLUME as V } from "../src/features/testbus/openworld/world/binhTayHallLight";
 import { BINH_TAY_TASK_TUBES, BINH_TAY_TASK_X } from "../src/features/testbus/openworld/world/binhTayAisleLight";
@@ -45,44 +46,8 @@ export function fixedHall(root: Group) {
   return { triangles, fingerprint };
 }
 
-function voxelize(triangles: Float32Array) {
-  const occupied = new Uint8Array(nx*ny*nz);
-  const base = new Vector3(V.x, V.y, V.z);
-  const triangle = new Triangle(), extents = new Box3(), cell = new Box3();
-  for (let i = 0; i < triangles.length; i += 9) {
-    triangle.a.fromArray(triangles, i).sub(base).multiplyScalar(scale);
-    triangle.b.fromArray(triangles, i+3).sub(base).multiplyScalar(scale);
-    triangle.c.fromArray(triangles, i+6).sub(base).multiplyScalar(scale);
-    extents.setFromPoints([triangle.a, triangle.b, triangle.c]);
-    const a = extents.min.floor(), b = extents.max.floor();
-    for (let y = Math.max(0,a.y); y <= Math.min(ny-1,b.y); y++) {
-      for (let z = Math.max(0,a.z); z <= Math.min(nz-1,b.z); z++) {
-        for (let x = Math.max(0,a.x); x <= Math.min(nx-1,b.x); x++) {
-          const idx = (y*nz + z)*nx + x;
-          if (occupied[idx]) continue;
-          cell.min.set(x,y,z);
-          cell.max.set(x+1,y+1,z+1);
-          if (cell.intersectsTriangle(triangle)) occupied[idx] = 1;
-        }
-      }
-    }
-  }
-  return occupied;
-}
-
-const step = .70;
-function visibility(field: Uint8Array, x: number, y: number, z: number,
-    dx: number, dy: number, dz: number, reach: number) {
-  for (let d = step; d < reach; d += step) {
-    const i = x + d*dx, j = y + d*dy, k = z + d*dz;
-    if (i < 0 || k < 0 || i >= nx || j >= ny || k >= nz) return Infinity;
-    if (field[((j|0)*nz + (k|0))*nx + (i|0)]) return d/scale;
-  }
-  return Infinity;
-}
-
 export function bakeHall(model: ReturnType<typeof fixedHall>) {
-  const field = voxelize(model.triangles);
+  const { occupied: field, visibility } = makeLightGrid(model.triangles, new Vector3(V.x, V.y, V.z), scale, nx, ny, nz);
   const pixels = Buffer.alloc(fieldSide*fieldSide*3);
   // Equal solid angles. Weight sky access by the cosine, and reserve a
   // separate channel for local closure by columns, eaves and walls.
@@ -99,7 +64,7 @@ export function bakeHall(model: ReturnType<typeof fixedHall>) {
       if (field[((y|0)*nz + (z|0))*nx + (x|0)]) continue;
       let sky = 0, local = 0, light = 0;
       for (const ray of rays) {
-        const d = visibility(field, x,y,z, ray.x,ray.y,ray.z, nx+nz);
+        const d = visibility(x,y,z, ray.x,ray.y,ray.z, nx+nz);
         if (d === Infinity) sky += ray.y;
         local += Math.min(1,d/1.45);
       }
@@ -109,7 +74,7 @@ export function bakeHall(model: ReturnType<typeof fixedHall>) {
         const dx = lx - V.x - x/scale, dy = ly - V.y - y/scale, dz = lz - V.z - z/scale;
         if (dy <= .04 || Math.abs(dx) > 5 || Math.abs(dz) > 5) continue;
         const d = Math.hypot(dx,dy,dz);
-        if (d >= 5 || visibility(field, x,y,z, dx/d,dy/d,dz/d,(d-.19)*scale) !== Infinity) continue;
+        if (d >= 5 || visibility(x,y,z, dx/d,dy/d,dz/d,(d-.19)*scale) !== Infinity) continue;
         light += dy/d * (1-(d/5)**2)**2 * (4/(3+d*d));
       }
       pixels[idx] = Math.round(510*sky/samples);

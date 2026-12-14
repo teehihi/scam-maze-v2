@@ -103,3 +103,30 @@ it("updates streamed bases and projected awnings even at a fixed camera and hour
   expect(pixel(field,0,0).contact).toBeGreaterThan(100);
   field.texture.dispose();
 });
+
+it("uses each real branch height and keeps the opening between leaf groups clear", () => {
+  const sky = new StreetIrradiance([], []);
+  sky.crowns.push({ x: 4, z: 0, height: 5, rx: 4, rz: 4, sprays: [
+    { x: 4, z: 2, height: 4, rx: .9, rz: .9 },
+    { x: 4, z: -2, height: 6, rx: .9, rz: .9 },
+  ] });
+  sky.update(0, 0, morning, 0, false);
+  expect(pixel(sky, 0, 2).shade).toBeGreaterThan(30);
+  expect(pixel(sky, -2, -2).shade).toBeGreaterThan(30);
+  expect(pixel(sky, -2, 0).shade).toBe(0);
+  expect(pixel(sky, 3, 0).shade).toBeGreaterThan(220);
+  sky.update(0, 0, new Vector3(0, -1, 0), 0, false);
+  expect(pixel(sky, 3, 0).shade).toBe(0);
+});
+
+it("elongates an oblique shadow only along the beam and keeps the planting contact at night", () => {
+  const sky = new StreetIrradiance([], []);
+  sky.crowns.push({ x: 10, z: 10, height: 5, rx: 2, rz: 2 });
+  sky.update(0, 0, new Vector3(2, 1, 2).normalize(), 0, false);
+  expect(pixel(sky, 2, 2).shade).toBeGreaterThan(0);
+  expect(pixel(sky, 2, -2).shade).toBe(0);
+  expect(pixel(sky, 10, 10).contact).toBeGreaterThan(100);
+  sky.update(0, 0, new Vector3(0, -1, 0), 0, true);
+  expect(pixel(sky, 10, 10).contact).toBeGreaterThan(100);
+  expect(pixel(sky, 2, 2).shade).toBe(0);
+});

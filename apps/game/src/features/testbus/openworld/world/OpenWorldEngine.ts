@@ -802,7 +802,7 @@ export class OpenWorldEngine {
     this.traffic.audio.standaloneRain = !this.external;
 
     // 5b. FOUNDATIONAL BUS STATION HUB (ĐƯỜNG LÝ THÁI TỔ — EXACT SOURCE HUB + UNIFIED TRAFFIC FLEET)
-    this.street = buildStreet(streetScene, this.software, undefined, onAssetLoaded, this.traffic, { streetFleet: fleet, loadBoardingProp, lttSouthSetback: cityExpansion, thdLink: cityExpansion, pasteurThroughRoad: cityExpansion, missionHouses: cityExpansion, marketWestMouths:cityExpansion, useApprovedSaigonMap:cityExpansion });
+    this.street = buildStreet(streetScene, this.software, undefined, onAssetLoaded, this.traffic, { streetFleet: fleet, loadBoardingProp, parkedContact: this.boardingHouse.parkedContact, lttSouthSetback: cityExpansion, thdLink: cityExpansion, pasteurThroughRoad: cityExpansion, missionHouses: cityExpansion, marketWestMouths:cityExpansion, useApprovedSaigonMap:cityExpansion });
     this.street.blocks.forEach((blk, idx) => {
       this.streamer.register({
         id: `ly-thai-to-block-${idx}`,

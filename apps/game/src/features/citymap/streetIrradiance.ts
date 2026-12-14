@@ -12,7 +12,12 @@ const start = (u: number) => Math.max(0, Math.ceil(u * SCALE - .5));
 const end = (u: number) => Math.min(SIDE - 1, Math.floor(u * SCALE - .5));
 type Block = CityRect & { heightM: number; walkable?: boolean };
 type Fixture = CityRect & { heightM?: number };
-type Crown = { x: number; z: number; height: number; rx: number; rz: number; shadowMapped?: boolean };
+export type CrownVolume = { x: number; z: number; height: number; rx: number; rz: number };
+export type StreetCrown = CrownVolume & {
+  shadowMapped?: boolean;
+  /** Measured clusters on the authored street. Generated trees use the overall volume. */
+  sprays?: readonly CrownVolume[];
+};
 
 /**
  * Local irradiance mask for road and paving receivers. R holds sunlight
@@ -30,7 +35,7 @@ export class StreetIrradiance {
   private readonly awnings: FlatRainCover[];
   private useMap?: boolean;
   private lampsOn = false;
-  readonly crowns: Crown[] = [];
+  readonly crowns: StreetCrown[] = [];
   readonly contacts: Fixture[] = [];
 
   constructor(buildings: readonly Block[], awnings: readonly FlatRainCover[]) {
@@ -110,21 +115,23 @@ export class StreetIrradiance {
         this.sweep(x0 + ax, x1 + ax, z0 + az, z1 + az, 0, 0);
       }
     }
-    if (sun.y > .04) for (const tree of this.crowns) {
-      if (useMap && tree.shadowMapped) continue;
-      const cx = tree.x - left + dx * tree.height, cz = tree.z - top + dz * tree.height;
-      const rx = tree.rx * (1 + .24 * Math.abs(dx)), rz = tree.rz * (1 + .24 * Math.abs(dz));
-      if (cx + rx < 0 || cx - rx > SPAN || cz + rz < 0 || cz - rz > SPAN) continue;
-      const last = end(cz + rz), stop = end(cx + rx);
-      for (let j = start(cz - rz); j <= last; j++) for (let i = start(cx - rx); i <= stop; i++) {
-        const r2 = (((i + .5) / SCALE - cx) / rx) ** 2 + (((j + .5) / SCALE - cz) / rz) ** 2;
-        if (r2 >= 1) continue;
-        // Broken leaf gaps use absolute cells so a recenter never reshuffles them.
-        const wx = i + left * SCALE, wz = j + top * SCALE;
-        let hash = Math.imul(wx, 73856093) ^ Math.imul(wz, 19349663);
-        hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
-        const k = 4 * (j * SIDE + i);
-        this.pixels[k] = Math.max(this.pixels[k], (78 + (hash >>> 25)) * Math.min(1, (1 - r2) * 2.4));
+    for (const tree of this.crowns) {
+      const x = tree.x - left, z = tree.z - top;
+      const base = Math.min(.22, .047 * tree.height, tree.rx * .2, tree.rz * .2);
+      // Authored trees already include a local contact under the planting bed.
+      if (!tree.sprays && x > -1 && z > -1 && x < SPAN + 1 && z < SPAN + 1) {
+        this.contact(x - base, x + base, z - base, z + base, .62, .74);
+      }
+      if (sun.y <= .04 || (useMap && tree.shadowMapped)) continue;
+      const h = tree.height * .71, r = base * .73;
+      if (x + Math.max(0, dx * h) >= -r && z + Math.max(0, dz * h) >= -r &&
+          x + Math.min(0, dx * h) <= SPAN + r && z + Math.min(0, dz * h) <= SPAN + r) {
+        this.sweep(x - r, x + r, z - r, z + r, dx * h, dz * h);
+      }
+      if (tree.sprays?.length) {
+        for (const tip of tree.sprays) this.projectCrown(tip, left, top, dx, dz);
+      } else {
+        this.projectCrown(tree, left, top, dx, dz);
       }
     }
     // The static light footprints share the shadow field upload and sampler.
@@ -151,6 +158,39 @@ export class StreetIrradiance {
     }
     this.texture.needsUpdate = true;
     return true;
+  }
+
+  // Project the ellipsoid along the actual sun vector. The off-diagonal
+  // term keeps a low diagonal sun from turning a long narrow shadow into a disk.
+  private projectCrown(crown: CrownVolume, left: number, top: number, dx: number, dz: number) {
+    const { height, rx, rz } = crown;
+    if (rx <= 0 || rz <= 0) return;
+    const cx = crown.x - left + dx * height, cz = crown.z - top + dz * height;
+    const depth = Math.min(rx, rz) * .65;
+    const ax = depth * dx, az = depth * dz;
+    const width = Math.sqrt(rx * rx + ax * ax), length = Math.sqrt(rz * rz + az * az);
+    if (cx + width < 0 || cx - width > SPAN || cz + length < 0 || cz - length > SPAN) return;
+    const sx = ax / rx, sz = az / rz, inv = 1 / (1 + sx * sx + sz * sz);
+    const first = start(cx - width), stop = end(cx + width), last = end(cz + length);
+    for (let j = start(cz - length); j <= last; j++) {
+      const v = ((j + .5) / SCALE - cz) / rz;
+      for (let i = first; i <= stop; i++) {
+        const u = ((i + .5) / SCALE - cx) / rx;
+        const projected = u * sx + v * sz;
+        const r2 = u * u + v * v - projected * projected * inv;
+        if (r2 >= 1) continue;
+        // Keep gaps anchored in world cells across field recentres.
+        const wx = i + left * SCALE, wz = j + top * SCALE;
+        let hash = Math.imul(wx, 73856093) ^ Math.imul(wz, 19349663);
+        hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
+        const k = 4 * (j * SIDE + i);
+        const opacity = (63 + (hash >>> 24) * .56) * Math.min(1, (1 - r2) * 2.5);
+        // Transmittances multiply through overlapping sprays. A fully
+        // shaded building or trunk is already opaque in the same channel.
+        const previous = this.pixels[k];
+        this.pixels[k] = Math.max(previous, Math.min(228, previous + (1 - previous / 255) * opacity));
+      }
+    }
   }
 
   // Intersect each scanline with the swept footprint, including diagonal solar azimuths.

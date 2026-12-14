@@ -1,6 +1,7 @@
 import { balconyLaundry } from "./balconyLaundry";
 import { enamelledSteel, stainedOak } from "./exteriorFinishes";
 import { lightCourtyard, shelterFixtures } from "./courtyardLight";
+import { courtyardContacts, shelterBoardingProp } from "./courtyardContacts";
 import { condenserFan, curtainedWindow, fitBoardingWindow } from "./boardingWindows";
 import { streetGlass } from "./streetGlass";
 import { shoeStand, alignCourtyardSlabs, courtyardTinRoof, gateEave, addDoorHardware, addYardDrain } from "./boardingSurfaces";
@@ -10,8 +11,6 @@ import { createBoardingPropLoader, type BoardingProp } from "../simulation/board
 import { CURB_HEIGHT, rect, type Solid } from "../simulation/boarding";
 import {
   box,
-  contact,
-  contactMaterial,
   label,
   lamp,
   material,
@@ -74,6 +73,7 @@ export interface PooledLightSpec {
 }
 
 export interface BoardingHouse {
+  parkedContact?: ReturnType<typeof courtyardContacts>["parked"];
   root: T.Group;
   solidsGround: Solid[];
   solidsUpper: Solid[];
@@ -202,7 +202,7 @@ export function buildBoardingHouse(
     lightSpecs.push(spec);courtyardLightLevels.push({spec,peak});
   };
   emissives.push(coolTubeMat);
-  const shade = contactMaterial(0.55);
+  const contacts = typeof document !== "undefined" ? courtyardContacts() : undefined;
 
   const Y1 = COURTYARD_Y; // 0.16
   const Y2 = FLOOR2_Y; // 3.20
@@ -750,6 +750,7 @@ export function buildBoardingHouse(
     const data = await loadBoardingProp(file).catch(() => null);
     if (!data || disposed) return;
     const base = data.scene;
+    shelterBoardingProp(base, file);
     const box3 = new T.Box3().setFromObject(base, true);
     const size = box3.getSize(new T.Vector3());
     const center = box3.getCenter(new T.Vector3());
@@ -767,12 +768,12 @@ export function buildBoardingHouse(
         }
       });
       holder.add(clone);
+      contacts?.add(holder, file, p.targetH);
       holder.position.set(p.pos[0], p.pos[1], p.pos[2]);
       holder.rotation.y = p.ry;
       root.add(holder);
       freezeStaticMatrices(holder);
       onAssetLoaded?.(holder);
-      contact(root, p.pos[0], p.pos[1] + 0.008, p.pos[2], 1.7, 0.9, shade);
       if (p.col) solidsGround.push(rect(p.pos[0], p.pos[2], p.col[0], p.col[1]));
     }
   };
@@ -808,6 +809,7 @@ export function buildBoardingHouse(
 
   let lastLit = 0.8;
   return {
+    parkedContact: contacts?.parked,
     root,
     solidsGround,
     solidsUpper,
@@ -847,6 +849,7 @@ export function buildBoardingHouse(
       }
     },
     dispose() {
+      contacts?.dispose();
       courtyardLight?.dispose();
       gate.dispose();
       storeroom.dispose();

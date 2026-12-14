@@ -2,7 +2,7 @@ import type { StreetFleet } from "./streetFleet";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import { createBoardingPropLoader } from "./boardingProps";
+import { createBoardingPropLoader, type BoardingProp } from "./boardingProps";
 import { disposeScene } from "./scene-kit";
 import { bakeStaticVehicle, fixVanWheels, instantiateBaked, mergeVehicleBody, simplifyInPlace, type BakedLevel } from "./vehicleLod";
 import { equipVehicle, wheelRadius, wheelSpinSigns } from "./vehicleCrew";
@@ -12,6 +12,7 @@ import { addHeadlightBeam, markLampParts } from "./vehicleLights";
 export const VAN_LENGTH = 3.9;
 
 export interface ParkedBikeSlot {
+  contact?: (lod: T.LOD, file: BoardingProp, height: number, yaw: number) => void;
   parent: T.Group;
   x: number;
   y: number;
@@ -24,7 +25,7 @@ function normalizeVehicleToGround(
   targetLength: number,
   facePosZ: boolean,
   castShadow = true,
-): { root: T.Group; wheels: T.Object3D[] } {
+): { root: T.Group; wheels: T.Object3D[]; height: number; yaw: number } {
   const clone = src.clone(true);
   const root = new T.Group();
   root.add(clone);
@@ -48,7 +49,7 @@ function normalizeVehicleToGround(
   const sc = targetLength / len;
   clone.position.set(-mid.x, -bounds.min.y, -mid.z);
   root.scale.setScalar(sc);
-  return { root, wheels };
+  return { root, wheels, height: size.y * sc, yaw: clone.rotation.y };
 }
 
 export interface LoadedVehicleRigInfo {
@@ -214,28 +215,30 @@ export function streetVehicles(
       }
     }
     // Replace ALL procedural parked sidewalk scooters along Lý Thái Tổ with REAL 3D GLB motorbikes!
-    const pool = [
-      pcxGltf ? { scene: pcxGltf.scene, len: 1.92, flip: false } : null,
-      cubGltf ? { scene: cubGltf.scene, len: 1.84, flip: false } : null,
-      motoGltf ? { scene: motoGltf.scene, len: 2.04, flip: true } : null,
-    ].filter((x): x is { scene: T.Group; len: number; flip: boolean } => x !== null);
+    type ParkedModel = { scene: T.Group; len: number; flip: boolean; file: BoardingProp };
+    const pool = ([
+      pcxGltf ? { scene: pcxGltf.scene, len: 1.92, flip: false, file: "bike-pcx.optimized.glb" } : null,
+      cubGltf ? { scene: cubGltf.scene, len: 1.84, flip: false, file: "bike-supercub.optimized.glb" } : null,
+      motoGltf ? { scene: motoGltf.scene, len: 2.04, flip: true, file: "vehicles/motorbike.glb" } : null,
+    ] satisfies (ParkedModel | null)[]).filter(x => x !== null);
 
     if (pool.length > 0 && parkedBikes.length > 0) {
       // Bake each parked bike model ONCE (merge by material + simplified LODs) and share it across every slot.
-      const baked: (BakedLevel[] | null)[] = [];
+      const baked: { levels: BakedLevel[] | null; file: BoardingProp; height: number; yaw: number }[] = [];
       for (const pick of pool) {
-        const { root } = normalizeVehicleToGround(pick.scene, pick.len, pick.flip, false);
-        baked.push(await bakeStaticVehicle(root));
+        const { root, height, yaw } = normalizeVehicleToGround(pick.scene, pick.len, pick.flip, false);
+        baked.push({ levels: await bakeStaticVehicle(root), file: pick.file, height, yaw });
       }
       if (disposed) return;
       parkedBikes.forEach((slot, i) => {
-        const levels = baked[i % pool.length];
+        const { levels, file, height, yaw } = baked[i % pool.length];
         if (!levels) return;
         const lod = instantiateBaked(levels, 60);
         lod.position.set(slot.x, slot.y, slot.z);
         lod.rotation.set(0, slot.ry, -0.05);
         lod.matrixAutoUpdate = false;
         lod.updateMatrix();
+        slot.contact?.(lod, file, height, yaw);
         slot.parent.add(lod);
         if (i < pool.length) onAssetLoaded?.(lod);
       });

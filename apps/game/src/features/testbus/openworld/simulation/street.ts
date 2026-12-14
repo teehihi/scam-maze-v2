@@ -1,3 +1,5 @@
+import type { CrownVolume, StreetCrown } from "../../../citymap/streetIrradiance";
+import { bakeStreetCanopy } from "./streetCanopy";
 import { windShelterUniforms } from "../world/windShelter";
 import { streetGlass } from "../world/streetGlass";
 import type { StreetSource } from "../../../citymap/saigonStreetLights";
@@ -197,7 +199,7 @@ export function buildStreet(
   manager?: T.LoadingManager,
   onAssetLoaded?: (obj: T.Object3D) => void,
   trafficMgr?: SaigonTrafficManager,
-  opts: { streetFleet?: StreetFleet; loadBoardingProp?: LoadBoardingProp; lttSouthSetback?: boolean; thdLink?: boolean; pasteurThroughRoad?: boolean; missionHouses?: boolean; marketWestMouths?: boolean; useApprovedSaigonMap?: boolean;
+  opts: { streetFleet?: StreetFleet; loadBoardingProp?: LoadBoardingProp; parkedContact?: ParkedBikeSlot["contact"]; lttSouthSetback?: boolean; thdLink?: boolean; pasteurThroughRoad?: boolean; missionHouses?: boolean; marketWestMouths?: boolean; useApprovedSaigonMap?: boolean;
     broadleafMarketPilot?: boolean; midblockCrossingRamps?: boolean; junctionCrossingRamps?: boolean } = {},
 ) {
   const environment = new T.Group(); scene.add(environment);
@@ -307,11 +309,6 @@ export function buildStreet(
           float ripple = sin(uWind * 6.4 + p.z * 3.15 + p.y * 1.72);
           vec2 gust = streetGust(p, uWind, ripple);
           ${deformation}`);
-      if (surface === leaves) shader.fragmentShader = shader.fragmentShader.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
-        #if NUM_DIR_LIGHTS > 0
-          float thin = max(0., dot(-normal,directionalLights[0].direction));
-          reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.21,.28,.09) * thin;
-        #endif`);
     };
     surface.customProgramCacheKey = () => `sway-${kind}`;
   }
@@ -703,11 +700,12 @@ export function buildStreet(
   }
 
   const streetSources: StreetSource[] = [];
-  const streetCrowns: { x: number; z: number; height: number; rx: number; rz: number }[] = [];
+  const streetCrowns: StreetCrown[] = [];
   const streetBuildings: (Solid & { heightM: number })[] = [];
   function tree(g: T.Group, x: number, z: number, s: number) {
     if(midblockRamps)x=lttMidblockTreeX(x,z,WIDTH);
-    if (g.parent) streetCrowns.push({ x, z, height: 4.65*s, rx: 3.25*s, rz: 3.25*s });
+    const sprays: CrownVolume[] = [];
+    if (g.parent) streetCrowns.push({ x, z, height: 4.65*s, rx: 3.25*s, rz: 3.25*s, sprays });
     box(g, [x, 0.165, z], [1.12, 0.02, 1.15], earth, false).receiveShadow = true;
     const split=broadleafMarketPilot && g.parent===environment && isMarketBroadleaf(x,z) && nativeBroadleaf.length<HOA_HUNG_TREE_LIMIT;
     const visual=split ? (g.userData.broadleafFallback ??= new T.Group()) as T.Group : g;
@@ -730,6 +728,10 @@ export function buildStreet(
         const card = plane(visual, [tx + Math.sin(angle + j) * 0.24 * s, ty + j * s * 0.25, tz + j * 0.16 * s], [(2.8 + rng() * 1.18) * s, (2.45 + rng() * 0.81) * s], leaves);
         card.rotation.set(-0.20 - rng() * 1.25, angle + j * 1.52, (rng() - 0.5) * 1.25, 'YXZ');
         if(x>0 && Math.abs(card.position.z+10)<6.2){card.position.y=Math.max(card.position.y,5.5);card.position.x+=.42;}
+        // One volume per fork, centred on the middle of its three leaf cards.
+        if (j === 1 && !split) sprays.push({
+          x: card.position.x, z: card.position.z, height: card.position.y, rx: 1.46*s, rz: 1.46*s,
+        });
         card.castShadow = true;
       }
     }
@@ -911,9 +913,9 @@ export function buildStreet(
         // Replaced crude procedural box scooters with REAL 3D GLB motorbikes (PCX / Super Cub / PBR motorbike)!
         const ry=side * (1.11 + rng() * 0.42);
         if(atLanding(bx,bz,1.1)||(thd && side===1 && atThdMouth(bz,THD_LINK_WALK+.85))||westGap(side,bz,.85))continue;
-        parkedBikeSlots.push({ parent: block, x: bx, y: 0.167, z: bz, ry });
+        parkedBikeSlots.push({ parent: block, x: bx, y: 0.167, z: bz, ry, contact: opts.parkedContact });
         solids.push(rect(bx, bz, 1.53, 0.50));
-        contact(block, bx, 0.176, bz, 1.87, 0.89, shade);
+        if (!opts.parkedContact) contact(block, bx, 0.176, bz, 1.87, 0.89, shade);
       }
     }
     const originalPoleZ = start + 2.15;
@@ -1258,7 +1260,8 @@ export function buildStreet(
       m.emissiveMap = m.map;
     }
   }
-  const nightLeaf = new T.Color(0x4d5e49), nightAsphalt = new T.Color(0x8a9aa8);
+  const leafLighting = bakeStreetCanopy(environment, leaves, bark, streetSources);
+  const nightAsphalt = new T.Color(0x8a9aa8);
   return {
     streetCrowns, streetBuildings: [...streetBuildings, ...kit.shadeWalls], streetSources,
     draftSignIds, draftSignsReady,
@@ -1281,7 +1284,8 @@ export function buildStreet(
       const level = T.MathUtils.smoothstep(night, .12, .68);
       kit.lights(level);
       leaves.emissiveIntensity = T.MathUtils.lerp(.12, .012, level);
-      leaves.color.set(0x8fa67e).lerp(nightLeaf, level);
+      leaves.color.set(0x8fa67e);
+      leafLighting.value = level;
       lightbox.emissiveIntensity = 0.12 + level * 0.72;
       for (const m of skyline) m.emissiveIntensity = 0.02 + level * 0.95;
       paving.roughness = slab.roughness = 0.91 - wetness * 0.44;
