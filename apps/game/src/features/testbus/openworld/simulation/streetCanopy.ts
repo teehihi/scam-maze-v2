@@ -70,7 +70,7 @@ export function bakeStreetCanopy(
           #if NUM_DIR_LIGHTS > 0
             float thin = max(0., dot(-normal, directionalLights[0].direction));
             reflectedLight.indirectDiffuse += diffuseColor.rgb * directionalLights[0].color *
-              vec3(.070,.098,.035) * thin * mix(.35,1.,vCanopy.b);
+              vec3(.128,.150,.039) * thin * mix(.35,1.,vCanopy.b);
           #endif` : ""}
           vec3 lamp = vec3(1.,.58,.31) * vCanopy.r + vec3(.68,.83,1.) * vCanopy.g;
           reflectedLight.indirectDiffuse += diffuseColor.rgb * lamp * uCanopyNight;

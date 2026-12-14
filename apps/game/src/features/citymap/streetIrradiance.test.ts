@@ -143,3 +143,36 @@ it("keeps bright openings and darker leaf clusters in the same projected crown",
   expect(Array.from({ length: 15 }, (_, i) => pixel(sky, 10 + i / 4, 10).shade)).toEqual(samples);
   sky.texture.dispose();
 });
+
+it("sends leaf shadows, not solid walls, along the facade light ray", () => {
+  const field = new StreetIrradiance([{ x0: 9, x1: 11, z0: -1, z1: 1, heightM: 10 }], []);
+  const material = new MeshStandardMaterial();
+  const oldHook = material.onBeforeCompile;
+  const restore = field.receiveFacade(material);
+  const shader = { ...ShaderLib.standard, uniforms: {} } as Parameters<typeof material.onBeforeCompile>[0];
+  material.onBeforeCompile(shader, {} as WebGLRenderer);
+  const texture = shader.uniforms.uFacadeLeaves.value as typeof field.texture;
+  field.crowns.push({ x: 4, z: 0, height: 4, rx: 2, rz: 2, shadowMapped: true });
+  const at = (x: number, z: number) => {
+    const i = Math.floor((x - field.bounds.x) * field.bounds.z * texture.image.width);
+    const j = Math.floor((z - field.bounds.y) * field.bounds.z * texture.image.height);
+    return [...(texture.image.data as Uint8Array).slice(2 * (i + j * texture.image.width), 2 * (i + j * texture.image.width) + 2)];
+  };
+  field.update(0, 0, morning, .1, false);
+  expect(at(0, 0)[0]).toBeGreaterThan(0);
+  expect(pixel(field, 0, 0).contact).toBeGreaterThan(0);
+  expect(pixel(field, 0, 3).contact).toBe(0);
+  expect(at(0, 0)[1] * 24 / 255).toBeCloseTo(5.3, 0);
+  expect(pixel(field, 9, 0).shade).toBeGreaterThan(200);
+  expect(at(9, 0)).toEqual([0, 0]); // No walls in the elevated receiver field.
+  expect(shader.fragmentShader).toContain("vFacadePoint.xz + uFacadeProjection.xy * vFacadePoint.y");
+  expect(shader.fragmentShader).toContain("stopY - vFacadePoint.y");
+  field.update(0, 0, morning, .1, true);
+  expect(at(0, 0)).toEqual([0, 0]); // The real shadow map now owns this crown.
+  let disposed = false;
+  texture.addEventListener("dispose", () => { disposed = true; });
+  restore();
+  expect(material.onBeforeCompile).toBe(oldHook);
+  field.dispose();
+  expect(disposed).toBe(true);
+});

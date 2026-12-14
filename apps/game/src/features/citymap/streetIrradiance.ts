@@ -1,5 +1,5 @@
 import { StreetNightLights, streetLightFinish, streetLightUniforms } from "./saigonStreetLights";
-import { DataTexture, LinearFilter, MathUtils, RGBAFormat, Vector3, Vector4, type Material } from "three";
+import { DataTexture, LinearFilter, MathUtils, RGBAFormat, RGFormat, Vector3, Vector4, type Material } from "three";
 import type { CityRect } from "./cityGen";
 import type { FlatRainCover } from "../testbus/openworld/world/cityRainShelterField";
 
@@ -7,6 +7,7 @@ const SIDE = 256;
 const SPAN = 64;
 const SCALE = SIDE / SPAN;
 const CELL = 8;
+const CROWN_HEIGHT_RANGE = 24;
 const quantize = (v: number) => Math.round(v / CELL) * CELL - SPAN / 2;
 const start = (u: number) => Math.max(0, Math.ceil(u * SCALE - .5));
 const end = (u: number) => Math.min(SIDE - 1, Math.floor(u * SCALE - .5));
@@ -43,6 +44,10 @@ export type StreetCrown = CrownVolume & {
 export class StreetIrradiance {
   private readonly pixels = new Uint8Array(SIDE * SIDE * 4);
   readonly texture = new DataTexture(this.pixels, SIDE, SIDE, RGBAFormat);
+  // A separate canopy-only field avoids projecting building footprints onto
+  // their own walls. R is beam occlusion; G stores the last blocking height.
+  private facade?: { pixels: Uint8Array<ArrayBuffer>; texture: DataTexture };
+  private readonly facadeProjection = new Vector4();
   readonly lights = new StreetNightLights();
   readonly bounds = new Vector4(0, 0, 1 / SPAN, 0);
   private readonly direction = new Vector3();
@@ -96,7 +101,9 @@ export class StreetIrradiance {
     this.bounds.set(left, top, 1 / SPAN, this.bounds.w);
     this.direction.copy(sun);
     this.pixels.fill(0);
+    this.facade?.pixels.fill(0);
     const dx = -sun.x / Math.max(.13, sun.y), dz = -sun.z / Math.max(.13, sun.y);
+    this.facadeProjection.set(dx, dz, CROWN_HEIGHT_RANGE, 0);
     for (const b of this.buildings) {
       const x0 = b.x0 - left, x1 = b.x1 - left, z0 = b.z0 - top, z1 = b.z1 - top;
       const height = !useMap && sun.y > .04 ? Math.min(b.heightM, 54) : 0;
@@ -172,6 +179,7 @@ export class StreetIrradiance {
       }
     }
     this.texture.needsUpdate = true;
+    if (this.facade) this.facade.texture.needsUpdate = true;
     return true;
   }
 
@@ -186,6 +194,8 @@ export class StreetIrradiance {
     const width = Math.sqrt(rx * rx + ax * ax), length = Math.sqrt(rz * rz + az * az);
     if (cx + width < 0 || cx - width > SPAN || cz + length < 0 || cz - length > SPAN) return;
     const sx = ax / rx, sz = az / rz, inv = 1 / (1 + sx * sx + sz * sz);
+    const topByte = 255 * Math.min(1, (height + depth) / CROWN_HEIGHT_RANGE);
+    const facade = this.facade?.pixels;
     const first = start(cx - width), stop = end(cx + width), last = end(cz + length);
     for (let j = start(cz - length); j <= last; j++) {
       const v = ((j + .5) / SCALE - cz) / rz;
@@ -203,6 +213,15 @@ export class StreetIrradiance {
         // shaded building or trunk is already opaque in the same channel.
         const previous = this.pixels[k];
         this.pixels[k] = Math.max(previous, Math.min(228, previous + (1 - previous / 255) * opacity));
+        // Dense leaf clusters restrict a little of the sky lobe as well as
+        // the solar beam. Leave architectural contact shading intact.
+        this.pixels[k + 1] = Math.max(this.pixels[k + 1], Math.floor(0.22 * opacity));
+        if (facade) {
+          const fk = k >> 1;
+          const a = facade[fk];
+          facade[fk] = Math.min(242, a + (1 - a / 255) * opacity);
+          facade[fk + 1] = Math.max(facade[fk + 1], topByte);
+        }
       }
     }
   }
@@ -230,6 +249,71 @@ export class StreetIrradiance {
         this.pixels[k] = Math.max(this.pixels[k], 255 * strength * f * f);
       }
     }
+  }
+
+  /** Reuse the light-ray projection at wall height. Keep this on selected
+   * opaque exterior materials only; actual shadow-map casters are excluded
+   * from the field when the renderer can represent their shadows directly. */
+  receiveFacade(material: Material) {
+    if (!this.facade) {
+      const pixels = new Uint8Array(SIDE * SIDE * 2);
+      const texture = new DataTexture(pixels, SIDE, SIDE, RGFormat);
+      texture.name = "street-facade-leaf-shadow";
+      texture.minFilter = texture.magFilter = LinearFilter;
+      texture.needsUpdate = true;
+      this.facade = { pixels, texture };
+      this.useMap = undefined;
+    }
+    const texture = this.facade.texture;
+    const previous = material.onBeforeCompile;
+    const previousKey = material.customProgramCacheKey;
+    const key = previousKey.call(material);
+    material.customProgramCacheKey = () => key + "-facade-leaf-v1";
+    material.onBeforeCompile = (shader, renderer) => {
+      previous.call(material, shader, renderer);
+      Object.assign(shader.uniforms, {
+        uFacadeLeaves: { value: texture },
+        uFacadeDomain: { value: this.bounds },
+        uFacadeProjection: { value: this.facadeProjection },
+      });
+      shader.vertexShader = "varying vec3 vFacadePoint;\n" + shader.vertexShader.replace("#include <project_vertex>", `
+        #include <project_vertex>
+        vec4 facadePoint = vec4(transformed, 1.);
+        #ifdef USE_INSTANCING
+          facadePoint = instanceMatrix * facadePoint;
+        #endif
+        vFacadePoint = (modelMatrix * facadePoint).xyz;
+      `);
+      shader.fragmentShader = `varying vec3 vFacadePoint;
+        uniform sampler2D uFacadeLeaves;
+        uniform vec4 uFacadeDomain, uFacadeProjection;
+      ` + shader.fragmentShader.replace("#include <lights_fragment_end>", `
+        #include <lights_fragment_end>
+        vec2 facadeGroundRay = vFacadePoint.xz + uFacadeProjection.xy * vFacadePoint.y;
+        vec2 facadeUV = (facadeGroundRay - uFacadeDomain.xy) * uFacadeDomain.z;
+        vec2 facadeDistance = abs(vFacadePoint.xz - cameraPosition.xz);
+        float facadeFade = (1. - smoothstep(19., 27., max(facadeDistance.x, facadeDistance.y))) * uFacadeDomain.w;
+        if (facadeFade > .002 && vFacadePoint.y < uFacadeProjection.z &&
+            all(lessThan(abs(facadeUV - .5), vec2(.496)))) {
+          vec2 foliage = texture2D(uFacadeLeaves, facadeUV).rg;
+          float stopY = foliage.y * uFacadeProjection.z;
+          float shade = foliage.x * facadeFade * smoothstep(0., .70, stopY - vFacadePoint.y);
+          reflectedLight.directDiffuse *= 1. - shade * .94;
+          reflectedLight.directSpecular *= 1. - shade * .94;
+        }
+      `);
+    };
+    material.needsUpdate = true;
+    return () => {
+      material.onBeforeCompile = previous;
+      material.customProgramCacheKey = previousKey;
+      material.needsUpdate = true;
+    };
+  }
+
+  dispose() {
+    this.facade?.texture.dispose();
+    this.texture.dispose();
   }
 
   receive(material: Material) {

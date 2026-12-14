@@ -125,6 +125,7 @@ export interface CityLayerOptions {
     buildings: readonly (CityRect & { heightM: number })[];
     crowns: StreetIrradiance["crowns"];
     receivers: Set<THREE.Material>;
+    facadeReceivers?: readonly THREE.Material[];
     streetSources: StreetSource[];
     vehicles: () => readonly VehicleAgent[];
     film: () => number;
@@ -256,6 +257,7 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
     sources.push({ x: panel.x, z: panel.z, height: Math.max(2.1, panel.y), output: .36 });
   }
   const restoreReceivers = Array.from(opts.nativeShade?.receivers ?? [], m => skyAccess.receive(m));
+  for (const m of new Set(opts.nativeShade?.facadeReceivers)) restoreReceivers.push(skyAccess.receiveFacade(m));
   const root = new THREE.Group();
   root.name = "saigon-procedural-city";
   (opts.parent ?? scene).add(root);
@@ -546,7 +548,7 @@ if(abs(vMarketSurface.z-2.)<.5) {
     for (const restore of restoreReceivers) restore();
     roofline.uLotHeights.value.dispose();
     windShelter.dispose();
-    skyAccess.texture.dispose();
+    skyAccess.dispose();
   });
   root.add(ground);
   if(hasMarketCourt){

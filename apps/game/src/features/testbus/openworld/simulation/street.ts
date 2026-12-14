@@ -1264,6 +1264,7 @@ export function buildStreet(
   const nightAsphalt = new T.Color(0x8a9aa8);
   return {
     streetCrowns, streetBuildings: [...streetBuildings, ...kit.shadeWalls], streetSources,
+    facadeReceivers: [...pales, corrugated, ...kit.facadeReceivers],
     draftSignIds, draftSignsReady,
     solids,
     // Bake the seed against the original authored footprints so the setback cannot reseed other parcels.

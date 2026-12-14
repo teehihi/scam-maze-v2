@@ -508,6 +508,7 @@ export function makeSurveyKit(
   for(const m of lit)if(m instanceof T.MeshStandardMaterial){m.emissiveMap=m.map;m.emissive.set(0xffe3be);}
   return {
     block, lampPost, warmLens, shadeWalls,
+    facadeReceivers: [cream, fog, terracotta, brick, mint, butter, door, awning, steel],
     lights(level: number) {
       warmLens.emissiveIntensity = coolLens.emissiveIntensity = 4.8 * level;
       for (const m of lit) if (m instanceof T.MeshStandardMaterial) {
