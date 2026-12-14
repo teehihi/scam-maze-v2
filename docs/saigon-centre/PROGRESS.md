@@ -31,3 +31,9 @@ Neither reproduction quality nor gameplay acceptance has been signed off.
 - Installed the staggered mirror fins, hanging advertisements, butterflies and a roof lantern. Added full-length travelling stairs with synchronized marker strips, two moving passenger cabins, doors and displays.
 - Linked the shell, fitted floor stream, camera visibility, rain covers, diagnostics and disposal to the active city. The floor-plate checkpoint is `24720447831abccd25835623d145dd8709457391`.
 - Open issues at this pass include exposed floor plates, incomplete enclosure of service areas, flat indirect light, limited local reflections, missing tenants, garden, visitors and audio. Visual acceptance and continuous route verification are open.
+
+## Tenancy and access
+
+- Added seven distinct plans with local axes, service blocks and openings. See the [drawing index](ARCHITECTURE.md#fit-out-drawings).
+- Checked the reachability of 268 public zones with shop fixtures and door panels included. Rendering and live-world collision activation follow together.
+- Confirmed hands-off ascent in a second /saigon run. Recheck gameplay when the interior kit and visitors are present.

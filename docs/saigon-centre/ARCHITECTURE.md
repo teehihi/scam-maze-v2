@@ -52,3 +52,21 @@ The sloped side of the four upper slab cuts is a shared edge. The light well sto
 The enclosed pass temporarily selects layer 27 and restores the previous camera mask in a finally block. Street-facing spaces and the garden retain the normal outdoor pass. This avoids submitting remote districts visible through the cut ground when below street level. The regular world streamer, vehicle simulation, player controller, saves and atmospheric state stay active. Camera masks do not act as collision geometry.
 
 The new materials use a shared grain tile, a lettering and illustrated poster sheet drawn at runtime, finish parameters in vertex attributes, and the city's sun, cloud, rain and night inputs. The fixture and skylight responses are approximations. Physical illuminance and measured BRDF data are unavailable.
+
+## Fit-out drawings
+
+The plans are measured in local deck coordinates and indexed by fictional storefront. Select an SVG to inspect labels, thresholds, cases, circulation and lift positions. The 268 public zones include concessions, department-store sections, counters, reception and public conveniences. The count does not measure actual tenants.
+
+| Drawing | Zones | Reading of the public plan |
+| --- | ---: | --- |
+| [B2](plans/B2.svg) | 41 | Supermarket and café on the north side, angled kitchen street, covered seating, southern tea and noodle counters |
+| [B1](plans/B1.svg) | 37 | Central service block, accessories, bags and shoes, eyewear facing the cross aisle |
+| [L1](plans/L1.svg) | 42 | Diagonal luxury frontage, perfume and jewel islands, gallery and Pasteur entry |
+| [L2](plans/L2.svg) | 50 | Fashion streets, timepieces, golf and a walk along the south gallery |
+| [L3](plans/L3.svg) | 49 | Sporting goods, denim, home, bedding, children and toys |
+| [L4](plans/L4.svg) | 23 | Open apparel hall with three portals, tea, books, audio, technology and a garden |
+| [L5](plans/L5.svg) | 26 | Restaurant promenade, perimeter kitchens, food and dessert islands and long gallery counter |
+
+The later visitor maps supply broad programme and circulation. The older walkthroughs guide store families and materials. Precise leases, millwork, queue clearances, service doors, adjusted concessions around the B1 stair and the route through the L4 anchor are interpretations. The west escalator, public lifts and oblique side of the void take precedence over straight rectangular rooms. The plan reserves L1 beneath the light well for the installation.
+
+Floor records in `programme.ts` and `fit.ts` determine walls and doors, clear widths, shelf centres and static collision. Rebuild with `SCAMMAZE_CENTRE_WRITE=1 pnpm --filter @scammaze/game exec vitest run src/features/citymap/saigonCentre/drawings.test.ts`. In the default mode the committed drawings must agree byte for byte.
