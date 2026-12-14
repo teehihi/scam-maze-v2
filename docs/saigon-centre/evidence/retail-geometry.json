@@ -1,0 +1,81 @@
+{
+  "state": {
+    "feet": {
+      "x": 506.58,
+      "y": 11.72,
+      "z": -20.16
+    },
+    "yaw": -2.92,
+    "pitch": -0.027,
+    "zone": {
+      "zone": "Saigon Centre · L3",
+      "district": "District 1 · Downtown"
+    },
+    "landmarksReady": 0,
+    "weather": "clear",
+    "timeOfDay": 13
+  },
+  "calls": 81,
+  "tri": 300561,
+  "view": [
+    856,
+    482
+  ],
+  "fov": 64,
+  "memory": {
+    "geometries": 128,
+    "textures": 85
+  },
+  "heap": 654438487,
+  "stats": {
+    "buildMs": 636.4999999962747,
+    "largestSliceMs": 131.59999999962747,
+    "hydrated": 3,
+    "released": 1,
+    "loads": 1,
+    "enclosed": true,
+    "near": true,
+    "detail": [
+      "L2",
+      "L3"
+    ],
+    "labels": 177,
+    "queued": -1,
+    "phase": 1.888300000000746,
+    "retail": {
+      "buildMs": 363.3000000026077,
+      "peakJobMs": 41.5,
+      "built": 11,
+      "dropped": 7,
+      "library": 21,
+      "tiles": 4,
+      "waiting": 0
+    }
+  },
+  "frames": [
+    44.3,
+    33.3,
+    491.6,
+    27.3,
+    90.5,
+    143.3,
+    311.2,
+    110.8,
+    60.7,
+    22.4,
+    21.1,
+    15.9,
+    175,
+    32.4,
+    66.3,
+    107.7
+  ],
+  "read": [],
+  "perf": {
+    "calls": 81,
+    "triangles": 300561,
+    "sceneCallUpperBound": 23108,
+    "frameMs": 478.31666666666666,
+    "fps": 2.0906651799714275
+  }
+}

@@ -364,7 +364,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           update() {},
         };
     if(cityEnabled&&city.saigonCentre){
-      centre=mountSaigonCentre(root);
+      centre=mountSaigonCentre(root,software);
       engine.streamer.authoredZone=(x,y,z)=>centre?.zone(x,y,z) ?? previousZone?.(x,y,z);
       engine.prepareCityPass=camera=>centre?.preparePass(camera) ?? previousCityPass?.(camera);
       engine.cityStructure=addStructure(centre.hooks,previousStructure);

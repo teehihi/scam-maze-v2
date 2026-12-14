@@ -70,3 +70,9 @@ The plans are measured in local deck coordinates and indexed by fictional storef
 The later visitor maps supply broad programme and circulation. The older walkthroughs guide store families and materials. Precise leases, millwork, queue clearances, service doors, adjusted concessions around the B1 stair and the route through the L4 anchor are interpretations. The west escalator, public lifts and oblique side of the void take precedence over straight rectangular rooms. The plan reserves L1 beneath the light well for the installation.
 
 Floor records in `programme.ts` and `fit.ts` determine walls and doors, clear widths, shelf centres and static collision. Rebuild with `SCAMMAZE_CENTRE_WRITE=1 pnpm --filter @scammaze/game exec vitest run src/features/citymap/saigonCentre/drawings.test.ts`. In the default mode the committed drawings must agree byte for byte.
+
+## Shop construction
+
+The sector grid is 17 × 15 m. Fronts and furnishings are assigned to the cell carrying their centres. Visibility uses distance to oriented segments and furniture edges. A separate low detail band along the atrium stays with the corresponding slab. The occupied floor receives coarse physical joinery. The world frame queue then promotes nearby sectors and instantiates the items on shelves in those sectors. A shop can cross several cells. Navigability is independent of hydration and uses an index of rotated footprints in 4 m cells.
+
+Stock variants, mannequins, rail assemblies and their components are authored in metres. Shared geometry is released when the last instanced sector using that design is retired. Opaque, transparent and shadow batches share a shader family with packed material traits, vertex pigment and signed-byte normals. The layout is a reconstruction, and the commercial identities and products are fictional.

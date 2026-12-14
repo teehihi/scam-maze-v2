@@ -1,0 +1,524 @@
+import { Atelier, black, Finish, glass, light, locate, paint, porcelain, steel } from './atelier';
+import { type AddKit } from './assemblies';
+import { garmentsOnRail, mannequin } from './clothing';
+import { bodyCare, facesVoid, garments, rotated, valuables, type Item, type Room } from './fit';
+import type { Bay } from './geometry';
+import { retailStock } from './products';
+import type { Space, Use } from './programme';
+import type { Scheme } from './shopStyles';
+import type { Mill } from './studio';
+
+const lamp = light(0xffecd3, 2.32),
+  metal = steel(0x545258, 0.29);
+const displayGlass = glass(0xcadbd8, 0.15),
+  edge = glass(0x6eaaa5, 0.73);
+const white = paint(0xf7f1e5, Finish.enamel, 0.33);
+const neutral = paint(0xd9d3c3, Finish.stone, 0.42);
+const velvet = paint(0x3a2e31, Finish.fabric, 0.79);
+
+export type Joinery = {
+  a: Atelier;
+  st: Scheme;
+  y: number;
+  soffit: number;
+  s: Space;
+  mill: Mill;
+  put: AddKit;
+};
+export function terminal(a: Atelier, b: Bay, u: number, h: number, v: number) {
+  const p = rotated(b, u, v, 0.4);
+  a.block(p, 0, h + 0.012, 0, 0.243, 0.024, 0.156, black);
+  a.block(p, 0, h + 0.115, 0, 0.049, 0.21, 0.044, metal);
+  a.block(p, 0, h + 0.267, 0, 0.393, 0.253, 0.04, black);
+  a.face(p, 0, h + 0.267, 0.023, 0.357, 0.225, light(0x639699, 0.8), undefined, true);
+  a.block(p, -0.13, h + 0.267, -0.024, 0.061, 0.112, 0.018, metal);
+  a.block(p, 0.219, h + 0.037, 0.177, 0.141, 0.069, 0.177, 0x28262a);
+  for (const k of [-1, 0, 1]) a.block(p, 0.219, h + 0.074, 0.177 + k * 0.04, 0.114, 0.012, 0.016, 0xbebcb7);
+  a.block(p, -0.36, h + 0.081, -0.038, 0.231, 0.158, 0.224, 0x303137);
+  a.block(p, -0.36, h + 0.154, -0.085, 0.144, 0.064, 0.042, porcelain);
+}
+
+export function cashDesk(c: Joinery, i: Item) {
+  const { a, y, st } = c,
+    { b, depth: d } = i,
+    w = b.width;
+  a.block(b, 0, y + 0.472, 0, w - 0.056, 0.89, d - 0.025, st.cabinetry);
+  a.block(b, 0, y + 0.074, 0, w - 0.016, 0.106, d, metal);
+  a.block(b, 0, y + 0.957, 0, w, 0.103, d, st.top);
+  a.block(b, 0, y + 0.89, -d / 2 + 0.006, w - 0.031, 0.028, 0.042, st.lamp);
+  a.block(b, 0, y + 0.181, -d / 2 + 0.004, w - 0.041, 0.012, 0.024, st.trim);
+  terminal(a, b, w * 0.13, y + 1.009, 0);
+  if (w > 1.45) {
+    a.block(b, -w * 0.37, y + 1.165, -0.16, 0.25, 0.334, 0.025, st.fascia);
+    c.mill.print.poster(a, b, -w * 0.37, y + 1.165, -0.175, 0.215, 0.312, st.print);
+  }
+}
+function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, len: number, r: number, level = 0) {
+  const n = Math.max(1, Math.round(len / 1.11)),
+    w = len / n;
+  for (let j = 0; j < n; j++) {
+    const style = (r + level + Math.floor(j / 2)) % 3;
+    const garment = use === 'luggage' ? 0.76 : 1;
+    const scaleX = Math.min(w, 1.34);
+    c.put(
+      'goods ' + use + ' ' + style,
+      (a) => retailStock(a, use, style),
+      b,
+      u + (j - (n - 1) * 0.5) * w,
+      h,
+      v,
+      scaleX,
+      garment,
+      1,
+    );
+  }
+}
+function hanger(c: Joinery, b: Bay, h: number, v: number, w: number, style: number) {
+  const n = Math.max(1, Math.round(w / 1.14)),
+    size = w / n;
+  c.a.tube(locate(b, -w / 2, h, v), locate(b, w / 2, h, v), 0.019, c.st.trim, 7);
+  for (let j = 0; j < n; j++) {
+    const r = (style + Math.floor(j / 2)) % 4;
+    c.put('clothes ' + r, (a) => garmentsOnRail(a, r), b, (j - (n - 1) / 2) * size, h, v, size, 1, 1);
+  }
+}
+
+function rail(c: Joinery, i: Item) {
+  const { b, depth: d } = i,
+    { a, y, st, s } = c,
+    w = b.width;
+  const h = s.use === 'kids' ? 1.29 : 1.571;
+  for (const k of [-1, 1]) {
+    const u = k * (w / 2 - 0.054);
+    a.block(b, u, y + h / 2, 0, 0.035, h, 0.037, st.trim);
+    a.block(b, u, y + 0.07, 0, 0.033, 0.043, d * 0.76, st.trim);
+    for (const l of [-1, 1]) a.block(b, u, y + 0.044, l * d * 0.35, 0.053, 0.071, 0.061, black);
+  }
+  a.block(b, 0, y + 0.19, 0, w - 0.077, 0.063, d * 0.62, st.cabinetry);
+  a.block(b, 0, y + 0.099, 0, w - 0.127, 0.043, 0.049, st.trim);
+  hanger(c, b, y + h, 0, w - 0.1, s.use === 'denim' ? 0 : (i.number + s.variant) % 4);
+}
+
+function propsWall(c: Joinery, item: Item) {
+  const { a, st, y, s } = c,
+    { b, depth: d, use, number: i } = item,
+    w = b.width;
+  const h = Math.min(3.014, c.soffit - y - 0.55);
+  const fashion = garments(use);
+  a.block(b, 0, y + h * 0.5, d * 0.5 - 0.034, w, h, 0.067, st.backing);
+  a.block(b, 0, y + 0.194, 0.027, w, 0.35, d - 0.055, st.cabinetry);
+  a.block(b, 0, y + 0.367, 0.004, w, 0.044, d - 0.016, st.top);
+  a.block(b, 0, y + h - 0.061, 0.012, w, 0.122, d - 0.024, st.cabinetry);
+  a.block(b, 0, y + h - 0.139, -d * 0.32, w - 0.073, 0.044, 0.071, st.lamp);
+  const columns = Math.max(1, Math.round(w / 1.58)),
+    pitch = w / columns;
+  for (let j = 0; j <= columns; j++) {
+    const u = (j - columns * 0.5) * pitch;
+    a.block(b, u, y + h * 0.5, 0, 0.046, h, d - 0.023, st.trim);
+  }
+  for (let col = 0; col < columns; col++) {
+    const x = (col - (columns - 1) * 0.5) * pitch,
+      p = rotated(b, x, 0, pitch - 0.08);
+    const pattern = i + col + s.variant;
+    const poster = pattern % 5 === 1 && use !== 'market' && use !== 'books' && w > 2.3;
+    if (poster) {
+      const pw = Math.min(pitch - 0.19, 1.27);
+      a.block(p, 0, y + h * 0.55, 0.148, pw, h - 0.69, 0.073, black);
+      c.mill.print.poster(a, p, 0, y + h * 0.55, 0.109, pw - 0.052, h - 0.765, st.print);
+      continue;
+    }
+    if (fashion && pattern % 3 !== 1) {
+      hanger(c, p, y + 1.776, -0.023, p.width, use === 'denim' ? 0 : pattern % 4);
+      for (let k = 0; k < 2; k++) {
+        const ht = y + 1.96 + k * 0.441;
+        a.block(p, 0, ht, 0, p.width, 0.036, d * 0.846, st.top);
+        stock(c, 'fashion', p, 0, ht + 0.019, 0, p.width - 0.052, pattern, k);
+      }
+      continue;
+    }
+    const levels = use === 'luggage' ? 4 : use === 'books' || use === 'market' || use === 'shoes' ? 6 : 5;
+    const gap = (h - 0.598) / levels;
+    for (let j = 0; j < levels; j++) {
+      const ht = y + 0.391 + j * gap;
+      if (j > 0)
+        a.block(p, 0, ht - 0.021, 0.018, p.width, 0.041, d * 0.823, valuables(use) ? displayGlass : st.top);
+      const goods = use === 'sport' && j > 2 ? 'shoes' : use;
+      stock(c, goods, p, 0, ht, 0, p.width - 0.055, pattern, j);
+      if (bodyCare(use) || valuables(use) || j % 2 === 1)
+        a.block(p, 0, ht - 0.041, -d * 0.359, p.width, 0.014, 0.027, st.lamp);
+    }
+  }
+}
+
+/** The show face occupies the same .71 m bay as a normal store shelf.
+ * The display back doubles as an illuminated fitting mirror inside. */
+function showcase(c: Joinery, item: Item) {
+  const { a, y, st, s } = c,
+    { depth: d, b: inside } = item,
+    w = inside.width;
+  const b = rotated(inside, 0, 0, w, Math.PI);
+  const n = Math.max(1, Math.round(w / 1.58));
+  const h = 3.04;
+  a.block(b, 0, y + h / 2, d / 2 - 0.026, w, h, 0.051, st.backing);
+  a.block(b, 0, y + 0.203, 0, w, 0.405, d, st.cabinetry);
+  a.block(b, 0, y + 0.421, 0, w, 0.045, d, st.top);
+  a.block(b, 0, y + h - 0.063, 0, w, 0.126, d, st.trim);
+  for (let i = 0; i < n; i++) {
+    const x = ((i - (n - 1) / 2) * w) / n;
+    const style = (s.variant + i + item.number) % 5;
+    a.block(
+      b,
+      x,
+      y + 1.519,
+      d / 2 + 0.006,
+      w / n - 0.104,
+      2.14,
+      0.015,
+      paint(0xb7c5bf, Finish.mirror, 0.139, 0.83),
+    );
+    a.block(b, x, y + h - 0.141, 0, w / n - 0.107, 0.041, 0.126, st.lamp);
+    if (style === 2) {
+      const width = Math.min(1.18, w / n - 0.087);
+      c.mill.print.poster(a, b, x, y + 1.68, d * 0.318, width, 2.37, st.print);
+    } else if (s.use === 'shoes') {
+      for (let j = 0; j < 4; j++) {
+        const level = y + 0.491 + j * 0.482;
+        a.block(b, x, level, 0, w / n - 0.089, 0.037, 0.56, st.trim);
+        stock(c, 'shoes', b, x, level + 0.028, 0, w / n - 0.122, style, j);
+      }
+    } else {
+      c.put('model ' + style, (a) => mannequin(a, style), b, x, y + 0.445, 0, 1, 1, 1, i % 2 ? 0.2 : -0.21);
+      a.block(b, x, y + 2.417, 0.146, w / n - 0.32, 0.023, 0.24, st.trim);
+    }
+  }
+  for (let j = 0; j <= n; j++) {
+    a.block(b, w * (j / n - 0.5), y + 1.54, d * 0.392, 0.05, h - 0.11, 0.185, st.trim);
+    a.block(b, w * (j / n - 0.5), y + 1.51, d / 2 + 0.021, 0.021, 2.44, 0.023, st.lamp);
+  }
+}
+function testerBar(c: Joinery, i: Item, h: number) {
+  const { b, depth: d, number: k } = i,
+    { s, a, st } = c;
+  const w = b.width,
+    style = (s.variant + k) % 3;
+  // Leave working gaps for a shopper, a tester mirror and a lit hero bottle.
+  const ref = rotated(b, 0, -d * 0.145, w);
+  const n = Math.max(2, Math.round(w / 0.88));
+  const span = (w - 0.193) / n;
+  for (let j = 0; j < n; j++) {
+    const u = (j - (n - 1) * 0.5) * span;
+    if (j === (k + s.variant) % n) {
+      const [x, , z] = locate(b, u, h, 0);
+      a.round(x, h + 0.029, z, 0.173, 0.055, st.trim, 14);
+      a.round(x, h + 0.196, z, 0.016, 0.362, st.trim, 7);
+      if (style !== 2) {
+        a.tube(locate(b, u, h + 0.517, 0.04), locate(b, u, h + 0.517, -0.041), 0.219, st.trim, 24);
+        a.tube(locate(b, u, h + 0.517, -0.042), locate(b, u, h + 0.517, -0.049), 0.205, st.lamp, 24);
+        a.tube(
+          locate(b, u, h + 0.517, -0.05),
+          locate(b, u, h + 0.517, -0.057),
+          0.188,
+          paint(0xcbd4cf, Finish.mirror, 0.116, 0.86),
+          22,
+        );
+      } else {
+        a.block(b, u, h + 0.43, 0, 0.457, 0.641, 0.042, st.fascia);
+        c.mill.print.poster(a, b, u, h + 0.43, -0.023, 0.408, 0.587, st.print);
+      }
+    } else {
+      const v = (j + k + s.variant) % 3;
+      if (s.use === 'cosmetics' && v === 1) {
+        a.block(ref, u, h + 0.053, 0, span - 0.054, 0.101, 0.379, black);
+        for (let col = 0; col < 6; col++) {
+          for (let row = 0; row < 3; row++) {
+            const pigment = [0xf1ceaf, 0xe49b83, 0xd99777, 0xbd7055, 0xa95151, 0x88313e][(col + row) % 6];
+            const ox = ((col - 2.5) * (span - 0.105)) / 6,
+              oz = (row - 1) * 0.114;
+            const [x, , z] = locate(ref, u + ox, h, oz);
+            a.round(x, h + 0.112, z, 0.045, 0.019, st.trim, 10);
+            a.round(x, h + 0.124, z, 0.039, 0.009, pigment, 10);
+          }
+        }
+      } else {
+        stock(c, s.use, ref, u, h, 0, span - 0.047, s.variant + j + k);
+      }
+      if (d > 0.8) {
+        a.block(b, u, h + 0.097, d * 0.269, span - 0.06, 0.191, d * 0.276, st.backing);
+        if (v === 2) {
+          a.block(b, u, h + 0.411, d * 0.296, span - 0.13, 0.433, 0.048, st.fascia);
+          c.mill.print.sign(
+            a,
+            b,
+            u,
+            h + 0.408,
+            d * 0.296 - 0.026,
+            span - 0.163,
+            0.142,
+            s.name,
+            st.logo,
+            st.style,
+            0.87,
+          );
+        } else stock(c, 'perfume', b, u, h + 0.193, d * 0.257, span - 0.093, s.variant + j, 1);
+      }
+    }
+  }
+}
+function displayCabinet(c: Joinery, item: Item) {
+  const { b, depth: d, use, number: k } = item,
+    { y, st, s, a } = c,
+    w = b.width;
+  const fashion = garments(use),
+    high = use === 'market' || use === 'pantry' || use === 'books';
+  const shelf = high ? 1.694 : 1.255;
+  a.block(b, 0, y + 0.119, 0, w - 0.07, 0.193, d - 0.061, st.cabinetry);
+  a.block(b, 0, y + shelf / 2, 0, w - 0.08, shelf, 0.061, st.backing);
+  for (const sign of [-1, 1]) {
+    a.block(b, sign * (w / 2 - 0.028), y + shelf * 0.5, 0, 0.055, shelf, d, st.cabinetry);
+  }
+  const n = high ? 4 : use === 'luggage' ? 2 : 3;
+  for (let j = 0; j < n; j++) {
+    const h = y + 0.24 + (j * (shelf - 0.24)) / n;
+    a.block(b, 0, h - 0.017, 0, w, 0.033, d, st.top);
+    for (const sign of [-1, 1]) {
+      const p = rotated(b, 0, sign * d * 0.255, w, sign < 0 ? 0 : Math.PI);
+      stock(c, fashion ? 'fashion' : use, p, 0, h, 0, w - 0.097, s.variant + k + (sign < 0 ? 0 : 1), j);
+      if (high) a.block(p, 0, h - 0.02, -d * 0.244, w - 0.127, 0.033, 0.014, white);
+    }
+  }
+  a.block(b, 0, y + shelf, 0, w, 0.055, d, st.cabinetry);
+}
+
+function displayIsland(c: Joinery, item: Item) {
+  const { a, y, s, st } = c,
+    { b, depth: d, use, number: i } = item,
+    w = b.width;
+  const jewelry = valuables(use),
+    beauty = bodyCare(use);
+  const h = jewelry ? 0.784 : beauty ? 0.904 : 0.814;
+  a.block(b, 0, y + h * 0.5, 0, w - 0.062, h, d - 0.075, st.cabinetry);
+  a.block(b, 0, y + 0.074, 0, w - 0.086, 0.105, d - 0.033, st.trim);
+  a.block(b, 0, y + h + 0.028, 0, w, 0.062, d, st.top);
+  a.block(b, 0, y + h - 0.06, -d * 0.5 + 0.031, w - 0.104, 0.02, 0.033, st.lamp);
+  if (jewelry) {
+    const boxBase = y + h + 0.06;
+    const bottom = velvet;
+    a.rug(b, 0, boxBase + 0.002, 0, w - 0.11, d - 0.11, bottom);
+    a.rug(b, 0, boxBase + 0.413, 0, w, d, displayGlass);
+    for (const k of [-1, 1]) {
+      a.face(b, 0, boxBase + 0.202, k * (d / 2 - 0.012), w, 0.419, displayGlass);
+      a.block(b, 0, boxBase + 0.416, k * (d / 2 - 0.024), w, 0.027, 0.038, edge);
+      a.block(b, 0, boxBase + 0.383, k * (d / 2 - 0.041), w - 0.03, 0.018, 0.021, lamp);
+      for (const m of [-1, 1])
+        a.block(b, k * (w / 2 - 0.019), boxBase + 0.199, m * (d / 2 - 0.029), 0.025, 0.429, 0.035, st.trim);
+      a.block(b, k * (w / 2 - 0.021), boxBase + 0.207, 0, 0.021, 0.405, d, displayGlass);
+    }
+    stock(c, use, b, 0, boxBase + 0.003, -0.105, w - 0.18, s.variant + i);
+    if (use !== 'jewels' && d > 0.821) stock(c, use, b, 0, boxBase + 0.003, 0.18, w - 0.18, s.variant + i + 1);
+  } else if (beauty && s.form === 'island' && w > 1.86 && (i + s.variant) % 4 !== 1) {
+    testerBar(c, item, y + h + 0.062);
+  } else {
+    stock(c, use, b, 0, y + h + 0.062, d > 0.64 ? -0.191 : 0, w - 0.096, s.variant + i);
+    if (d > 0.83) {
+      a.block(b, 0, y + h + 0.126, d * 0.251, w - 0.12, 0.128, d * 0.427, st.backing);
+      stock(c, use, b, 0, y + h + 0.191, d * 0.245, w - 0.192, s.variant + i + 1);
+    }
+    if (beauty && w > 1.79 && s.form === 'island') {
+      const u = w * 0.295;
+      a.block(b, u, y + h + 0.686, d * 0.25, 0.69, 1.06, 0.085, st.trim);
+      c.mill.print.poster(a, b, u, y + h + 0.706, d * 0.25 - 0.046, 0.654, 0.953, st.print);
+      a.block(
+        b,
+        u,
+        y + h + 0.733,
+        d * 0.25 + 0.047,
+        0.628,
+        0.893,
+        0.039,
+        paint(0xc8d0cb, Finish.mirror, 0.076, 0.86),
+      );
+      for (const k of [-1, 1]) a.block(b, u + k * 0.335, y + h + 0.669, d * 0.25, 0.032, 1.01, 0.107, st.lamp);
+    }
+  }
+  if (w > 1 && s.form === 'island') {
+    c.mill.print.sign(a, b, 0, y + h * 0.5, -d / 2 + 0.031, w * 0.78, 0.198, s.name, 0xfff5df, st.style, 0.75);
+  }
+}
+function runway(c: Joinery, i: Item) {
+  const { a, y, st, s } = c,
+    { b, depth: d } = i;
+  const w = b.width;
+  a.block(b, 0, y + 0.148, 0, w, 0.252, d, st.cabinetry);
+  a.block(b, 0, y + 0.285, 0, w, 0.025, d, st.top);
+  a.block(b, 0, y + 0.053, -d * 0.5, w, 0.021, 0.027, st.lamp);
+  const n = Math.max(1, Math.floor(w / 0.76)),
+    step = w / n;
+  for (let j = 0; j < n; j++) {
+    const v = (i.number + j + s.variant) % 5;
+    const size = s.use === 'kids' ? 0.78 : 1 - 0.021 * (j % 3);
+    c.put(
+      'model ' + v,
+      (a) => mannequin(a, v),
+      b,
+      (j - (n - 1) / 2) * step,
+      y + 0.3,
+      0,
+      size,
+      size,
+      size,
+      j % 2 === 0 ? -0.19 : 0.16,
+    );
+  }
+}
+function padded(c: Joinery, i: Item) {
+  const { a, st, y } = c,
+    { b, depth: d } = i,
+    w = b.width;
+  a.block(b, 0, y + 0.132, 0, w - 0.116, 0.224, d - 0.121, st.cabinetry);
+  a.block(b, 0, y + 0.314, 0, w, 0.228, d, st.fabric);
+  a.block(b, 0, y + 0.435, 0, w - 0.046, 0.043, d - 0.031, st.fabric);
+  if (i.kind === 'bed') {
+    a.block(b, 0, y + 0.559, 0, w, 0.206, d, white);
+    a.block(b, 0, y + 0.62, d * 0.47, w, 0.923, 0.134, st.fabric);
+    a.block(b, 0, y + 0.721, -d * 0.169, w + 0.03, 0.134, d * 0.618, paint(st.swatch[4], Finish.fabric, 0.87));
+    a.block(b, 0, y + 0.802, -d * 0.27, w + 0.03, 0.035, d * 0.221, paint(st.swatch[3], Finish.textile, 0.88));
+    for (const k of [-1, 1])
+      a.oval(...locate(b, w * 0.227 * k, y + 0.762, d * 0.336), w * 0.22, 0.102, 0.172, porcelain, 10, 6);
+  }
+}
+
+/** Coarse geometry remains in the aperture even while the high detail
+ * sector is draining. All tiers share the same fixture centres. */
+export function proxyCase(a: Atelier, i: Item, y: number, st: Scheme) {
+  const { kind: k, b, depth: d } = i,
+    w = b.width;
+  if (k === 'wall' && facesVoid(b)) {
+    const f = rotated(b, 0, 0, w, Math.PI);
+    a.block(f, 0, y + 1.51, d * 0.44, w, 3.02, 0.062, st.backing);
+    a.block(f, 0, y + 0.217, 0, w, 0.428, d, st.cabinetry);
+    a.block(f, 0, y + 2.949, 0, w, 0.047, d * 0.54, st.lamp);
+    const n = Math.max(1, Math.round(w / 1.58));
+    for (let j = 0; j < n; j++) {
+      const u = ((j - (n - 1) / 2) * w) / n;
+      if (i.use === 'shoes') {
+        for (let k = 0; k < 4; k++) {
+          a.block(f, u, y + 0.514 + k * 0.472, 0, w / n - 0.12, 0.038, d * 0.74, st.trim);
+          for (const sign of [-1, 1])
+            a.block(f, u + sign * 0.281, y + 0.607 + k * 0.472, 0, 0.223, 0.136, 0.246, st.swatch[(j + k) % 5]);
+        }
+      } else {
+        a.block(f, u, y + 1.191, 0, 0.216, 1.52, 0.198, neutral);
+        a.block(f, u, y + 1.64, 0, 0.472, 0.549, 0.256, st.swatch[j % 5]);
+        a.block(f, u, y + 2.035, 0, 0.191, 0.207, 0.194, neutral);
+      }
+    }
+    return;
+  }
+  if (k === 'table' || k === 'booth') {
+    a.block(b, 0, y + 0.407, 0, 0.19, 0.779, 0.19, metal);
+    a.block(b, 0, y + 0.781, 0, 1.236, 0.067, 0.837, st.top);
+    for (const sign of [-1, 1]) a.block(b, 0, y + 0.45, sign * 0.734, 1.33, 0.653, 0.512, st.fabric);
+    return;
+  }
+  const height =
+    k === 'wall' || k === 'kitchen' || k === 'screen'
+      ? 2.65
+      : k === 'cubicle' || k === 'mannequin'
+        ? 2.03
+        : k === 'rail' || k === 'cabinet'
+          ? 1.46
+          : k === 'seat' || k === 'bed'
+            ? 0.58
+            : 0.89;
+  if (k === 'rail' || k === 'mannequin') {
+    const count = k === 'rail' ? 5 : Math.max(1, Math.floor(w / 0.76));
+    for (let j = 0; j < count; j++) {
+      const t = ((j - (count - 1) / 2) * w) / count;
+      a.block(
+        b,
+        t,
+        y + height * 0.638,
+        0,
+        Math.min(w / count - 0.03, 0.365),
+        height * 0.535,
+        0.391,
+        st.swatch[j % st.swatch.length],
+      );
+      if (k === 'mannequin') a.block(b, t, y + height * 0.352, 0, 0.179, 1.32, 0.131, neutral);
+    }
+    a.block(b, 0, y + 0.145, 0, w, 0.2, d * 0.798, st.cabinetry);
+    return;
+  }
+  a.block(b, 0, y + height * 0.5, 0, w, height, d, st.cabinetry);
+  const tall = height > 1.22;
+  if (k === 'wall' || k === 'kitchen' || k === 'cabinet') {
+    const n = tall ? 4 : 1;
+    for (let j = 0; j < n; j++) {
+      a.face(
+        b,
+        0,
+        y + 0.327 + ((height - 0.294) * (j + 0.35)) / n,
+        -d * 0.5 - 0.016,
+        w - 0.048,
+        ((height - 0.311) / n) * 0.71,
+        j % 2 ? st.swatch[j] : st.backing,
+      );
+      a.face(b, 0, y + 0.298 + ((height - 0.307) * j) / n, -d * 0.5 - 0.022, w - 0.043, 0.027, st.lamp);
+    }
+  } else if (k === 'sales' || k === 'plinth' || k === 'counter') {
+    a.block(b, 0, y + height, 0, w, 0.063, d, st.top);
+    for (let j = 0; j < 3; j++)
+      a.block(b, (j - 1) * w * 0.294, y + height + 0.17, 0, w * 0.216, 0.27, d * 0.43, st.swatch[j]);
+  }
+}
+export function casework(c: Joinery, r: Room, i: Item) {
+  const { a, y, st } = c;
+  switch (i.kind) {
+    case 'cash':
+    case 'host':
+      return cashDesk(c, i);
+    case 'bed':
+    case 'seat':
+      return padded(c, i);
+    case 'rail':
+      return rail(c, i);
+    case 'wall':
+      return facesVoid(i.b) ? showcase(c, i) : propsWall(c, i);
+    case 'cabinet':
+      return displayCabinet(c, i);
+    case 'plinth':
+    case 'sales':
+      return displayIsland(c, i);
+    case 'mannequin':
+      return runway(c, i);
+    case 'screen': {
+      const { b, depth: d } = i;
+      a.block(b, 0, y + 1.07, 0, b.width, 2.14, d, st.fascia);
+      for (const k of [-1, 1]) {
+        const pos = (d * 0.5 + 0.009) * k;
+        c.mill.print.poster(a, b, 0, y + 1.27, pos, Math.min(b.width - 0.03, 1.153), 1.651, st.print, k > 0);
+        for (const j of [-1, 1]) a.block(b, j * (b.width / 2 - 0.061), y + 1.06, pos, 0.032, 2.09, 0.021, st.lamp);
+      }
+      return;
+    }
+    case 'counter':
+      if (r.s.use === 'reception') {
+        cashDesk(c, i);
+        c.mill.print.sign(
+          a,
+          i.b,
+          0,
+          y + 0.519,
+          -i.depth / 2 + 0.009,
+          i.b.width * 0.77,
+          0.503,
+          'i',
+          0xffefd9,
+          1,
+          1.32,
+        );
+        return;
+      }
+  }
+  proxyCase(a, i, y, st);
+}

@@ -151,7 +151,8 @@ try {
           frames.push(+(now - last).toFixed(1));
           last = now;
         } while (
-          (frames.length < (n || 5) || r.info.render.frame <= initial + 2 || api.getCentreStats?.().queued >= 0) &&
+          (frames.length < (n || 5) || r.info.render.frame <= initial + 2 || api.getCentreStats?.().queued >= 0 ||
+            api.getCentreStats?.()?.retail?.waiting > 0) &&
           frames.length < 150
         );
         const read = [],

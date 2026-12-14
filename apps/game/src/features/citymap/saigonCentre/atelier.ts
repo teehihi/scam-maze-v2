@@ -81,7 +81,15 @@ export class Atelier {
 
   quad(a:V3,b:V3,c:V3,d:V3,skin:Skin,uv:RectUV=uv1,normalA?:V3,normalB?:V3) {
     const m=colour(skin),buf=this.target(m),i=buf.pos.length/3;
-    const n=normalA??cross(delta(a,b),delta(a,d)),o=normalB??n;
+    // The end of a petal or folded fabric panel can taper to a point.
+    // Use the other triangle when two corners coincide.
+    let n=normalA??cross(delta(a,b),delta(a,d));
+    if(!n[0]&&!n[1]&&!n[2]){
+      n=cross(delta(a,b),delta(a,c));
+      if(!n[0]&&!n[1]&&!n[2])n=cross(delta(a,c),delta(a,d));
+      if(!n[0]&&!n[1]&&!n[2])return;
+    }
+    const o=normalB??n;
     buf.vertex(a,n,uv[0],uv[1],m);buf.vertex(b,o,uv[2],uv[1],m);
     buf.vertex(c,o,uv[2],uv[3],m);buf.vertex(d,n,uv[0],uv[3],m);
     buf.faces.push(i,i+1,i+2,i,i+2,i+3);
@@ -204,7 +212,7 @@ export function discardBatch(group:T.Object3D) {
   group.removeFromParent();
   group.traverse(n=>{
     if(n instanceof T.InstancedMesh)n.dispose();
-    if(n instanceof T.Mesh)n.geometry.dispose();
+    if(n instanceof T.Mesh&&!n.userData.centreShared)n.geometry.dispose();
   });
   group.clear();
 }

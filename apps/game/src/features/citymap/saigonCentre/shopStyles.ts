@@ -1,0 +1,190 @@
+import { black, brass, Finish, glass, light, nickel, paint, porcelain, steel, veneer, type Skin } from './atelier';
+import { bodyCare, catering, garments, valuables } from './fit';
+import type { Space, Use } from './programme';
+
+export type Scheme = {
+  fascia: Skin;
+  logo: number;
+  style: number;
+  trim: Skin;
+  lining: Skin;
+  end: Skin;
+  floor: Skin;
+  cabinetry: Skin;
+  top: Skin;
+  backing: Skin;
+  lamp: Skin;
+  glazing: Skin;
+  ceiling: Skin;
+  fabric: Skin;
+  swatch: number[];
+  print: number;
+};
+const cool = light(0xebf5ff, 2.03),
+  sun = light(0xfff0d6, 2.35),
+  amber = light(0xffc46a, 1.94);
+const ivory = paint(0xf1e8d8, Finish.stone, 0.35);
+const gold = steel(0xd8b068, 0.21),
+  bronze = steel(0x835239, 0.29);
+const charcoal = paint(0x211f22, Finish.enamel, 0.25, 0.1),
+  walnut = veneer(0x76412a);
+const oak = veneer(0xc99768),
+  plaster = paint(0xeee9df, Finish.stone, 0.78);
+const lacquer = paint(0x161519, Finish.enamel, 0.14, 0.14);
+const palette = [
+  [0x211e23, 0x665446, 0xc6a772, 0xf0e9db, 0xb1a497, 0x715b57],
+  [0x253748, 0x8aa3b1, 0xf1e7d7, 0x3d5a7a, 0x181e28, 0xb96c4c],
+  [0xf7e0d0, 0xc96b64, 0xb64040, 0xc9c0b1, 0xeacd9e, 0x79343d],
+  [0xc2cdbd, 0x677663, 0x405849, 0x2b3f36, 0xc19d70, 0xede3ce],
+  [0x752c26, 0xe8cdb3, 0x2a2326, 0xd1a354, 0xc16a3e, 0xf3eadb],
+  [0xe12532, 0xe97d1e, 0x98bb26, 0x10afa6, 0x2573ad, 0xf1d24e],
+  [0x12345e, 0x2b5788, 0x4d6e96, 0x8fb0ce, 0xd7dfde, 0x162036],
+  [0x2b2f35, 0x101720, 0xd74a29, 0xf4dd34, 0xeeeade, 0x78ade0],
+  [0xce8a74, 0xe8c79a, 0x7c9e99, 0xb2c5cd, 0xf8ebd4, 0x174954],
+];
+const inks = [0x122e45, 0x762d39, 0x272326, 0x3d5756, 0x773e2e, 0xbb9b71, 0x242529, 0x435047];
+export function watchPrint(use: Use) {
+  if (valuables(use)) return 1;
+  if (bodyCare(use)) return 0;
+  if (use === 'sushi' || use === 'noodles') return 3;
+  if (catering(use) || use === 'market' || use === 'pantry') return 2;
+  if (use === 'tech' || use === 'audio') return 7;
+  if (garments(use)) return 4;
+  if (use === 'home' || use === 'bedding') return 6;
+  return 5;
+}
+export function interiorScheme({ use: u, variant: v, form }: Space): Scheme {
+  const odd = v % 2 === 1,
+    ink = inks[v % inks.length];
+  const dark = odd || u === 'sport' || u === 'tech';
+  const s: Scheme = {
+    fascia: dark ? ink : ivory,
+    logo: dark ? 0xfff8e6 : 0x201f25,
+    style: v % 4,
+    trim: odd ? brass : nickel,
+    lining: plaster,
+    end: paint(ink, Finish.enamel, 0.34),
+    floor: paint(0xddd2bf, Finish.stone, 0.42),
+    cabinetry: oak,
+    top: porcelain,
+    backing: 0xefe5d4,
+    lamp: sun,
+    glazing: glass(odd ? 0xc2d6da : 0xc4cdda, 0.105),
+    ceiling: 0xece6dd,
+    fabric: paint(ink, Finish.fabric, 0.78),
+    swatch: palette[v % 5],
+    print: bodyCare(u) ? [0, 5, 6][v % 3] : valuables(u) && odd ? 7 : watchPrint(u),
+  };
+  if (u === 'wc' || u === 'core') {
+    s.fascia = u === 'wc' ? 0x354246 : ivory;
+    s.logo = 0xfff9ed;
+    s.style = 0;
+    s.lining = paint(0xe8ded1, Finish.stone, 0.35);
+    s.end = paint(0x665e54, Finish.granite, 0.44);
+    s.floor = paint(0xd0cbc1, Finish.granite, 0.39);
+    s.cabinetry = veneer(0x885c3c);
+    s.top = porcelain;
+  } else if (u === 'watch' || u === 'jewels' || u === 'bags' || u === 'perfume') {
+    s.style = 1;
+    s.fascia = v % 3 === 0 ? ivory : paint(v % 3 === 1 ? ink : 0x191a21, Finish.enamel, 0.23);
+    s.logo = v % 3 === 0 ? 0x362b22 : 0xffefd0;
+    s.trim = gold;
+    s.lining = paint(v % 3 === 1 ? 0xb5a18a : 0xeee4d7, Finish.stone, 0.31);
+    s.end = odd ? paint(0x251f21, Finish.slats, 0.36) : veneer(0x76462d);
+    s.floor = paint(v % 3 === 0 ? 0x827363 : 0xf5ead8, Finish.marble, 0.23);
+    s.cabinetry = odd ? lacquer : walnut;
+    s.backing = odd ? 0xeee1c8 : 0x3a2a25;
+    s.top = paint(0xdac9ab, Finish.fabric, 0.55);
+    s.ceiling = odd ? 0xd4bd98 : 0x47382e;
+    s.lamp = odd ? sun : amber;
+  } else if (bodyCare(u) || u === 'optics') {
+    s.trim = odd ? gold : steel(0xbe8d83, 0.28);
+    s.lamp = v % 3 === 0 ? cool : sun;
+    s.cabinetry = [lacquer, porcelain, paint(0xb67868, Finish.enamel, 0.27), oak][v % 4];
+    s.top = paint(0xfaf6f2, Finish.marble, 0.19);
+    s.end = odd ? 0x201d20 : 0xe9c0ac;
+    s.floor = paint(v % 3 === 0 ? 0x2f2a31 : 0xf5ede9, Finish.marble, 0.21);
+    s.swatch = palette[2];
+  } else if (catering(u)) {
+    const asian = u === 'sushi' || u === 'grill' || u === 'noodles';
+    s.style = asian ? 3 : odd ? 2 : 1;
+    s.fascia = asian ? paint(odd ? 0x321c17 : 0xa33424, Finish.wood, 0.51) : v % 3 === 0 ? 0x134036 : walnut;
+    s.logo = 0xffebbc;
+    s.trim = odd ? bronze : brass;
+    s.lining = asian
+      ? paint(odd ? 0x9b6946 : 0x62412f, Finish.slats, 0.56)
+      : v % 3 === 0
+        ? paint(0x995c43, Finish.brick, 0.75)
+        : ivory;
+    s.end = asian ? 0x542722 : 0x14352d;
+    s.ceiling = asian ? 0x332523 : 0x57443c;
+    s.floor = paint(odd ? 0xa47d57 : 0x815b42, odd ? Finish.tile : Finish.wood, 0.47);
+    s.cabinetry = veneer(asian ? 0x733824 : 0x966841);
+    s.top = odd ? veneer(0xb8814f) : paint(0xf1ddbb, Finish.stone, 0.32);
+    s.backing = paint(0xc3a277, Finish.tile, 0.39);
+    s.lamp = amber;
+    s.fabric = paint([0x8b3225, 0x293c34, 0x54302d, 0x9b643d, 0x7b2a28][v % 5], Finish.fabric, 0.62);
+    s.swatch = palette[4];
+  } else if (u === 'sport' || u === 'shoes' || u === 'denim' || u === 'luggage') {
+    s.fascia = u === 'sport' ? (v % 3 === 0 ? 0xcf3a28 : 0x202126) : 0x243141;
+    s.logo = 0xfdfbf8;
+    s.trim = black;
+    s.style = 3;
+    s.ceiling = dark ? 0x1d2021 : 0xdddcd4;
+    s.lamp = cool;
+    s.floor = paint(u === 'denim' ? 0x946949 : 0xaca9a1, u === 'denim' ? Finish.wood : Finish.granite, 0.49);
+    s.lining = odd ? paint(0x815a4a, Finish.brick, 0.67) : paint(0x8c8981, Finish.stone, 0.58);
+    s.end = 0x262c33;
+    s.cabinetry = dark ? charcoal : oak;
+    s.backing = dark ? 0x41414a : 0xebe6dc;
+    s.swatch = palette[u === 'denim' ? 6 : 7];
+  } else if (u === 'tech' || u === 'audio') {
+    s.style = 3;
+    s.fascia = 0x131417;
+    s.trim = steel(0x575960);
+    s.cabinetry = odd ? charcoal : oak;
+    s.floor = paint(0x888b90, Finish.granite, 0.38);
+    s.lamp = cool;
+    s.swatch = palette[1];
+    s.backing = 0x24282c;
+    s.ceiling = 0x272930;
+  } else if (
+    u === 'books' ||
+    u === 'home' ||
+    u === 'market' ||
+    u === 'pantry' ||
+    u === 'bedding' ||
+    form === 'portal'
+  ) {
+    s.floor = veneer(0xd3a575);
+    s.lining = veneer(0xc99769);
+    s.end = walnut;
+    s.top = oak;
+    s.cabinetry = veneer(0xbd8251);
+    s.fascia = form === 'portal' ? 0xb82528 : 0x28433e;
+    s.logo = 0xfff6e1;
+    s.style = form === 'portal' ? 3 : 0;
+    s.trim = dark ? black : brass;
+    s.swatch = palette[3];
+  } else if (u === 'kids' || u === 'toys') {
+    s.swatch = palette[u === 'toys' ? 5 : 8];
+    s.fascia = s.swatch[3];
+    s.logo = 0xffffff;
+    s.style = 3;
+    s.cabinetry = porcelain;
+    s.floor = paint(0xc3b697, Finish.carpet, 0.62);
+    s.trim = steel(0xf1dfc4, 0.39);
+  } else {
+    s.trim = dark ? black : bronze;
+    s.cabinetry = odd ? walnut : porcelain;
+    s.floor = odd ? veneer(0xbf976d) : paint(0xafa195, Finish.carpet, 0.72);
+  }
+  if (form === 'portal') {
+    s.fascia = 0xb82528;
+    s.logo = 0xffffff;
+    s.style = 3;
+    s.lamp = cool;
+    s.floor = veneer(0xc8966d);
+  }
+  return s;
+}

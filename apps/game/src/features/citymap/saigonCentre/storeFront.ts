@@ -1,0 +1,363 @@
+import {
+  Atelier,
+  black,
+  brass,
+  Finish,
+  glass,
+  light,
+  locate,
+  nickel,
+  paint,
+  steel,
+  veneer,
+  type Skin,
+} from './atelier';
+import { bodyCare, facesVoid, catering, rotated, valuables, type Room } from './fit';
+import { borderDistance, point, type Bay } from './geometry';
+import { GROUND, type Deck } from './plan';
+import type { Space } from './programme';
+import { interiorScheme, type Scheme } from './shopStyles';
+import type { Mill } from './studio';
+
+const warm = light(0xffe5ac, 1.88);
+const sill = steel(0x736e66, 0.28);
+const blackOut = paint(0x252126, Finish.enamel, 0.43);
+const trim = steel(0x594d44, 0.33);
+const plaster = paint(0xf4ede2, Finish.stone, 0.48);
+const red = paint(0xa51f1b, Finish.enamel, 0.35);
+const cold = light(0xe8efff, 1.9);
+const glassEdge = glass(0x407578, 0.48);
+
+function service(a: Atelier, b: Bay, y: number, h: number, depth: number) {
+  a.block(b, 0, y + h * 0.5, 0, b.width, h, depth, plaster);
+  // Indented metal service doors and illuminated reveals around the core.
+  const faces = [
+    rotated(b, 0, -depth / 2, b.width),
+    rotated(b, 0, depth / 2, b.width, Math.PI),
+    rotated(b, -b.width / 2, 0, depth, -Math.PI / 2),
+    rotated(b, b.width / 2, 0, depth, Math.PI / 2),
+  ];
+  for (const f of faces) {
+    const span = f.width;
+    a.block(f, 0, y + 0.085, -0.028, span, 0.17, 0.052, sill);
+    a.block(f, 0, y + h - 0.18, -0.036, span, 0.07, 0.079, warm);
+    const n = Math.ceil(span / 2.08);
+    for (let i = 1; i < n; i++) {
+      const u = span * (i / n - 0.5);
+      a.block(f, u, y + h * 0.5, -0.022, 0.037, h - 0.12, 0.046, i % 3 ? trim : warm);
+    }
+    if (span < 5.4) continue;
+    const pivot = -span * 0.5 + 1.72;
+    a.block(f, pivot, y + 1.27, -0.042, 2.19, 2.54, 0.081, trim);
+    for (const k of [-1, 1]) {
+      a.block(f, pivot + k * 0.51, y + 1.245, -0.091, 1.005, 2.48, 0.022, steel(0x938879, 0.49));
+      a.block(f, pivot + k * 0.1, y + 1.09, -0.14, 0.037, 0.56, 0.078, nickel);
+    }
+  }
+}
+
+function glazing(a: Atelier, b: Bay, y: number, h: number, st: Scheme, fine: boolean, restaurant: boolean) {
+  const w = b.width;
+  const parts = Math.max(1, Math.round(w / (restaurant ? 1.04 : 1.81)));
+  const rail = restaurant ? st.cabinetry : st.trim;
+  const raised = restaurant ? 0.56 : 0.077;
+  a.block(b, 0, y + raised / 2, 0, w, raised, 0.175, rail);
+  a.face(b, 0, y + (h + raised) * 0.5, 0, w, h - raised, st.glazing);
+  for (let i = 0; i <= parts; i++) {
+    const u = w * (i / parts - 0.5);
+    if (restaurant || i === 0 || i === parts)
+      a.block(b, u, y + h * 0.5, 0, restaurant ? 0.071 : 0.037, h, 0.12, rail);
+    else if (fine) a.block(b, u, y + h * 0.5, 0, 0.016, h - 0.08, 0.021, glassEdge);
+  }
+  if (!fine) return;
+  if (restaurant) {
+    for (const y0 of [1.09, 2.54]) a.block(b, 0, y + y0, 0, w, 0.034, 0.12, rail);
+  } else {
+    for (const v of [-1, 1]) a.block(b, 0, y + 0.128, v * 0.016, w, 0.015, 0.015, nickel);
+    for (const u of [-w * 0.5 + 0.125, w * 0.5 - 0.125])
+      a.block(b, u, y + h - 0.072, 0, 0.162, 0.144, 0.067, steel(0x6b6661));
+  }
+}
+
+function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill: Mill, fine: boolean) {
+  const b = s.front,
+    w = s.width,
+    food = catering(s.use),
+    lh = Math.min(h - 0.71, s.form === 'food' ? 2.56 : food ? 2.87 : 3.24);
+  const cap = h - lh;
+  const bright = s.use === 'cosmetics' || s.use === 'tech' || s.use === 'sport';
+  a.block(b, 0, y + lh + cap * 0.5, 0.099, w, cap, 0.268, st.fascia);
+  a.block(b, 0, y + lh + 0.015, 0.057, w, 0.062, 0.461, st.trim);
+  if (s.use === 'wc') {
+    mill.print.sign(a, b, 0, y + lh + 0.37, -0.055, 1.57, 0.52, 'WC', 0xfffded, 3);
+    for (const k of [-1, 1]) a.block(b, (k * s.entry) / 2, y + lh / 2, 0.142, 0.09, lh, 0.39, st.trim);
+    return lh;
+  }
+  const height = Math.min(0.665, cap * 0.57);
+  if (s.form === 'portal') {
+    a.block(b, 0, y + lh + cap * 0.5, -0.083, 1.53, 1.42, 0.2, red);
+    mill.print.sign(a, b, 0, y + lh + cap * 0.5, -0.192, 1.39, 0.531, s.name, 0xfffef2, 3, 1.9);
+  } else {
+    mill.print.sign(
+      a,
+      b,
+      0,
+      y + lh + cap * 0.5,
+      -0.041,
+      Math.min(w * 0.83, 6.78),
+      height,
+      s.name,
+      st.logo,
+      st.style,
+      st.logo < 0x777777 ? 0.07 : 1.29,
+    );
+  }
+  if (!fine) return lh;
+  const entrance = s.entry * 0.5;
+  a.block(b, 0, y + lh - 0.046, 0.024, w - 0.055, 0.026, 0.197, bright ? cold : st.lamp);
+  a.block(b, 0, y + h - 0.116, -0.046, w - 0.051, 0.033, 0.027, st.trim);
+  for (const k of [-1, 1]) {
+    a.block(b, k * (w * 0.5 - 0.083), y + lh * 0.5, 0.121, 0.158, lh, 0.342, st.fascia);
+    a.block(b, k * (entrance + 0.042), y + lh * 0.5, 0.117, 0.088, lh, 0.304, st.trim);
+    if (!food) {
+      a.block(b, k * (w * 0.5 - 0.193), y + lh * 0.5, 0.033, 0.027, lh, 0.04, st.lamp);
+      a.block(b, k * (entrance + 0.053), y + lh * 0.5, -0.041, 0.024, lh, 0.025, st.lamp);
+    }
+  }
+  a.rug(b, 0, y + 0.018, 0.121, s.entry, 0.36, st.trim);
+  if (food) {
+    // Timber lintel, canopy rafters and soft split curtains at Japanese stalls.
+    const beams = Math.min(42, Math.floor(w / 0.38));
+    for (let j = 0; j < beams; j++)
+      a.block(b, ((j - (beams - 1) / 2) * w) / beams, y + lh + 0.042, 0.34, 0.063, 0.126, 1.28, st.cabinetry);
+    if (s.use === 'noodles' || s.use === 'sushi' || s.use === 'grill') {
+      const slits = Math.ceil(s.entry / 0.667);
+      for (let i = 0; i < slits; i++) {
+        const x = s.entry * ((i + 0.5) / slits - 0.5);
+        const len = lh - 2.19 + 0.043 * Math.sin(i);
+        a.block(b, x, y + lh - len * 0.5, 0.321, s.entry / slits - 0.024, len, 0.033, st.fabric);
+        a.face(b, x, y + lh - len + 0.048, 0.302, s.entry / slits - 0.024, 0.019, 0xe3b869);
+      }
+      mill.print.sign(
+        a,
+        b,
+        0,
+        y + lh - (lh - 2.19) * 0.5,
+        0.29,
+        s.entry * 0.72,
+        0.251,
+        s.name,
+        0xf5e6b7,
+        st.style,
+        0.34,
+      );
+    }
+  }
+  return lh;
+}
+
+function galleryWindow(
+  a: Atelier,
+  wall: Bay,
+  s: Space,
+  y: number,
+  h: number,
+  st: Scheme,
+  mill: Mill,
+  fine: boolean,
+) {
+  const span = wall.width,
+    b = rotated(wall, 0, 0, span, Math.PI);
+  const food = catering(s.use);
+  const height = food ? 2.66 : 3.04;
+  glazing(a, b, y, height, st, fine, food);
+  const cap = h - height;
+  a.block(b, 0, y + height + cap * 0.5, 0, span, cap, 0.216, st.fascia);
+  a.block(b, 0, y + height, -0.057, span - 0.056, 0.055, 0.262, st.trim);
+  a.block(b, 0, y + height - 0.048, 0.181, span - 0.081, 0.023, 0.064, st.lamp);
+  const panels = Math.max(1, Math.round(span / 9.4));
+  for (let j = 0; j < panels; j++) {
+    const u = ((j - (panels - 1) / 2) * span) / panels;
+    mill.print.sign(
+      a,
+      b,
+      u,
+      y + height + cap * 0.5,
+      -0.116,
+      Math.min(4.91, (span * 0.76) / panels),
+      Math.min(cap * 0.58, 0.646),
+      s.name,
+      st.logo,
+      st.style,
+      st.logo < 0x777777 ? 0.084 : 1.31,
+    );
+  }
+  for (let j = 0; j <= panels; j++) {
+    const u = (span - 0.18) * (j / panels - 0.5);
+    a.block(b, u, y + h * 0.5, -0.012, 0.18, h, 0.27, st.trim);
+    a.block(b, u, y + h * 0.5, -0.159, 0.031, h - 0.23, 0.027, st.lamp);
+  }
+}
+function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: boolean) {
+  const w = s.width,
+    depth = s.depth,
+    y = d.y;
+  if (s.use === 'reception') return;
+  const long = Math.max(depth, w),
+    span = Math.min(long - 0.2, 5.3);
+  const b = rotated(s.front, 0, depth * 0.5, span, depth > w ? Math.PI / 2 : 0);
+  const upper = y + (s.use === 'perfume' || s.use === 'cosmetics' ? 2.45 : 2.75);
+  if (s.variant % 4 === 1 && s.depth > 3.5 && !bodyCare(s.use)) return;
+  a.block(b, 0, upper, 0, span, 0.428, 0.26, st.fascia);
+  for (const sign of [-1, 1])
+    mill.print.sign(
+      a,
+      b,
+      0,
+      upper,
+      sign * 0.134,
+      span - 0.16,
+      0.322,
+      s.name,
+      st.logo,
+      st.style,
+      st.logo < 0x777777 ? 0.07 : 1.32,
+      sign > 0,
+    );
+  const rodLength = d.soffit - upper - 0.214;
+  for (const k of [-1, 1])
+    a.block(b, k * span * 0.39, upper + 0.214 + rodLength * 0.5, 0, 0.018, rodLength, 0.018, st.trim);
+  a.block(b, 0, upper - 0.228, 0, span - 0.032, 0.028, 0.216, st.lamp);
+  if (close && Math.min(w, depth) > 3.2) {
+    const t = Math.min(1.39, Math.min(w, depth) * 0.4);
+    for (const k of [-1, 1]) {
+      a.block(b, 0, upper + 0.15, t * k, span, 0.076, 0.071, st.trim);
+      a.block(b, 0, upper + 0.102, t * k, span, 0.025, 0.054, st.lamp);
+      a.block(b, span * 0.5 * k, upper + 0.15, 0, 0.056, 0.073, t * 2, st.trim);
+    }
+  }
+}
+
+/** A second pedestrian-facing shop window is needed where the store backs
+ * onto the street. Put the display between the lease line and public glass. */
+function streetWindow(a: Atelier, s: Space, st: Scheme, d: Deck, mill: Mill, fine: boolean) {
+  if (d !== GROUND) return;
+  const { front: b, width: w, depth } = s;
+  const [x, z] = point(b, 0, depth);
+  const street = d.walls.find(
+    (wall) => borderDistance(wall, x, z) < 0.96 && Math.abs(b.dx * wall.dx + b.dz * wall.dz) > 0.93,
+  );
+  if (!street) return;
+  const outside = rotated(b, 0, depth - 0.026, w, Math.PI);
+  const y = d.y,
+    span = Math.min(w - 0.16, 11.4);
+  a.block(outside, 0, y + 2.31, 0, w - 0.03, 4.62, 0.06, st.fascia);
+  for (const k of [-1, 1]) {
+    a.block(outside, k * (span * 0.5 - 0.08), y + 2.07, -0.057, 0.133, 4.12, 0.075, st.trim);
+    a.block(outside, k * (span * 0.5 - 0.18), y + 1.96, -0.065, 0.031, 3.69, 0.046, st.lamp);
+  }
+  if (!fine) return;
+  const n = span > 7 ? 3 : 1;
+  for (let i = 0; i < n; i++) {
+    const u = ((i - (n - 1) / 2) * span) / 3.2;
+    a.block(outside, u, y + 1.95, -0.063, 1.61, 3.17, 0.09, blackOut);
+    mill.print.poster(a, outside, u, y + 1.95, -0.11, 1.51, 3.06, (st.print + i) % 8);
+  }
+  mill.print.sign(a, outside, 0, y + 3.904, -0.098, w - 0.7, 0.537, s.name, st.logo, st.style, 1.5);
+}
+
+function shopLights(a: Atelier, d: Deck, b: Bay, depth: number, st: Scheme, food: boolean, metal: Skin) {
+  const h = d.soffit - 0.13,
+    w = b.width;
+  const rows = Math.max(1, Math.round(w / 3.3)),
+    lamps = Math.max(1, Math.round(depth / 2.44));
+  for (let i = 0; i < rows; i++) {
+    const x = w * ((i + 0.5) / rows - 0.5);
+    a.block(b, x, h, depth * 0.5, 0.069, 0.081, depth - 0.95, metal);
+    for (let j = 0; j < lamps; j++) {
+      const v = (depth * (j + 0.5)) / lamps;
+      const p = locate(b, x, h, v);
+      if (food && i % 2 === 1) {
+        a.tube(p, locate(b, x, h - 0.75, v), 0.013, black, 5);
+        a.round(p[0], h - 0.845, p[2], 0.216, 0.251, metal, 9, 0.06);
+        a.round(p[0], h - 0.982, p[2], 0.154, 0.031, st.lamp, 9);
+      } else {
+        a.round(p[0], h - 0.119, p[2], 0.081, 0.2, metal, 6);
+        a.round(p[0], h - 0.23, p[2], 0.064, 0.035, st.lamp, 6);
+      }
+    }
+  }
+}
+
+/** The cross-atrium pass preserves fronts, backs and the silhouette of
+ * window fittings. It never needs the stock, counters or current-floor kit. */
+export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, fine: boolean) {
+  const { front: b, form, use, width: w, depth } = s;
+  const y = d.y,
+    h = d.soffit - y,
+    st = interiorScheme(s);
+  if (use === 'core') {
+    service(a, walls[0].b, y, h, depth);
+    return;
+  }
+  if (form === 'island') {
+    islands(a, d, s, mill, st, fine);
+    if (fine && depth > 1.7) a.rug(b, 0, y + 0.014, depth * 0.5, w, depth, st.floor);
+    return;
+  }
+  const food = catering(use),
+    open = form === 'open';
+  const lintel = open ? h : frontSign(a, s, st, y, h, mill, fine);
+  for (const { b: f, kind, depth: t } of walls) {
+    if (kind === 'window') {
+      glazing(a, f, y, lintel, st, fine, food);
+      continue;
+    }
+    if ((kind === 'back' || kind === 'side') && facesVoid(f)) {
+      galleryWindow(a, f, s, y, h, st, mill, fine);
+      continue;
+    }
+    const finish = kind === 'back' ? st.end : kind === 'privacy' ? veneer(0x7c5741) : st.lining;
+    a.block(f, 0, y + h * 0.5, 0, f.width, h, t, finish);
+    if (!fine) continue;
+    a.block(f, 0, y + 0.081, 0, f.width, 0.162, t + 0.022, sill);
+    if (kind === 'back' || kind === 'side') {
+      // Exposed side reveals use the same cladding as the gallery fascia.
+      const parts = Math.max(1, Math.round(f.width / 1.44));
+      for (let i = 1; i < parts; i++) {
+        const u = (i / parts - 0.5) * f.width;
+        a.block(
+          f,
+          u,
+          y + h * 0.5,
+          t * 0.5 + 0.009,
+          i % 3 === 0 ? 0.048 : 0.012,
+          h - 0.16,
+          0.013,
+          i % 3 === 0 ? warm : trim,
+        );
+      }
+      a.block(f, 0, y + h - 0.24, t * 0.5 + 0.014, f.width, 0.042, 0.028, st.lamp);
+    }
+  }
+  streetWindow(a, s, st, d, mill, fine);
+  if (!fine) return;
+  const rim = valuables(use) || bodyCare(use) ? brass : st.trim;
+  const floor = form === 'portal' ? veneer(0xc58d5d) : st.floor;
+  a.rug(b, 0, y + 0.012, depth * 0.5, w - 0.085, depth - 0.082, floor);
+  if (!open) {
+    a.block(b, 0, d.soffit - 0.049, depth * 0.5, w - 0.17, 0.092, depth - 0.27, st.ceiling);
+    a.block(b, 0, d.soffit - 0.127, 0.728, w - 0.56, 0.029, 0.064, st.lamp);
+    for (const k of [-1, 1])
+      a.block(b, k * (w * 0.5 - 0.46), d.soffit - 0.126, depth / 2, 0.067, 0.03, depth - 0.57, st.lamp);
+    if (s.variant % 3 === 0 && use !== 'wc' && form !== 'portal') {
+      const u = w * 0.5 - 0.053;
+      a.block(b, u, y + 2.665, -0.37, 0.082, 0.819, 0.828, st.fascia);
+      for (const k of [-1, 1]) {
+        const sign = rotated(b, u, -0.37, 0.76, (k * Math.PI) / 2);
+        mill.print.sign(a, sign, 0, y + 2.665, -0.048, 0.692, 0.367, s.name.slice(0, 2), st.logo, st.style, 1.37);
+      }
+    }
+  }
+  if (use !== 'wc') shopLights(a, d, b, depth, st, food, rim);
+}

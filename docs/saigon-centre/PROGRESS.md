@@ -37,3 +37,9 @@ Neither reproduction quality nor gameplay acceptance has been signed off.
 - Added seven distinct plans with local axes, service blocks and openings. See the [drawing index](ARCHITECTURE.md#fit-out-drawings).
 - Checked the reachability of 268 public zones with shop fixtures and door panels included. Rendering and live-world collision activation follow together.
 - Confirmed hands-off ascent in a second /saigon run. Recheck gameplay when the interior kit and visitors are present.
+
+## First trading floors
+
+- Connected the seven shop plans to streamed partitions, counters and shop windows, including the side and rear display cases on the south side of the atrium. The static collision lookup uses the same placements.
+- Installed cosmetics testing counters, timepieces, illuminated jewel cases, denim and children's clothing, shoes, mannequins, luggage, domestic goods, electronics, books and packaged goods. Entrances, hangers, fittings and merchandise are geometry. Commercial artwork comes from the original lettering sheet.
+- The restaurant, food hall, washroom and public spaces still need their dedicated joinery and material passes. Recheck the occupied route in a new production build.

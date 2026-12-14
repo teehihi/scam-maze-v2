@@ -1,13 +1,16 @@
 import * as T from 'three';
 import { browserFrameWork } from '../../../game/world/streaming/frameWorkQueue';
 import { Atelier, discardBatch, GALLERY_LAYER } from './atelier';
+import { sampleLibrary } from './assemblies';
+import { floorPlan, furnishingAt } from './fit';
+import { createRetail, galleryRibbon, type Retail } from './retail';
 import { envelope, gateLeaves, pedestal, skyline, towers } from './facade';
 import { borderDistance, includes, sides } from './geometry';
 import { cabin, movingStairs, shaft, truss } from './mechanical';
 import { createCentreMotion } from './motion';
 import { ATRIUM, FLIGHTS, GROUND, LEVELS, ORIGIN_X, ORIGIN_Z, PODIUM, STREET, nearestDeck, type Deck } from './plan';
 import { CENTRE_LOT, insideCentreLot } from './site';
-import { COLUMNS, columns, lightingGrid, onTerrace, roofLantern, roofRuns, slab } from './structure';
+import { columns, lightingGrid, onTerrace, roofLantern, roofRuns, slab } from './structure';
 import { suspendedDisplay } from './suspended';
 import { makeStudio, type Mill } from './studio';
 
@@ -15,14 +18,14 @@ const perimeter=sides(PODIUM);
 const voidEdge=sides(ATRIUM);
 const distance=(x:number,z:number)=>Math.hypot(Math.max(0,CENTRE_LOT.x0-x,x-CENTRE_LOT.x1),Math.max(0,CENTRE_LOT.z0-z,z-CENTRE_LOT.z1));
 type Anchor={x:number;y?:number;z:number};
-type Tier={shell:T.Group;detail?:T.Group;seen:number};
+type Tier={shell:T.Group;ribbon?:T.Group;detail?:T.Group;retail?:Retail;seen:number};
 type Layer={
   group:T.Group;mill:Mill;plates:Tier[];tick:(()=>void)[];installation:T.Group;
   crown:T.Group;entrances:T.Group;
   stairs:{f:typeof FLIGHTS[number];group:T.Group;move:(time:number)=>void}[];
 };
 
-export function mountSaigonCentre(parent:T.Object3D){
+export function mountSaigonCentre(parent:T.Object3D,compact=false){
   const root=new T.Group();
   root.name='Saigon Centre';root.position.set(ORIGIN_X,0,ORIGIN_Z);
   parent.add(root);
@@ -32,10 +35,9 @@ export function mountSaigonCentre(parent:T.Object3D){
   let pending:(()=>void)|undefined;
   let queued=-1,dead=false,last=0;
   const stats={buildMs:0,largestSliceMs:0,hydrated:0,released:0,loads:0,enclosed:false};
-  const motion=createCentreMotion((d,x,z,r)=>{
-    for(const [a,b] of COLUMNS[d.index])if(Math.abs(a-x)<.41+r&&Math.abs(b-z)<.41+r)return true;
-    return false;
-  },i=>!!near?.plates[i].detail);
+  const library=sampleLibrary(),look=new T.Vector3();
+  const retailStats={buildMs:0,peakJobMs:0,built:0,dropped:0};
+  const motion=createCentreMotion(furnishingAt,i=>!!near?.plates[i].detail);
 
   function* shell():Generator<void,Layer>{
     const group=new T.Group(),mill=makeStudio(),tick:Layer['tick']=[];
@@ -63,7 +65,14 @@ export function mountSaigonCentre(parent:T.Object3D){
         slab(a,deck);
         for(const car of motion.cars)shaft(a,deck,car,mill);
         const shell=a.emit(group,mill.floor(deck),deck.label+' slab and cores');
-        plates.push({shell,seen:0});yield;
+        const plate:Tier={shell,seen:0};
+        plates.push(plate);yield;
+        if(deck.index>=STREET){
+          const opposite=new Atelier();
+          galleryRibbon(opposite,deck,mill);
+          plate.ribbon=opposite.emit(shell,mill.floor(deck),deck.label+' opposite gallery');
+          yield;
+        }
       }
       const lightwell=new Atelier();
       suspendedDisplay(lightwell,mill);
@@ -114,9 +123,12 @@ export function mountSaigonCentre(parent:T.Object3D){
     const start=performance.now(),group=new T.Group(),studio=near.mill.floor(d);
     group.name=d.label+' architectural detail';
     const kit=new Atelier();
-    columns(kit,d);
+    columns(kit,d,floorPlan(d).columns);
     kit.emit(group,studio,d.label+' supports');
     lightingGrid(group,studio,d);
+    near.plates[d.index].retail=createRetail(group,d,near.mill,library,retailStats);
+    const ribbon=near.plates[d.index].ribbon;
+    if(ribbon)ribbon.visible=false;
     near.group.add(group);
     near.plates[d.index].detail=group;
     near.plates[d.index].seen=last;
@@ -130,6 +142,8 @@ export function mountSaigonCentre(parent:T.Object3D){
     },true);
   }
   function release(p:Tier){
+    p.retail?.dispose();p.retail=undefined;
+    if(p.ribbon)p.ribbon.visible=true;
     if(p.detail){discardBatch(p.detail);p.detail=undefined;stats.released++;}
   }
   function unload(){
@@ -193,18 +207,23 @@ export function mountSaigonCentre(parent:T.Object3D){
       const hot=j===i&&front<=58||j===target?.index||j===next?.index;
       if(hot)p.seen=last;
       if(!hot&&(front>79||Math.abs(i-j)>1||last-p.seen>8))release(p);
-      else p.detail.visible=hot||Math.abs(feet-LEVELS[j].y)<4.3;
+      else {
+        p.detail.visible=hot||Math.abs(feet-LEVELS[j].y)<4.3;
+        if(p.ribbon)p.ribbon.visible=!p.detail.visible;
+        p.retail?.update(dt,x,z,i===j,!inside,look.x,look.z,compact);
+      }
     });
   }
   function preparePass(camera:T.PerspectiveCamera){
     stats.enclosed=false;
     if(!near)return;
+    camera.getWorldDirection(look);
     const x=camera.position.x-ORIGIN_X,z=camera.position.z-ORIGIN_Z;
     const d=nearestDeck(camera.position.y-1.62);
     if(!includes(d.outline,x,z)||onTerrace(d,x,z))return;
     // Preserve the street at doors and the open garden. Street simulation
     // and streaming continue regardless of the temporary camera mask.
-    if(d===GROUND&&d.walls.some(b=>borderDistance(b,x,z)<15))return;
+    if(d===GROUND&&d.walls.some(b=>borderDistance(b,x,z)<(x< -52?15:8)))return;
     if(d.index>STREET&&(x< -53||(x< -27&&z>2.5&&d.index>=5)))return;
     const mask=camera.layers.mask;
     camera.layers.set(GALLERY_LAYER);stats.enclosed=true;
@@ -217,7 +236,10 @@ export function mountSaigonCentre(parent:T.Object3D){
   return {
     root,hooks:motion.hooks,prepare,update,motion,preparePass,zone,roofs:roofRuns(ORIGIN_X,ORIGIN_Z),
     stats:()=>({...stats,near:!!near,detail:near?.plates.flatMap((p,i)=>p.detail?[LEVELS[i].label]:[])??[],
-      labels:near?.mill.print.used??0,queued,phase:motion.time}),
+      labels:near?.mill.print.used??0,queued,phase:motion.time,
+      retail:{...retailStats,library:library.size,
+        tiles:near?.plates.reduce((n,p)=>n+(p.retail?.count??0),0)??0,
+        waiting:near?.plates.reduce((n,p)=>n+(p.retail?.waiting??0),0)??0}}),
     dispose(){
       if(dead)return;
       dead=true;unload();motion.dispose();

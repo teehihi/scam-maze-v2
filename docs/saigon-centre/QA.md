@@ -75,3 +75,16 @@ Run `pnpm build:game`, serve the build with `pnpm --filter @scammaze/game exec v
 The separate `--mode=ride --width=480 --height=270 --software` run used the production /saigon build at the atrium. The player stepped on, released movement input and rose from L1 to L2. Across 454 observed frames, 22.46 s of game time produced 13.70 m along the incline and combs, matching 0.61 m per game second. Local Z stayed at 10.73 m to the sampled millimetre. Time and distance are both referenced to the last position and phase of the preceding input command, including one moving tick before the next call. The [samples](evidence/passive-ride.json) include wall time since the observation command. Wall time is considerably longer than simulation time on this machine. The [arrival](evidence/passive-ride.jpg) is after the player stepped away and turned back. Check handrail registration and repeated ride cycles separately.
 
 The floor plan suite has 80 passing tests across eight files. The new tests intersect actual polygons to check slab voids, approach and landing strips, the perimeter and neighbouring units. A second test flood-fills static avatar constraints from the public lift at 400 mm intervals with a 280 mm horizontal clearance. It covers approaches to both lift banks, public stair lanes, exterior doors, counters, islands, store openings and the inner half of full-depth rooms. It found narrow access at L4 tea and L5 dining, both corrected. Items are checked against their corresponding unit. Repeat in the occupied game before accepting the spaces.
+
+## Retail pass
+
+All 81 Saigon Centre tests passed across nine files. The game TypeScript build and Vite production bundle passed. The new geometry test opens every occupied sector, validates bounding spheres, indices, normals and layer masks, then evicts each floor. Each floor returns the shared mesh count to zero. The test uses a deterministic work queue and mocked 2D drawing context. It cannot establish image quality.
+
+Two rounds of /saigon captures exposed a blank return behind the L3 sports shops and identical cosmetics advertisements. Added display windows, lit mirrors, cosmetics testers and different artwork. These are direct game canvas captures from diagnostic camera cuts, clear weather at 13h, vertical FOV 64°, SwiftShader. Coordinates are local (x, feet y, z), yaw and pitch in radians.
+
+| View | Local pose | Angles | Render buffer |
+| --- | --- | --- | --- |
+| [L1 beauty](evidence/beauty-fit.jpg) | (−10.75, 0.72, 4.62) | 0.63, −0.139 | 856 × 482 |
+| [L1 south window](evidence/return-fit.jpg) | (−7.90, 0.72, 16.80) | 3.14, 0.04 | 856 × 482 |
+
+The [L3 diagnostic sample](evidence/retail-geometry.json) includes a 131.6 ms peak assembly slice and 41.5 ms maximum retail job. These are JS wall times during a multi-floor pose change. No hardware timing is inferred. Reduce synchronous floor work and improve distant mannequin detail, rear contrast, public seating, light bounce and human activity. Earlier traversal results precede the live fitting collisions.

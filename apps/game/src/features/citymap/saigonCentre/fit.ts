@@ -41,6 +41,12 @@ export const catering = (u: Use) =>
   u === 'bakery' ||
   u === 'court' ||
   u === 'dessert';
+// Shallow tenancies along the south arc have their entrances on the
+// opposite corridor. They also have public windows over the atrium.
+// Match the bearing and lease line, irrespective of a change in tenant.
+export function facesVoid(b: Bay) {
+  return b.dx < -0.99 && b.z > 29 && b.z < 32.85 && b.x > -18 && b.x < 6.75;
+}
 export const garments = (u: Use) => u === 'fashion' || u === 'denim' || u === 'sport' || u === 'kids';
 export const valuables = (u: Use) => u === 'jewels' || u === 'watch' || u === 'optics';
 export const bodyCare = (u: Use) => u === 'perfume' || u === 'cosmetics' || u === 'salon';
