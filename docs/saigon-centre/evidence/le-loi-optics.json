@@ -1,0 +1,442 @@
+{
+  "before": "3de61f5c518f362132b7643b4b26426baa3177c6",
+  "after": "ce4c636c29a1a5677fdd162b6095fe930564371d",
+  "route": "/saigon",
+  "timebase": "Independent camera cuts, not a walk. Per-pose arrays are [before, after]. Median of five synchronous software-renderer readbacks. Resource counts from renderer.info at the last frame. Heap is JS only. Chromium RSS is a sampled process sum. No hardware FPS or GPU timing. The initial after run ended when the browser closed while turning towards the city. Only its three successful pairs are used. Other views run separately, with different warmup, street actors, weather animation and system load. See each original report.",
+  "viewport": [
+    960,
+    540
+  ],
+  "browser": "158.0.8127.0",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "runs": {
+    "ON-01base": {
+      "start": "2026-12-14T17:54:11.704Z",
+      "readyMs": 24810,
+      "errors": [
+        "net::ERR_EMPTY_RESPONSE https://fonts.googleapis.com/css2",
+        "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+      ],
+      "complete": true,
+      "requestedViews": [
+        "le-loi",
+        "day",
+        "oblique",
+        "outbound",
+        "evening",
+        "night",
+        "rain"
+      ],
+      "collected": [
+        "le-loi",
+        "day",
+        "oblique",
+        "outbound",
+        "evening",
+        "night",
+        "rain"
+      ],
+      "startAvailableKiB": 6316364,
+      "minAvailableKiB": 1579484,
+      "processRssKiB": 4036672
+    },
+    "ON-01after": {
+      "start": "2026-12-14T18:13:51.257Z",
+      "readyMs": 39354,
+      "errors": [
+        "net::ERR_EMPTY_RESPONSE https://fonts.googleapis.com/css2",
+        "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+      ],
+      "complete": false,
+      "requestedViews": [
+        "le-loi",
+        "day",
+        "oblique",
+        "outbound",
+        "evening",
+        "night",
+        "rain"
+      ],
+      "collected": [
+        "le-loi",
+        "day",
+        "oblique"
+      ],
+      "startAvailableKiB": 4042700,
+      "minAvailableKiB": 1365804,
+      "processRssKiB": 2865996
+    },
+    "ON-01weather": {
+      "start": "2026-12-14T18:25:43.429Z",
+      "readyMs": 54432,
+      "errors": [
+        "net::ERR_EMPTY_RESPONSE https://fonts.googleapis.com/css2",
+        "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+      ],
+      "complete": true,
+      "requestedViews": [
+        "evening",
+        "night",
+        "rain"
+      ],
+      "collected": [
+        "evening",
+        "night",
+        "rain"
+      ],
+      "startAvailableKiB": 4191984,
+      "minAvailableKiB": 1867972,
+      "processRssKiB": 2261052
+    },
+    "ON-01out": {
+      "start": "2026-12-14T18:31:56.161Z",
+      "readyMs": 31869,
+      "errors": [
+        "net::ERR_EMPTY_RESPONSE https://fonts.googleapis.com/css2",
+        "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+      ],
+      "complete": true,
+      "requestedViews": [
+        "outbound"
+      ],
+      "collected": [
+        "outbound"
+      ],
+      "startAvailableKiB": 6448252,
+      "minAvailableKiB": 2392392,
+      "processRssKiB": 4068944
+    }
+  },
+  "poses": {
+    "le-loi": {
+      "afterRun": "ON-01after",
+      "hour": 13,
+      "weather": "clear",
+      "eye": [
+        421.5,
+        1.7838611821488808,
+        -34.33
+      ],
+      "yaw": -1.608,
+      "pitch": 0.142,
+      "fov": 64,
+      "exposure": 1.2592509378827565,
+      "wetness": 0.04,
+      "cloud": 0.18,
+      "rain": 0,
+      "maxMatrixAbsDelta": 0.0,
+      "sha256": [
+        "d558f0d9a79865df47885036693f8736a5945e91ca2b4fba1c70e7ca413c6db4",
+        "539e2b82f5d701c52a07b43628ad134a77ad5626f62981036b3ea4d23e981eb9"
+      ],
+      "pctAnyChannelOver8": 51.785,
+      "medianReadMs": [
+        3364.4,
+        8280.6
+      ],
+      "calls": [
+        409,
+        409
+      ],
+      "tri": [
+        667197,
+        667869
+      ],
+      "heap": [
+        639443289,
+        596587617
+      ],
+      "textures": [
+        133,
+        134
+      ],
+      "geometries": [
+        344,
+        345
+      ]
+    },
+    "day": {
+      "afterRun": "ON-01after",
+      "hour": 13,
+      "weather": "clear",
+      "eye": [
+        429.6,
+        1.78084667723044,
+        -34.6
+      ],
+      "yaw": -1.6852,
+      "pitch": 0.042,
+      "fov": 64,
+      "exposure": 1.2599536648008232,
+      "wetness": 0.04,
+      "cloud": 0.18,
+      "rain": 0,
+      "maxMatrixAbsDelta": 0.0,
+      "sha256": [
+        "4c8e93221ed95fb05f0222f393d43cc206bdd0c3f1a3107e9934980c2411e798",
+        "a66dc07d1b2bf9d6a75f13dfb2c101decf9e479232218b09bf528c31ab1b311f"
+      ],
+      "pctAnyChannelOver8": 46.252,
+      "medianReadMs": [
+        4962.1,
+        8221.3
+      ],
+      "calls": [
+        399,
+        399
+      ],
+      "tri": [
+        724977,
+        725649
+      ],
+      "heap": [
+        592084945,
+        577891224
+      ],
+      "textures": [
+        135,
+        136
+      ],
+      "geometries": [
+        360,
+        361
+      ]
+    },
+    "oblique": {
+      "afterRun": "ON-01after",
+      "hour": 13,
+      "weather": "clear",
+      "eye": [
+        427.65,
+        1.7770436428887084,
+        -25.9
+      ],
+      "yaw": -0.69,
+      "pitch": 0.12,
+      "fov": 64,
+      "exposure": 1.259996758935213,
+      "wetness": 0.04,
+      "cloud": 0.18,
+      "rain": 0,
+      "maxMatrixAbsDelta": 0.0,
+      "sha256": [
+        "c8a32a4351b72e29d57f78c04e26f4ff2629edf5ac8e656b4dac41907536d295",
+        "30ed372493f8318a7431ca18d3f10d2d4c4c693919c6136cfe635b05fbc0ede6"
+      ],
+      "pctAnyChannelOver8": 24.274,
+      "medianReadMs": [
+        3778.1,
+        6340.5
+      ],
+      "calls": [
+        398,
+        398
+      ],
+      "tri": [
+        671019,
+        671691
+      ],
+      "heap": [
+        619635636,
+        587356048
+      ],
+      "textures": [
+        145,
+        146
+      ],
+      "geometries": [
+        390,
+        390
+      ]
+    },
+    "outbound": {
+      "afterRun": "ON-01out",
+      "hour": 13,
+      "weather": "clear",
+      "eye": [
+        442.3,
+        2.336257712098822,
+        -30.52
+      ],
+      "yaw": 1.095,
+      "pitch": -0.035,
+      "fov": 64,
+      "exposure": 1.259999802910647,
+      "wetness": 0.04,
+      "cloud": 0.18,
+      "rain": 0,
+      "maxMatrixAbsDelta": 0.0,
+      "sha256": [
+        "b86dd4ee04dd82f660d5b6551d5931b2717a72308051185a5027873677c684cf",
+        "123e95948815cb9d7a2d428c0e53737290baa0e51c2a25854794099bbaf8890a"
+      ],
+      "pctAnyChannelOver8": 28.855,
+      "medianReadMs": [
+        6250.8,
+        4892.1
+      ],
+      "calls": [
+        8476,
+        8323
+      ],
+      "tri": [
+        4759135,
+        4046309
+      ],
+      "heap": [
+        628763415,
+        563209648
+      ],
+      "textures": [
+        658,
+        614
+      ],
+      "geometries": [
+        9037,
+        8992
+      ]
+    },
+    "evening": {
+      "afterRun": "ON-01weather",
+      "hour": 18,
+      "weather": "clear",
+      "eye": [
+        429.6,
+        1.779561382556827,
+        -34.6
+      ],
+      "yaw": -1.6852,
+      "pitch": 0.042,
+      "fov": 64,
+      "exposure": 1.3205260138967572,
+      "wetness": 0.04,
+      "cloud": 0.18,
+      "rain": 0,
+      "maxMatrixAbsDelta": 0.0,
+      "sha256": [
+        "31a3f8a5b0f8292b4af75c0bb5316d451bd0accf9eb781f78292c9e5f2461f49",
+        "95da756ecd0308d3bc3bb5163f0738d15ce58eb2ebc10bf70a97fb1b2a98a57d"
+      ],
+      "pctAnyChannelOver8": 53.301,
+      "medianReadMs": [
+        5294.9,
+        4074
+      ],
+      "calls": [
+        399,
+        399
+      ],
+      "tri": [
+        724977,
+        725649
+      ],
+      "heap": [
+        655317096,
+        604766478
+      ],
+      "textures": [
+        686,
+        134
+      ],
+      "geometries": [
+        9064,
+        360
+      ]
+    },
+    "night": {
+      "afterRun": "ON-01weather",
+      "hour": 21,
+      "weather": "clear",
+      "eye": [
+        429.6,
+        1.7830832732843247,
+        -34.6
+      ],
+      "yaw": -1.6852,
+      "pitch": 0.042,
+      "fov": 64,
+      "exposure": 1.4108486645811382,
+      "wetness": 0.04,
+      "cloud": 0.18,
+      "rain": 0,
+      "maxMatrixAbsDelta": 0.0,
+      "sha256": [
+        "7bbb55430bb898f29d937c6f4387ae80756b4ecbc73a6179379c24f6f42539f6",
+        "946f6b334b8fab62d9c7fb628e153ca591f31a2428814b2c71265f171a81fcbd"
+      ],
+      "pctAnyChannelOver8": 60.502,
+      "medianReadMs": [
+        3923.6,
+        3669.4
+      ],
+      "calls": [
+        398,
+        398
+      ],
+      "tri": [
+        724945,
+        725617
+      ],
+      "heap": [
+        626507975,
+        522867794
+      ],
+      "textures": [
+        686,
+        135
+      ],
+      "geometries": [
+        9065,
+        360
+      ]
+    },
+    "rain": {
+      "afterRun": "ON-01weather",
+      "hour": 13,
+      "weather": "monsoon",
+      "eye": [
+        429.6,
+        1.7837851425520728,
+        -34.6
+      ],
+      "yaw": -1.6852,
+      "pitch": 0.042,
+      "fov": 64,
+      "exposure": 1.274934897244554,
+      "wetness": 1,
+      "cloud": 0.96,
+      "rain": 1,
+      "maxMatrixAbsDelta": 0.0,
+      "sha256": [
+        "2fef564c7a679f668ca108788008f711a7cf8257dd54b7179d84ac017ebe86b2",
+        "a721b4aebdcd76e13647f2444f90eb19c57aa1abefa7a61aa6db90556c86ba85"
+      ],
+      "pctAnyChannelOver8": 55.428,
+      "medianReadMs": [
+        5167,
+        5848.1
+      ],
+      "calls": [
+        403,
+        403
+      ],
+      "tri": [
+        725621,
+        726293
+      ],
+      "heap": [
+        624875123,
+        528833526
+      ],
+      "textures": [
+        689,
+        138
+      ],
+      "geometries": [
+        9069,
+        364
+      ]
+    }
+  }
+}

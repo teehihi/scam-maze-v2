@@ -96,3 +96,7 @@ See [the visual survey](REFERENCES.md#l3-sports-and-training) and [runtime evide
 ## Seven public approaches · December 14
 
 Follow-up to the L5 fit-out on PR `287d6b7`. Reviewed the route from B2 to L5. The coffee wall at ĐÁ, B1 light boxes and NÂU, L1 information island with a directory, LES PAS on L2, TRÒN on L3, the NẾP portal displays on L4 and the L5 atrium now have distinct focal points. Shared changes cover the lift indexes, escalator destinations, entrance reflection and skylight. The lift and stair geometry used for movement, the L4 garden and the L1 windows are unchanged. The next checks are character placement in this layout and the complete walk.
+
+## 15 December · Lê Lợi envelope
+
+The active PR #26 writer for this pass is Something's Codex. Source checkpoint `ce4c636c29a1a5677fdd162b6095fe930564371d` follows `3de61f5c518f362132b7643b4b26426baa3177c6`. See [the matched entrance observations](QA.md#le-loi-entrance-comparison). No changes to the 858 map operations, level datums, tenant names, collision or L1 cosmetics. Lighting and glass beyond the entrance, physical GPU timing and a calibrated real camera remain open.

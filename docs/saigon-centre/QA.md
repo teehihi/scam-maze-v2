@@ -349,3 +349,46 @@ Started at the L5 lift lobby with a separate QA fixture. With real browser input
 - The L5 tail used a separate fixture at the exact position and heading where the long walk stopped. It is not a hidden cut, splice or extension of the one-take film. The tail passed (exit 0): 760 contiguous 416 × 234 frames / 38 seconds / 67.43103 m horizontally, maximum 0.21001 m per frame. With real walk input the TSUKI food stand stopped forward travel at z=5.79491, then the route went around it and through the actual TSUKI aisle to its sushi bar, back into the arcade, and into the hot-pot restaurant. Final L5 height check passed. Representative video frames and original Sushi and Hot Pot frames were visually reviewed. These are traversability checks, not a visual approval.
 - L2 Save/Continue passed (exit 0): one known startup fixture, move 1.26 m and change facing, save and return to the menu, press Continue, then save again. The recorded position, yaw and pitch before and after Continue matched exactly (0 m drift). This does not verify other saves or the outdoor return after the lift. The evidence does not cover audio.
 - [Exact evidence summary](evidence/night-l5-save-summary.json). Candidate NYKE artwork and the ÉTÉ debug sample were not part of production QA. Visual comparisons, all-floor re-review on hardware, variation and ambience, and chapter-wide regression remain open.
+
+## Le Loi entrance comparison
+
+Compared production `3de61f5` with the source tree of `ce4c636` at the actual /saigon entry. The post-change survey driver was also used for the earlier production bundle. [Original PNG pair before](https://vngnntdots.slack.com/files/U0CRT8G52T1/F0CSBB4SEUD/scammaze-le-loi-13h-3de61f5.png) · [after](https://vngnntdots.slack.com/files/U0CRT8G52T1/F0CS18TMW15/scammaze-le-loi-13h-ce4c636.png) · [all 14 PNGs and raw reports](https://vngnntdots.slack.com/files/U0CRT8G52T1/F0CTB6AT4HW/scammaze-le-loi-7-cap.zip) · [camera, hashes and measurements](evidence/le-loi-optics.json).
+
+All seven pairs passed. Maximum absolute camera or projection component difference was 0. Fixed FOV 64°, 960 × 540, DPR 1. Recorded eye height cancels the standing motion and the post-change run reuses the measured exposure. Clock, weather, cloud, rain and ground wetness agree per pair. People, individual raindrops and traffic remain live. The environment was Chromium 158.0.8127.0 with SwiftShader on INTEL(R) XEON(R) PLATINUM 8573C. The optional Google Fonts stylesheet request failed in the preview. No external image or lettering was pasted into a frame.
+
+| Sightline | Calls | Triangles | Textures | Geometries | Median sync read ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| le-loi | 409 / 409 | 667197 / 667869 | 133 / 134 | 344 / 345 | 3364.4 / 8280.6 |
+| day | 399 / 399 | 724977 / 725649 | 135 / 136 | 360 / 361 | 4962.1 / 8221.3 |
+| oblique | 398 / 398 | 671019 / 671691 | 145 / 146 | 390 / 390 | 3778.1 / 6340.5 |
+| outbound | 8476 / 8323 | 4759135 / 4046309 | 658 / 614 | 9037 / 8992 | 6250.8 / 4892.1 |
+| evening | 399 / 399 | 724977 / 725649 | 686 / 134 | 9064 / 360 | 5294.9 / 4074.0 |
+| night | 398 / 398 | 724945 / 725617 | 686 / 135 | 9065 / 360 | 3923.6 / 3669.4 |
+| rain | 403 / 403 | 725621 / 726293 | 689 / 138 | 9069 / 364 | 5167.0 / 5848.1 |
+
+All columns show before / after. The last rendered frame supplies Three.js object counts and the readback median uses five samples. The counts do not measure memory in bytes. ReadPixels serializes the software pipeline. These are neither GPU timings nor estimates of hardware FPS.
+
+| Run | Valid views | Available memory at start (MiB) | Sampled browser peak RSS (MiB) | Ready (ms) |
+| --- | --- | ---: | ---: | ---: |
+| ON-01base | le-loi, day, oblique, outbound, evening, night, rain | 6168 | 3942 | 24810 |
+| ON-01after | le-loi, day, oblique | 3948 | 2799 | 39354 |
+| ON-01weather | evening, night, rain | 4094 | 2208 | 54432 |
+| ON-01out | outbound | 6297 | 3974 | 31869 |
+
+The first post-change browser closed while turning out to the street. Its three completed pairs are intact. The other four pictures were collected in separate launches without repeating those three. Memory availability, background CPU load, GPU uploads and shader warm-up differed across launches. The daytime readback slowdown warrants hardware profiling. No speed-up or memory parity claim is justified.
+
+At the acute angle the shop window returns the opposite elevation while the bags remain visible. The white pinhole pattern on the approach screen and the night grid under the canopy are reduced. Joint beads and lamp pools are visible on the threshold. The sheltered stone has a weaker reflection than the exposed paving in rain. The canopy still reads as a dark fascia from below, especially in the rain view. Its backing and projected reflections need another pass. Thin bright edges still alias at this resolution. A04 provides exterior context. Its lens has yet to be calibrated.
+
+### Reproduction
+
+Use Node 24 with the locked pnpm workspace. Build each checkout independently with `pnpm build`. Serve each production bundle on loopback using `pnpm --filter @scammaze/game exec vite preview --host 127.0.0.1 --port 4173`. Run the same survey driver from the later checkout in both cases with Playwright and Chrome installed. Use two empty output paths.
+
+```sh
+export BASE=http://127.0.0.1:4173
+export PLAYWRIGHT_MODULE="$(node -p 'require.resolve("playwright")')"
+node apps/game/scripts/qa-saigon-centre.mjs --software --mode=entranceprofile --width=960 --height=540 --out=before
+# Switch the preview to the later production build.
+node apps/game/scripts/qa-saigon-centre.mjs --software --mode=entranceprofile --width=960 --height=540 --match=before/report.json --out=after
+```
+
+The focused checks cover site, mount, movement, L1 displays and the street probe. The 49 existing checks passed. The added probe suite passed all four cases after providing a gradient in its canvas double and narrowing the byte-array type. The full pnpm build then passed, including the production lab exclusion check. No editor export, Chapter 1 or tenant migration was involved.
