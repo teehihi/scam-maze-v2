@@ -22,7 +22,7 @@ import {
 import {
   createCeramicTilePBR,
   createCorrugatedTinPBR,
-  createVietnameseBrickPBR,
+  createWorldFacadePBR,
   createWeatheredStuccoPBR,
 } from "./pbrTextures";
 import { buildRealisticPottedPlants } from "./foliageAndProps";
@@ -157,13 +157,13 @@ export function buildBoardingHouse(
   let disposed = false;
 
   // REAL Ho Chi Minh City Photographic PBR Materials (Albedo + Normal + Roughness!)
-  const wallCream = createWeatheredStuccoPBR("#ddd4be", "#585040", 4621, 3, 2);
-  const wallMint = createWeatheredStuccoPBR("#c4d2c4", "#445646", 4622, 3, 2);
-  const balconyTile = createCeramicTilePBR("#c8c0ae", "#6b665c", 6, 5, 2);
+  const wallCream = createWeatheredStuccoPBR("#ddd4be");
+  const wallMint = createWeatheredStuccoPBR("#c4d2c4");
+  const balconyTile = createCeramicTilePBR("#c8c0ae", "#6b665c", 4, 1, 1);
   const yardTile = createCeramicTilePBR("#a49e92", "#55544e", 4, 1, 1);
   yardTile.userData.saigonGround = true;
 
-  const concrete = createVietnameseBrickPBR("#b6aaa0", 2, 2);
+  const concrete = createWorldFacadePBR("concrete_wall_007", "#f3efe4", 2.2, .73, .91);
   const darkConcrete = createCeramicTilePBR("#666863", "#353733", 4, 3, 2);
   const greenIron = material(0x234a3c, 0.42, 0.68);
   const darkIron = material(0x28302e, 0.48, 0.64);
@@ -399,6 +399,7 @@ export function buildBoardingHouse(
   // Floor 2 open corridor balcony slab (X: [19.1, 31.7], Z: [-14.70, -12.40], Y = 3.20)
   box(root, [25.4, Y2 - 0.11, -13.55], [12.6, 0.22, 2.3], concrete, false);
   const balcFloor = plane(root, [25.4, Y2 + 0.004, -13.55], [12.5, 2.24], balconyTile, 0, -Math.PI / 2);
+  alignCourtyardSlabs(balcFloor);
   balcFloor.receiveShadow = true;
 
   // Support pillars under the balcony down to the courtyard
@@ -585,8 +586,8 @@ export function buildBoardingHouse(
   for (let i = 0; i < STAIR.steps; i++) {
     const stepX = STAIR.xBottom + (i + 0.5) * stepDx;
     const topY = Y1 + (i + 1) * stepDy;
-    // Solid step block extending slightly down into stringer
-    box(root, [stepX, topY - 0.14, stairMidZ], [stepDx + 0.02, 0.28, stairW], balconyTile);
+    // Project the same concrete as the sloping stringer across the risers.
+    box(root, [stepX, topY - 0.14, stairMidZ], [stepDx + 0.02, 0.28, stairW], concrete);
     // Terracotta anti-slip step nosing strip
     box(root, [stepX - stepDx * 0.46, topY + 0.004, stairMidZ], [0.045, 0.012, stairW - 0.04], terracotta, false);
   }

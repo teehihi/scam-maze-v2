@@ -3,6 +3,7 @@ import { ROAD_MIRROR_BOULEVARD_GROUP, SURVEY_ROAD_MIRROR, roadMirrorEnabled, sel
 import { SunShadowFrame, SUN_SHADOW_SETBACK } from "./sunShadowFrame";
 import type { SaigonStreetEffects } from "../../../citymap/saigonRenderBudget";
 import { saigonExtinction } from "../../../citymap/saigonSkyWeather";
+import { BAKED_AZIMUTH, SaigonSkyProbes } from "../../../citymap/saigonSkyProbes";
 import { saigonIrradiance } from "../../../citymap/saigonLightBalance";
 import * as T from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
@@ -82,6 +83,7 @@ export class AtmosphereSystem {
   private scene: T.Scene;
   private software: boolean;
   private pmrem: T.PMREMGenerator;
+  private readonly skyBlend?: SaigonSkyProbes;
   private envScene = new T.Scene();
   private envSkyMesh: T.Mesh<T.SphereGeometry,T.ShaderMaterial>;
   private pmremDay: T.WebGLRenderTarget | null = null;
@@ -172,6 +174,7 @@ export class AtmosphereSystem {
     // These probes bake from the procedural sky scene, not an equirectangular input.
     // Compiling the equirectangular conversion here adds startup work for an unused shader.
     this.pmrem = new T.PMREMGenerator(renderer);
+    if (cityExpansion) this.skyBlend = new SaigonSkyProbes(renderer);
 
     this.fog = new T.FogExp2(0x161b26, 0.0022);
     scene.fog = this.fog;
@@ -247,7 +250,8 @@ export class AtmosphereSystem {
           vec3 stormTint = mix(vec3(0.32, 0.37, 0.42), vec3(0.05, 0.06, 0.09), uNight);
           col = mix(col, stormTint, uRain * 0.58);
 
-          // Crisp Sun & Moon discs
+          // The directional key already supplies the specular solar peak.
+          #ifndef IRRADIANCE_SKY
           float sunDisc = smoothstep(0.9985, 0.9996, sunDot) * (1.0 - uRain * 0.85) * smoothstep(-0.08, 0.06, uSunDir.y);
           float sunHalo = pow(max(sunDot, 0.0), 48.0) * (1.0 - uRain * 0.75) * smoothstep(-0.12, 0.1, uSunDir.y);
           col += vec3(1.0, 0.92, 0.76) * (sunDisc * 5.0 + sunHalo * 0.85);
@@ -256,6 +260,8 @@ export class AtmosphereSystem {
           float moonDot = dot(d, moonDir);
           float moonDisc = smoothstep(0.9988, 0.9996, moonDot) * uNight * (1.0 - uCloudCover * 0.75);
           col += vec3(0.75, 0.84, 1.0) * moonDisc * 1.4;
+
+          #endif
 
           // Subtle twinkling stars at clear night
           if (d.y > 0.08 && uNight > 0.45 && uCloudCover < 0.75) {
@@ -291,7 +297,7 @@ export class AtmosphereSystem {
           // Ground hemisphere bounce for PMREM reflections
           if (d.y < 0.0) {
             vec3 groundBounce = mix(vec3(0.18, 0.17, 0.15), vec3(0.05, 0.05, 0.07), uNight);
-            col = mix(col, groundBounce, smoothstep(0.0, -0.25, d.y));
+            col = mix(col, groundBounce, 1.0 - smoothstep(-0.25, 0.0, d.y));
           }
 
           gl_FragColor = vec4(col, 1.0);
@@ -308,6 +314,7 @@ export class AtmosphereSystem {
     // Keeping probe uniforms private also prevents scheduled bakes from changing
     // the visible sky, even if the host redraws between preparation turns.
     this.envSkyMesh = new T.Mesh(new T.SphereGeometry(40, 24, 14), this.skyMat.clone());
+    if (this.skyBlend) this.envSkyMesh.material.defines.IRRADIANCE_SKY = 1;
     this.envScene.add(this.envSkyMesh);
 
     // 2. Dynamic Sun / Moon Directional Light (snapped to 8m grid for zero-shimmer crisp contact shadows!)
@@ -446,6 +453,13 @@ export class AtmosphereSystem {
 
   private selectPMREM() {
     const s = this.state;
+    if (this.skyBlend && this.pmremDay && this.pmremSunset && this.pmremNight) {
+      // Three inverts scene.environmentRotation when sampling a CubeUV atlas.
+      this.scene.environmentRotation.y = Math.atan2(this.sunDir.x, this.sunDir.z) - BAKED_AZIMUTH;
+      this.scene.environment = this.skyBlend.mix(s.sunElevation, s.cloudCover,
+        this.pmremNight.texture, this.pmremSunset.texture, this.pmremDay.texture);
+      return;
+    }
     const rt = s.nightFactor > 0.58 ? this.pmremNight : Math.abs(s.sunElevation) < 0.24 ? this.pmremSunset : this.pmremDay;
     if (rt && rt.texture !== this.scene.environment) this.scene.environment = rt.texture;
   }
@@ -689,6 +703,7 @@ export class AtmosphereSystem {
     return {
       state: { ...this.state }, automatic: this.autoWeather, effects: this.streetEffects?.tier,
       precipitation: this.rainSystem.diagnostics(),
+      skyBlends: this.skyBlend?.draws ?? 0,
       roadMirror: this.wetReflector.visible ? this.roadMirrorRegion?.id : null,
     };
   }
@@ -739,7 +754,6 @@ export class AtmosphereSystem {
 
     this.applyLighting(dt, cameraPos);
 
-    // Instant 0ms swap between pre-baked Day / Golden-Hour / Night PMREM cubemaps (ZERO runtime stutter!)
     this.selectPMREM();
 
     // Reuse the one existing target on wet, near roads. No citywide mirror or render while dry.
@@ -774,8 +788,12 @@ export class AtmosphereSystem {
 
   dispose() {
     const environment = this.scene.environment;
-    if (environment && [this.pmremDay,this.pmremSunset,this.pmremNight].some(target => target?.texture === environment))
+    if (environment && (this.skyBlend?.owns(environment) ||
+        [this.pmremDay,this.pmremSunset,this.pmremNight].some(target => target?.texture === environment))) {
       this.scene.environment = null;
+      if (this.skyBlend) this.scene.environmentRotation.y = 0;
+    }
+    this.skyBlend?.dispose();
     this.envSkyMesh.geometry.dispose();
     this.envSkyMesh.material.dispose();
     this.pmremDay?.dispose();

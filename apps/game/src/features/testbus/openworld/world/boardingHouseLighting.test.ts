@@ -10,7 +10,7 @@ import { buildBoardingHouse, COURTYARD_Y, FLOOR2_Y, STAIR } from "./boardingHous
 vi.mock("./pbrTextures", () => {
   const paint = () => new T.MeshStandardMaterial();
   return { createCeramicTilePBR: paint, createCorrugatedTinPBR: paint,
-    createVietnameseBrickPBR: paint, createWeatheredStuccoPBR: paint };
+    createWorldFacadePBR: paint, createWeatheredStuccoPBR: paint };
 });
 vi.mock("./foliageAndProps", () => ({buildRealisticPottedPlants: () => {}}));
 vi.mock("../simulation/scene-kit", async original => {

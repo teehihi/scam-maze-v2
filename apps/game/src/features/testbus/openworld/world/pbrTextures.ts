@@ -100,6 +100,7 @@ function loadPhotoTex(
 }
 
 export const SAIGON_SHADER_UNIFORMS = {
+  uSurfaceWind: { value: new T.Vector2() },
   uWetness: { value: 0.86 },
   uStandingWater: { value: 0 },
   uFilm: { value: 0 },
@@ -113,14 +114,15 @@ export function injectTropicalWeathering(
   mat: T.MeshStandardMaterial,
   mode: "wall" | "floor",
   strength = 1.0,
+  worldTile?: number,
 ) {
-  mat.customProgramCacheKey = () => `saigon-weather-v2-${mode}-${strength.toFixed(1)}`;
+  mat.customProgramCacheKey = () => `saigon-weather-v3-${mode}-${strength}-${worldTile ?? "uv"}`;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uSaigonWet = SAIGON_SHADER_UNIFORMS.uWetness;
-    if (mode === "floor") Object.assign(shader.uniforms, groundShelterUniforms, {
-      uSaigonStanding: SAIGON_SHADER_UNIFORMS.uStandingWater,
-      uSaigonFilm: SAIGON_SHADER_UNIFORMS.uFilm,
-    });
+    Object.assign(shader.uniforms, groundShelterUniforms);
+    shader.uniforms.uSaigonFilm = SAIGON_SHADER_UNIFORMS.uFilm;
+    if (mode === "floor") shader.uniforms.uSaigonStanding = SAIGON_SHADER_UNIFORMS.uStandingWater;
+    else shader.uniforms.uSurfaceWind = SAIGON_SHADER_UNIFORMS.uSurfaceWind;
 
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vSaigonWorld;\nvarying vec3 vSaigonNorm;")
@@ -132,12 +134,14 @@ export function injectTropicalWeathering(
            surfacePoint = instanceMatrix * surfacePoint;
          #endif
          vSaigonWorld = (modelMatrix * surfacePoint).xyz;
-         vSaigonNorm = inverseTransformDirection(transformedNormal, viewMatrix);`,
+         vSaigonNorm = inverseTransformDirection(transformedNormal, viewMatrix);
+         ${worldTile ? projectFacadeUV(worldTile) : ""}`,
       );
 
     const noiseLib = /* glsl */ `
-      uniform float uSaigonWet;
-      ${mode === "floor" ? groundShelterGLSL + "uniform float uSaigonFilm, uSaigonStanding;" : ""}
+      ${groundShelterGLSL}
+      uniform float uSaigonWet, uSaigonFilm;
+      ${mode === "floor" ? "uniform float uSaigonStanding;" : "uniform vec2 uSurfaceWind;"}
       varying vec3 vSaigonWorld;
       varying vec3 vSaigonNorm;
       float sHash(vec2 p) {
@@ -171,12 +175,22 @@ export function injectTropicalWeathering(
           float macroN = sFbm(wpWall * 0.22);
           float microN = sNoise(wpWall * 1.45);
           float macroVar = 1.0 + ((macroN - 0.5) * 0.24 + (microN - 0.5) * 0.08) * ${strength.toFixed(2)};
-          // Authentic ground-only rising tropical dampness & moss (strictly y < 1.85m, ZERO repeating sky bands!)
-          float baseDamp = 1.0 - smoothstep(0.08, 1.85, max(vSaigonWorld.y, 0.0));
+          // Capillary stains rise from the ground, never from a UV seam.
+          float dampHeight = .42 + .65 * macroN + .23 * microN;
+          float baseDamp = 1.0 - smoothstep(.13, dampHeight, vSaigonWorld.y);
           float dripMask = smoothstep(0.54, 0.86, sNoise(vec2((vSaigonWorld.x + vSaigonWorld.z) * 1.35, vSaigonWorld.y * 0.16)));
           float wallVert = 1.0 - abs(vSaigonNorm.y);
           float grime = clamp((baseDamp * (0.38 + uSaigonWet * 0.22) + dripMask * 0.14) * wallVert, 0.0, 0.52) * ${strength.toFixed(2)};
-          diffuseColor.rgb *= macroVar * mix(vec3(1.0), vec3(0.42, 0.44, 0.39), grime);
+          // Test outside the wall so its roof matters only at an overhang.
+          float wallWater = 0.;
+          if (uSaigonFilm > .001 && wallVert > .1) {
+            float openWall = groundExposure(vSaigonWorld + vSaigonNorm * .23);
+            float spray = max(0., -dot(vSaigonNorm.xz, uSurfaceWind));
+            wallWater = uSaigonFilm * openWall * wallVert *
+              min(1., .18 + .62 * spray + .19 * dripMask + .22 * baseDamp);
+          }
+          diffuseColor.rgb *= macroVar * mix(vec3(1.0), vec3(0.42, 0.44, 0.39), grime)
+                            * (1. - .24 * wallWater);
         `
         : /* glsl */ `
           float slabMacro = sNoise(vSaigonWorld.xz * .34);
@@ -197,7 +211,11 @@ export function injectTropicalWeathering(
       .replace("#include <common>", `#include <common>\n${noiseLib}`)
       .replace("#include <map_fragment>", `#include <map_fragment>\n${fragPatch}`);
 
-    if (mode === "floor") {
+    if (mode === "wall") {
+      shader.fragmentShader = shader.fragmentShader.replace("#include <roughnessmap_fragment>", `
+        #include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, min(.32, roughnessFactor), wallWater);`);
+    } else {
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <metalnessmap_fragment>", `
           #include <metalnessmap_fragment>
@@ -217,26 +235,13 @@ export function injectTropicalWeathering(
   };
 }
 
-/** Real Saigon weathered plaster/stucco walls with photographic normal relief + tropical dampness weathering */
-export function createWeatheredStuccoPBR(
-  baseHex: string,
-  _stainHex = "#787264",
-  _seed = 101,
-  repeatX = 2,
-  repeatY = 2,
-): T.MeshStandardMaterial {
-  const map = loadPhotoTex("drive-look/stucco-map.webp", true, repeatX, repeatY);
-  const normalMap = loadPhotoTex("drive-look/stucco-normal.webp", false, repeatX, repeatY);
-  const mat = new T.MeshStandardMaterial({
-    color: new T.Color(baseHex),
-    map,
-    normalMap,
-    normalScale: new T.Vector2(1.15, 1.15),
-    roughness: 0.9,
-    metalness: 0.02,
-  });
-  injectTropicalWeathering(mat, "wall", 1.0);
-  return mat;
+/** The old photograph includes a damp plinth. Repeating it on every face
+ * also repeated that plinth across windows and upper floors. Use the neutral
+ * plaster scan and let the metre-scale weathering mask place the stains. */
+export function createWeatheredStuccoPBR(baseHex: string): T.MeshStandardMaterial {
+  const plaster = createWorldFacadePBR("painted_plaster_wall", baseHex, 2.85, .68, .92);
+  plaster.color.multiplyScalar(1.20);
+  return plaster;
 }
 
 /**
@@ -263,33 +268,29 @@ export function createWorldFacadePBR(
     roughness,
     metalness: 0.02,
   });
-  injectTropicalWeathering(mat, "wall", 0.9);
-  const weather = mat.onBeforeCompile;
-  mat.customProgramCacheKey = () => `saigon-q1-facade-${tileMeters.toFixed(2)}`;
-  mat.onBeforeCompile = (shader, renderer) => {
-    weather.call(mat, shader, renderer);
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <uv_vertex>",
-      `#include <uv_vertex>
-      {
-        vec4 fwp = modelMatrix * vec4(position, 1.0);
-        vec3 fn = abs(normalize(mat3(modelMatrix) * normal));
-        vec2 fuv = fn.y > 0.7 ? fwp.xz : (fn.x > fn.z ? vec2(fwp.z, fwp.y) : vec2(fwp.x, fwp.y));
-        fuv /= ${tileMeters.toFixed(3)};
-        #ifdef USE_MAP
-          vMapUv = fuv;
-        #endif
-        #ifdef USE_NORMALMAP
-          vNormalMapUv = fuv;
-        #endif
-        #ifdef USE_ROUGHNESSMAP
-          vRoughnessMapUv = fuv;
-        #endif
-      }`,
-    );
-  };
+  injectTropicalWeathering(mat, "wall", .9, tileMeters);
   return mat;
 }
+
+/** Project after the instance and model transforms so merged trim,
+ * stair risers and instanced facades all use the same metre scale. */
+function projectFacadeUV(tileMeters: number) {
+  return /* glsl */ `
+    vec3 fn = abs(vSaigonNorm);
+    vec2 fuv = fn.y > .7 ? vSaigonWorld.xz :
+      (fn.x > fn.z ? vSaigonWorld.zy : vSaigonWorld.xy);
+    fuv /= ${tileMeters.toFixed(3)};
+    #ifdef USE_MAP
+      vMapUv = fuv;
+    #endif
+    #ifdef USE_NORMALMAP
+      vNormalMapUv = fuv;
+    #endif
+    #ifdef USE_ROUGHNESSMAP
+      vRoughnessMapUv = fuv;
+    #endif`;
+}
+
 /** Real Vietnamese weathered brick wall with matched photographic normal & roughness maps */
 export function createVietnameseBrickPBR(
   tintHex = "#d6c2b4",

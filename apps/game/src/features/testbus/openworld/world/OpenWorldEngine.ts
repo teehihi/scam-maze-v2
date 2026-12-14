@@ -2630,6 +2630,7 @@ export class OpenWorldEngine {
     const shelter = indoors || viewMode ? 1 : this.atmosphere.rainShelter;
     this.traffic.audio.setRain(atm.rainIntensity, atm.windStrength, atm.waterFilm,
       viewMode || indoors ? "awning" : this.atmosphere.rainRoof);
+    SAIGON_SHADER_UNIFORMS.uSurfaceWind.value.set(atm.windX, atm.windZ).multiplyScalar(atm.windStrength);
     SAIGON_SHADER_UNIFORMS.uStandingWater.value = atm.puddles;
     SAIGON_SHADER_UNIFORMS.uFilm.value = atm.waterFilm;
     SAIGON_SHADER_UNIFORMS.uWetness.value = atm.wetness;

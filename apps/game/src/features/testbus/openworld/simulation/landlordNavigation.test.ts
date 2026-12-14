@@ -111,7 +111,7 @@ it("leaves from the withdrawn seat and resumes a saved sidestep without restarti
 vi.mock("../world/pbrTextures",()=> {
   const paint=()=>new T.MeshStandardMaterial();
   return {createCeramicTilePBR:paint,createCorrugatedTinPBR:paint,
-    createVietnameseBrickPBR:paint,createWeatheredStuccoPBR:paint};
+    createWorldFacadePBR:paint,createWeatheredStuccoPBR:paint};
 });
 vi.mock("../world/foliageAndProps",()=>({buildRealisticPottedPlants:()=>{}}));
 vi.mock("./scene-kit",async original=>{

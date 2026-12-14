@@ -80,6 +80,7 @@ export function mountPoolBankReflection(parent: T.Object3D, bounds: CityRect, su
       dst.visible = src.visible && !!src.parent?.visible;
     }
     bank.environment = scene.environment;
+    bank.environmentRotation.copy(scene.environmentRotation);
     bank.environmentIntensity = scene.environmentIntensity;
     const oldAlpha=renderer.getClearAlpha();
     renderer.getClearColor(clear);
