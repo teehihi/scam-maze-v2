@@ -39,3 +39,17 @@ Dev QA: `/chapter-meal-lab.html?start=order&photo=1&lite=1&shade=1` opens the
 isolated Scene 06 with the same React controls, action store, meal assets and
 merchant/hand motion as the playable scene. The diagnostic camera in this
 fixture is not part of the production bundle or an end-to-end Chapter 1 run.
+
+## Checks and evidence
+
+- 94 focused tests cover live-menu state, the old and new save ledgers,
+  one-bite/early exit, tray and glass attachment, utensil clearance and the
+  real through-holes in the caddy geometry.
+- The recorded S06 runtime accepted one purchase: 2,500,000₫ → 2,465,000₫,
+  exactly one rice transaction; 3 ml released to the rice, one bite and one
+  sip; Finish did not debit; the same tray and glass were removed at the
+  end of Hạnh's return. Fixed tableware remained on the tabletop.
+- The footage was captured with the dev fixture and compressed in time
+  between sampled frames. It is silent, not footage of a continuous story
+  playthrough. PNGs are fresh game captures, not concept images. Bottle
+  and caddy detail screenshots come from the later material polish.

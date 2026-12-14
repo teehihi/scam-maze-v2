@@ -38,10 +38,10 @@ export function setLunchTable(root: T.Group, site: { x:number; y:number; z:numbe
         s.vertexShader='varying vec3 vRiceSteel;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRiceSteel=(modelMatrix*vec4(position,1.)).xyz;');
         s.fragmentShader='varying vec3 vRiceSteel;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
           float top=smoothstep(.703,.729,vRiceSteel.y-${floor});
-          float brushed=sin(vRiceSteel.z*4460.+sin(vRiceSteel.x*17.)*.4);
+          float brushed=sin(vRiceSteel.z*4460.+sin(vRiceSteel.x*17.)*.4)*(1.-smoothstep(.6,2.4,fwidth(vRiceSteel.z)*4460.));
           float stains=sin(vRiceSteel.x*65.)*sin(vRiceSteel.z*68.);
           roughnessFactor=mix(roughnessFactor,.43+.052*brushed+.022*stains,top);
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.415,.413)*(.95+.036*brushed+.02*stains),.69*top);`)
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.415,.413)*(.95+.036*brushed+.02*stains),.86*top);`)
           .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.56,top);');
       };
       metal.customProgramCacheKey=()=> 'rice-table-brushed-'+floor;

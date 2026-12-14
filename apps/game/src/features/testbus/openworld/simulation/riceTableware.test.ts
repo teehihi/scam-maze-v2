@@ -9,11 +9,11 @@ it('uses open real holes, a rolled rim and actual utensils',()=>{
   cup.updateMatrixWorld(true);
   const nearWall=(angle:number)=>{
     const direction=new Vector3(Math.sin(angle),0,Math.cos(angle));
-    const eye=direction.clone().multiplyScalar(.058);eye.y=.016;
+    const eye=direction.clone().multiplyScalar(.058);eye.y=.008+.0166*.5;
     return new Raycaster(eye,direction.negate(),.001,.016).intersectObject(cup,true);
   };
-  expect(nearWall(Math.PI*2*.35/18)).toHaveLength(0);
-  expect(nearWall(Math.PI*2*.85/18).length).toBeGreaterThan(0);
+  expect(nearWall(Math.PI*2*.50/18)).toHaveLength(0);
+  expect(nearWall(Math.PI*2*.95/18).length).toBeGreaterThan(0);
   expect(new Box3().setFromObject(cup).max.y).toBeGreaterThan(.19);
   disposeScene(cup);
 });

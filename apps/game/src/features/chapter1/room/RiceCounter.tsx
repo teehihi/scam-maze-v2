@@ -201,7 +201,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
       const current=store.getState(), order=current.riceMeal?.order;
       const waiting=current.story?.phase==='waiting'||atRiceConversation(current.story);
       const serving=!!order?.seat&&(!order.paid||clearingActive.current);
-      const reserve=!!line||menuRef.current||!!order&&!order.paid||waiting&&inReach();
+      const reserve=clearingActive.current||!!line||menuRef.current||!!order&&!order.paid||waiting&&inReach();
       siteView.kitchen.work(simulatedClock(current.resources.timeMinutes).isoWeekday,reserve,serving,isPaused.current||document.hidden);
       siteView.kitchen.setSpeech(line, time, lang, isPaused.current || document.hidden ? 0 : local.current.sfxGain);
       raf = requestAnimationFrame(speak);

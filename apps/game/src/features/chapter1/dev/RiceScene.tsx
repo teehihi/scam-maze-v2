@@ -142,8 +142,8 @@ function tableHost(canvas: HTMLCanvasElement, output: HTMLElement, walking: () =
       camera.position.set(x+.23,ground+.99,z-.62);
       camera.lookAt(x-.103,ground+.791,z-.302);
     }else if(detail==='tea'){
-      camera.position.set(x+.54,ground+.948,z+.012);
-      camera.lookAt(x+.321,ground+.788,z-.107);
+      camera.position.set(x+.22,ground+.93,z+.038);
+      camera.lookAt(x-.101,ground+.784,z-.107);
     }else if(detail==='cleanup'){
       camera.position.set(x+2.48,ground+1.48,z+.22);
       camera.lookAt(x+.12,ground+.89,z+1.02);

@@ -26,36 +26,63 @@ function ring(r:number,width:number,y:number,material:T.Material){
   obj.rotation.x=-Math.PI/2;obj.position.y=y;
   return obj;
 }
-// Triangulate an unwrapped sheet with actual holes, roll the sheet onto the
-// cylinder, then build the inner sheet and 0.9 mm reveals on all drain holes.
+// Two concentric steel skins, with per-cell perforations and 0.9 mm
+// return faces along each opening. The mouths and rims remain hollow.
 export function perforatedCaddy(){
-  const r=.048,h=.119,w=2*Math.PI*r,thick=.0009;
-  const sheet=new T.Shape();
-  sheet.moveTo(0,0);
-  for(let i=1;i<=72;i++)sheet.lineTo(w*i/72,0);
-  sheet.lineTo(w,h);
-  for(let i=71;i>=0;i--)sheet.lineTo(w*i/72,h);
-  sheet.lineTo(0,0);
-  const holes:number[][]=[];
-  for(let j=0;j<6;j++)for(let i=0;i<18;i++){
-    const px=w*(i+.35+(j%2)*.30)/18,py=.016+j*.0166,pr=.0032;
-    if(px<pr||px>w-pr)continue;
-    const edge=new T.Path();edge.absarc(px,py,pr,0,2*Math.PI,true);sheet.holes.push(edge);holes.push([px,py,pr]);
-  }
-  const plane=new T.ShapeGeometry(sheet,6), src=plane.getAttribute('position'), idx=plane.index!;
-  const pos:number[]=[], inds:number[]=[];
-  const map=(x:number,y:number,rad:number)=>pos.push(Math.sin(x/r)*rad,y,Math.cos(x/r)*rad);
-  for(const rad of [r,r-thick])for(let i=0;i<src.count;i++)map(src.getX(i),src.getY(i),rad);
-  for(let i=0;i<idx.count;i+=3){const a=idx.getX(i),b=idx.getX(i+1),c=idx.getX(i+2);inds.push(a,b,c,c+src.count,b+src.count,a+src.count);}
-  for(const [x,y,pr] of holes){
-    const offset=pos.length/3;
-    for(let j=0;j<=12;j++){const a=j*Math.PI/6;for(const rr of [r,r-thick])map(x+pr*Math.cos(a),y+pr*Math.sin(a),rr);}
-    for(let j=0;j<12;j++){const a=offset+2*j;inds.push(a,a+1,a+2,a+1,a+3,a+2);}
+  const r=.048,h=.119,thick=.0009,w=2*Math.PI*r;
+  const pos:number[]=[], indices:number[]=[], normals:number[]=[];
+  const point=(x:number,y:number,rr:number,facing:number)=>{
+    const a=x/r,i=pos.length/3;
+    pos.push(Math.sin(a)*rr,y,Math.cos(a)*rr);normals.push(Math.sin(a)*facing,0,Math.cos(a)*facing);
+    return i;
+  };
+  const width=w/18,cell=.0166,lower=.008,pr=.00325,n=18*5;
+  const side=(a:number,b:number,c:number,d:number,rev:boolean)=>{
+    if(rev)indices.push(a,c,b,c,d,b);else indices.push(a,b,c,c,b,d);
+  };
+  for(const rr of [r,r-thick]){
+    const facing=rr===r?1:-1;
+    // Each cell has a single round hole and skins that follow the actual
+    // barrel radius. Never span the whole unwrapped sheet with a triangle.
+    for(let row=0;row<6;row++)for(let col=0;col<18;col++){
+      const cx=(col+.5)*width,cy=lower+(row+.5)*cell;
+      const edge=Math.atan2(cell,width);
+      const angles=[...Array.from({length:16},(_,i)=>i*Math.PI/8),edge,Math.PI-edge,Math.PI+edge,2*Math.PI-edge]
+        .sort((a,b)=>a-b);
+      const layer=angles.map(a=>{
+        const dx=Math.cos(a),dy=Math.sin(a);
+        const scale=Math.min(width*.5/Math.max(.00001,Math.abs(dx)),cell*.5/Math.max(.00001,Math.abs(dy)));
+        return [point(cx+dx*scale,cy+dy*scale,rr,facing),point(cx+dx*pr,cy+dy*pr,rr,facing)];
+      });
+      for(let j=0;j<layer.length;j++){
+        const [a,b]=layer[j], [c,d]=layer[(j+1)%layer.length];
+        side(a,b,c,d,facing===1);
+      }
+      if(facing>0){
+        const hole=angles.map(a=>{
+          const x=cx+Math.cos(a)*pr,y=cy+Math.sin(a)*pr;
+          const u=point(x,y,r,0),v=point(x,y,r-thick,0);
+          const theta=x/r,xn=-Math.cos(a),yn=-Math.sin(a);
+          normals.splice(u*3,3,Math.cos(theta)*xn,yn,-Math.sin(theta)*xn);
+          normals.splice(v*3,3,Math.cos(theta)*xn,yn,-Math.sin(theta)*xn);
+          return [u,v];
+        });
+        for(let j=0;j<hole.length;j++){
+          const [a,b]=hole[j],[c,d]=hole[(j+1)%hole.length];side(a,b,c,d,false);
+        }
+      }
+    }
+    for(const [lo,hi] of [[0,lower],[lower+6*cell,h]]) for(let i=0;i<n;i++){
+      const a=point(w*i/n,lo,rr,facing),b=point(w*i/n,hi,rr,facing);
+      const c=point(w*(i+1)/n,lo,rr,facing),d=point(w*(i+1)/n,hi,rr,facing);
+      side(a,b,c,d,facing===1);
+    }
   }
   const mesh=new T.BufferGeometry();
-  mesh.setAttribute('position',new T.Float32BufferAttribute(pos,3));mesh.setIndex(inds);mesh.computeVertexNormals();
-  plane.dispose();
-  const steel=brushedSteel(),dark=brushedSteel(0x6d777a,.51);
+  mesh.setAttribute('position',new T.Float32BufferAttribute(pos,3));mesh.setIndex(indices);
+  mesh.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
+  const steel=brushedSteel(0xb2bcbd,.49),dark=brushedSteel(0x899495,.53);
+  steel.metalness=.56;
   steel.side=T.DoubleSide;
   const caddy=new T.Group();caddy.name='Ống đũa inox · lỗ xuyên';
   caddy.add(shadow(new T.Mesh(mesh,steel)),ring(r-.0004,.0021,h,steel),ring(r-.001,.0021,.003,steel));
@@ -132,10 +159,10 @@ function bottle(kind:number){
   const scale=[1,.91,.86][kind];g.scale.setScalar(scale);
   const liquid=mat(color,.41);
   const plastic=mat(kind===1?0xad4130:0xb99478,.29);
-  plastic.transparent=kind!==1;plastic.opacity=kind===1?1:.24;plastic.depthWrite=kind===1;
+  plastic.transparent=kind!==1;plastic.opacity=kind===1?1:.70;plastic.depthWrite=kind===1;
   g.add(lathe([[0,.004],[.021,.004],[.024,.011],[.023,.037],[.023,.092],
     [.020,.112],[.015,.13],[.012,.135],[0,.135]],plastic));
-  if(kind!==1)g.add(lathe([[0,.008],[.020,.008],[.022,.014],[.0219,.073+kind*.010],[0,.073+kind*.010]],liquid));
+  if(kind!==1)g.add(lathe([[0,.008],[.020,.008],[.022,.014],[.0219,.102+kind*.005],[0,.102+kind*.005]],liquid));
   const nozzle=mat(cap,.46);
   g.add(lathe([[.011,.13],[.016,.132],[.016,.142],[.014,.145],[.010,.148],
     [.005,.165],[.0035,.171],[.0028,.172],[0,.172]],nozzle,28));
@@ -179,7 +206,7 @@ export function riceTableware(height:number){
   const tissues=tissueBox();tissues.position.set(.008,height,-.300);tissues.rotation.y=.15;
   set.add(caddy,tissues);
   for(let i=0;i<3;i++){
-    const b=bottle(i);b.position.set(-.139-i*.058,height,-.288+(i%2)*.022);
+    const b=bottle(i);b.position.set(-.228+(i%2)*.021,height,-.209-i*.077);
     b.rotation.y=.29+i*.39;set.add(b);
   }
   set.children.forEach(o=>{if(o instanceof T.Group)batchStatic(o);});
