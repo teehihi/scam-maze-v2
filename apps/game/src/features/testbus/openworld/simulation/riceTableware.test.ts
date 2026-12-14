@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect,it } from 'vitest';
-import {Box3,Mesh,Raycaster,Vector3} from 'three';
+import {Box3,DataTexture,Mesh,MeshStandardMaterial,Raycaster,Vector3} from 'three';
 import {perforatedCaddy,riceTableware} from './riceTableware';
 import {disposeScene} from './scene-kit';
 
@@ -27,4 +27,24 @@ it('bundles static props by material and keeps them within the existing table',(
   expect(box.max.x).toBeLessThan(.30);
   expect(box.min.x).toBeGreaterThan(-.35);
   disposeScene(group);
+});
+
+it('gives all four caddy spoons pressed steel bowls and a distinct reflective material',()=>{
+  const cup=perforatedCaddy();
+  const parts:Mesh[]=[];
+  cup.traverse(node=>{
+    if(node instanceof Mesh&&node.material.name==='inox-caddy-spoons')parts.push(node);
+  });
+  expect(parts).toHaveLength(8);
+  expect(new Set(parts.map(part=>part.material)).size).toBe(1);
+  const steel=parts[0].material as MeshStandardMaterial;
+  expect(steel.metalness).toBeGreaterThan(.8);
+  expect(steel.envMap).toBeInstanceOf(DataTexture);
+  const head=parts[1].geometry;
+  head.computeBoundingBox();
+  const size=head.boundingBox!.getSize(new Vector3());
+  expect(size.y).toBeGreaterThan(.05);
+  expect(size.z).toBeLessThan(.011);
+  expect(new Set(parts.map(part=>part.parent)).size).toBe(4);
+  disposeScene(cup);
 });

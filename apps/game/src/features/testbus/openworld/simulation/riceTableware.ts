@@ -94,17 +94,84 @@ export function perforatedCaddy(){
     stick.position.set(Math.cos(a)*rad,.018+h0/2,Math.sin(a)*rad);
     stick.rotation.x=(rng(i+11)-.5)*.24; stick.rotation.z=(rng(i+41)-.5)*.22;caddy.add(stick);
   }
+  const cutlery=caddyCutlery();
   for(let i=0;i<4;i++){
     const angle=i*1.58;
     const spoon=new T.Group();
-    const handle=cylinder(.002,.0026,.136,steel,8);handle.position.y=.076;spoon.add(handle);
-    const bowl=shadow(new T.Mesh(new T.SphereGeometry(1,14,8),steel));
-    bowl.scale.set(.016,.026,.0035);bowl.position.y=.151;spoon.add(bowl);
-    spoon.position.set(.024*Math.cos(angle),.012,.023*Math.sin(angle));spoon.rotation.y=angle;
-    spoon.rotation.z=(i%2?.088:-.083);spoon.rotation.x=(i%2?.062:-.036);caddy.add(spoon);
+    spoon.add(shadow(new T.Mesh(cutlery.handle.clone(),cutlery.material)),
+      shadow(new T.Mesh(cutlery.bowl.clone(),cutlery.material)));
+    spoon.position.set(.026*Math.cos(angle),.012,.025*Math.sin(angle));
+    spoon.rotation.set((i%2?.055:-.032),-angle+Math.PI/2,(i%2?.079:-.068));
+    caddy.add(spoon);
   }
+  cutlery.bowl.dispose();
+  cutlery.handle.dispose();
   return caddy;
 }
+// A local, low-resolution reflection fill keeps polished metal readable under
+// the awning without requiring a second scene render or a static highlight.
+function cutleryReflections() {
+  const width = 64, height = 32;
+  const pixels = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    const up = -Math.cos(Math.PI * (y + .5) / height);
+    for (let x = 0; x < width; x++) {
+      const angle = Math.PI * 2 * (x + .5) / width;
+      const sky = T.MathUtils.smoothstep(up, -.12, .64);
+      const opening = T.MathUtils.smoothstep(Math.cos(angle - 1.8), .10, .91);
+      const shade = T.MathUtils.smoothstep(Math.cos(angle + .8), -.18, .84);
+      const softSpecular = opening * T.MathUtils.smoothstep(up, -.24, .16) * (1 - T.MathUtils.smoothstep(up, .45, .90));
+      const light = .095 + .18 * sky + .12 * sky * shade + .53 * softSpecular;
+      const i = (y * width + x) * 4;
+      pixels[i] = Math.round(light * 251);
+      pixels[i + 1] = Math.round(light * 253);
+      pixels[i + 2] = Math.round(light * 255);
+      pixels[i + 3] = 255;
+    }
+  }
+  const map = new T.DataTexture(pixels, width, height);
+  map.mapping = T.EquirectangularReflectionMapping;
+  map.magFilter = map.minFilter = T.LinearFilter;
+  map.colorSpace = T.LinearSRGBColorSpace;
+  map.needsUpdate = true;
+  return map;
+}
+
+
+function caddyCutlery(){
+  const material=new T.MeshStandardMaterial({
+    name:'inox-caddy-spoons',color:0xd9dfe1,metalness:.85,roughness:.24,
+    envMap:cutleryReflections(),envMapIntensity:.95,
+  });
+  // Pressed oval bowl: open basin, curved outside and a rolled lip, not a
+  // solid ellipsoid. The head points up and its length is about 5 cm.
+  const press=new T.LatheGeometry([
+    [.0001,.0014],[.005,.00165],[.010,.0028],[.0145,.0054],[.0172,.0089],
+    [.0181,.00945],[.0189,.0091],[.0181,.0073],[.015,.0040],
+    [.010,.0017],[.005,.00035],[.0001,0],
+  ].map(([x,y])=>new T.Vector2(x,y)),28);
+  press.scale(1,1,1.40);
+  press.rotateX(Math.PI/2);
+  press.translate(0,.149,.0017);
+  const bowl=press.toNonIndexed();
+  press.dispose();
+  const shape=new T.Shape();
+  shape.moveTo(-.005,.137);
+  shape.bezierCurveTo(-.0029,.104,-.0041,.061,-.007,.026);
+  shape.bezierCurveTo(-.008,.014,.008,.014,.007,.026);
+  shape.bezierCurveTo(.0041,.061,.0029,.104,.005,.137);
+  shape.closePath();
+  const handle=new T.ExtrudeGeometry(shape,{depth:.0011,bevelSize:.00045,
+    bevelThickness:.00035,bevelSegments:2,curveSegments:8});
+  const p=handle.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const y=p.getY(i);
+    p.setZ(i,p.getZ(i)+.003*Math.sin((y-.017)*Math.PI/.12)-p.getX(i)**2*15);
+  }
+  handle.computeVertexNormals();
+  return {material,bowl,handle};
+}
+
 function rounded(w:number,h:number,r:number){
   const x=-w/2,y=-h/2,s=new T.Shape();
   s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);
