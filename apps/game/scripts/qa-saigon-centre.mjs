@@ -1,0 +1,468 @@
+#!/usr/bin/env node
+/**
+ * Runs against the game's /saigon entry. Point BASE at a Vite preview with
+ * the revision being measured. Use a fresh directory for every run.
+ *
+ *   node scripts/qa-saigon-centre.mjs --software --out=/tmp/saigon-1
+ *   node scripts/qa-saigon-centre.mjs --mode=route --width=406 --height=230
+ *   node scripts/qa-saigon-centre.mjs --mode=ride
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { cpus, platform, release } from 'node:os';
+import { parseArgs } from 'node:util';
+
+const { values: opt } = parseArgs({
+  options: {
+    mode: { type: 'string', default: 'benchmark' },
+    out: { type: 'string', default: 'saigon-centre-' + Date.now() },
+    software: { type: 'boolean' },
+    control: { type: 'boolean' },
+    film: { type: 'boolean' },
+    width: { type: 'string', default: '800' },
+    height: { type: 'string', default: '450' },
+  },
+});
+const mode = opt.mode,
+  base = new URL(process.env.BASE || 'http://127.0.0.1:4173').origin;
+const width = Number(opt.width),
+  height = Number(opt.height);
+if (!['benchmark', 'route', 'ride', 'survey'].includes(mode)) throw Error('Unknown mode');
+if (![width, height].every((x) => Number.isInteger(x) && x >= 180 && x <= 3840)) throw Error('Invalid viewport');
+const destination = path.resolve(opt.out);
+if (fs.existsSync(destination) && fs.readdirSync(destination).length)
+  throw Error('Choose an empty capture directory');
+fs.mkdirSync(destination, { recursive: true });
+const out = path.join(destination, mode),
+  stamp = Date.now();
+const log = (...a) => console.log(((Date.now() - stamp) * 0.001).toFixed(2), ...a);
+const playback = mode === 'ride' || mode === 'route';
+const entry = '/saigon?debug=1&hud=0&perf=1&perfTrace=1&perfHud=0';
+const query =
+  mode === 'ride'
+    ? '&t=489.5,-22.27&ty=.72&yaw=-1.57&pitch=.18'
+    : mode === 'route'
+      ? '&t=411,-34&ty=0.17&yaw=-1.57&pitch=0.08'
+      : '&t=406,-34&ty=0.17&yaw=-1.57&pitch=0.08';
+const url = base + entry + query + '&hour=13&weather=clear';
+const playwright = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const chromium = playwright.chromium ?? playwright.default.chromium;
+const args = opt.software
+  ? [
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--no-zygote',
+      '--single-process',
+      '--in-process-gpu',
+      '--enable-precise-memory-info',
+      '--disable-features=UseSkiaRenderer,CanvasOopRasterization',
+      '--disable-accelerated-2d-canvas',
+      '--renderer-process-limit=1',
+      '--js-flags=--max-old-space-size=1472',
+    ]
+  : ['--enable-precise-memory-info'];
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args });
+const report = {
+  mode,
+  url,
+  date: new Date().toISOString(),
+  browser: browser.version(),
+  args,
+  platform: platform(),
+  os: release(),
+  cpu: cpus()[0]?.model,
+  viewport: [width, height],
+  errors: [],
+  samples: {},
+};
+try {
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const error = (...msg) => {
+    report.errors.push(msg.join(' '));
+    log(...msg);
+  };
+  page.on('console', (m) => {
+    if (m.type() === 'error' || /THREE.WebGLProgram: Shader Error/.test(m.text())) error(m.text().slice(0, 1200));
+  });
+  page.on('pageerror', (m) => error('Error', m.stack?.slice(0, 640)));
+  page.on('crash', () => error('CRASH'));
+  const source = (r) => {
+    const u = new URL(r.url());
+    return u.origin + u.pathname;
+  };
+  page.on('requestfailed', (r) => error(r.failure()?.errorText, source(r)));
+  page.on('response', (r) => {
+    if (r.status() >= 400) error('HTTP', r.status(), source(r));
+  });
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.waitForFunction(
+    () =>
+      window.__saigonEngine?.engine &&
+      window.__saigonWorld &&
+      (!window.__saigonEngine.performance ||
+        window.__saigonEngine.performance
+          .report()
+          .marks.some((m) => m.label === 'first expansion update after spawn preparation')),
+    null,
+    { timeout: 190000, polling: 500 },
+  );
+  report.readyMs = Date.now() - stamp;
+  report.renderer = await page.evaluate(() => {
+    const gl = window.__saigonEngine.engine.renderer.getContext();
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return {
+      vendor: gl.getParameter(ext ? ext.UNMASKED_VENDOR_WEBGL : gl.VENDOR),
+      name: gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
+      timerQueries: !!gl.getExtension('EXT_disjoint_timer_query_webgl2'),
+    };
+  });
+  log('player ready', report.browser, report.renderer.name);
+
+  if (opt.film && playback) {
+    const dir = path.join(destination, 'frames');
+    fs.mkdirSync(dir);
+    let index = 0;
+    await page.exposeFunction('takeCentreFrame', (image, time) => {
+      if (!image.startsWith('data:image/jpeg;base64,') || !Number.isFinite(time)) throw Error('Invalid frame');
+      const name = String(index++).padStart(6, '0') + '.jpg';
+      fs.writeFileSync(path.join(dir, name), Buffer.from(image.split(',')[1], 'base64'));
+      fs.appendFileSync(path.join(dir, 'time.csv'), [name, time.toFixed(5), Date.now() - stamp].join(',') + '\n');
+    });
+  }
+  const collect = async ([id, x, y, z, yaw, pitch, n, hour, weather, samples]) => {
+    const s = await page.evaluate(
+      async ({ x, y, z, yaw, pitch, n, hour, weather, samples }) => {
+        let w = window.__saigonWorld,
+          api = window.__saigonEngine,
+          e = api.engine,
+          r = e.renderer,
+          initial = r.info.render.frame,
+          frames = [],
+          last = performance.now();
+        if (x != null) w.setPos(x + 509.5, y, z - 33, yaw, pitch);
+        if (hour != null) w.setTime(hour);
+        if (weather) w.setWeather(weather);
+        const frame = () => new Promise((done) => requestAnimationFrame(done));
+        do {
+          await frame();
+          let now = performance.now();
+          frames.push(+(now - last).toFixed(1));
+          last = now;
+        } while (
+          (frames.length < (n || 5) || r.info.render.frame <= initial + 2 || api.getCentreStats?.().queued >= 0) &&
+          frames.length < 150
+        );
+        const read = [],
+          gl = r.getContext(),
+          px = new Uint8Array(4),
+          flush = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        if (samples) {
+          flush();
+          last = performance.now();
+          for (let i = 0; i < samples; i++) {
+            await frame();
+            flush();
+            let now = performance.now();
+            read.push({ ms: +(now - last).toFixed(2), calls: r.info.render.calls, tri: r.info.render.triangles });
+            last = now;
+          }
+        }
+        const stats = api.getCentreStats?.(),
+          pic = r.domElement.toDataURL('image/jpeg', 0.96);
+        return {
+          state: w.getState(),
+          calls: r.info.render.calls,
+          tri: r.info.render.triangles,
+          view: [r.domElement.width, r.domElement.height],
+          fov: e.camera.fov,
+          memory: r.info.memory,
+          heap: performance.memory?.usedJSHeapSize,
+          stats,
+          frames,
+          read,
+          readMean: read.length ? read.reduce((a, b) => a + b.ms, 0) / read.length : undefined,
+          perf: api.getRenderStats(),
+          pic,
+        };
+      },
+      { x, y, z, yaw, pitch, n, hour, weather, samples },
+    );
+    const { pic, ...data } = s;
+    report.samples[id] = data;
+    if (pic.length > 10000) fs.writeFileSync(out + '-' + id + '.jpg', Buffer.from(pic.split(',')[1], 'base64'));
+    else await page.screenshot({ path: out + '-' + id + '.jpg', quality: 94, timeout: 90000 });
+    log(
+      id,
+      JSON.stringify([
+        s.state.feet,
+        s.calls,
+        s.tri,
+        s.stats?.detail,
+        s.frames.length,
+        s.readMean,
+        pic.length,
+        s.stats?.labels,
+        s.stats?.enclosed,
+      ]),
+    );
+    fs.writeFileSync(out + '-' + id + '.json', JSON.stringify(data, null, 2));
+  };
+
+  if (playback) await route(page, collect);
+  else {
+    const poses =
+      mode === 'survey'
+        ? [
+            ['atrium', -5, 0.72, 31, 0.16, 0.6, 4],
+            ['lantern', -12, 0.72, 17, -2.65, 1, 4],
+            ['rail', 1, 11.72, 28, 0.77, -0.5, 4],
+            ['steps', -20, 0.72, 10.8, -1.55, 0.24, 4],
+            ['lifts', -23, 6.52, 12, 1.57, 0.03, 5],
+            ['hall', -1, -9.08, 29, 0.5, 0.09, 4],
+            ['top', -6, 22.12, 10, -2.92, -0.27, 4],
+            ['passage', -8, 16.92, 32, 0, -0.18, 5],
+            ['pasteur', -79, 0.17, 50.1, 1.03, 0.46, 7, 19],
+            ['cut', -94, 0.17, 27, -1.95, 0.48],
+          ]
+        : [
+            ['street', null, null, null, null, null, 6, 13, 'clear', 9],
+            ['gate', -78, 0.16, 2.5, -1.05, 0.1, 4, 13, 'clear', 6],
+            ['deep', -23, opt.control ? 0.16 : 0.72, 12, 1.57, 0.03, 4, 13, 'clear', 6],
+          ];
+    for (const pose of poses) await collect(pose);
+  }
+  report.complete = true;
+} finally {
+  fs.writeFileSync(path.join(destination, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+  await browser.close().catch(() => {});
+}
+
+/** Drive the public first-person route using only mouse drag, movement keys,
+ * the call button and floor selector. Read the diagnostic handle for feedback.
+ * The single pose in the URL is the starting point across the street. */
+async function route(page, collect) {
+  const file = out + '-walk.jsonl';
+  const step = async (action, ...args) => {
+    const result = await page.evaluate(
+      async ({ action, args }) => {
+        const world = window.__saigonWorld,
+          api = window.__saigonEngine,
+          canvas = api.engine.renderer.domElement;
+        const state = () => {
+          const s = world.getState();
+          return {
+            x: s.feet.x - 509.5,
+            z: s.feet.z + 33,
+            y: s.feet.y,
+            yaw: s.yaw,
+            pitch: s.pitch,
+            zone: s.zone.zone,
+          };
+        };
+        const key = (code, down) =>
+          window.dispatchEvent(
+            new KeyboardEvent(down ? 'keydown' : 'keyup', {
+              code,
+              repeat: false,
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+        const press = (code) => {
+          key(code, true);
+          key(code, false);
+        };
+        function look(yaw, pitch) {
+          const s = state();
+          const delta = Math.atan2(Math.sin(yaw - s.yaw), Math.cos(yaw - s.yaw));
+          canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: 0, clientY: 0, bubbles: true }));
+          window.dispatchEvent(
+            new MouseEvent('mousemove', {
+              buttons: 1,
+              clientX: Math.round(-delta / 0.0042),
+              clientY: Math.round((s.pitch - pitch) / 0.0042),
+            }),
+          );
+          window.dispatchEvent(new MouseEvent('mouseup', { button: 0, bubbles: true }));
+        }
+        const samples = [],
+          start = performance.now();
+        const frame = async () => {
+          await new Promise((done) => requestAnimationFrame(done));
+          if (window.takeCentreFrame)
+            await window.takeCentreFrame(canvas.toDataURL('image/jpeg', 0.94), api.getCentreStats().phase);
+          let s = state(),
+            r = api.engine.renderer.info.render;
+          samples.push([
+            +(performance.now() - start).toFixed(1),
+            +s.x.toFixed(3),
+            +s.y.toFixed(4),
+            +s.z.toFixed(3),
+            +s.yaw.toFixed(3),
+            +s.pitch.toFixed(3),
+            r.calls,
+            r.triangles,
+          ]);
+          return s;
+        };
+        const idle = async (n) => {
+          const t = api.getCentreStats().phase;
+          for (let j = 0; j < n || (n > 15 && api.getCentreStats().phase - t < 1.24 && j < 620); j++)
+            await frame();
+        };
+        const before = state();
+        let error = null;
+        try {
+          if (action === 'walk') {
+            const [x, z, pitch = 0, radius = 0.178, run = true] = args;
+            let s = state(),
+              last = Infinity,
+              stall = 0,
+              fast = false,
+              forward = false;
+            for (let i = 0; i < 2000; i++) {
+              const dx = x - s.x,
+                dz = z - s.z,
+                d = Math.hypot(dx, dz);
+              if (d < radius) break;
+              if (last - d < 0.003) stall++;
+              else stall = 0;
+              if (stall > 24 || i === 1999)
+                throw Error('Blocked on walk to ' + [x, z] + ' missing ' + d.toFixed(3));
+              last = d;
+              const want = run && d > 0.85;
+              if (want !== fast) {
+                key('ShiftLeft', want);
+                fast = want;
+              }
+              look(Math.atan2(-dx, -dz), pitch);
+              if (!forward) {
+                key('KeyW', true);
+                forward = true;
+              }
+              s = await frame();
+            }
+          } else if (action === 'look') {
+            look(...args);
+            await idle(2);
+          } else if (action === 'wait') await idle(args[0]);
+          else if (action === 'interact') {
+            press('KeyE');
+            await idle(1);
+          } else if (action === 'choose') {
+            press('KeyE');
+            await idle(1);
+            const dialog = document.querySelector('[data-residence-lift-selector]');
+            if (!dialog) throw Error('No passenger lift selector');
+            const buttons = [...dialog.querySelectorAll('button')];
+            const to = buttons.findIndex((b) => b.textContent.trim().startsWith(args[0]));
+            if (to < 0) throw Error('Missing ' + args[0] + ' in ' + dialog.innerText);
+            const n = to - buttons.indexOf(document.activeElement);
+            for (let j = 0; j < Math.abs(n); j++) press(n > 0 ? 'ArrowDown' : 'ArrowUp');
+            press('Enter');
+            await idle(1);
+          } else if (action === 'height') {
+            const [y, max = 3600] = args;
+            for (let i = 0; i < max; i++) {
+              if (Math.abs((await frame()).y - y) < 0.015) break;
+              if (i === max - 1) throw Error('Height not reached ' + y);
+            }
+          } else if (action === 'verify') {
+            const [label, y] = args;
+            const pos = await frame();
+            if (!pos.zone.endsWith(label) || Math.abs(pos.y - y) > 0.16) throw Error('Landing mismatch ' + label);
+          }
+        } catch (e) {
+          error = String(e);
+        } finally {
+          key('KeyW', false);
+          key('ShiftLeft', false);
+        }
+        return { action, args, before, after: state(), error, stats: api.getCentreStats(), samples };
+      },
+      { action, args },
+    );
+    fs.appendFileSync(file, JSON.stringify(result) + '\n');
+    const { x, y, z, zone } = result.after;
+    log(
+      action,
+      args.join(' '),
+      [x, y, z].map((a) => +a.toFixed(2)).join(','),
+      zone,
+      result.samples.length,
+      result.error || '',
+    );
+    if (result.error) {
+      await collect(['blocked', null, null, null, null, null, 3]);
+      throw Error(result.error);
+    }
+  };
+  const walk = (...a) => step('walk', ...a),
+    look = (...a) => step('look', ...a),
+    idle = (n) => step('wait', n);
+  const shot = async (id, yaw, pitch = 0) => {
+    await look(yaw, pitch);
+    await collect([id, null, null, null, null, null, 3]);
+  };
+  await page.keyboard.press('Shift');
+  if (mode === 'ride') {
+    await walk(-17.82, 10.73);
+    await walk(-16.79, 10.73, 0.24);
+    await step('height', 6.52, 8000);
+    await idle(18);
+    await walk(-2.31, 10.73);
+    await step('verify', 'L2', 6.52);
+    await shot('escalator-arrival', 1.59, -0.34);
+    return;
+  }
+  const floors = [-9.08, -4.28, 0.72, 6.52, 11.72, 16.92, 22.12],
+    names = ['B2', 'B1', 'L1', 'L2', 'L3', 'L4', 'L5'];
+  if (mode === 'route') {
+    await shot('approach', -1.57, 0.17);
+    await walk(-79.9, -1.6, 0.12);
+    await walk(-74.72, -0.94, 0.045);
+    await walk(-70.3, 0.58);
+    await step('verify', 'L1', 0.72);
+    await walk(-65.9, 3.5);
+    await walk(-54.78, 3.5);
+    await walk(-28.34, 2.75);
+    await walk(-25.68, 6.45);
+    await walk(-25.68, 11.85);
+  }
+  await walk(-26.85, 11.85);
+  await shot('call', Math.PI / 2, 0.06);
+  await step('interact');
+  await idle(24);
+  await walk(-30.07, 11.85, 0, 0.17, false);
+  await shot('cabin', -Math.PI / 2, -0.09);
+  await step('choose', 'B2');
+  await step('height', -9.08);
+  await idle(25);
+  await walk(-25.55, 11.85);
+  await step('verify', 'B2', -9.08);
+  await shot('B2', -2.14, 0.015);
+
+  await walk(-22.54, 19.72);
+  await walk(-13.45, 22.65);
+  await walk(-11.77, 22.65);
+  await walk(3.25, 22.65, 0.25);
+  await step('verify', 'B1', -4.28);
+  await shot('B1', 1.63, 0.01);
+  await walk(3.75, 18.72);
+  await walk(-18.96, 18.72);
+  await walk(-18.96, 10.73);
+  for (let i = 2; i <= 6; i++) {
+    await walk(-17.88, 10.73, 0.17);
+    await walk(-2.15, 10.73, 0.21);
+    await step('verify', names[i], floors[i]);
+    await walk(-1.8, 12.97);
+    await shot(names[i], 2.91, i === 2 ? 0.72 : -0.08);
+    if (i < 6) {
+      await walk(-2.03, 5.04);
+      await walk(-18.96, 5.04);
+      await walk(-18.96, 10.73);
+    }
+  }
+}

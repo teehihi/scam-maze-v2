@@ -49,3 +49,23 @@ Production /saigon, the software configuration above. Player ready at 18.20 s. M
 Open `/saigon?debug=1&hud=0&t=489.5,-22.2&ty=0.72&yaw=-1.55&pitch=0.24&hour=13&weather=clear` to approach the atrium escalator. In a separate 406 × 230 input run, the player started at (411, −34), walked across the apron, opened the Lê Lợi doors by proximity, climbed the approach and reached L1 at (439.10, 0.72, −32.45). No position setter was used after that starting URL. Keep this route separate from performance samples.
 
 An automated envelope test found a 10 mm overhang at the lot edge. Recessed the perimeter return and checked all four extrema on the assembled meshes. Verified cold spawn, cancellation, one-floor rehydration on L3 and B2, restoration of the camera mask, retirement beyond 235 m and disposal on teardown.
+
+## Street to L5 on the gallery build
+
+A single production /saigon page started west of the site. Its only initial pose was in the URL. A Playwright harness sent synthetic browser mouse drags and game keys, including E, arrow keys and Enter. It read the game state after every command. The first route stopped against a real column at local (−34.50, 4.46). The revised path went around it. No position setter, floor override or simulated lift result was used in the route. The gallery build matches `ea743db` except for the final 11 mm inset of the paving edge. The measurements below use the rebuilt commit.
+
+The [command and landing log](evidence/route-ea743db.json) covers 68 operations in a 406 × 230 browser, ending after 454.43 s wall time. It includes entering L1 from Lê Lợi, boarding lift A at L1, taking it to B2, disembarking and walking on six consecutive up escalators. The feet reached −9.08, −4.28, 0.72, 6.52, 11.72, 16.92 and 22.12 m in order, and the zone label changed to each destination. The player also walked along the moving steps. Repeat with stationary riders and again after the shop fixtures are present. The small route window is for movement verification only. It peaked at 3,959,204 KiB in one-second RSS samples.
+
+### Matched camera control
+
+Compared with `16b4f31`, same 800 × 450 DPR 1 viewport, software browser, poses, sample counts, clear weather and 13h. Feet at the lift lobby now rest at the L1 datum of 0.72 m instead of the cleared pavement at 0.16 m. The two exterior eye heights match. This single run includes the envelope and mechanics before shop fit-out. Failed runs were stopped on low system memory before all three measurements and excluded. No external hardware GPU was available.
+
+| View | Draws | Triangles | Engine rolling FPS | Synchronized mean, ms | Geometries | Textures |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Street](evidence/le-loi-ea743db.jpg) | 362 | 570,358 | 0.61 | 1,279.48 | 280 | 132 |
+| [Gate](evidence/door-ea743db.jpg) | 361 | 529,389 | 0.61 | 1,997.07 | 296 | 133 |
+| Lift A | 35 | 202,773 | 0.82 | 580.55 | 304 | 134 |
+
+The [browser report](evidence/gallery-ea743db.json) identifies ANGLE SwiftShader. Player ready at 20.85 s. Peak sampled Chromium RSS of 2,250,208 KiB only describes this visit. The shell build accumulated 306.1 ms with a maximum observed task of 39.4 ms. Task timings include JS wall time and scheduling effects. The exterior became slower at both cameras. The interior submitted fewer unrelated districts and improved, but the entire software run remains slow. Raw draw counts, geometry counts, texture counts, frame time and frame rate answer different questions. The failed startup request was the Google Fonts stylesheet.
+
+Run `pnpm build:game`, serve the build with `pnpm --filter @scammaze/game exec vite preview --host 127.0.0.1 --port 4173`, and run `node apps/game/scripts/qa-saigon-centre.mjs --software --out=/tmp/gallery-run-1`. Set CHROME_PATH and PLAYWRIGHT_MODULE to the browser and Playwright entry used for the control. Use a new output directory for each run. Omit --software for the browser default and verify the reported renderer. The --control flag selects the older lift-lobby height. Alternative modes --mode=route and --mode=ride check continuous travel and passive ascent. The benchmark mode uses position cuts. The route mode uses the current layout's waypoints.
