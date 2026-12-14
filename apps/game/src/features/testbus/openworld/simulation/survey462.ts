@@ -87,6 +87,7 @@ export function makeSurveyKit(
   const map = useApprovedSaigonMap &&
       (typeof location === "undefined" || new URLSearchParams(location.search).get("city") !== "0") ? activeSaigonMap() : undefined;
   const entrance = boardingAlleyLayout(map);
+  const shadeWalls: (Solid & { heightM: number })[] = [];
   const wall = (col: number) =>
     new T.MeshStandardMaterial({ color: col, map: stucco, normalMap, normalScale:new T.Vector2(.38,.38), roughness: 0.86 });
   const cream = wall(0xf4eade),
@@ -219,6 +220,7 @@ export function makeSurveyKit(
           if (!openToBoardingHouse || !entrance) bx(g, -4.2, 0.143, 0, 8.5, 0.035, w, shade);
           if (!openToBoardingHouse) bx(g, -9, 2.2, 0, 0.28, 4.4, w, mint);
           for (const w0 of alleyWalls) {
+            if (!low) shadeWalls.push({ ...rect(w0.x, w0.z, w0.width, ALEX_ALLEY_WALL.depth), heightM: 5.64 });
             const part = box(g, [w0.x, 2.82, w0.z], [w0.width, 5.64, ALEX_ALLEY_WALL.depth], wallMat);
             if (w0.id) part.name = w0.id;
             box(g, [w0.rail.x, 1.35, w0.z - w * w0.f * .03], [w0.rail.width, .12, .09], steel);
@@ -254,6 +256,7 @@ export function makeSurveyKit(
         // Keep Block 8 East rear wall cleanly flush behind Dãy Trọ 462/14's west wall (x = 13.25) so ZERO geometry pokes into the courtyard!
         const massDepth = index === 8 && side === 1 ? Math.max(4.5, 13.1 - (front + 1.4)) : 7.8;
         const massOffset = -(1.4 + massDepth * 0.5);
+        if (!low) shadeWalls.push({ ...rect(face(massOffset), z, massDepth, w - .055), heightM: h });
         bx(g, massOffset, h / 2, 0, massDepth, h, w - 0.055, wallMat);
         const recessed = k === "loggia";
         if (recessed) {
@@ -504,7 +507,7 @@ export function makeSurveyKit(
   const lit=[phone,kitchen,phoneBlade,kitchenBlade,display,finishes.phones,finishes.interior];
   for(const m of lit)if(m instanceof T.MeshStandardMaterial){m.emissiveMap=m.map;m.emissive.set(0xffe3be);}
   return {
-    block, lampPost, warmLens,
+    block, lampPost, warmLens, shadeWalls,
     lights(level: number) {
       warmLens.emissiveIntensity = coolLens.emissiveIntensity = 4.8 * level;
       for (const m of lit) if (m instanceof T.MeshStandardMaterial) {

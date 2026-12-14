@@ -2,7 +2,7 @@ import { MeshStandardMaterial, ShaderLib, type WebGLRenderer } from "three";
 import { describe, expect, it } from "vitest";
 import { LTT_EAST_LANDING, LTT_EAST_ZEBRAS } from "../simulation/lttMidblockCrossing";
 import { BOULEVARD_ROAD_MIRRORS, roadMirrorEnabled, selectRoadMirror, SURVEY_ROAD_MIRROR } from "./saigonRoadMirrors";
-import { installSaigonRoadWeather, setSaigonRoadWetness } from "./saigonRoadWeather";
+import { installRoadPaint, installSaigonRoadWeather, setSaigonRoadWetness } from "./saigonRoadWeather";
 
 const build = (dryFinish: "city" | "survey", animateRain = true) => {
   const mat = new MeshStandardMaterial();
@@ -93,4 +93,18 @@ describe("near-road planar mirror pilot", () => {
     expect(roadMirrorEnabled(false, false, "medium", 1, 1.6)).toBe(false);
     expect(roadMirrorEnabled(false, true, "medium", 1, 0)).toBe(false);
   });
+});
+
+it("preserves the native road paint map and shares film and canopy coverage", () => {
+  const material = new MeshStandardMaterial();
+  const film = { value: .48 };
+  const zero = { value: 0 };
+  installRoadPaint(material, { uFilm: film, uWetness: zero, uNight: zero, uRain: zero, uTime: zero });
+  const shader = { ...ShaderLib.standard, uniforms: {} } as Parameters<typeof material.onBeforeCompile>[0];
+  material.onBeforeCompile(shader, {} as WebGLRenderer);
+  expect(shader.uniforms.uPaintFilm.value).toBe(.48);
+  expect(shader.fragmentShader).toContain("#include <map_fragment>");
+  expect(shader.vertexShader).toContain("instanceMatrix * marking");
+  expect(shader.fragmentShader).toContain("groundExposure(vMark)");
+  expect(material.userData.saigonGround).toBe(true);
 });

@@ -701,7 +701,12 @@ export class AtmosphereSystem {
     return this.rainSystem.covered(x, y, z);
   }
 
+  setStreetLighting(field?: { texture: T.DataTexture; bounds: T.Vector4 }) {
+    this.rainSystem.setStreetLighting(field);
+  }
+
   get rainShelter() { return this.rainSystem.shelter; }
+  get rainRoof() { return this.rainSystem.roofSurface; }
 
   setCityRainCovers(covers: Parameters<RealisticRainSystem["setCityRainCovers"]>[0]) {
     this.rainSystem.setCityRainCovers(covers);
@@ -764,7 +769,7 @@ export class AtmosphereSystem {
 
     // Update 100% GPU AAA Cylindrical Rain Streaks + Expanding Ripple Splashes + Monsoon Mist
     this.rainSystem.update(elapsed, cameraPos, s.rainIntensity, s.windStrength, s.nightFactor, s.lightningFlash,
-      s.windX, s.windZ, s.waterFilm);
+      s.windX, s.windZ, s.waterFilm, this.sunDir);
   }
 
   dispose() {

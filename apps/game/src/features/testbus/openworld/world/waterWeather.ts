@@ -2,7 +2,7 @@ import type { AtmosphereState } from "./AtmosphereSystem";
 import { Vector4 } from "three";
 
 /** Per-surface bindings only. The atmosphere is the sole source of wind and rain. */
-export type WaterWeather = Readonly<Pick<AtmosphereState, "windX" | "windZ" | "windStrength" | "cloudCover" | "rainIntensity">>;
+export type WaterWeather = Readonly<Pick<AtmosphereState, "windX" | "windZ" | "windStrength" | "cloudCover" | "rainIntensity"> & Partial<Pick<AtmosphereState, "humidity">>>;
 
 export function initialWaterAir() {
   return new Vector4(.6, .8, .22, .18);

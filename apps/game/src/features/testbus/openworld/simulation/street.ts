@@ -22,7 +22,7 @@ import {districtFinishes} from './q10-materials';
 import {makeSurveyKit,SURVEY} from './survey462';
 import {freezeStaticMatrices} from '../world/meshBatcher';
 import { SAIGON_SHADER_UNIFORMS } from "../world/pbrTextures";
-import { installSaigonRoadWeather, setSaigonRoadWetness } from "../world/saigonRoadWeather";
+import { installRoadPaint, installSaigonRoadWeather, setSaigonRoadWetness } from "../world/saigonRoadWeather";
 import type { LoadBoardingProp } from "./boardingProps";
 import {streetVehicles, VAN_LENGTH, type ParkedBikeSlot, type LoadedVehicleRigInfo} from './vehicles';
 import { attachDynamicLamps } from './vehicleLights';
@@ -348,6 +348,9 @@ export function buildStreet(
   const decal=(key:string)=>new T.MeshStandardMaterial({map:driveTexture(loader,key),transparent:true,depthWrite:false,roughness:.94});
   const busBay=decal('bay-map'),zebra=decal('crossing-map'),scraps=decal('street-scraps');
 
+  if (opts.useApprovedSaigonMap) {
+    for (const paint of [zebra, busBay, white]) installRoadPaint(paint, SAIGON_SHADER_UNIFORMS);
+  }
   for (const m of [asphalt, finishes.apron, zebra, busBay, white, tactile, concrete, pale])
     m.userData.saigonGround = true;
   plane(environment, [-WIDTH / 2, -0.001, CENTRE], [WIDTH + 0.02, ROAD_LENGTH], asphalt, 0, X_ANGLE);
@@ -1252,7 +1255,7 @@ export function buildStreet(
   }
   const nightLeaf = new T.Color(0x4d5e49), nightAsphalt = new T.Color(0x8a9aa8);
   return {
-    streetCrowns, streetBuildings, streetSources,
+    streetCrowns, streetBuildings: [...streetBuildings, ...kit.shadeWalls], streetSources,
     draftSignIds, draftSignsReady,
     solids,
     // Bake the seed against the original authored footprints so the setback cannot reseed other parcels.

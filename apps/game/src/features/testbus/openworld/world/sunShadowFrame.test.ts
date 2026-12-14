@@ -58,6 +58,17 @@ describe("world-anchored sunlight shadows", () => {
     expect(frame.needsRefresh()).toBe(true);
   });
 
+  it("does not flip the shadow basis at an overhead solar transit", () => {
+    const { light, update } = world();
+    const focus = new Vector3(0, 1.7, 0);
+    update(focus, new Vector3(.001, 1, 0));
+    const before = light.shadow.camera.quaternion.clone();
+    update(focus, new Vector3(0, 1, 0));
+    expect(before.angleTo(light.shadow.camera.quaternion)).toBeLessThan(.002);
+    update(focus, new Vector3(-.001, 1, 0));
+    expect(before.angleTo(light.shadow.camera.quaternion)).toBeLessThan(.003);
+  });
+
   it("keeps a tall building silhouette in the atlas depth range under high sun", () => {
     const { light, update } = world();
     update(new Vector3(242, 1.7, 130), new Vector3(0, 1, -.45));

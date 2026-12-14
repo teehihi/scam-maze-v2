@@ -167,3 +167,48 @@ export function installRoadMirrorShader(mat: ShaderMaterial) {
       #include <colorspace_fragment>
     }`;
 }
+
+/** Abraded thermoplastic paint follows the aggregate below it. Use the same
+ * world scale on long stop bars, instanced city zebras and native decals.
+ * Filter tiny losses before they turn into sparkling pixels down the street. */
+export function installRoadPaint(material: MeshStandardMaterial, uniforms: RoadWeatherUniforms) {
+  material.userData.saigonGround = true;
+  material.customProgramCacheKey = () => "saigon-markings-v1";
+  material.onBeforeCompile = shader => {
+    shader.uniforms.uPaintFilm = uniforms.uFilm ?? uniforms.uWetness;
+    Object.assign(shader.uniforms, groundShelterUniforms);
+    shader.vertexShader = "varying vec3 vMark; varying vec2 vMarkUV;\n" + shader.vertexShader.replace(
+      "#include <project_vertex>", `
+        #include <project_vertex>
+        vec4 marking = vec4(transformed, 1.);
+        #ifdef USE_INSTANCING
+          marking = instanceMatrix * marking;
+        #endif
+        vMark = (modelMatrix * marking).xyz;
+        vMarkUV = uv;
+      `);
+    shader.fragmentShader = /* glsl */ `
+      uniform float uPaintFilm;
+      varying vec3 vMark;
+      varying vec2 vMarkUV;
+      ${groundShelterGLSL}
+      ${roadReliefGLSL}
+    ` + shader.fragmentShader.replace("#include <map_fragment>", /* glsl */ `
+      #include <map_fragment>
+      vec2 markEdge = abs(vMarkUV - .5);
+      float wornLip = smoothstep(.42, .5, max(markEdge.x, markEdge.y));
+      float footprint = max(length(dFdx(vMark.xz)), length(dFdy(vMark.xz)));
+      float flecks = 1. - smoothstep(.009, .055, footprint);
+      float rubbed = roadNoise(vMark.xz * 2.37);
+      float chip = roadNoise(vMark.xz * 53.);
+      float loss = smoothstep(.69, .92, .71*chip + .29*rubbed + .12*wornLip);
+      loss = mix(.045, loss, flecks);
+      float paintFilm = uPaintFilm > 0. ? uPaintFilm * groundExposure(vMark) : 0.;
+      diffuseColor.rgb *= (.82 + .12*rubbed - .12*wornLip) * (1.-.14*paintFilm);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.096,.091,.085) * (1.-.41*paintFilm), loss);
+    `).replace("#include <roughnessmap_fragment>", /* glsl */ `
+      #include <roughnessmap_fragment>
+      roughnessFactor = mix(.74 + .13 * loss, .28 + .12 * loss, paintFilm);
+    `);
+  };
+}

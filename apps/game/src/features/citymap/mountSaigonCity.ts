@@ -48,6 +48,7 @@ import { installCityMotoTurnGuard } from "./cityMotoTurnGuard";
 import { installCityTrafficRecovery } from "./cityTrafficRecovery";
 import { addCityPedestrianPopulation, type CityPedestrianPopulation } from "./cityPedestrians";
 import { CITY_LOCAL_SOCIAL_SITES } from "./cityAmbientBehavior";
+import { streetRainRoofs } from "../testbus/openworld/world/rainRunoff";
 import { collectNativeRainCovers } from "../testbus/openworld/world/cityRainShelterField";
 import * as THREE from "three";
 import type { OpenWorldEngine } from "../testbus/openworld/world/OpenWorldEngine";
@@ -189,7 +190,9 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     cancelled = true;
     stopDraftReview?.();
     engine.rainOnOpenWater = previousOpenWater;
+    engine.atmosphere.setStreetLighting();
     engine.atmosphere.setCityRainCovers([]);
+    engine.traffic.audio.setRainSurroundings(0, 0);
     if(lttWestMouthOpen)engine.districts.setLttRiversideWestMouth?.(false);
     ambientQueue?.dispose();
     stopBuildingAssets?.();
@@ -236,7 +239,8 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
 
   try {
     const t0 = performance.now();
-    restoreDaySky = installSaigonDaySky(engine.atmosphere.skyMesh, undefined, options.skyPresentation, engine.atmosphere.state);
+    restoreDaySky = installSaigonDaySky(engine.atmosphere.skyMesh, undefined, options.skyPresentation,
+      engine.atmosphere.state, () => engine.exteriorExposure);
     // The nine walkable bounds do not include every hand-built solid. Feed actual engine
     // colliders into generation as well as road rendering so no procedural building is placed
     // over an existing district façade, street solid, or the boarding house.
@@ -287,7 +291,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     const protectedJunctions=new Set([D32_PED_CROSSING_ID]);
     const receivers = new Set<THREE.Material>();
     const nearbyRoofs = [
-      ...collectNativeRainCovers(nativeRoots, receivers),
+      ...collectNativeRainCovers([...nativeRoots, engine.boardingHouse.root], receivers),
       ...CITY_LOCAL_SOCIAL_SITES.map(({ roof }) => ({...roof, roofY: 2.63})),
     ];
     const layer = cityEnabled
@@ -295,11 +299,18 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           software,
           nearbyRoofs: [
             ...nearbyRoofs,
+            ...streetRainRoofs, // Rain already includes these. Only project the shadows here.
             ...engine.districts.choLon.rainRoofs.map(r => ({...r, roofY: r.eave})),
           ],
           nativeShade: {
-            buildings: engine.street.streetBuildings, crowns: engine.street.streetCrowns, receivers,
-            streetSources: [...engine.street.streetSources, ...engine.districts.streetSources],
+            buildings: [...engine.street.streetBuildings, ...engine.boardingHouse.shadeWalls],
+            crowns: engine.street.streetCrowns, receivers,
+            streetSources: [
+              ...engine.street.streetSources, ...engine.districts.streetSources,
+              ...engine.boardingHouse.lightSpecs
+                .filter(lamp => lamp.y < 4 && lamp.y > 1 && lamp.viewZone)
+                .map(({ x, y, z, viewZone }) => ({ x, height: y, z, output: software ? .55 : .27, bounds: viewZone })),
+            ],
             vehicles: () => engine.traffic.vehicles, film: () => engine.atmosphere.state.waterFilm,
           },
           shadowMapsEnabled: () => engine.renderer.shadowMap.enabled,
@@ -357,6 +368,8 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           surface: null,
           streetCrossingClearance:undefined,
           vinfastSiteReady: false,
+          streetLighting: undefined,
+          foliageAt: () => 0,
           rejectedUtilitySites: [],
           medianSolids: [],
           poleSolids: [],
@@ -373,6 +386,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           draftMovedTrees: new Map<string,number>(),
           update() {},
         };
+    engine.atmosphere.setStreetLighting(layer.streetLighting);
     engine.atmosphere.setCityRainCovers([...layer.pedestrianAwnings, ...nearbyRoofs]);
     if ("disposeBuildingAssets" in layer) stopBuildingAssets = layer.disposeBuildingAssets;
     if ("disposeMetroAsset" in layer) stopMetroAsset = layer.disposeMetroAsset;
@@ -791,6 +805,8 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       bus06ConnectorStreet: extension.bus06Connector?.streetId ?? null,
     };
 
+    let listenerX = Infinity, listenerY = Infinity, listenerZ = Infinity;
+    const waterEdges = cityEnabled ? [...city.water, RESIDENCE_POOL.main] : [];
     const poolAppearanceAt = (x:number,y:number,z:number) => {
       const {deck} = RESIDENCE_POOL;
       const distance = Math.hypot(Math.max(deck.x0-x,0,x-deck.x1), Math.max(deck.z0-z,0,z-deck.z1));
@@ -827,7 +843,19 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       update(dt: number, elapsedSeconds: number, rawFrameSeconds = dt) {
         if (cancelled) return;
         coreAttachment.update(dt, elapsedSeconds);
-        const { x, z } = engine.camera.position;
+        const { x, y: earY, z } = engine.camera.position;
+        // Re-evaluate the local sound mix only after a meaningful move.
+        // The Web Audio gain ramps interpolate between these spatial samples.
+        if (Math.abs(listenerX-x) + Math.abs(listenerZ-z) + Math.abs(listenerY-earY) >= .65) {
+          listenerX = x; listenerY = earY; listenerZ = z;
+          let water = 0;
+          for (const edge of waterEdges) {
+            const dx = Math.max(edge.x0-x, 0, x-edge.x1), dz = Math.max(edge.z0-z, 0, z-edge.z1);
+            water = Math.max(water, 1 - THREE.MathUtils.smoothstep(dx * dx + dz * dz, 0, 64));
+          }
+          const nearGround = 1 - THREE.MathUtils.smoothstep(earY, 3, 11);
+          engine.traffic.audio.setRainSurroundings(layer.foliageAt(x, z) * nearGround, water * nearGround);
+        }
         if(alexAssetsReady)alexSun?.update(x,z,elapsedSeconds);
         const { nightFactor, wetness, timeOfDay, rainIntensity } = engine.atmosphere.state;
         layer.update(x, z, nightFactor, wetness, elapsedSeconds, rainIntensity, engine.atmosphere.sunDir, engine.atmosphere.state);

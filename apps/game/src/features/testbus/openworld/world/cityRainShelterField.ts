@@ -1,7 +1,7 @@
 import * as T from "three";
 import type { CityRect } from "../../../citymap/cityGen";
 
-export type FlatRainCover = CityRect & { roofY: number };
+export type FlatRainCover = CityRect & { roofY: number; surface?: "tin" | "market" | "awning" };
 /** Store the local box on the surviving parent. Static batching replaces the
  * individual meshes, sometimes combining dozens of awnings in one draw. */
 export function retainRainRoof(mesh: T.Mesh) {
@@ -78,12 +78,17 @@ export class CityRainShelterField {
     }
   }
   /** Exact bounds for nearby listeners and wheel contacts; no GPU readback. */
-  sheltered(x: number, y: number, z: number) {
+  roofAbove(x: number, y: number, z: number) {
     const bucket = this.grid.get(Math.floor(x / CHUNK) + ":" + Math.floor(z / CHUNK));
+    let nearest: FlatRainCover | undefined;
     if (bucket) for (const c of bucket) {
-      if (x >= c.x0 && x <= c.x1 && z >= c.z0 && z <= c.z1 && y < c.roofY) return true;
+      if (x >= c.x0 && x <= c.x1 && z >= c.z0 && z <= c.z1 && y < c.roofY &&
+          (!nearest || nearest.roofY > c.roofY)) nearest = c;
     }
-    return false;
+    return nearest;
+  }
+  sheltered(x: number, y: number, z: number) {
+    return this.roofAbove(x, y, z) !== undefined;
   }
   move(x: number, z: number) {
     const u = Math.floor(x / STEP) * STEP - SPAN / 2;

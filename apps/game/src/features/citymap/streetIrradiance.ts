@@ -104,7 +104,13 @@ export class StreetIrradiance {
         const d2 = ((i + .5) / SCALE - cx) ** 2 + ((j + .5) / SCALE - cz) ** 2;
         if (d2 >= r * r) continue;
         const cosine = h / Math.sqrt(h*h + d2);
-        const power = Math.abs(light.output) * cosine ** 3 * (1 - (d2 / (r*r)) ** 2);
+        let power = Math.abs(light.output) * cosine ** 3 * (1 - (d2 / (r*r)) ** 2);
+        const clip = light.bounds;
+        if (clip) {
+          const wx = (i + .5) / SCALE + left, wz = (j + .5) / SCALE + top;
+          const margin = Math.min(wx - clip.x0, clip.x1 - wx, wz - clip.z0, clip.z1 - wz);
+          power *= MathUtils.smoothstep(margin, -.12, clip.fade);
+        }
         const k = 4 * (j * SIDE + i) + channel;
         this.pixels[k] = Math.min(255, this.pixels[k] + 255 * power);
       }

@@ -6,7 +6,7 @@ import type { FlatRainCover } from "./cityRainShelterField";
 /** Low edge of the sloped 19.2 by 7.6 m boarding-house roof and the two vaulted bus stops.
  * Never use whole building lots for shelter: their light wells and yards are open. */
 export const streetRainRoofs: FlatRainCover[] = [
-  { x0: 12.9, x1: 32.1, z0: -19.45, z1: -11.85, roofY: 6.1 },
+  { x0: 12.9, x1: 32.1, z0: -19.45, z1: -11.85, roofY: 6.1, surface: "tin" },
   ...[ROUTE.originZ, ROUTE.destinationZ].map(z => {
     const { x0, x1, centerZ, depth } = BUS_SHELTER_ROOF;
     return { x0, x1, z0: z + centerZ - depth / 2, z1: z + centerZ + depth / 2, roofY: 2.63 };

@@ -7,7 +7,7 @@ import { planAuthoredMainRouteHouse, type CityBuildingAssetSlot } from "../../..
 import { approvedBinhTayLayout } from "./binhTayExpansionPlan";
 import { activeSaigonMap, findDraftNativePlot, flagDraftNativePlot, replacesNativeCrosswalkPaint, showBinhTayAnnexTest } from '../../../citymap/draftCityView';
 import { boulevardPaving } from '../../../citymap/boulevardPaving';
-import { setSaigonRoadWetness } from "./saigonRoadWeather";
+import { installRoadPaint, setSaigonRoadWetness } from "./saigonRoadWeather";
 import { ROAD_MIRROR_BOULEVARD_GROUP } from "./saigonRoadMirrors";
 import { BEN_SONG_LANDING, BEN_SONG_WALK_FLANKS, inBenSongLanding } from "../../../citymap/cityBenSongConnector";
 import { createCityAmbientQueue } from "../../../citymap/cityAmbientQueue";
@@ -257,7 +257,6 @@ export function buildSaigonDistricts(
   const districtLights: { spec: PooledLightSpec; max: number }[] = [];
   const haloMats: T.ShaderMaterial[] = [];
   const ledBillboardMats: T.ShaderMaterial[] = [];
-  const vehicleBeamMats: T.MeshBasicMaterial[] = [];
   const headlightMats: T.MeshStandardMaterial[] = [];
   const taillightMats: T.MeshStandardMaterial[] = [];
   const trafficSignalMats: { r: T.MeshStandardMaterial; y: T.MeshStandardMaterial; g: T.MeshStandardMaterial }[] = [];
@@ -431,13 +430,15 @@ export function buildSaigonDistricts(
     polygonOffsetFactor: -1,
   });
 
+  for (const paint of [whitePaint, yellowPaint]) installRoadPaint(paint, SAIGON_SHADER_UNIFORMS);
+
   const streetLampMat = lamp(0xffdca4, 2.2);
   dynamicEmissives.push({ mat: streetLampMat, base: 0.14, night: 3.2 });
 
   const warmSoffitMat = lamp(0xffd296, 0.8);
   dynamicEmissives.push({ mat: warmSoffitMat, base: 0.05, night: 1.35 });
 
-  // True Soft Fresnel Volumetric Streetlamp Mist Cone Shader (ZERO hard geometric cone edges!)
+  // A single transparent proxy captures local scattering in humid air.
   const haloMat = createSoftVolumetricLampHaloMaterial();
   haloMats.push(haloMat);
 
@@ -1611,17 +1612,8 @@ export function buildSaigonDistricts(
     emissiveIntensity: 2.4,
     roughness: 0.15,
   });
-  const beamMat = new T.MeshBasicMaterial({
-    color: 0xffe8b0,
-    transparent: true,
-    opacity: 0.24,
-    depthWrite: false,
-    blending: T.AdditiveBlending,
-    side: T.DoubleSide,
-  });
   headlightMats.push(headlightMat);
   taillightMats.push(taillightMat);
-  vehicleBeamMats.push(beamMat);
 
   const managedCrews: { root: T.Object3D; vehRoot: T.Object3D }[] = [];
 
@@ -2677,10 +2669,9 @@ export function buildSaigonDistricts(
         dl.spec.intensity = dl.max * lit;
       }
       for (const hm of haloMats) {
-        hm.uniforms.uOpacity.value = lit * (0.14 + rainIntensity * 0.24);
-      }
-      for (const bm of vehicleBeamMats) {
-        bm.opacity = lit * (0.14 + wetness * 0.18);
+        const humid = T.MathUtils.smoothstep(weather?.humidity ?? .68, .65, .97);
+        hm.uniforms.uOpacity.value = lit * (.025 + .075 * humid + .13 * rainIntensity);
+        hm.visible = hm.uniforms.uOpacity.value > .001;
       }
       for (const hm of headlightMats) hm.emissiveIntensity = 0.3 + lit * 2.8;
       for (const tm of taillightMats) tm.emissiveIntensity = 0.35 + lit * 2.6;
@@ -2704,7 +2695,6 @@ export function buildSaigonDistricts(
       streetPeople?.update(playerX,playerZ,streetPeopleHour,dt,groundLight);
       specialtyRetail.coffee?.update(playerX, playerZ);
       waterMat.uniforms.uTime.value = time;
-      for (const hm of haloMats) hm.uniforms.uTime.value = time;
       for (const lb of ledBillboardMats) lb.uniforms.uTime.value = time;
       realisticGrass.update(time, windUniforms.uWind.value);
       riversideWorld.update(dt, time);

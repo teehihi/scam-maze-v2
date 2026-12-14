@@ -42,3 +42,9 @@ export function saigonIrradiance(elevation: number, cloud: number, night: number
 export function streetExposure(night: number, rain: number, cover: number) {
   return MathUtils.lerp(1.12 + .13 * rain, 1.44, night) * (1 + cover * (.23 - .13 * night));
 }
+
+/** Constrict quickly when stepping out into sun. Recover more slowly in shade.
+ * Damping is continuous even when a frame straddles a canopy boundary. */
+export function adaptExposure(current: number, target: number, dt: number) {
+  return MathUtils.damp(current, target, target < current ? 3.8 : 1.65, dt);
+}

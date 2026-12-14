@@ -240,6 +240,7 @@ export function installSaigonDaySky(
   loader = new THREE.TextureLoader(),
   presentation: "preview" | "chapter" = "preview",
   state?: AtmosphereState,
+  chapterExposure?: () => number,
 ): () => void {
   const original = skyMesh.material;
   if (!(original instanceof THREE.ShaderMaterial)) return () => {};
@@ -302,7 +303,7 @@ export function installSaigonDaySky(
     const gameplayPass = target?.texture.type === THREE.HalfFloatType && target.depthTexture !== null;
     mode.value = gameplayPass ? presentation === "chapter" ? 2 : 1 : 0;
     // Chapter 1 already normalizes the backdrop exposure against the room's camera.
-    exposure.value = Math.max(.05, presentation === "chapter" ? 1.26 : renderer.toneMappingExposure);
+    exposure.value = Math.max(.05, presentation === "chapter" ? (chapterExposure?.() ?? 1.26) : renderer.toneMappingExposure);
   };
   skyMesh.material = sky;
 

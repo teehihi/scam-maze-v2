@@ -47,3 +47,15 @@ it("ignores untagged solids and uses native canopy transforms after movement", (
   expect(cover[0].roofY).toBeCloseTo(2.9);
   geo.dispose(); mat.dispose();
 });
+
+it("selects the nearest roof above the listener when two galleries overlap", () => {
+  const bounds = { x0: 1, x1: 4, z0: -2, z1: 0 };
+  const field = new CityRainShelterField([
+    { ...bounds, roofY: 6, surface: "tin" },
+    { ...bounds, roofY: 3, surface: "awning" },
+  ]);
+  expect(field.roofAbove(2, 1.6, -1)?.surface).toBe("awning");
+  expect(field.roofAbove(2, 4, -1)?.surface).toBe("tin");
+  expect(field.roofAbove(2, 6, -1)).toBeUndefined();
+  field.dispose();
+});

@@ -2,7 +2,14 @@ import { MathUtils, Vector2 } from "three";
 import type { VehicleAgent } from "../testbus/openworld/traffic/types";
 
 /** A point on the actual lamp or illuminated display. Negative output encodes cool LEDs. */
-export interface StreetSource { x: number; z: number; height: number; output: number }
+export interface StreetSource {
+  x: number;
+  z: number;
+  height: number;
+  output: number;
+  /** Restrict low interior fixtures to the opening they can illuminate. */
+  bounds?: Readonly<{ x0: number; x1: number; z0: number; z1: number; fade: number }>;
+}
 const SLOTS = 4;
 
 // Stable, bounded nearest-source selection. Fade near the fifth candidate to
@@ -58,6 +65,8 @@ export class StreetNightLights {
     u.uWetLamps.value.fill(0);
     u.uCarLamps.value.fill(0);
     if (film > .01) for (const light of this.sources) {
+      const b = light.bounds;
+      if (b && (x < b.x0 - b.fade || x > b.x1 + b.fade || z < b.z0 - b.fade || z > b.z1 + b.fade)) continue;
       this.lamps.add(light, (light.x - x) ** 2 + (light.z - z) ** 2);
     }
     for (const car of vehicles) {

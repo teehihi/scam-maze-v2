@@ -109,7 +109,7 @@ export const SAIGON_SHADER_UNIFORMS = {
 };
 
 /** Photographic wall and slab surfaces, with metre-scale variation. */
-function injectTropicalWeathering(
+export function injectTropicalWeathering(
   mat: T.MeshStandardMaterial,
   mode: "wall" | "floor",
   strength = 1.0,
@@ -201,8 +201,11 @@ function injectTropicalWeathering(
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <metalnessmap_fragment>", `
           #include <metalnessmap_fragment>
-          float stone = clamp(roughnessFactor / max(.01, roughness), .42, 1.0);
-          roughnessFactor = mix(stone * .84 - moisture * .12, .29 + .08 * joint, film);
+          float stone = roughnessFactor;
+          #ifdef USE_ROUGHNESSMAP
+            stone = .84 * clamp(roughnessFactor / max(.01, roughness), .42, 1.0);
+          #endif
+          roughnessFactor = mix(max(.18, stone - moisture * .12), .29 + .08 * joint, film);
           roughnessFactor = mix(roughnessFactor, .10, pool);
           metalnessFactor = 0.0;
         `)
@@ -336,20 +339,51 @@ export function createCeramicTilePBR(
 /** Real Saigon rusted corrugated metal roofing with photographic rib normals */
 export function createCorrugatedTinPBR(
   tintHex = "#92a4b2",
-  _rustHex = "#6b442b",
+  rustHex = "#6b442b",
   repeatX = 4,
   repeatY = 3,
 ): T.MeshStandardMaterial {
   const map = loadPhotoTex("drive-look/tin-map.webp", true, repeatX, repeatY);
   const normalMap = loadPhotoTex("drive-look/tin-normal.webp", false, repeatX, repeatY);
-  return new T.MeshStandardMaterial({
+  const material = new T.MeshStandardMaterial({
     color: new T.Color(tintHex),
     map,
     normalMap,
-    normalScale: new T.Vector2(1.2, 1.2),
-    roughness: 0.58,
-    metalness: 0.56,
+    normalScale: new T.Vector2(.88, .88),
+    roughness: .56,
+    metalness: .52,
   });
+  const oxide = new T.Color(rustHex);
+  material.customProgramCacheKey = () => "saigon-ribbed-sheet-v1";
+  material.onBeforeCompile = shader => {
+    shader.uniforms.uTinOxide = { value: oxide };
+    shader.uniforms.uTinFilm = SAIGON_SHADER_UNIFORMS.uFilm;
+    shader.uniforms.uTinMoisture = SAIGON_SHADER_UNIFORMS.uWetness;
+    shader.fragmentShader = /* glsl */ `
+      uniform vec3 uTinOxide;
+      uniform float uTinFilm, uTinMoisture;
+    ` + shader.fragmentShader.replace("#include <normal_fragment_begin>", /* glsl */ `
+      #include <normal_fragment_begin>
+      #ifdef USE_MAP
+        // Photograph and relief share a 16-rib sheet. Attenuate the periodic
+        // term when its footprint drops below a couple of screen pixels.
+        float ribU = vMapUv.x * 16.;
+        float trough = .5 + .5 * cos(6.2831853 * ribU) * (1. - smoothstep(.19, .5, fwidth(ribU)));
+        vec3 sheetN = inverseTransformDirection(normal, viewMatrix);
+        float upward = smoothstep(.15, .84, sheetN.y);
+        float upright = 1. - smoothstep(.03, .65, abs(sheetN.y));
+        float fleck = 1. - smoothstep(.14, .32, texture2D(map, vMapUv).r);
+        float rust = fleck * fleck * (.1 + .52 * trough);
+        float damp = uTinMoisture * (upward + .18 * upright);
+        float film = uTinFilm * upward * (.54 + .46 * trough);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uTinOxide, rust * .58) * (1. - .12 * damp);
+        // Enamel and oxide are dielectric. Polished crests retain more zinc.
+        metalnessFactor *= (1. - rust) * (1. - .46 * trough) * (1. - .64 * film);
+        roughnessFactor = mix(clamp(roughnessFactor + .21 * rust, .2, .93), .18, film);
+      #endif
+    `);
+  };
+  return material;
 }
 
 /** Real scanned Ho Chi Minh City asphalt (exact Bus Station survey road PBR!) */

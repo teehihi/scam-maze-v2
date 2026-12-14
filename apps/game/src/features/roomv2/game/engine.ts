@@ -2308,7 +2308,8 @@ export class Engine implements RoomStoryCommands {
     // Street gameplay keeps clean edges at every quality tier. Leave indoor optics intact.
     fu.uCA.value = this.outdoors ? 0 : THREE.MathUtils.damp(fu.uCA.value, .0018, 5, dt);
     fu.uGrain.value = this.outdoors ? 0 : THREE.MathUtils.damp(fu.uGrain.value, .035, 5, dt);
-    fu.uVig.value += ((0.85 + tension * 0.35 - neutral * .38) - fu.uVig.value) * dt * 0.8;
+    const vignette = this.outdoors ? .14 - neutral * .06 + tension * .12 : .85 + tension * .35;
+    fu.uVig.value = THREE.MathUtils.damp(fu.uVig.value, vignette, this.outdoors ? 4 : .8, dt);
     fu.uDesat.value += ((tension * 0.18) - fu.uDesat.value) * dt * 0.6;
 
     const r = this.renderer;

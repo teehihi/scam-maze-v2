@@ -1,4 +1,5 @@
 import { windVertex, windField } from "./windField";
+import { alignCourtyardSlabs, courtyardTinRoof, gateEave } from "./boardingSurfaces";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createBoardingPropLoader, type BoardingProp } from "../simulation/boardingProps";
@@ -10,6 +11,7 @@ import {
   label,
   lamp,
   material,
+  mesh,
   plane,
   rod,
   rounded,
@@ -71,6 +73,7 @@ export interface BoardingHouse {
   root: T.Group;
   solidsGround: Solid[];
   solidsUpper: Solid[];
+  shadeWalls: (Solid & { heightM: number })[];
   lightSpecs: PooledLightSpec[];
   entrance?: ReturnType<typeof boardingAlleyLayout>;
   gate: ReturnType<typeof mountBoardingHouseGate>;
@@ -143,6 +146,12 @@ export function buildBoardingHouse(
   const solidsGround: Solid[] = [];
   const solidsUpper: Solid[] = [];
   const lightSpecs: PooledLightSpec[] = [];
+  const shadeWalls: BoardingHouse["shadeWalls"] = [];
+  const exteriorWall = (p: [number, number, number], size: [number, number, number], mat: T.Material) => {
+    const [x, y, z] = p;
+    shadeWalls.push({ ...rect(x, z, size[0], size[2]), heightM: y + size[1] / 2 });
+    return box(root, p, size, mat);
+  };
   const emissives: T.MeshStandardMaterial[] = [];
   const windUniforms = { time: { value: 0 }, amp: { value: 1 } };
   let disposed = false;
@@ -151,13 +160,16 @@ export function buildBoardingHouse(
   const wallCream = createWeatheredStuccoPBR("#ddd4be", "#585040", 4621, 3, 2);
   const wallMint = createWeatheredStuccoPBR("#c4d2c4", "#445646", 4622, 3, 2);
   const balconyTile = createCeramicTilePBR("#c8c0ae", "#6b665c", 6, 5, 2);
-  const yardTile = createCeramicTilePBR("#a49e92", "#55544e", 8, 7, 5);
+  const yardTile = createCeramicTilePBR("#a49e92", "#55544e", 4, 1, 1);
+  yardTile.userData.saigonGround = true;
 
   const concrete = createVietnameseBrickPBR("#b6aaa0", 2, 2);
   const darkConcrete = createCeramicTilePBR("#666863", "#353733", 4, 3, 2);
   const greenIron = material(0x234a3c, 0.42, 0.68);
   const darkIron = material(0x28302e, 0.48, 0.64);
-  const tinRoof = createCorrugatedTinPBR("#648696", "#72432a", 6, 2);
+  const tinRoof = createCorrugatedTinPBR("#648696", "#72432a", 12, 3);
+  tinRoof.side = T.DoubleSide;
+  tinRoof.normalScale.setScalar(.18); // Most of the rib slope now comes from geometry.
   const pvcPipe = material(0x7c8e9c, 0.36, 0.12);
   const bluePlastic = material(0x1f62b5, 0.34, 0.04);
   const redPaint = material(0xb52424, 0.38, 0.3);
@@ -206,16 +218,18 @@ export function buildBoardingHouse(
   // Main courtyard slab X: [13.0, 31.8], Z: [-19.2, -6.6]
   box(root, [22.4, Y1 - 0.12, -12.9], [18.8, 0.24, 12.6], darkConcrete, false);
   const yardFloor = plane(root, [22.4, Y1 + 0.004, -10.5], [18.6, 8.2], yardTile, 0, -Math.PI / 2);
+  alignCourtyardSlabs(yardFloor);
   yardFloor.receiveShadow = true;
 
   // Seamless tiled floor extending west through the Hẻm mouth (X: [4.85, 13.4], Z: [-12.5, -10.0])
   const hemFloor = plane(root, entrance ? [(entrance.x0 + entrance.x1) / 2, Y1 + .011, entrance.z] : [9.15, Y1 + .005, -11.25],
     entrance ? [entrance.x1 - entrance.x0, entrance.width] : [8.7, 2.52], yardTile, 0, -Math.PI / 2);
   hemFloor.name = "Alex alley: continuous entrance paving";
+  alignCourtyardSlabs(hemFloor);
   hemFloor.receiveShadow = true;
 
   // Courtyard perimeter walls (South Z=-6.6, East X=31.7, West-South X=13.25)
-  box(root, [22.5, 1.55, -6.65], [18.6, 2.8, 0.22], wallCream);
+  exteriorWall([22.5, 1.55, -6.65], [18.6, 2.8, 0.22], wallCream);
   box(root, [22.5, 3.02, -6.65], [18.8, 0.16, 0.34], concrete); // wall coping
   // Anti-climb steel spikes / top grille along courtyard wall
   for (let x = 13.8; x <= 31.2; x += 0.6) {
@@ -225,7 +239,7 @@ export function buildBoardingHouse(
   solidsGround.push(rect(22.5, -6.65, 18.8, 0.32));
 
   // East boundary wall (closes east side of courtyard & building)
-  box(root, [31.7, 3.2, -12.9], [0.24, 6.1, 12.6], wallCream);
+  exteriorWall([31.7, 3.2, -12.9], [0.24, 6.1, 12.6], wallCream);
   solidsGround.push(rect(31.7, -12.9, 0.36, 12.8));
   solidsUpper.push(rect(31.7, -12.9, 0.36, 12.8));
 
@@ -236,9 +250,9 @@ export function buildBoardingHouse(
   const southWallWidth = entrance ? -6.62 - entrance.z1 : 3.4;
   const northWallZ = entrance ? (entrance.z0 - 19.2) / 2 : -15.85;
   const northWallWidth = entrance ? entrance.z0 + 19.2 : 6.7;
-  box(root, [13.25, 1.6, southWallZ], [0.24, 2.9, southWallWidth], wallCream);
+  exteriorWall([13.25, 1.6, southWallZ], [0.24, 2.9, southWallWidth], wallCream);
   solidsGround.push(rect(13.25, southWallZ, 0.35, entrance ? southWallWidth : 3.45));
-  box(root, [13.25, 3.1, northWallZ], [0.24, 6.0, northWallWidth], wallCream);
+  exteriorWall([13.25, 3.1, northWallZ], [0.24, 6.0, northWallWidth], wallCream);
   solidsGround.push(rect(13.25, northWallZ, 0.35, northWallWidth));
   solidsUpper.push(rect(13.25, -15.85, 0.35, 6.7));
   if (entrance) {
@@ -258,6 +272,7 @@ export function buildBoardingHouse(
   // Standalone prototypes keep their legacy art unless explicitly comparing.
   const gateArt = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("gateArt") : null;
   const useHy3dGate = gateArt === "hy3d" || (cityExpansion && gateArt !== "legacy");
+  root.userData.saigonRoofs = [gateEave(gateLayout, useHy3dGate)];
   const oldGateFrame = useHy3dGate ? new T.Group() : root;
   box(oldGateFrame, [13.25, 1.65, entrance ? gateZ - (entrance.width / 2 + gateLayout.halfOpening) / 2 : -12.48], [0.38, 3.0, entrance ? entrance.width / 2 - gateLayout.halfOpening : 0.28], wallMint);
   box(oldGateFrame, [13.25, 1.65, entrance ? gateZ + (entrance.width / 2 + gateLayout.halfOpening) / 2 : -10.02], [0.38, 3.0, entrance ? entrance.width / 2 - gateLayout.halfOpening : 0.28], wallMint);
@@ -351,7 +366,7 @@ export function buildBoardingHouse(
   // 3. NORTH BOARDING HOUSE BLOCK — FLOOR 1 (Y=0.16..3.10) & FLOOR 2 (Y=3.20..6.0)
   // =========================================================================
   // Floor 1 ground boarding units (X: [13.4, 31.6], Z: [-19.1, -14.7])
-  box(root, [22.5, 1.65, -16.9], [18.2, 3.04, 4.4], wallCream);
+  exteriorWall([22.5, 1.65, -16.9], [18.2, 3.04, 4.4], wallCream);
   solidsGround.push(rect(22.5, -16.9, 18.2, 4.5));
 
   // Floor 1 unit facades (P. 5.01, P. 5.02, P. 5.03, P. 5.04) along Z = -14.68
@@ -388,12 +403,12 @@ export function buildBoardingHouse(
 
   // Support pillars under the balcony down to the courtyard
   for (const px of [19.3, 23.4, 27.5, 31.4]) {
-    box(root, [px, (Y1 + Y2) * 0.5, -12.52], [0.22, Y2 - Y1, 0.22], wallCream);
+    exteriorWall([px, (Y1 + Y2) * 0.5, -12.52], [0.22, Y2 - Y1, 0.22], wallCream);
     solidsGround.push(rect(px, -12.52, 0.28, 0.28));
   }
 
   // West Neighbor Unit (P. 6.06): X: [13.4, 19.32], Z: [-19.1, -14.65], Y: [3.20, 6.0]
-  box(root, [16.36, Y2 + 1.4, -16.88], [5.92, 2.8, 4.45], wallMint);
+  exteriorWall([16.36, Y2 + 1.4, -16.88], [5.92, 2.8, 4.45], wallMint);
   solidsUpper.push(rect(16.36, -16.88, 5.95, 4.55));
   // P. 6.06 door & louvered window facing south over the staircase
   box(root, [18.2, Y2 + 1.04, -14.63], [0.88, 2.04, 0.08], woodDoor);
@@ -401,7 +416,7 @@ export function buildBoardingHouse(
   plane(root, [18.2, Y2 + 1.85, -14.57], [0.24, 0.11], textLabel("P. 6.06", "#18466b", "#fff5d2", 160, 72, 42));
 
   // East Neighbor Units (P. 6.08 & P. 6.09): X: [24.68, 31.6], Z: [-19.1, -14.65], Y: [3.20, 6.0]
-  box(root, [28.14, Y2 + 1.4, -16.88], [6.92, 2.8, 4.45], wallMint);
+  exteriorWall([28.14, Y2 + 1.4, -16.88], [6.92, 2.8, 4.45], wallMint);
   solidsUpper.push(rect(28.14, -16.88, 6.96, 4.55));
   for (const [ux, code] of [[26.2, "P. 6.08"], [29.6, "P. 6.09"]] as const) {
     box(root, [ux, Y2 + 1.04, -14.63], [0.88, 2.04, 0.08], woodDoor);
@@ -440,7 +455,7 @@ export function buildBoardingHouse(
 
   // Ceiling/roof slab above Room 6.07 & Floor 2 (Y = 5.95) + Slanted Corrugated Steel Roof (mái tôn)
   box(root, [22.5, Y2 + 2.74, -16.9], [18.5, 0.16, 4.65], concrete, false);
-  const roof = box(root, [22.5, Y2 + 3.22, -15.65], [19.2, 0.09, 7.6], tinRoof);
+  const roof = mesh(root, courtyardTinRoof(), tinRoof, [22.5, Y2 + 3.22, -15.65]);
   roof.rotation.x = 0.085;
   // Roof trusses & steel balcony posts up to the roof overhang
   for (const px of [14.3, 19.3, 23.4, 27.5, 31.4]) {
@@ -803,17 +818,15 @@ export function buildBoardingHouse(
     root,
     solidsGround,
     solidsUpper,
+    shadeWalls,
     lightSpecs,
     entrance,
     gate,
     storeroom,
     setEnvironment(nightFactor: number, wetness: number, windStrength: number) {
       windUniforms.amp.value = 0.4 + windStrength * 2.2;
-      // Porous courtyard tile darkens in rain. The covered corridor only catches windblown mist.
-      yardTile.roughness = T.MathUtils.lerp(0.76, 0.16, wetness);
-      yardTile.metalness = 0;
-      balconyTile.roughness = T.MathUtils.lerp(0.72, 0.51, wetness * windStrength);
-      balconyTile.metalness = 0;
+      // The floor shader samples the roof mask per fragment, including the
+      // dry corridor and the short sheltered strip beneath the gate.
       glass.roughness = T.MathUtils.lerp(0.14, 0.05, wetness);
       // Warm evening/night corridor, courtyard, and neighbor room illumination (physically calibrated candela!)
       const lit = T.MathUtils.smoothstep(nightFactor, 0.15, 0.75);

@@ -410,7 +410,7 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
     backdrop: () => world.backdrop,
     windowFrame: () => windowFrameAtSettle !== undefined && world.windowFrameId > windowFrameAtSettle
       ? world.windowFrameId : null,
-    exposure: () => 1.26 + 0.16 * world.atmosphere.state.nightFactor,
+    exposure: () => world.exteriorExposure,
     rainAmount: () => world.atmosphere.state.rainIntensity,
     rainShelter: () => world.atmosphere.rainShelter,
     wetGround: () => world.atmosphere.state.waterFilm,

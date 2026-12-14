@@ -24,6 +24,9 @@ export class SunShadowFrame {
     // Same right/up basis as Three's directional shadow camera. Both the light
     // and its target translate together; only the time-of-day vector may turn it.
     const cam = sun.shadow.camera;
+    // In the tropics the sun crosses the zenith. A Y-up camera would spin
+    // through 180 degrees at local noon. North is away from this solar path.
+    cam.up.set(0, 0, -1);
     this.right.crossVectors(cam.up, this.look);
     if (this.right.lengthSq() < 1e-12) this.right.set(1, 0, 0);
     this.right.normalize();

@@ -12,7 +12,7 @@ import { BINH_TAY } from "../testbus/openworld/world/binhTaySite";
 import { approvedBinhTayLayout, binhTayAnnexProfileY, binhTaySurfacePlan } from "../testbus/openworld/world/binhTayExpansionPlan";
 import { resolveDraftProp } from "./draftGameProps";
 import type { DraftCityPlan } from "./draftCityPlan";
-import { setSaigonRoadWetness } from "../testbus/openworld/world/saigonRoadWeather";
+import { installRoadPaint, setSaigonRoadWetness } from "../testbus/openworld/world/saigonRoadWeather";
 import { addThiNgheAlleyFinish, thiNgheAlleyFinishStrength } from "./thiNgheAlleyFinish";
 import {selectThiNgheFrontage} from "./thiNgheStreetArt/plan";
 import {mountThiNgheStreetArt} from "./thiNgheStreetArt/mount";
@@ -29,6 +29,7 @@ import type { StageCityAsset } from "./cityAssetReveal";
 import { boundsAt, GENERATED_TREE_CROWN_RADIUS_M, fitFurnitureFootprint, fitGeneratedPropModel, landingLevel, orientedFurnitureBounds, planCrossingLandings, planGeneratedProps, type StreetCrossingGeometry } from "./cityRoadFurnitureClearance";
 import type { WaterWeather } from "../testbus/openworld/world/waterWeather";
 import { mountCityRiverView, SAIGON_RIVER_ID } from "./cityRiverView";
+import { canalBankParts, canalMasonry } from "./cityThiNgheBank";
 import { mountThiNgheWater, THI_NGHE_WATER_ID } from "./cityThiNgheWater";
 import { makeCityVacantGroundTexture } from "./cityVacantGround";
 import { RESIDENCE_GARAGE } from "./cityResidenceAmenitiesPlan";
@@ -52,7 +53,7 @@ import type { City, CityPropKind, CityRect } from "./cityGen";
 import { SaigonBotanicalBatch } from "../testbus/openworld/world/foliageAndProps";
 import { hasProp, placeStreetFurniture, propSize, type PropKind, type WorldPropPlacement } from "../khupho/world/streetFurniture";
 import type { PooledLightSpec } from "../testbus/openworld/world/boardingHouse";
-import { createGranitePlazaPBR, createRealTreeBarkPBR, createSaigonAsphaltPBR } from "../testbus/openworld/world/pbrTextures";
+import { createGranitePlazaPBR, createRealTreeBarkPBR, createSaigonAsphaltPBR, SAIGON_SHADER_UNIFORMS } from "../testbus/openworld/world/pbrTextures";
 import { inRealWorld } from "./realWorldFootprint";
 import { buildCitySurface, CITY_ASPHALT_TILE_METERS, CITY_SURFACE_CELL_METERS, partitionSidewalkPaving, q10ApronUV, type CitySurface, type SurfacePoint, type SurfaceTile } from "./citySurface";
 
@@ -148,6 +149,8 @@ export interface CityLayer {
   root: THREE.Group;
   surface: CitySurface;
   vinfastSiteReady: boolean;
+  streetLighting: Pick<StreetIrradiance, "texture" | "bounds">;
+  foliageAt(x: number, z: number): number;
   streetCrossingClearance: ReturnType<typeof planCrossingLandings> | undefined;
   rejectedUtilitySites: CityMesh["rejectedUtilitySites"];
   anchors: CityMesh["anchors"];
@@ -256,7 +259,7 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   const sxSurroundings={value:0};
   const sxShopMaterial=new THREE.MeshStandardMaterial({color:"#ffffff",emissive:"#ffc37c",emissiveIntensity:0,roughness:.70});
   let cityRoadMaterial: THREE.MeshStandardMaterial | null = null;
-  let sidewalkLandingMaterial: THREE.MeshStandardMaterial | null = null;
+  let lampHead: THREE.MeshBasicMaterial | undefined;
   const apronWetness = { value: 0 };
   let litFrontageMaterial: THREE.MeshStandardMaterial | null = null;
   let lampPoolMaterial: THREE.MeshBasicMaterial | null = null;
@@ -771,6 +774,16 @@ const addChunked = (
 
     const cube = new THREE.BoxGeometry(1, 1, 1);
     cube.translate(0, 0.5, 0);
+    if (canalBounds) {
+      const parts = canalBankParts(canalBounds, city.decks);
+      const stone = canalMasonry(apronWetness, canalBounds);
+      skyAccess.receive(stone);
+      const rail = new THREE.MeshStandardMaterial({ metalness: .28, roughness: .42 });
+      const pipe = new THREE.CylinderGeometry(.5, .5, 1, 8, 1, true).rotateZ(Math.PI / 2);
+      const local = { meters: 72, hysteresis: 10 };
+      addDistanceChunks(cube, parts.stone, 145, { materials: stone, castShadow: false, receiveShadow: !SOFT_GL }, local);
+      addDistanceChunks(pipe, parts.rail, 122, { materials: rail, castShadow: false, receiveShadow: !SOFT_GL }, local);
+    }
     const facadeCube = new THREE.BoxGeometry(1, 1, 1);
     facadeCube.translate(0, 0.5, 0);
     // BoxGeometry has one group per face. Reorder its 6-index face groups into one shared wall group
@@ -1240,7 +1253,7 @@ const addChunked = (
     // The legacy TestBus granite transition is part of the base preview
     // only. On the approved map this span belongs to the red apron above.
     if (!opts.draftPavement) {
-      sidewalkLandingMaterial = createGranitePlazaPBR(1, 1);
+      const sidewalkLandingMaterial = createGranitePlazaPBR(1, 1);
       if (SOFT_GL) {
         sidewalkLandingMaterial.normalMap = null;
         sidewalkLandingMaterial.roughnessMap = null;
@@ -1509,13 +1522,13 @@ const addChunked = (
     const lampGlowParts: Part[] = meshData.lampEmitters.map(({ x, z, yaw }) => ({
       x, y: 7.68, z, sx: 0.82, sy: 0.09, sz: 0.38, ry: yaw, color: "#ffdca4",
     }));
-    const lampHeadMaterial = new THREE.MeshBasicMaterial({ color: "#ffdca4", toneMapped: false });
+    const lampHeadMaterial = lampHead = new THREE.MeshBasicMaterial({ toneMapped: false });
     addDistanceChunks(cube, lampGlowParts, CITY_DETAIL_CULL_METERS + 220, {
       materials: lampHeadMaterial,
       castShadow: false,
     });
-    // The fixed engine light pool is intentionally empty on SwiftShader/llvmpipe. Add a batched
-    // radial ground wash at every generated lamp so the road still has a visible lighting rhythm.
+    // Keep the existing distant batched wash outside the near irradiance field.
+    // The inverse falloff in the surface shader owns the near view.
     const glowCanvas = document.createElement("canvas");
     glowCanvas.width = glowCanvas.height = 128;
     const glowContext = glowCanvas.getContext("2d");
@@ -1536,6 +1549,12 @@ const addChunked = (
       depthWrite: false,
       toneMapped: false,
     });
+    poolMaterial.onBeforeCompile = shader => {
+      shader.vertexShader = "varying vec3 vLampView;\n" + shader.vertexShader.replace(
+        "#include <project_vertex>", "#include <project_vertex>\n vLampView = mvPosition.xyz;");
+      shader.fragmentShader = "varying vec3 vLampView;\n" + shader.fragmentShader.replace(
+        "#include <map_fragment>", "#include <map_fragment>\n diffuseColor.a *= smoothstep(19., 27., length(vLampView));");
+    };
     lampPoolMaterial = poolMaterial;
     const poolGeometry = new THREE.PlaneGeometry(1, 1);
     poolGeometry.rotateX(-Math.PI / 2);
@@ -1560,7 +1579,10 @@ const addChunked = (
   const streetCube = new THREE.BoxGeometry(1,1,1).translate(0,0.5,0);
   const streetDetailsMaterial = new THREE.MeshLambertMaterial({ color: "#ffffff" });
   skyAccess.receive(streetDetailsMaterial);
-  addDistanceChunks(streetCube, streetscape.paint, 235, { materials: streetDetailsMaterial });
+  const streetPaint = new THREE.MeshStandardMaterial({ color: "#ffffff", metalness: 0 });
+  installRoadPaint(streetPaint, SAIGON_SHADER_UNIFORMS);
+  skyAccess.receive(streetPaint);
+  addDistanceChunks(streetCube, streetscape.paint, 235, { materials: streetPaint });
   addDistanceChunks(streetCube, streetscape.furniture, 115, { materials: streetDetailsMaterial });
 
   const rescueHouse = opts.missionHouses && opts.onRescueHouseMounted
@@ -1577,6 +1599,18 @@ const addChunked = (
     root,
     surface,
     houseAssetState: authoredBuildings?.state,
+    streetLighting: skyAccess,
+    foliageAt(x, z) {
+      let presence = 0;
+      for (const crown of skyAccess.crowns) {
+        const dx = Math.max(0, Math.abs(crown.x - x) - crown.rx);
+        const dz = Math.max(0, Math.abs(crown.z - z) - crown.rz);
+        if (dx > 5 || dz > 5) continue;
+        presence = Math.max(presence, 1 - THREE.MathUtils.smoothstep(dx*dx + dz*dz, 0, 25));
+        if (presence === 1) break;
+      }
+      return presence;
+    },
     disposeBuildingAssets: () => {lockerOwner.abort();streetArt?.stop();authoredBuildings?.stop();cityGarden?.stop();},
     disposeMetroAsset: metroAsset?.stop,
     disposeBroadleaf: broadleafPilot?.stop,
@@ -1645,12 +1679,12 @@ const addChunked = (
       if (retailSignLight) retailSignLight.emissiveIntensity = 0.09 + lampLit * .41;
       if (cityRoadMaterial) setSaigonRoadWetness(cityRoadMaterial, wetness);
       apronWetness.value = wetness;
-      if (sidewalkLandingMaterial) {
-        sidewalkLandingMaterial.roughness = THREE.MathUtils.lerp(0.64, 0.16, wetness);
-        sidewalkLandingMaterial.metalness = THREE.MathUtils.lerp(0.08, 0.34, wetness);
-      }
+      if (lampHead) lampHead.color.setScalar(.44 + .56 * lampLit);
       if (litFrontageMaterial) litFrontageMaterial.emissiveIntensity = lampLit * 0.84;
-      if (lampPoolMaterial) lampPoolMaterial.opacity = lampLit * (0.62 + wetness * 0.16);
+      if (lampPoolMaterial) {
+        lampPoolMaterial.opacity = lampLit * (.36 + wetness * .07);
+        lampPoolMaterial.visible = lampLit > .001;
+      }
       for (const { mesh, bounds, enter, leave } of distanceCull) {
         mesh.visible = cityChunkWithin(bounds, cameraX, cameraZ, mesh.visible ? leave : enter);
       }

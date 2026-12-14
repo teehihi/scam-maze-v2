@@ -64,6 +64,7 @@ export function readEnvironment(engine: OpenWorldEngine) {
 
   return {
     ...atmosphere.diagnostics(),
+    audio: engine.traffic.audio.rainDiagnostics(),
     budget: engine.cityRenderBudget,
     camera: { eye: camera.position.toArray(), feet: feet.toArray(), yaw: engine.yaw, pitch: engine.pitch },
     lighting: {

@@ -626,11 +626,12 @@ export function createSoftVolumetricLampHaloMaterial(): T.ShaderMaterial {
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
-    side: T.DoubleSide,
+    // Integrate the shaft once. Rendering both walls of the proxy doubled
+    // its apparent density and revealed the outline at shallow angles.
+    side: T.BackSide,
     uniforms: {
-      uColor: { value: new T.Color(0xffcf88) },
-      uOpacity: { value: 0.16 },
-      uTime: { value: 0 },
+      uColor: { value: new T.Color(0xffda9e) },
+      uOpacity: { value: 0 },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -640,26 +641,26 @@ export function createSoftVolumetricLampHaloMaterial(): T.ShaderMaterial {
         vUv = uv;
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vNormalW = normalize(mat3(modelMatrix) * normal);
-        vViewW = normalize(cameraPosition - wp.xyz);
+        vViewW = cameraPosition - wp.xyz;
         gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,
     fragmentShader: /* glsl */ `
       uniform vec3 uColor;
-      uniform float uOpacity, uTime;
+      uniform float uOpacity;
       varying vec2 vUv;
       varying vec3 vNormalW;
       varying vec3 vViewW;
       void main() {
-        // Silky view-angle Fresnel edge fade so cone silhouette completely vanishes!
-        float edge = pow(abs(dot(normalize(vNormalW), normalize(vViewW))), 2.1);
-        // Smooth vertical beam falloff (bright near luminaire vUv.y=1 -> fades cleanly before ground vUv.y=0)
-        float vert = smoothstep(0.0, 0.42, vUv.y) * smoothstep(1.0, 0.86, vUv.y) * pow(vUv.y, 0.85);
-        // Subtle humid mist drift inside beam
-        float mist = 0.84 + 0.16 * sin(vUv.x * 12.56 + uTime * 0.8 + vUv.y * 5.0);
-        float alpha = edge * vert * mist * uOpacity;
-        if (alpha < 0.002) discard;
-        gl_FragColor = vec4(uColor * (0.9 + 0.35 * vUv.y), alpha);
+        // Approximate the optical path through the cone using its exit
+        // angle. Extinction suppresses distant lamps. No animated UV stripes.
+        float alignment = abs(dot(normalize(vNormalW), normalize(vViewW)));
+        float path = smoothstep(.08, .84, alignment);
+        float h = vUv.y;
+        float vert = h * h * smoothstep(.04, .72, h) * (1. - smoothstep(.96, 1., h));
+        float alpha = path * path * vert * uOpacity / (1. + .00018 * dot(vViewW, vViewW));
+        if (alpha < 0.001) discard;
+        gl_FragColor = vec4(uColor, alpha);
       }
     `,
   });

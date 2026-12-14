@@ -21,6 +21,7 @@ export class RealisticRainSystem {
   private canopies: readonly FlatRainCover[] = [];
   private markets: FlatRainCover[] = [];
   shelter = 0;
+  roofSurface: NonNullable<FlatRainCover["surface"]> | "open" = "open";
   private root = new T.Group();
   private streaks: KhuphoRain;
   private readonly windVec = new T.Vector2();
@@ -271,7 +272,7 @@ export class RealisticRainSystem {
   setMarketRainRoofs(roofs: readonly MarketRainRoof[]) {
     if (roofs.length > MARKET_RAIN_ROOF_LIMIT) throw new Error("Too many Bình Tây rain roofs");
     const { uMarketRoofBounds, uMarketRoofRects, uMarketRoofEaves, uMarketRoofCount, uMarketRoofPitch } = this.marketRoofUniforms;
-    this.markets = roofs.map(({x0, x1, z0, z1, eave}) => ({x0, x1, z0, z1, roofY: eave}));
+    this.markets = roofs.map(({x0, x1, z0, z1, eave}) => ({x0, x1, z0, z1, roofY: eave, surface: "market"}));
     this.setCityRainCovers(this.canopies);
     uMarketRoofCount.value = roofs.length;
     if (!roofs.length) return;
@@ -284,6 +285,10 @@ export class RealisticRainSystem {
       bounds.set(Math.min(bounds.x, roof.x0), Math.min(bounds.y, roof.z0),
         Math.max(bounds.z, roof.x1), Math.max(bounds.w, roof.z1));
     });
+  }
+
+  setStreetLighting(field?: { texture: T.DataTexture; bounds: T.Vector4 }) {
+    this.streaks.setLighting(field);
   }
 
   setCityRainCovers(covers: readonly FlatRainCover[]) {
@@ -309,12 +314,15 @@ export class RealisticRainSystem {
     windX = .8,
     windZ = .6,
     waterFilm = rainIntensity,
+    sun?: T.Vector3,
   ) {
     windField.value.set(windX, windZ, windStrength);
     const dt = this.lastTime < 0 ? 0 : T.MathUtils.clamp(elapsed - this.lastTime, 0, .25);
     this.lastTime = elapsed;
     const {x, y, z} = camPos;
-    this.shelter = this.cityCover?.sheltered(x, y, z) ? 1 : 0;
+    const overhead = this.cityCover?.roofAbove(x, y, z);
+    this.shelter = overhead ? 1 : 0;
+    this.roofSurface = overhead ? overhead.surface ?? "awning" : "open";
     if (this.cityCover?.move(x, z)) {
       this.marketRoofUniforms.uCityRainCoverBounds.value.copy(this.cityCover.bounds);
       this.runoff.move(camPos);
@@ -330,7 +338,7 @@ export class RealisticRainSystem {
     this.streaks.object.visible = this.splashMesh.visible = active;
     this.mistMesh.visible = rainIntensity > .25;
     if (!active) return;
-    this.streaks.update(elapsed, camPos, rainIntensity, this.windVec, nightFactor, lightningFlash, this.drift);
+    this.streaks.update(elapsed, camPos, rainIntensity, this.windVec, nightFactor, lightningFlash, this.drift, sun);
 
     this.splashMesh.geometry.instanceCount = this.impacts.move(elapsed, x, z, rainIntensity);
     this.splashMat.uniforms.uTime.value = elapsed;
@@ -353,7 +361,7 @@ export class RealisticRainSystem {
   diagnostics() {
     const active = this.root.visible;
     return {
-      shelter: this.shelter, canopies: this.canopies.length, marketRoofs: this.markets.length,
+      shelter: this.shelter, roofSurface: this.roofSurface, canopies: this.canopies.length, marketRoofs: this.markets.length,
       field: this.cityCover?.bounds.toArray(),
       streaks: active && this.streaks.object.visible ? this.streaks.object.geometry.drawRange.count / 2 : 0,
       outlets: active && this.runoff.object.visible ? this.runoff.object.geometry.drawRange.count / 12 : 0,

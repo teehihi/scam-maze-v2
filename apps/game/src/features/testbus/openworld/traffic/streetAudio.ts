@@ -1,4 +1,5 @@
 import type { VehicleAgent, VehicleCategory } from "./types";
+import { rainSound, type RainRoof } from "./rainSound";
 
 /**
  * Spatial Saigon Street Audio Engine.
@@ -30,6 +31,17 @@ export class SaigonStreetAudio {
   private wetNoiseFilter: BiquadFilterNode | null = null;
   private windBed?: GainNode;
   private eaveBed?: GainNode;
+  private eaveFilter?: BiquadFilterNode;
+  private earlyReturn?: GainNode;
+  private leafBed?: GainNode;
+  private waterBed?: GainNode;
+  private streetRain?: GainNode;
+  private streetFilter?: BiquadFilterNode;
+  private rainRequested = false;
+  standaloneRain = false;
+  private leaves = 0;
+  private water = 0;
+  private lastRainMix?: ReturnType<typeof rainSound>;
   private film?: number;
   private shelter = 0;
   private loading = false;
@@ -158,19 +170,86 @@ export class SaigonStreetAudio {
     drops.loop = true;
     this.eaveBed = this.ctx.createGain();
     this.eaveBed.gain.value = 0;
-    drops.connect(this.eaveBed).connect(this.masterGain);
+    this.eaveFilter = this.ctx.createBiquadFilter();
+    this.eaveFilter.type = "lowpass";
+    drops.connect(this.eaveFilter).connect(this.eaveBed).connect(this.masterGain);
+    const early = this.ctx.createDelay(.1);
+    early.delayTime.value = .034;
+    this.earlyReturn = this.ctx.createGain();
+    this.earlyReturn.gain.value = 0;
+    this.eaveBed.connect(early).connect(this.earlyReturn).connect(this.masterGain);
     drops.start();
+    // Reuse the two noise loops. A soft high rustle under crowns contrasts
+    // with the lower plops reflected back from a water surface.
+    const leaf = this.ctx.createBiquadFilter();
+    leaf.type = "bandpass";
+    leaf.frequency.value = 4100;
+    leaf.Q.value = .78;
+    this.leafBed = this.ctx.createGain();
+    this.leafBed.gain.value = 0;
+    src.connect(leaf).connect(this.leafBed).connect(this.masterGain);
+    const water = this.ctx.createBiquadFilter();
+    water.type = "bandpass";
+    water.frequency.value = 820;
+    water.Q.value = 1.8;
+    this.waterBed = this.ctx.createGain();
+    this.waterBed.gain.value = 0;
+    drops.connect(water).connect(this.waterBed).connect(this.masterGain);
   }
 
-  /** Room audio owns recorded rain. These layers only play on an active street. */
-  setRain(rain: number, wind: number, waterFilm: number, shelter: number) {
+  setRainSurroundings(leaves: number, water: number) {
+    this.leaves = leaves;
+    this.water = water;
+  }
+
+  /** Fetch the existing recording only on the standalone street during rain. */
+  private async startStreetRain() {
+    this.rainRequested = true;
+    const ctx = this.ctx;
+    if (!ctx) return;
+    try {
+      const response = await fetch("/audio/rain.mp3");
+      if (!response.ok || this.disposed) return;
+      const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+      if (this.disposed || ctx !== this.ctx || !this.masterGain) return;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      this.streetFilter = ctx.createBiquadFilter();
+      this.streetFilter.type = "lowpass";
+      this.streetRain = ctx.createGain();
+      this.streetRain.gain.value = 0;
+      source.connect(this.streetFilter).connect(this.streetRain).connect(this.masterGain);
+      source.start();
+      this.lastRainMix = undefined;
+    } catch {
+      // The synthesized contact layers remain available during an offline miss.
+    }
+  }
+
+  /** Room audio owns recorded rain during Chapter 1. All contact layers use
+   * the street master gain and the chapter's foreground voice attenuation. */
+  setRain(rain: number, wind: number, waterFilm: number, roof: RainRoof) {
     this.film = waterFilm;
-    this.shelter = shelter;
+    this.shelter = roof === "open" ? 0 : 1;
     if (!this.ctx || !this.windBed || !this.eaveBed || this.ctx.state !== "running") return;
+    if (this.standaloneRain && !this.rainRequested && rain > .015 && this.ambientLevel > 0) void this.startStreetRain();
     const now = this.ctx.currentTime;
-    const open = this.ambientLevel * (1 - .82 * shelter);
-    this.windBed.gain.setTargetAtTime(open * wind * wind * .29, now, .21);
-    this.eaveBed.gain.setTargetAtTime(this.ambientLevel * shelter * (.34 * rain + .11 * waterFilm), now, .16);
+    const mix = rainSound(rain, wind, waterFilm, roof, this.leaves, this.water, this.ambientLevel);
+    const prev = this.lastRainMix;
+    if (prev?.wind !== mix.wind) this.windBed.gain.setTargetAtTime(mix.wind, now, .21);
+    if (prev?.impacts !== mix.impacts) this.eaveBed.gain.setTargetAtTime(mix.impacts, now, .16);
+    if (prev?.impactHz !== mix.impactHz) this.eaveFilter?.frequency.setTargetAtTime(mix.impactHz, now, .16);
+    if (prev?.returnGain !== mix.returnGain) this.earlyReturn?.gain.setTargetAtTime(mix.returnGain, now, .16);
+    if (prev?.foliage !== mix.foliage) this.leafBed?.gain.setTargetAtTime(mix.foliage, now, .2);
+    if (prev?.ripples !== mix.ripples) this.waterBed?.gain.setTargetAtTime(mix.ripples, now, .2);
+    if (prev?.street !== mix.street) this.streetRain?.gain.setTargetAtTime(mix.street, now, .2);
+    if (prev?.streetHz !== mix.streetHz) this.streetFilter?.frequency.setTargetAtTime(mix.streetHz, now, .19);
+    this.lastRainMix = mix;
+  }
+
+  rainDiagnostics() {
+    return { context: this.ctx?.state, recording: !!this.streetRain, mix: this.lastRainMix };
   }
 
   /** Play a spatialized Vietnamese vehicle horn (rate-limited so it never spams). */

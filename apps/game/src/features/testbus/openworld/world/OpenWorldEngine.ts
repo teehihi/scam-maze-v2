@@ -1,5 +1,5 @@
 import { CHAPTER1_REAL_MS_PER_GAME_MINUTE } from "../../../../game/narrative/world";
-import { streetExposure } from "../../../citymap/saigonLightBalance";
+import { adaptExposure, streetExposure } from "../../../citymap/saigonLightBalance";
 import { createStreetFleet, type StreetFleet } from "../simulation/streetFleet";
 import { createBoardingPropLoader } from "../simulation/boardingProps";
 import { approvedBinhTayLayout } from "./binhTayExpansionPlan";
@@ -405,6 +405,9 @@ export class OpenWorldEngine {
   private busWalked = 0;
   private readonly _busEye = new T.Vector3();
   private lastStreetEnvHash = -1;
+  /** Relative gain for the Chapter 1 colour and depth backdrop. The host
+   * keeps control of its room exposure and the shared WebGL renderer. */
+  exteriorExposure = 1.26;
   private renderFrame = 0;
   private lastCityRtYaw = 999;
   private lastCityRtPitch = 999;
@@ -795,6 +798,8 @@ export class OpenWorldEngine {
 
     // 5. UNIFIED SAIGON STREET SIMULATION ENGINE (CARLA 5-Stage + QCVN 41:2024 + ACC/IDM+ + Saigon Sublane)
     this.traffic = new SaigonTrafficManager();
+    // The Chapter 1 audio graph already owns the recorded rain and window mix.
+    this.traffic.audio.standaloneRain = !this.external;
 
     // 5b. FOUNDATIONAL BUS STATION HUB (ĐƯỜNG LÝ THÁI TỔ — EXACT SOURCE HUB + UNIFIED TRAFFIC FLEET)
     this.street = buildStreet(streetScene, this.software, undefined, onAssetLoaded, this.traffic, { streetFleet: fleet, loadBoardingProp, lttSouthSetback: cityExpansion, thdLink: cityExpansion, pasteurThroughRoad: cityExpansion, missionHouses: cityExpansion, marketWestMouths:cityExpansion, useApprovedSaigonMap:cityExpansion });
@@ -2623,7 +2628,8 @@ export class OpenWorldEngine {
     const atm = this.atmosphere.state;
 
     const shelter = indoors || viewMode ? 1 : this.atmosphere.rainShelter;
-    this.traffic.audio.setRain(atm.rainIntensity, atm.windStrength, atm.waterFilm, shelter);
+    this.traffic.audio.setRain(atm.rainIntensity, atm.windStrength, atm.waterFilm,
+      viewMode || indoors ? "awning" : this.atmosphere.rainRoof);
     SAIGON_SHADER_UNIFORMS.uStandingWater.value = atm.puddles;
     SAIGON_SHADER_UNIFORMS.uFilm.value = atm.waterFilm;
     SAIGON_SHADER_UNIFORMS.uWetness.value = atm.wetness;
@@ -2688,12 +2694,11 @@ export class OpenWorldEngine {
     const roomExp = warm > 0.35 ? 1.08 : warm > 0.1 ? 1.32 : 1.62;
     const outdoorExp = streetExposure(atm.nightFactor, atm.rainIntensity, shelter);
     const targetExp = indoors ? T.MathUtils.lerp(1.05, roomExp, atm.nightFactor) : outdoorExp;
-    if (!this.external) {
-      this.renderer.toneMappingExposure = T.MathUtils.lerp(
-        this.renderer.toneMappingExposure,
-        targetExp,
-        1 - Math.exp(-dt * 2.8),
-      );
+    if (this.external) {
+      const throughWindow = 1.26 + .16 * atm.nightFactor;
+      this.exteriorExposure = adaptExposure(this.exteriorExposure, viewMode || indoors ? throughWindow : outdoorExp, dt);
+    } else {
+      this.renderer.toneMappingExposure = adaptExposure(this.renderer.toneMappingExposure, targetExp, dt);
     }
     if (this.bloomPass && !this.external) {
       // Restrained optical lens glare only on genuine HDR highlights (kills cartoon/anime glow!)

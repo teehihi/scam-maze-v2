@@ -14,6 +14,9 @@ export class KhuphoRain {
   private readonly material: T.ShaderMaterial;
   private readonly count: number;
   private drawn = 0;
+  private lastTime = -1;
+  private readonly previousEye = new T.Vector3();
+  private readonly cameraVelocity = new T.Vector3();
 
   constructor(count: number, roomMin: T.Vector3, roomMax: T.Vector3, roof?: {min:T.Vector3;max:T.Vector3}) {
     this.count = count;
@@ -48,6 +51,11 @@ export class KhuphoRain {
       uniforms: {
         uTime: { value: 0 },
         uCam: { value: new T.Vector3() },
+        uVelocity: { value: this.cameraVelocity },
+        uRainLighting: { value: null as T.DataTexture | null },
+        uRainDomain: { value: new T.Vector4() },
+        uRainNight: { value: 0 },
+        uRainSun: { value: new T.Vector3(0, 1, 0) },
         uWind: { value: new T.Vector2() },
         uDrift: { value: new T.Vector2() },
         uDensity: { value: 0 },
@@ -60,42 +68,58 @@ export class KhuphoRain {
       },
       vertexShader: /* glsl */ `
         uniform float uTime; uniform vec3 uCam; uniform vec2 uWind, uDrift; uniform float uDensity;
-        uniform vec3 uRoomMin, uRoomMax, uShopMin, uShopMax;
+        uniform vec3 uRoomMin, uRoomMax, uShopMin, uShopMax, uVelocity, uRainSun;
+        uniform sampler2D uRainLighting;
+        uniform vec4 uRainDomain;
+        uniform float uRainNight;
+        varying vec3 vDropLight;
         attribute float sd; attribute float tail;
         varying float vA;
         void main() {
           // Larger drops have greater terminal velocity. Trail length is speed times
           // the effective shutter, with less image motion for head-on trajectories.
-          float size = fract(sd * 97.);
-          float speed = 5.6 + size * 4.1;
-          // head position wraps inside a 40 x 26 x 40 box that follows the camera
           vec3 p = position;
-          float ty = mod(p.y - uTime * speed - uCam.y + 8.5, 26.);
+          float size = fract(dot(p, vec3(.71,.32,.55)));
+          float speed = 5.6 + size * 4.1;
+          // Spend part of the same line budget close to the eye. Both
+          // volumes wrap at fixed world coordinates, even while walking.
+          float closeLayer = step(.62, fract(sd * 149.));
+          float radius = mix(20., 6.5, closeLayer);
+          float height = mix(26., 12., closeLayer);
+          float below = mix(8.5, 3.5, closeLayer);
+          float ty = mod(p.y * (height/26.) - uTime * speed - uCam.y + below, height);
           vec3 head;
-          vec2 path = p.xz + uDrift + .07 * sin(p.yx + uTime * 2.);
-          head.xz = uCam.xz + mod(path - uCam.xz + 20., 40.) - 20.;
-          head.y = ty + uCam.y - 8.5;
-          vec3 velocity = vec3(uWind.x, -speed, uWind.y);
-          vec3 q = head - velocity * (.026 + .012 * size) * tail;
-          // fade at the box edge, close to the camera and with the fall height
-          vec2 e = abs(head.xz - uCam.xz) / 20.0;
+          vec2 path = p.xz * (radius/20.) + uDrift + .07 * sin(p.yx + uTime * 2.);
+          head.xz = uCam.xz + mod(path - uCam.xz + radius, 2.*radius) - radius;
+          head.y = ty + uCam.y - below;
+          vec3 velocity = vec3(uWind.x, -speed, uWind.y) - uVelocity;
+          vec3 q = head - velocity * (.019 + .013 * size) * tail;
+          vec2 e = abs(head.xz - uCam.xz) / radius;
           float edge = 1.0 - smoothstep(0.78, 1.0, max(e.x, e.y));
-          float near = smoothstep(0.6, 2.2, length(head - uCam));
-          float h = smoothstep(0.0, 1.5, ty) * (1.0 - smoothstep(22.0, 26.0, ty));
+          float near = smoothstep(.8, 2.35, length(head - uCam));
+          float h = smoothstep(0., 1.5, ty) * (1. - smoothstep(height-2., height, ty));
           float on = smoothstep(sd - .02, sd + .001, uDensity);
           float curtain = .79 + .21 * sin(dot(head.xz - uDrift * .5, vec2(.36,-.28)));
           float distanceFade = 1. - .82 * smoothstep(3., 18., length(head - uCam));
-          on *= curtain * distanceFade * (.55 + .45 * size);
+          on *= curtain * distanceFade * (.52 + .48 * size) * (1. - .23 * closeLayer);
+          float forward = max(0., dot(normalize(head - uCam), uRainSun));
+          vDropLight = vec3(1. + .42 * pow(forward, 6.) * (1.-uRainNight));
+          vec2 field = (head.xz - uRainDomain.xy) * uRainDomain.z;
+          if (uRainNight > .01 && uRainDomain.z > 0. && all(lessThan(abs(field-.5), vec2(.5)))) {
+            vec2 lamp = texture2D(uRainLighting, field).ba;
+            vDropLight += (lamp.x * vec3(2.2,1.4,.6) + lamp.y * vec3(.9,1.25,1.65))
+                        * uRainNight * (1.-smoothstep(5.,8., head.y));
+          }
           bool inRoom = all(greaterThan(q, uRoomMin)) && all(lessThan(q, uRoomMax));
           bool underCafe = all(greaterThan(q, uShopMin)) && all(lessThan(q, uShopMax));
           vA = (1.0 - tail * 0.92) * edge * near * h * on * ((inRoom || underCafe) ? 0.0 : 1.0);
           gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.0);
         }`,
       fragmentShader: /* glsl */ `
-        uniform vec3 uTint; uniform float uOpacity; varying float vA;
+        uniform vec3 uTint; uniform float uOpacity; varying float vA; varying vec3 vDropLight;
         void main() {
           if (vA < 0.004) discard;
-          gl_FragColor = vec4(uTint, vA * uOpacity);
+          gl_FragColor = vec4(uTint * vDropLight, vA * uOpacity);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
@@ -106,8 +130,24 @@ export class KhuphoRain {
     this.object.name = "KhuphoRain";
   }
 
-  update(elapsed: number, camPos: T.Vector3, intensity: number, wind: T.Vector2, nightFactor: number, flash: number, drift?: T.Vector2) {
+  setLighting(field?: { texture: T.DataTexture; bounds: T.Vector4 }) {
+    this.material.uniforms.uRainLighting.value = field?.texture ?? null;
+    this.material.uniforms.uRainDomain.value = field?.bounds ?? new T.Vector4();
+  }
+
+  update(elapsed: number, camPos: T.Vector3, intensity: number, wind: T.Vector2, nightFactor: number,
+    flash: number, drift?: T.Vector2, sun?: T.Vector3) {
     const u = this.material.uniforms;
+    const dt = elapsed - this.lastTime;
+    this.cameraVelocity.subVectors(camPos, this.previousEye);
+    // Do not stretch a streak across a teleport or a saved camera cut.
+    if (this.lastTime >= 0 && dt > 0 && dt < .25 && this.cameraVelocity.lengthSq() < (dt * 18) ** 2) {
+      this.cameraVelocity.multiplyScalar(1 / dt);
+    } else this.cameraVelocity.setScalar(0);
+    this.previousEye.copy(camPos);
+    this.lastTime = elapsed;
+    u.uRainNight.value = nightFactor;
+    if (sun) u.uRainSun.value.copy(sun);
     u.uTime.value = elapsed;
     if (drift) u.uDrift.value.copy(drift);
     (u.uCam.value as T.Vector3).copy(camPos);
