@@ -5,7 +5,7 @@ import { windowModel } from './collection';
 import { counter, floatingSign, ink, lightBox, milk, mirror, satin, spot, stone } from './displayKit';
 import { rotated, type Item } from './fit';
 import { arc, form } from './forms';
-import type { Bay } from './geometry';
+import { project, type Bay } from './geometry';
 import { leatherGoods } from './leather';
 import type { Deck } from './plan';
 import type { PrintRoom } from './printRoom';
@@ -337,6 +337,59 @@ function displayTable(c: Joinery, i: Item, sen: boolean) {
     if (j !== 1) c.put('Packed shirts ' + palette, (a) => folded(a, palette), b, x, h, -0.274, 0.926, 0.84, 0.919);
   }
   card(c, b, 0.031, h, 0.283, 0.403, sen);
+}
+
+// A coordinated rail at each public department window. The face-out
+// sample and size blade break up the long runs of side-on shoulders.
+export function departmentRail(c: Joinery, i: Item) {
+  const { a, s, y } = c,
+    { b, depth: d, number: n } = i,
+    w = b.width;
+  const kids = s.use === 'kids',
+    denim = s.use === 'denim';
+  const h = kids ? 1.29 : 1.61;
+  const flank = project(s.front, b.x, b.z)[0] > 0 ? 1 : 0;
+  const r = (s.variant + flank + Math.floor(n / 2) + Math.floor(n / 5)) % 4;
+  const palette = denim ? (flank ? 0 : 2) : r;
+  const facing = Math.floor(n / 2) % 2 === 0 ? 1 : -1;
+  const dye = kids ? red : denim ? ink : spruce;
+  const trim = kids ? chestnut : satin;
+  a.block(b, 0, y + 0.112, 0, w - 0.015, 0.164, d * 0.75, oak);
+  a.block(b, 0, y + 0.203, 0, w - 0.021, 0.022, d * 0.75, trim);
+  a.block(b, 0, y + 0.056, -d * 0.375, w - 0.119, 0.019, 0.01, milk);
+  for (const k of [-1, 1]) {
+    const u = k * (w / 2 - 0.064);
+    a.block(b, u, y + h * 0.5, 0, 0.029, h, 0.048, trim);
+    a.block(b, u, y + 0.243, 0, 0.047, 0.061, d * 0.707, trim);
+  }
+  const edge = facing * (w * 0.5 - 0.456),
+    width = w - 1.108;
+  const mid = -facing * 0.418;
+  a.tube(locate(b, -w / 2 + 0.047, y + h, 0), locate(b, w / 2 - 0.047, y + h, 0), 0.017, trim, 7);
+  // The garment hanger sits on the transverse bar. Its front is held
+  // clear of the next run of clothes and the outer shop window.
+  a.tube(locate(b, edge, y + h, 0), locate(b, edge, y + h, -0.243), 0.016, trim, 7);
+  const scale = kids ? 0.816 : 1;
+  c.put('Department sample ' + palette, (a) => heroTop(a, palette), b, edge, y + h, -0.158, scale, scale, 1);
+  for (const k of [-1, 1]) {
+    const group = denim ? 2 : (palette + (k === 1 ? 1 : 0)) % 4;
+    c.put(
+      'Drape • ' + group,
+      (a) => hangingRange(a, group),
+      b,
+      mid + k * width * 0.249,
+      y + h,
+      0,
+      (width * 0.49) / 0.928,
+      scale,
+      scale,
+    );
+  }
+  // Hanging price tab on the upright. It stays within the rail.
+  const u = -facing * (w / 2 - 0.176);
+  a.block(b, u, y + h + 0.148, 0, 0.024, 0.326, 0.017, trim);
+  a.block(b, u, y + h + 0.248, 0, 0.329, 0.231, 0.041, dye);
+  c.mill.print.sign(a, b, u, y + h + 0.252, -0.025, 0.279, 0.118, s.name, 0xfdf5e6, 3, 1.048);
 }
 
 export function apparel(c: Joinery, i: Item) {

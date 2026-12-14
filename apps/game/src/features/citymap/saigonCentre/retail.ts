@@ -2,10 +2,12 @@ import { diningLife } from './b2Life';
 import * as T from 'three';
 import { browserFrameWork } from '../../../game/world/streaming/frameWorkQueue';
 import { Atelier, discardBatch } from './atelier';
-import { apparel } from './apparel';
+import { apparel, departmentRail } from './apparel';
+import { galleryDisplay } from './galleryDisplay';
 import type { Library } from './assemblies';
 import { b2Dining, b2FoodItem, bakeryReturn } from './b2Dining';
 import { diningRoom } from './diningRoom';
+import { coffeeWall } from './lowerArcade';
 import { marketItem } from './diningMarket';
 import { waveUnit } from './sushiPlan';
 import { waveProxy } from './sushiFront';
@@ -112,7 +114,10 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
       batch = library.batch(studio);
     for (const room of t.fronts) {
       storeFront(a, d, room, mill, close);
-      if (d.label === 'B2' && room.s.name === 'LA MIE') bakeryReturn(a, room, d.y, mill, close);
+      if (room.s.id === 'B2-29') {
+        bakeryReturn(a, room, d.y, mill, close);
+        if(close) coffeeWall(a, room, d.y, mill);
+      }
     }
     for (const { room, item } of t.cases) {
       const s = room.s,
@@ -124,7 +129,8 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
       }
       a.shade(item.b, 0, d.y + 0.016, 0, item.b.width + 0.84, item.depth + 0.76, 0.38);
       const ctx = { a, y: d.y, soffit: d.soffit, s, st, put: batch.put, mill };
-      if (b2FoodItem(d, item)) b2Dining(ctx, item);
+      if (galleryDisplay(ctx,item)) continue;
+      if (b2FoodItem(d, item) || (s.id==='B1-37' && item.kind !== 'plant')) b2Dining(ctx, item);
       else if(s.id===waveUnit) sushiCase(ctx,item);
       else if(d.label==='L5' && s.form==='island') marketItem(ctx,item);
       else if(d.label==='L5' && s.use!=='wc') diningRoom(ctx,room,item);
@@ -136,6 +142,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
       else if (s.id === 'L2-50') horology(ctx, item);
       else if (s.id === 'L2-49' || s.id === 'L2-51') apparel(ctx, item);
       else if (d.label === 'L3') familyCase(ctx, room, item);
+      else if(d.label==='L4' && s.form==='portal' && item.kind==='rail') departmentRail(ctx,item);
       else if (s.id === 'L4-14') bookItem(ctx, item);
       else if (s.id === 'L4-15' || s.id === 'L4-16') teaItem(ctx, item);
       else casework(ctx, room, item);

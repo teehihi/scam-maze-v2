@@ -282,8 +282,16 @@ void main(){
     rgb*=.86+.23*rand2(floor(f));
     rgb=mix(rgb,vec3(.29,.23,.18),seam(f,.033));
   }else if(kind==23){
-    rgb*=.72+.19*grain.r+.28*sat(dot(N,V));
-    glow*=1.-.51*uNight;
+    // Translucent laylight over the atrium. Match the splayed steel
+    // carriers and dim the high diffuse source with the city sky.
+    float t=sat((p.z-13.7)/16.6);
+    float panel=(p.x+21.4-2.3*t)*17./(29.55-2.3*t);
+    float rib=exp(-pow(abs(fract(panel+.5)-.5)*9.2,2.));
+    float scatter=texture2D(uNoise,p.xz*.039+uSun.xz*.041).r;
+    vec3 overcast=mix(vec3(.65,.8,1.),vec3(.69,.705,.754),uCloud);
+    rgb*=mix(overcast,vec3(.126,.163,.225),uNight)*
+      (1.-rib*.228)*(.836+.246*scatter+.067*grain.r);
+    glow*=mix(1.-.26*uCloud,.55,uNight);
   }
   vec3 Tn=abs(N.y)>.89?vec3(1.,0.,0.):normalize(cross(N,vec3(0.,1.,0.)));
   N=normalize(N+bump*(micro.x*Tn+micro.y*cross(N,Tn)));
@@ -297,6 +305,27 @@ void main(){
   env=mix(env,vec3(.219,.18,.149),soffit);
   #endif
   #ifdef SC_CROWNS
+    if(kind==20 && p.y<.8 && N.y>.91) {
+      // Reflect the nearby Lê Lợi glazing and canopy at the real
+      // entrance alignment. Farther away wet granite scatters the sky.
+      vec2 tangent=vec2(.4792055,-.8777027),inward=vec2(-tangent.y,tangent.x);
+      vec2 offset=p.xz-vec2(-73.37821,-.62517);
+      float incident=dot(ray.xz,inward),setback=-dot(offset,inward);
+      float travel=max(0.,setback)/max(.1,incident);
+      float u=dot(offset+ray.xz*travel,tangent);
+      float h=p.y+ray.y*travel;
+      float reveal=smoothstep(.11,.4,incident)*(1.-smoothstep(10.,16.,abs(u)))*
+        (1.-smoothstep(4.8,6.7,h))*smoothstep(-.35,.18,setback);
+      float broad=.071+.27*rough+.016*travel;
+      float jamb=aaLine(abs(u)-2.21,.065,broad)+aaLine(abs(u)-4.72,.075,broad);
+      float canopy=aaLine(h-4.456,.036,broad*1.63);
+      float side=smoothstep(4.96,5.38,abs(u));
+      vec3 lightbox=mix(vec3(.255,.191,.142),vec3(.71,.489,.257),side);
+      vec3 door=mix(lightbox,vec3(.034,.041,.056),smoothstep(3.84,4.2,h));
+      door+=champagne*(.65*jamb+.98*canopy+.26*aaLine(h-.69,.074,broad));
+      vec3 horizon=mix(vec3(.305,.367,.42),vec3(.079,.089,.111),uNight);
+      env=mix(horizon,door,reveal)*(.64+.56*uRain);
+    }
     if(kind==25){
       // Oiled, open-grained timber scatters the skyline into a broad
       // horizon. Wet boards pick up a stronger, cooler reflection.

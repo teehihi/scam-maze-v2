@@ -3,6 +3,7 @@ import { Atelier, axis, black, brass, Finish, glass, light, locate, nickel, pain
 import { panel, point, side } from './geometry';
 import type { CentreMotion } from './motion';
 import { LIFTS, BANK_HALF, CAB_DEPTH, COMB, LANE, LEVELS, LINE_SPEED, nearestDeck, type Deck, type Flight } from './plan';
+import { liftIndex } from './concourse';
 import { balustrade } from './structure';
 import type { Mill } from './studio';
 
@@ -71,11 +72,44 @@ export function truss(a:Atelier,f:Flight,mill:Mill) {
       a.block(bank,end*(half-.082),y-.015,v,.59,.064,1.205,clean);
       a.block(bank,end*(half-.34),y+.024,v,.061,.019,1.145,yellow);
       a.rug(bank,end*(half+.64),y+.011,v,.88,1.698,paint(0x484441,Finish.carpet,.87));
-      const dir=end===s?0x7ce7a0:0xe94c4c;
-      a.block(bank,end*(half+.38),y+.128,v+s*.65,.091,.041,.061,light(dir,2.3));
+      // Direction marks are on the original rubber mats. In the bank
+      // frame the negative lane goes up and the positive lane goes down.
+      const enter=end===s;
+      const arrow=light(enter?0x3fde92:0xf93e2b,1.58);
+      a.block(bank,end*(half+.38),y+.128,v+s*.65,.091,.041,.061,arrow);
+      if(enter){
+        for(const k of [-1,1]){
+          const tip=end*(half+.63+k*.137);
+          for(const j of [-1,1])a.beam(
+            locate(bank,tip,y+.017,v),
+            locate(bank,tip+end*.139,y+.017,v+j*.192),.057,.006,arrow);
+        }
+      }else{
+        a.rug(bank,end*(half+.627),y+.019,v,.091,.403,arrow);
+        const [px,pz]=point(bank,end*(half+.627),v);
+        for(let j=0;j<20;j++){
+          const ring=(q:number)=>[px+.28*Math.sin(q*Math.PI/10),y+.018,pz+.28*Math.cos(q*Math.PI/10)] as [number,number,number];
+          a.beam(ring(j),ring(j+1),.039,.006,arrow);
+        }
+      }
     }
     // The upper gallery edge is present even on the final landing.
     balustrade(a,panel(bank,-.4,s*(BANK_HALF-.037),bank.width-.8),deck.nextY);
+  }
+  for(const end of [-1,1]){
+    // A narrow destination sign on the shared glass return occupies only
+    // the divider between the two existing lanes.
+    const u=end*(half-.092),y=end<0?deck.y:deck.nextY;
+    const post=side(point(bank,u,-end*.176),point(bank,u,end*.176));
+    a.block(post,0,y+.638,.069,.393,.058,.084,nickel);
+    a.block(post,0,y+.889,.052,.043,.565,.048,nickel);
+    a.block(post,0,y+1.347,0,.352,.397,.053,black);
+    a.block(post,0,y+1.347,-.029,.332,.379,.012,0x12332d);
+    const target=end<0?LEVELS[deck.index+1]:deck;
+    mill.print.sign(a,post,0,y+1.293,-.039,.298,.169,target.label,0xffefd2,3,1.21);
+    for(const k of [-1,1]){
+      a.beam(locate(post,0,y+1.456-end*.038,-.042),locate(post,k*.074,y+1.456+end*.028,-.042),.022,.019,light(0x81f0a5,1.31));
+    }
   }
   if(!bank.links.includes(deck.index+1)){
     const back=side(point(bank,-half,-BANK_HALF),point(bank,-half,BANK_HALF));
@@ -105,9 +139,7 @@ export function movingStairs(parent:T.Object3D,mill:Mill,f:Flight) {
   for(const s of [-1,1])a.rug(axis(0,0),0,.001,s*.546,pitch,.031,yellow);
   // Carry the flush safety strip around the leading edge. At eye
   // height the narrow horizontal tread is hidden by the next step.
-  if(f.deck.label==='B1'||f.deck.label==='L2') {
-    a.face(axis(-pitch/2-.0065,0,Math.PI/2),0,-.013,0,1.121,.024,yellow);
-  }
+  a.face(axis(-pitch/2-.009,0,Math.PI/2),0,-.013,0,1.121,.024,yellow);
   const name=f.bank.name+' '+f.deck.label+' risers';
   const group=a.emit(parent,mill.floor(f.deck),name,Array.from({length:2*count},()=>new T.Matrix4()));
   const mesh=group.children[0] as T.InstancedMesh;
@@ -146,7 +178,7 @@ export function shaft(a:Atelier,deck:Deck,car:Car,mill:Mill) {
   a.block(b,1.493,y+1.144,-.038,.288,.765,.103,black);
   for(const s of [-1,1])a.block(b,1.49,y+1.15+s*.108,-.111,.135,.123,.059,s>0?led:brass);
   mill.print.sign(a,b,0,y+3.42,-.047,1.32,.27,(LIFTS.indexOf(b)===0?'A':'B')+'  /  LIFT',0x372f2a,0,.22);
-  mill.print.sign(a,b,-1.504,y+1.723,-.039,.51,.26,deck.label,0x36291b,1,.17);
+  liftIndex(a,b,deck,mill);
 }
 export function cabin(parent:T.Object3D,mill:Mill,car:Car) {
   const b=car.bay,lift=car.lift;

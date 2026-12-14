@@ -92,3 +92,7 @@ See [the visual survey](REFERENCES.md#l3-sports-and-training) and [runtime evide
 - Integrated the three reviewed L3 changes on top of `d633716`. The draft reached `8fd0ef8` with matching Git trees. Applied the L5 handoff once to that tree and verified its contents against the bundle before further development.
 - Fitted the atrium restaurant, four market counters, noodle, charcoal, hot-pot, coffee and sushi service. Added Vietnamese menus, order and pickup positions, lit windows, customer seating, cooking stations, staff access, illustrated relief and a revised [L5 plan](plans/L5.svg).
 - [QA](QA.md#l5-restaurant-fit-out--14-december-2026) records the separate clearance, dish, drawing and view checks. The full-building gameplay pass and floor-by-floor follow-up remain open at this checkpoint.
+
+## Seven public approaches · December 14
+
+Follow-up to the L5 fit-out on PR `287d6b7`. Reviewed the route from B2 to L5. The coffee wall at ĐÁ, B1 light boxes and NÂU, L1 information island with a directory, LES PAS on L2, TRÒN on L3, the NẾP portal displays on L4 and the L5 atrium now have distinct focal points. Shared changes cover the lift indexes, escalator destinations, entrance reflection and skylight. The lift and stair geometry used for movement, the L4 garden and the L1 windows are unchanged. The next checks are character placement in this layout and the complete walk.

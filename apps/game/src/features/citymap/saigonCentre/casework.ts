@@ -2,6 +2,7 @@ import { Atelier, black, Finish, glass, light, locate, paint, porcelain, steel }
 import { arcadeShelf, entryReturn, lobbyStock } from './arcade';
 import { type AddKit } from './assemblies';
 import { beautyCounter, beautyIsland, beautyScreen, beautySilhouette } from './cosmetics';
+import { informationDesk } from './concourse';
 import { folded, garmentsOnRail, mannequin } from './clothing';
 import { windowModel } from './collection';
 import { bodyCare, facesVoid, garments, rotated, valuables, type Item, type Room } from './fit';
@@ -530,23 +531,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       return;
     }
     case 'counter':
-      if (r.s.use === 'reception') {
-        cashDesk(c, i);
-        c.mill.print.sign(
-          a,
-          i.b,
-          0,
-          y + 0.519,
-          -i.depth / 2 + 0.009,
-          i.b.width * 0.77,
-          0.503,
-          'i',
-          0xffefd9,
-          1,
-          1.32,
-        );
-        return;
-      }
+      if (r.s.use === 'reception') return informationDesk(c,i);
   }
   proxyCase(a, i, y, st, c.s);
 }

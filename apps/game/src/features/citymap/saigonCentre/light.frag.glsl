@@ -46,11 +46,15 @@ vec3 sky(vec3 ray){
   vec3 light=mix(sky,vec3(.018,.033,.062),uNight);
   float a=atan(ray.x,ray.z)*6.;
   float t=rand2(vec2(floor(a),38.));
-  float tower=smoothstep(.02,.04,.06+.45*t-ray.y);
-  vec2 f=vec2(a*6.,ray.y*62.);
-  float lit=step(.77,rand2(floor(f)));
-  vec3 windows=(vec3(.08,.135,.17)+vec3(.07,.07,.085)*t)*(1.-.78*uNight)+lit*champagne*uNight*.55;
-  return mix(light,windows,tower*(1.-.35*seam(f,.04)));
+  float tower=smoothstep(-.032,.061,.075+.34*t-ray.y);
+  // A broad source for the opposite street. A binary cell mask in a
+  // grazing reflection used to stamp square lights across the pavement.
+  vec2 f=vec2(a*8.2,ray.y*58.);
+  vec2 edge=abs(fract(f)-.5);
+  float lit=smoothstep(.52,.91,rand2(floor(f)))*
+    (1.-smoothstep(.14,.49,edge.x))*(1.-smoothstep(.04,.39,edge.y));
+  vec3 windows=(vec3(.08,.135,.17)+vec3(.07,.07,.085)*t)*(1.-.68*uNight)+lit*champagne*uNight*.32;
+  return mix(light,windows,tower*(1.-.19*seam(f,.04)));
 }
 
 // Local reflection proxy for small objects. Project the repeated luminaires

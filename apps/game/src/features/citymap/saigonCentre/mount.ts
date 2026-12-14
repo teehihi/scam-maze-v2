@@ -16,6 +16,7 @@ import { cabin, movingStairs, shaft, truss } from './mechanical';
 import { createCentreMotion } from './motion';
 import { ATRIUM, ENTRANCES, FLIGHTS, GROUND, LEVELS, ORIGIN_X, ORIGIN_Z, PODIUM, STREET, nearestDeck, type Deck } from './plan';
 import { CENTRE_LOT, insideCentreLot } from './site';
+import { marketReturn } from './lowerArcade';
 import { columns, lightingGrid, onTerrace, roofLantern, roofRuns, slab } from './structure';
 import { suspendedDisplay } from './suspended';
 import { makeStudio, type Mill } from './studio';
@@ -138,6 +139,7 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false){
     const kit=new Atelier();
     columns(kit,d,floorPlan(d).columns);
     if(d===GROUND)galleryPanels(kit,near.mill);
+    if(d.label==='B1')marketReturn(kit,d.y,near.mill);
     if(d.label==='L2')galleryPlants(kit,d.y);
     kit.emit(group,studio,d.label+' supports');
     lightingGrid(group,studio,d);
