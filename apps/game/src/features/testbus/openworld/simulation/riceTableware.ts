@@ -28,7 +28,7 @@ function bambooMaterials(){
   }));
 }
 function bambooStick(length:number,material:T.Material){
-  const rings=[[0,.00105],[.006,.00134],[.024,.00155],[.72,.00216],[.965,.00228],[.988,.00218],[1,.00176]] as const;
+  const rings=[[0,.00118],[.006,.00132],[.024,.00147],[.72,.00203],[.965,.00219],[.988,.00206],[1,.00165]] as const;
   const p:number[]=[],uv:number[]=[],idx:number[]=[];
   for(const [fraction,r] of rings)for(let n=0;n<=16;n++){
     const a=n/16*2*Math.PI, exponent=.70+.26*(1-fraction);
@@ -48,7 +48,7 @@ function bambooStick(length:number,material:T.Material){
 const shadow=(m:T.Mesh)=>{m.castShadow=true;m.receiveShadow=true;return m;};
 export function brushedSteel(color=0x9faaa8,roughness=.44){
   const steel=new T.MeshPhysicalMaterial({
-    name:'satin-inox-directional',color,roughness,metalness:.94,anisotropy:.34,
+    name:'satin-inox-directional',color,roughness,metalness:.94,anisotropy:.27,
   });
   steel.onBeforeCompile=s=>{
     s.vertexShader='varying vec3 vBrushedSteel;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBrushedSteel=position;');
@@ -63,7 +63,7 @@ export function brushedSteel(color=0x9faaa8,roughness=.44){
       float prints=(1.-smoothstep(.65,1.30,length(printCoord)))*ridges*filterGrain;
       vec2 stain = (detail-vec2(.065,.043))*vec2(111.,202.);
       float waterMark=(smoothstep(.57,.76,length(stain))-smoothstep(.93,1.13,length(stain)))*.58;
-      roughnessFactor=clamp(roughnessFactor+.038*grind+.044*fineScuffs+.082*prints+.086*waterMark,.26,.64);
+      roughnessFactor=clamp(roughnessFactor+.043*grind+.031*fineScuffs+.062*prints+.068*waterMark,.26,.64);
       diffuseColor.rgb*=.972+.025*grind-.046*waterMark-.019*prints;`);
   };
   steel.customProgramCacheKey=()=> 'rice-satin-inox-physical-v2';
@@ -130,7 +130,7 @@ export function perforatedCaddy(){
   mesh.setAttribute('position',new T.Float32BufferAttribute(pos,3));mesh.setIndex(indices);
   mesh.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
   mesh.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  const steel=brushedSteel(0xc1c5c4,.38),dark=brushedSteel(0x929998,.47);
+  const steel=brushedSteel(0xc3c7c6,.34),dark=brushedSteel(0x929998,.47);
   steel.side=T.DoubleSide;
   steel.envMapIntensity=.86;
   const caddy=new T.Group();caddy.name='Ống đũa inox · lỗ xuyên';
@@ -215,7 +215,7 @@ function caddyCutlery(){
   // solid ellipsoid. The head points up and its length is about 5 cm.
   const press=new T.LatheGeometry([
     [.0001,.0014],[.005,.00165],[.010,.0028],[.0145,.0054],[.0172,.0089],
-    [.0181,.00945],[.0189,.0091],[.0181,.0073],[.015,.0040],
+    [.0182,.00913],[.01875,.00899],[.01804,.00795],[.015,.0040],
     [.010,.0017],[.005,.00035],[.0001,0],
   ].map(([x,y])=>new T.Vector2(x,y)),28);
   press.scale(1,1,1.40);
@@ -229,8 +229,8 @@ function caddyCutlery(){
   shape.bezierCurveTo(-.008,.014,.008,.014,.007,.026);
   shape.bezierCurveTo(.0041,.061,.0029,.104,.005,.149);
   shape.closePath();
-  const handle=new T.ExtrudeGeometry(shape,{depth:.0011,bevelSize:.00045,
-    bevelThickness:.00035,bevelSegments:2,curveSegments:8});
+  const handle=new T.ExtrudeGeometry(shape,{depth:.00088,bevelSize:.00040,
+    bevelThickness:.00025,bevelSegments:2,curveSegments:8});
   const p=handle.attributes.position;
   for(let i=0;i<p.count;i++){
     const y=p.getY(i);

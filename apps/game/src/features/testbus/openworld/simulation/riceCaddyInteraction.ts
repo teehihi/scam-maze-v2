@@ -58,9 +58,10 @@ export function mountCaddyInteraction(world:OpenWorldEngine,props:T.Group,furnit
     else ray.setFromCamera(new T.Vector2((ev.clientX-rect.left)/rect.width*2-1,-(ev.clientY-rect.top)/rect.height*2+1),c);
     if(ray.ray.origin.distanceTo(p)>1.25||ray.ray.distanceSqToPoint(p)>.059**2)return;
     dir.copy(p).sub(ray.ray.origin);dir.y=0;
-    // Tip toward the clear end of the table, never through the meal.
-    if(ev.shiftKey)dir.set(.96,0,-.28);
-    solver.nudge(dir,ev.shiftKey?'push':'brush');wake();
+    // A modified mouse click is QA only; release builds never expose
+    // the scripted rim-roll. An ordinary bump is still real physics.
+    if(ev.shiftKey)return;
+    solver.nudge(dir,'brush');wake();
   }
   canvas?.addEventListener('pointerdown',engage,{signal:controller.signal});
   const dev=import.meta.env.DEV&&new URLSearchParams(location.search).has('caddyQA');
@@ -71,7 +72,7 @@ export function mountCaddyInteraction(world:OpenWorldEngine,props:T.Group,furnit
       tools:solver.bodies.slice(1).map(o=>({name:o.mesh.name,...solver!.position(o.body)}))},
   };
   if(dev)Object.assign(window,{reviewCaddyPhysics:debug});
-  return {prime,dispose(){
+  return {prime,get solver(){return solver;},dispose(){
     disposed=true;controller.abort();if(raf)cancelAnimationFrame(raf);
     solver?.dispose();for(const pool of audio.values())for(const clip of pool){clip.pause();clip.removeAttribute('src');}
     if(dev&&Reflect.get(window,'reviewCaddyPhysics')===debug)Reflect.deleteProperty(window,'reviewCaddyPhysics');
