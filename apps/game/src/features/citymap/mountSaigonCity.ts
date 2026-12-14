@@ -364,7 +364,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           update() {},
         };
     if(cityEnabled&&city.saigonCentre){
-      centre=mountSaigonCentre(root,software);
+      centre=mountSaigonCentre(root,software,city);
       engine.streamer.authoredZone=(x,y,z)=>centre?.zone(x,y,z) ?? previousZone?.(x,y,z);
       engine.prepareCityPass=camera=>centre?.preparePass(camera,engine.renderer) ?? previousCityPass?.(camera);
       engine.cityStructure=addStructure(centre.hooks,previousStructure);
@@ -825,7 +825,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
         const { x, z } = engine.camera.position;
         if(alexAssetsReady)alexSun?.update(x,z,elapsedSeconds);
         const { nightFactor, wetness, timeOfDay, rainIntensity } = engine.atmosphere.state;
-        centre?.update(dt,engine.camera.position,nightFactor,rainIntensity,engine.atmosphere.skyMat.uniforms.uCloudCover.value,engine.atmosphere.sunDir);
+        centre?.update(dt,engine.camera.position,nightFactor,rainIntensity,engine.atmosphere.skyMat.uniforms.uCloudCover.value,engine.atmosphere.sunDir,wetness);
         layer.update(x, z, nightFactor, wetness, elapsedSeconds, rainIntensity, engine.atmosphere.sunDir);
         draftProps?.update(elapsedSeconds,nightFactor);
         thiNgheBridge?.update(x,z);

@@ -7,7 +7,9 @@ import { printTrack } from './trackPrint';
 import { gardenCrowns } from './terraceGarden';
 import { usesHallLightField } from './hallLighting';
 import { makePrintRoom } from './printRoom';
-import { GROUND, ORIGIN_X, ORIGIN_Z, type Deck } from './plan';
+import { ENTRANCES, GROUND, ORIGIN_X, ORIGIN_Z, type Deck } from './plan';
+import { leLoiProbe, type StreetContext } from './streetProbe';
+import streetShader from './street.frag.glsl?raw';
 import vertexShader from './finish.vert.glsl?raw';
 import lighting from './light.frag.glsl?raw';
 import solid from './finish.frag.glsl?raw';
@@ -63,6 +65,22 @@ export function makeStudio(){
     uMirror:{value:null as T.Texture|null},uMirrorMatrix:{value:new T.Matrix4()},uReflect:{value:0},
     uReflectY:{value:GROUND.y as number},
   };
+  const entrance=ENTRANCES.find(e=>e.id==='le-loi')!.line;
+  const street={
+    uStreetLine:{value:new T.Vector4(entrance.x,entrance.z,entrance.dx,entrance.dz)},
+    uStreetPlanes:{value:new T.Vector4(0,0,0,0)},
+    uStreet:{value:null as T.DataTexture|null},
+    uWet:{value:0},
+  };
+  let surveyed=false;
+  function prepareStreet(city:StreetContext,compact:boolean){
+    if(surveyed)return;
+    surveyed=true;
+    const probe=leLoiProbe(city,compact);
+    if(!probe)return;
+    street.uStreet.value=probe.map;
+    street.uStreetPlanes.value.copy(probe.planes);
+  }
   const materials:T.ShaderMaterial[]=[];
   function studio(deck:Deck,exterior=false):Studio {
     const gallery=usesHallLightField(deck);
@@ -75,10 +93,10 @@ export function makeStudio(){
       const mat=new T.ShaderMaterial({
         name:'Saigon Centre • '+(exterior?'envelope':deck.label)+' '+name,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...common,...local,
-          ...(exterior ? {uCrowns:{value:gardenCrowns}} : {}),
+          ...(exterior ? {...street,uCrowns:{value:gardenCrowns}} : {}),
           uFloor:{value:new T.Vector2(deck.y,deck.soffit)},uExterior:{value:exterior?1:0}},
         defines:exterior?{SC_GROUND:1,SC_CROWNS:gardenCrowns.length/4}:deck===GROUND?{SC_GROUND:1}:deck.label==='L5'?{SC_GALLERY:1,SC_DINING:1}:gallery?{SC_GALLERY:1}:{},
-        vertexShader,fragmentShader:lighting+'\n'+body,
+        vertexShader,fragmentShader:lighting+'\n'+(exterior?streetShader+'\n':'')+body,
         side:T.DoubleSide,transparent,depthWrite:!transparent,fog:true,
       });
       mat.forceSinglePass=true;
@@ -94,15 +112,17 @@ export function makeStudio(){
     if(!s){s=studio(deck);decks.set(deck.index,s);}
     return s;
   }
-  function update(time:number,night:number,rain:number,cloud:number,sun?:T.Vector3) {
+  function update(time:number,night:number,rain:number,cloud:number,sun?:T.Vector3,wetness=rain) {
+    street.uWet.value=wetness;
     common.uTime.value=time;common.uNight.value=night;common.uCloud.value=cloud;common.uRain.value=rain;
     if(sun&&sun.lengthSq()>.001)common.uSun.value.copy(sun).normalize();
   }
   function dispose(){
+    street.uStreet.value?.dispose();street.uStreet.value=null;
     print.dispose();grain.dispose();campaigns.dispose();folio.dispose();sport.dispose();dining.dispose();
     for(const m of materials)m.dispose();
     materials.length=0;decks.clear();
   }
-  return {print,campaigns,folio,sport,dining,exterior,floor,common,update,dispose};
+  return {print,campaigns,folio,sport,dining,exterior,floor,common,prepareStreet,update,dispose};
 }
 export type Mill=ReturnType<typeof makeStudio>;

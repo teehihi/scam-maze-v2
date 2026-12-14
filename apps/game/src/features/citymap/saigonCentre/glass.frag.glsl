@@ -1,3 +1,61 @@
+#ifdef SC_CROWNS
+bool streetGlass(vec3 N,vec3 V){
+  vec2 panel=streetFrame(vPos);
+  bool cover=abs(N.y)>.99 && abs(vPos.y-4.706)<.02 && abs(panel.x)<5.28 &&
+    panel.y> -2.95 && panel.y<.14;
+  if(cover) {
+    // Looking up through the green laminate reflects the forecourt paving,
+    // not the gridded office skyline. Rain beads break up the sky from above.
+    vec2 beads=texture2D(uNoise,panel*1.3).gb-.5;
+    vec3 ray=reflect(-V,normalize(N+uRain*vec3(beads.x,0.,beads.y)*.12));
+    float rim=pow(1.-sat(dot(N,V)),5.);
+    vec3 paving=mix(vec3(.182,.175,.158),vec3(.058,.041,.022),uNight);
+    vec3 env=N.y<0.?paving:sky(ray);
+    gl_FragColor=vec4(env*.53+vColour*(.21+.07*uRain),.32+.52*rim);
+    return true;
+  }
+  if(onFront(vPos)<=.001 || uStreetPlanes.z<=0.) return false;
+  // Separate the street and interior faces of the same clear door leaf.
+  // The two interfaces of uncoated glass (IOR 1.52) return 2F/(1+F).
+  float west=onFront(vPos);
+  float outside=sat(dot(N.xz,vec2(uStreetLine.w,-uStreetLine.z)));
+  vec2 surface=panel;
+  float shelter=(1.-smoothstep(4.77,5.37,abs(surface.x)))*(1.-smoothstep(4.38,4.84,vPos.y));
+  float wet=uRain*(1.-shelter)*west*outside;
+  vec2 paneUV=vec2(surface.x,vPos.y);
+  vec2 film=texture2D(uNoise,paneUV*vec2(.87,.121)-vec2(0.,uTime*.047)).gb-.5;
+  vec2 bend=texture2D(uNoise,paneUV*.064).gb-.5;
+  vec3 T=vec3(uStreetLine.z,0.,uStreetLine.w);
+  vec2 slope=(film*wet*.052+bend*.006)*west;
+  N=normalize(N+T*slope.x+vec3(0.,slope.y,0.));
+  float cosine=sat(dot(N,V));
+  float outer=.0426+.9574*pow(1.-cosine,5.);
+  float fresnel=2.*outer/(1.+outer);
+  vec3 ray=reflect(-V,N);
+  vec3 env=sky(ray);
+  vec3 street=acrossStreet(vPos,ray,.125+wet*.26,env);
+  vec3 lobby=ceiling(vPos,ray,.18);
+  env=mix(env,mix(lobby,street,smoothstep(.01,.63,outside)),west);
+  // The underside of the canopy and two lamp rows meet the reflected
+  // ray before it reaches the road. Use the same spacing as the fittings.
+  float d=(4.47-vPos.y)/max(.04,ray.y);
+  vec2 hit=streetFrame(vPos+d*ray);
+  float canopy=step(0.,d)*smoothstep(.05,.13,ray.y)*outside*
+    (1.-smoothstep(5.14,5.28,abs(hit.x)))*smoothstep(-2.98,-2.7,hit.y);
+  float row=min(abs(hit.y+.62),abs(hit.y+2.3));
+  vec2 centre=vec2(mod(hit.x+.735,1.47)-.735,row);
+  float lamp=exp(-dot(centre,centre)*42.);
+  vec3 bracing=vec3(.074,.088,.087)+champagne*lamp*1.63;
+  env=mix(env,bracing,canopy*(.34+.6*(1.-smoothstep(.04,.21,row))));
+  float filmWeight=.56*vFx.w+.075*wet+.055*west*outside*(1.-uNight);
+  // Straight alpha transmits the rendered interior. Avoid two stacked
+  // transparent faces for each pane or a scene-wide transmission pass.
+  float amt=clamp(fresnel+(1.-fresnel)*filmWeight,.04,.96);
+  vec3 c=env*(.81+.13*outside)+vColour*(.076+.19*vFx.w);
+  gl_FragColor=vec4(c,amt);
+  return true;
+}
+#endif
 void main(){
   vec3 N=normalize(vNorm)*(gl_FrontFacing?1.:-1.);
   #ifdef SC_DINING
@@ -15,6 +73,9 @@ void main(){
   }
   #endif
   vec3 V=normalize(cameraPosition-uOrigin-vPos);
+  #ifdef SC_CROWNS
+  if(!streetGlass(N,V)){
+  #endif
   float edge=pow(1.-sat(dot(V,N)),4.);
   vec3 ray=reflect(-V,N);
   vec3 env=uExterior>.5?sky(ray):ceiling(vPos,ray,.13);
@@ -44,6 +105,9 @@ void main(){
     gl_FragColor=vec4(c,min(.95,facing+grazing+.046*lobe+.068*uExterior+.09*lightLine));
   #else
     gl_FragColor=vec4(c,min(.91,vFx.w+.62*edge+.065*lobe+.043*uExterior));
+  #endif
+  #ifdef SC_CROWNS
+  }
   #endif
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

@@ -394,7 +394,7 @@ export async function walkGallery(page, destination, { film, viewport, log, path
       }
       if ((inbound || outbound) && (entries.length !== 1 || entries[0].inbound !== inbound || entries[0].closed == null))
         throw Error('Missing automatic open, pass or close ' + JSON.stringify(entries));
-      if (outbound && (Math.abs(p.y - 0.16) > 0.015 || !p.zone.endsWith('Lê Lợi')))
+      if (outbound && (Math.abs(p.y - 0.16) > 0.015 || p.zone !== 'Lê Lợi' || Math.hypot(p.x + 98.5, p.z + 1) > 0.67))
         throw Error('Failed to reach street ' + JSON.stringify(p));
       if(inbound && (rides.length!==8 || landings.map(l=>l.zone.split(' ').at(-1)).join('/') !== 'L1/B1/B2/B1/L1/L2/L3/L4/L5/L5'))
         throw Error('Missing transfer ' + JSON.stringify(landings));

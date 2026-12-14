@@ -8,6 +8,8 @@
  *   node scripts/qa-saigon-centre.mjs --mode=mall --film --width=1600 --height=900
  *   node scripts/qa-saigon-centre.mjs --mode=lift --width=960 --height=540
  *   node scripts/qa-saigon-centre.mjs --mode=ride
+ *   node scripts/qa-saigon-centre.mjs --mode=entranceprofile --width=960 --height=540
+ *   Repeat with --match=/path/to/first/report.json to replay the recorded lens and exposure.
  *   node scripts/qa-saigon-centre.mjs --mode=l1 --film --width=1600 --height=900
  *   node scripts/qa-saigon-centre.mjs --mode=l1 --probe --software --width=416 --height=234
  */
@@ -29,6 +31,7 @@ const { values: opt } = parseArgs({
     mode: { type: 'string', default: 'benchmark' },
     out: { type: 'string', default: 'saigon-centre-' + Date.now() },
     software: { type: 'boolean' },
+    match: { type: 'string' },
     control: { type: 'boolean' },
     film: { type: 'boolean' },
     probe: { type: 'boolean' },
@@ -40,9 +43,14 @@ const mode = opt.mode,
   base = new URL(process.env.BASE || 'http://127.0.0.1:4173').origin;
 const width = Number(opt.width),
   height = Number(opt.height);
-if (!['benchmark', 'route', 'ride', 'survey', 'l1', 'b2', 'b2profile', 'gallery', 'galleryprofile', 'garden', 'gardenprofile', 'terrace', 'dining', 'diningprofile', 'track', 'family', 'familyprofile', 'resume', 'mall', 'lift'].includes(mode)) throw Error('Unknown mode');
+if (!['benchmark', 'route', 'ride', 'survey', 'l1', 'b2', 'b2profile', 'gallery', 'galleryprofile', 'garden', 'gardenprofile', 'terrace', 'dining', 'diningprofile', 'track', 'family', 'familyprofile', 'resume', 'mall', 'lift', 'entranceprofile'].includes(mode)) throw Error('Unknown mode');
 if (opt.probe && (mode !== 'l1' || opt.film)) throw Error('Run L1 collision probes separately from the film');
 if (![width, height].every((x) => Number.isInteger(x) && x >= 180 && x <= 3840)) throw Error('Invalid viewport');
+if (opt.match && mode !== 'entranceprofile') throw Error('Only optical diagnostics can replay camera settings');
+const reference = opt.match ? JSON.parse(fs.readFileSync(opt.match, 'utf8')) : null;
+if (reference && (!reference.complete || reference.mode !== mode ||
+    reference.viewport?.[0] !== width || reference.viewport?.[1] !== height))
+  throw Error('Expected a complete entrance profile at the same resolution');
 const destination = path.resolve(opt.out);
 if (fs.existsSync(destination) && fs.readdirSync(destination).length)
   throw Error('Choose an empty capture directory');
@@ -62,6 +70,7 @@ const starts = {
   family: familySpawn,
   familyprofile: familySpawn,
   mall: mallSpawn,
+  entranceprofile: '&t=421.5,-34.33&ty=.16&yaw=-1.608&pitch=.142',
   lift: liftSpawn,
   gallery: gallerySpawn,
   galleryprofile: gallerySpawn,
@@ -74,7 +83,7 @@ const starts = {
 };
 const walks = { mall: mallPath, lift: liftPath, dining: diningPath, track: trackPath, family: familyPath, garden: gardenPath, terrace: terracePath };
 const profiles = { diningprofile: diningViews, familyprofile: familyViews, gardenprofile: gardenViews };
-if (profiles[mode] && opt.film) throw Error('Fixed camera profiles cannot record a walk');
+if ((profiles[mode] || mode === 'entranceprofile') && opt.film) throw Error('Fixed camera profiles cannot record a walk');
 const query = starts[mode] ?? '&t=406,-34&ty=0.17&yaw=-1.57&pitch=0.08';
 const url = mode === 'resume' ? base + '/' : base + entry + query + '&hour=13&weather=clear';
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -174,8 +183,13 @@ async function runEngine(page) {
     });
   }
   const collect = async ([id, x, y, z, yaw, pitch, n, hour, weather, samples]) => {
+    // Reproduce only the optical settings of the first run. No reference image
+    // or world objects are loaded into the browser. Traffic and NPCs run live.
+    const match = reference?.samples[id]?.optics;
+    if (reference && (!match || !Number.isFinite(match.exposure) ||
+        Math.abs(match.eye[1] - y - 1.62) > 0.005)) throw Error('Invalid reference camera ' + id);
     const s = await page.evaluate(
-      async ({ x, y, z, yaw, pitch, n, hour, weather, samples }) => {
+      async ({ x, y, z, yaw, pitch, n, hour, weather, samples, optical, match }) => {
         let w = window.__saigonWorld,
           api = window.__saigonEngine,
           e = api.engine,
@@ -183,9 +197,24 @@ async function runEngine(page) {
           initial = r.info.render.frame,
           frames = [],
           last = performance.now();
+        const prior = e.scene.onBeforeRender;
+        if (match) {
+          // The standing camera breathes +/- 4 mm and auto-adapts between
+          // presets. Lock those two values at the previous capture's sample.
+          e.scene.onBeforeRender = function (renderer, scene, camera, target) {
+            prior.call(this, renderer, scene, camera, target);
+            if (camera !== e.camera || renderer !== r) return;
+            camera.position.y = match.eye[1];
+            camera.updateMatrixWorld();
+            renderer.toneMappingExposure = match.exposure;
+            if (e.postPass && e.composer) e.postPass.uniforms.uExposure.value = match.exposure;
+          };
+        }
         if (x != null) w.setPos(x + 509.5, y, z - 33, yaw, pitch);
         if (hour != null) w.setTime(hour);
-        if (weather) w.setWeather(weather);
+        // Freeze the chosen weather, including wetness, for comparable diagnostic views.
+        if (weather && optical) e.atmosphere.setWeather(weather, { immediate: true });
+        else if (weather) w.setWeather(weather);
         const frame = () => new Promise((done) => requestAnimationFrame(done));
         do {
           await frame();
@@ -213,9 +242,21 @@ async function runEngine(page) {
           }
         }
         const stats = api.getCentreStats?.(),
-          pic = r.domElement.toDataURL('image/jpeg', 0.96);
+          pic = optical ? r.domElement.toDataURL('image/png') : r.domElement.toDataURL('image/jpeg', 0.96);
+        if (match) e.scene.onBeforeRender = prior;
         return {
           state: w.getState(),
+          optics: optical ? {
+            eye: e.camera.position.toArray(),
+            view: e.camera.matrixWorldInverse.toArray(),
+            projection: e.camera.projectionMatrix.toArray(),
+            exposure: r.toneMappingExposure,
+            toneMapping: r.toneMapping,
+            colorSpace: r.outputColorSpace,
+            rain: e.atmosphere.state.rainIntensity,
+            wetness: e.atmosphere.state.wetness,
+            cloud: e.atmosphere.skyMat.uniforms.uCloudCover.value,
+          } : undefined,
           calls: r.info.render.calls,
           tri: r.info.render.triangles,
           view: [r.domElement.width, r.domElement.height],
@@ -230,11 +271,25 @@ async function runEngine(page) {
           pic,
         };
       },
-      { x, y, z, yaw, pitch, n, hour, weather, samples },
+      { x, y, z, yaw, pitch, n, hour, weather, samples, optical: mode === 'entranceprofile', match },
     );
     const { pic, ...data } = s;
     report.samples[id] = data;
-    if (pic.length > 10000) fs.writeFileSync(out + '-' + id + '.jpg', Buffer.from(pic.split(',')[1], 'base64'));
+    if (mode === 'entranceprofile') {
+      if (match) {
+        const same = (a,b) => a.length === b.length && a.every((value,i) => Math.abs(value - b[i]) < 1e-7);
+        const first = reference.samples[id];
+        const keys = ['exposure', 'toneMapping', 'colorSpace', 'rain', 'wetness', 'cloud'];
+        if (first.fov !== s.fov || first.state.timeOfDay !== hour || first.state.weather !== weather ||
+            !same(match.view, s.optics.view) || !same(match.projection, s.optics.projection) ||
+            keys.some(key => s.optics[key] !== match[key])) throw Error('Camera or light mismatch ' + id);
+        report.matched = true;
+      }
+      if (s.view[0] !== width || s.view[1] !== height || !pic.startsWith('data:image/png;base64,') ||
+          pic.length < 10000 || s.state.weather !== weather || s.state.timeOfDay !== hour ||
+          s.stats.queued >= 0 || s.stats.retail?.waiting > 0) throw Error('Unsettled capture ' + id);
+      fs.writeFileSync(out + '-' + id + '.png', Buffer.from(pic.split(',')[1], 'base64'));
+    } else if (pic.length > 10000) fs.writeFileSync(out + '-' + id + '.jpg', Buffer.from(pic.split(',')[1], 'base64'));
     else await page.screenshot({ path: out + '-' + id + '.jpg', quality: 94, timeout: 90000 });
     log(
       id,
@@ -262,6 +317,17 @@ async function runEngine(page) {
   });
   else if (profiles[mode]) {
     for (const pose of profiles[mode]) await collect([...pose, 13, 'clear', 5]);
+  }
+  else if (mode === 'entranceprofile') {
+    // Cut between fixed cameras. The second and last three views use identical optics.
+    const approach = [-79.9, 0.16, -1.6, -1.6852, 0.042];
+    await collect(['le-loi', -88, 0.16, -1.33, -1.608, 0.142, 26, 13, 'clear', 5]);
+    await collect(['day', ...approach, 14, 13, 'clear', 5]);
+    await collect(['oblique', -81.85, 0.16, 7.1, -0.69, 0.12, 12, 13, 'clear', 5]);
+    await collect(['outbound', -67.2, 0.72, 2.48, 1.095, -0.035, 14, 13, 'clear', 5]);
+    await collect(['evening', ...approach, 14, 18, 'clear', 5]);
+    await collect(['night', ...approach, 12, 21, 'clear', 5]);
+    await collect(['rain', ...approach, 14, 13, 'monsoon', 5]);
   }
   else if (mode === 'galleryprofile') {
     // Camera cuts only. Read back after warmup, with a matched viewport, lighting and field of view.

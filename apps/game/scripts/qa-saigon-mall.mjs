@@ -208,4 +208,7 @@ export const liftPath = [
   walk(-79.9, -1.6),
   walk(-85.664, -1.11),
   look(-1.659, 0.138, 'le-loi-exit'),
+  // Continue beyond the forecourt to the same public pavement as mallSpawn.
+  walk(-98.5, -1, 0.047),
+  look(-1.66, 0.21, 'le-loi-pavement'),
 ];

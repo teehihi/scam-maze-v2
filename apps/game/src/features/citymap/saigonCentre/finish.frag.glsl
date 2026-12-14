@@ -111,7 +111,11 @@ void main(){
       bump=.027;
     }
     if(uExterior>.5) {
+      #ifdef SC_CROWNS
+      float wet=uWet*(.54+.46*grain.r);
+      #else
       float wet=uRain*(.6+.4*grain.r);
+      #endif
       rough=mix(rough,.12,wet);rgb*=1.-.16*wet;
     }
   #ifdef SC_GROUND
@@ -204,6 +208,8 @@ void main(){
     float aa=min(.18,max(.004,fwidth(f.x)+fwidth(f.y)));
     float lace=max(aaLine(ring-petal,.021,aa),aaLine(length(fract(f+.5)-.5)-.255,.022,aa));
     lace=max(lace,aaLine(ring-.141,.016,aa));
+    // Below two pixels per petal, retain integrated coverage.
+    lace=mix(lace,.28,smoothstep(.13,.47,max(fwidth(f.x),fwidth(f.y))));
     rgb*=1.-.8*lace;
     glow*=.63+.62*pow(abs(fract(uv.y*.397)-.5)*2.,2.)+uNight;
     bump=.002;
@@ -306,25 +312,39 @@ void main(){
   #endif
   #ifdef SC_CROWNS
     if(kind==20 && p.y<.8 && N.y>.91) {
-      // Reflect the nearby Lê Lợi glazing and canopy at the real
-      // entrance alignment. Farther away wet granite scatters the sky.
-      vec2 tangent=vec2(.4792055,-.8777027),inward=vec2(-tangent.y,tangent.x);
-      vec2 offset=p.xz-vec2(-73.37821,-.62517);
-      float incident=dot(ray.xz,inward),setback=-dot(offset,inward);
-      float travel=max(0.,setback)/max(.1,incident);
-      float u=dot(offset+ray.xz*travel,tangent);
+      // Wet polished stone mirrors a broad entrance image. On dry granite
+      // retain the hemispherical sky, with contact and explicit lamp spill.
+      vec2 local=streetFrame(p);
+      vec2 tangent=uStreetLine.zw,inward=vec2(-tangent.y,tangent.x);
+      float incident=dot(ray.xz,inward),setback=-local.y;
+      float travel=max(0.,setback)/max(.12,incident);
+      float u=local.x+dot(ray.xz,tangent)*travel;
       float h=p.y+ray.y*travel;
-      float reveal=smoothstep(.11,.4,incident)*(1.-smoothstep(10.,16.,abs(u)))*
-        (1.-smoothstep(4.8,6.7,h))*smoothstep(-.35,.18,setback);
-      float broad=.071+.27*rough+.016*travel;
+      float nearApron=smoothstep(-.15,.29,setback)*(1.-smoothstep(9.,19.,setback));
+      float reveal=smoothstep(.09,.46,incident)*(1.-smoothstep(10.,16.,abs(u)))*
+        (1.-smoothstep(4.8,6.7,h))*nearApron;
+      float broad=.12+.54*rough+.043*travel;
       float jamb=aaLine(abs(u)-2.21,.065,broad)+aaLine(abs(u)-4.72,.075,broad);
       float canopy=aaLine(h-4.456,.036,broad*1.63);
       float side=smoothstep(4.96,5.38,abs(u));
       vec3 lightbox=mix(vec3(.255,.191,.142),vec3(.71,.489,.257),side);
       vec3 door=mix(lightbox,vec3(.034,.041,.056),smoothstep(3.84,4.2,h));
-      door+=champagne*(.65*jamb+.98*canopy+.26*aaLine(h-.69,.074,broad));
-      vec3 horizon=mix(vec3(.305,.367,.42),vec3(.079,.089,.111),uNight);
-      env=mix(horizon,door,reveal)*(.64+.56*uRain);
+      door+=champagne*(.48*jamb+.86*canopy+.18*aaLine(h-.69,.074,broad));
+      vec3 horizon=mix(vec3(.325,.381,.43),vec3(.043,.058,.084),uNight);
+      float under=(1.-smoothstep(4.67,5.34,abs(local.x)))*(1.-smoothstep(2.6,3.51,setback));
+      float wet=uWet*(1.-.84*under);
+      env=mix(horizon,door,reveal*(.054+.84*wet))*(.52+.71*wet);
+      rough=mix(rough,max(.42,rough),under*(1.-.31*wet));
+      float stepEdge=1.-smoothstep(0.,.27,abs(setback-3.1));
+      float attachment=exp(-max(0.,setback)*2.63);
+      float cover=1.-smoothstep(4.89,5.11,abs(local.x));
+      float nearStep=exp(-max(0.,setback-3.1)*4.8)*step(3.09,setback);
+      ao*=1.-nearApron*(.48*attachment+.21*under+.29*cover*nearStep);
+      vec2 lamps=vec2(mod(local.x+.735,1.47)-.735,min(abs(setback-.62),abs(setback-2.3)));
+      float pool=exp(-dot(lamps,lamps)*1.61);
+      float spill=.093*under*(.48+pool)+.037*cover*stepEdge;
+      rgb+=champagne*spill*(.44+uNight);
+      glow+=nearApron*spill*(.21+.74*uNight);
     }
     if(kind==25){
       // Oiled, open-grained timber scatters the skyline into a broad
@@ -334,6 +354,20 @@ void main(){
     }
   #endif
   if(kind==7)env=sky(ray)*(1.14-.25*uCloud);
+  #ifdef SC_CROWNS
+  float west=onFront(p);
+  if(west>.001&&uStreetPlanes.z>0.&&kind==7){
+    // Heat-strengthened panels have a slight elastic bow between mullions.
+    // The reflection changes smoothly within each pane.
+    vec2 cell=fract(uv/vec2(1.58,3.63))-.5;
+    vec3 incline=vec3(uStreetLine.z*cell.x,cell.y*.52,uStreetLine.w*cell.x);
+    vec3 bounce=reflect(-V,normalize(N+incline*.017));
+    vec3 probe=acrossStreet(p,bounce,.148,env);
+    float facing=sat(dot(N,V));
+    vec3 filterColour=mix(vec3(.47,.739,.887),vec3(.821,.94,1.),1.-facing);
+    env=mix(env,probe*filterColour*(1.63+.74*uNight),west*.93);
+  }
+  #endif
   if(kind==4){
     #if defined(SC_GROUND) || defined(SC_GALLERY)
     float stripe=sin(ray.x*8.+ray.y*4.4+ray.z*5.);
@@ -346,6 +380,14 @@ void main(){
     #endif
   }
   #if defined(SC_GROUND) || defined(SC_GALLERY)
+  #ifdef SC_CROWNS
+  if(kind==4&&west>.001&&uStreetPlanes.z>0.){
+    // Filtered reflection across the rolling direction of the anodised trim.
+    vec3 satin=acrossStreet(p,ray,rough+.21,mix(vec3(.24,.32,.36),vec3(.018,.023,.04),uNight));
+    float high=pow(sat(dot(ray,normalize(vec3(-.47,.81,.36)))),8.);
+    env=mix(env,satin*(.87+.21*micro.y)+champagne*(.044+.34*high),west*.83);
+  }
+  #endif
   if(kind==15)env=mix(vec3(.26,.214,.187),env,.31);
   if(kind==21){
     // Small vanity mirrors use a parallax-corrected shop proxy. The

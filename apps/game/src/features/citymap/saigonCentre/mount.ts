@@ -20,6 +20,7 @@ import { marketReturn } from './lowerArcade';
 import { columns, lightingGrid, onTerrace, roofLantern, roofRuns, slab } from './structure';
 import { suspendedDisplay } from './suspended';
 import { makeStudio, type Mill } from './studio';
+import type { StreetContext } from './streetProbe';
 
 const perimeter=sides(PODIUM);
 const voidEdge=sides(ATRIUM);
@@ -36,7 +37,7 @@ type Layer={
   stairs:{f:typeof FLIGHTS[number];group:T.Group;move:(time:number)=>void}[];
 };
 
-export function mountSaigonCentre(parent:T.Object3D,compact=false){
+export function mountSaigonCentre(parent:T.Object3D,compact=false,street?:StreetContext){
   const root=new T.Group();
   root.name='Saigon Centre';root.position.set(ORIGIN_X,0,ORIGIN_Z);
   parent.add(root);
@@ -189,7 +190,7 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false){
     while(!near)buildStep();
     populate(nearestDeck(p.y??GROUND.y));
   }
-  function update(dt:number,camera:T.Vector3,night:number,rain:number,cloud:number,sun:T.Vector3){
+  function update(dt:number,camera:T.Vector3,night:number,rain:number,cloud:number,sun:T.Vector3,wetness=rain){
     if(dead)return;
     const wx=camera.x,wz=camera.z,dist=distance(wx,wz);
     last+=Math.min(.15,dt);
@@ -204,7 +205,8 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false){
     const inside=includes(d.outline,x,z);
     const front=inside?0:Math.min(...perimeter.map(b=>borderDistance(b,x,z)));
     const byAtrium=includes(ATRIUM,x,z)||voidEdge.some(b=>borderDistance(b,x,z)<22);
-    near.mill.update(motion.time,night,rain,cloud,sun);
+    if(street && dist<48 && wx<CENTRE_LOT.x0+63 && i>=STREET)near.mill.prepareStreet(street,compact);
+    near.mill.update(motion.time,night,rain,cloud,sun,wetness);
     const target=motion.cars.find(c=>c.lift.rider)?.lift.destination;
     if(target)request(target);
     else if(front<49)request(inside?d:GROUND);

@@ -197,7 +197,23 @@ function gate(a:Atelier,e:Entrance,mill:Mill){
   glazed(a,b,y+clearH+.24,y+5.78,dept?bronze:glass(0x7695ab,.23),1.61,finish);
   const canopy=dept?1.8:cube?3.5:2.8;
   if(!cube){
-    a.block(b,0,y+3.99,-canopy/2,w+.62,.22,canopy+.16,dept?bronze:main?glass(0x84c5b5,.36):clear);
+    if(main){
+      // Single optical skin and a solid green exposed laminate edge. The
+      // seam sits on the carrier and only the outer bead catches the sun.
+      const panels=[-(w+.62)/2,-.46*w,-.23*w,0,.23*w,.46*w,(w+.62)/2];
+      const gasket=paint(0x1d2425,Finish.enamel,.83);
+      for(let i=1;i<panels.length;i++){
+        const l=panels[i-1],r=panels[i],span=r-l,u=(l+r)*.5;
+        a.rug(b,u,y+3.986,-canopy/2,span-.016,canopy+.144,glass(0x6fbaae,.39));
+        a.block(b,u,y+3.986,-canopy-.072,span-.012,.024,.009,steel(0x539984,.42));
+        a.block(b,l,y+3.982,-canopy/2,.016,.024,canopy+.15,gasket);
+      }
+      for(const u of [-.46,-.23,0,.23,.46])for(const v of [-.39,-canopy+.24]){
+        a.block(b,u*w,y+4.002,v,.19,.014,.146,gasket);
+        a.block(b,u*w,y+4.018,v,.163,.018,.12,nickel);
+        a.block(b,u*w,y+3.799,v,.104,.076,.165,anodized);
+      }
+    }else a.block(b,0,y+3.99,-canopy/2,w+.62,.22,canopy+.16,dept?bronze:clear);
     for(const u of [-.46,-.23,0,.23,.46]){
       a.block(b,u*w,y+3.87,-canopy/2,.075,.19,canopy,nickel);
       if(!dept)a.tube(locate(b,u*w,y+3.99,-canopy*.92),locate(b,u*w,y+5.41,-.12),.024,steel(0x6a767c));
@@ -220,6 +236,16 @@ export function gateLeaves(parent:T.Object3D,mill:Mill,motion:CentreMotion){
     const a=new Atelier(),b=door.line,width=door.opening*.5;
     const u=s*width/2,y=GROUND.y;
     a.face(b,u,y+1.58,-.10,width,3.16,clear);
+    if(door.id==='le-loi'){
+      // Glazing channels and meeting seals ride with the two door leaves.
+      const seal=paint(0x222527,Finish.enamel,.78);
+      for(const side of [-1,1]){
+        a.block(b,u+side*(width/2-.059),y+1.58,-.108,.014,2.92,.029,seal);
+        a.block(b,u+side*(width/2-.072),y+1.58,-.106,.012,2.92,.018,0x77aba5);
+      }
+      a.block(b,u-s*(width/2-.007),y+1.58,-.115,.014,3.12,.078,seal);
+      for(const h of [.151,3.03])a.block(b,u,y+h,-.113,width-.092,.019,.027,seal);
+    }
     for(const i of [-1,1])a.block(b,u+i*(width/2-.026),y+1.58,-.114,.052,3.16,.071,nickel);
     for(const h of [.08,3.1])a.block(b,u,y+h,-.12,width,.12,.094,silver);
     for(const h of [.985,1.085])a.block(b,u,y+h,-.112,width,.032,.01,0xe5dfcf);
@@ -254,7 +280,9 @@ function flowerWall(a:Atelier,b:Bay,window:boolean) {
 function fluted(a:Atelier,b:Bay,lo:number,hi:number) {
   if(b.width<.05)return;
   const n=Math.max(1,Math.round(b.width/1.63));
-  a.face(b,0,(hi+lo)/2,0,b.width,hi-lo,curtain);
+  // Keep the optical module aligned with the mullions instead of beating
+  // two pitches against each other as the player walks along the street.
+  a.face(b,0,(hi+lo)/2,0,b.width,hi-lo,curtain,[0,-.18,n*1.58,(hi-lo)*3.63/3.67-.18]);
   for(let j=0;j<=n;j++){
     const u=b.width*(j/n-.5);
     a.block(b,u,(hi+lo)/2,-.142,.123,hi-lo,.31,silver);
