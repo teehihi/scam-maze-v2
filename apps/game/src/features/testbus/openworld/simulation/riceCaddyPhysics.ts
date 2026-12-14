@@ -20,6 +20,7 @@ export function makeCaddyPhysics(props:T.Group,cup:T.Group,
   world.maxCcdSubsteps=3;
   const events=new RAPIER.EventQueue(true);
   const material=new Map<number,CaddyImpact>();
+  const contactEnvelope=new Map<string,{force:number;step:number}>();
   const bodies:Dynamic[]=[];
   let calls=0, simulated=0, contacts=0, running=true, accumulator=0, warmed=false;
   const home=cup.position.clone(),height=home.y;
@@ -154,11 +155,18 @@ export function makeCaddyPhysics(props:T.Group,cup:T.Group,
     cooldown=Math.max(0,cooldown-stepSize);
     let loudest=.0, sound:CaddyImpact='table';
     events.drainContactForceEvents(e=>{
-      const a=material.get(e.collider1()),b=material.get(e.collider2());
+      const idA=e.collider1(),idB=e.collider2();
+      const a=material.get(idA),b=material.get(idB);
       const force=e.totalForceMagnitude()/cm;
       if(force<.28)return;
-      if(!mute&&force>loudest){
-        loudest=force; sound=a==='table'||b==='table'?'table':a==='steel'||b==='steel'?'steel':'bamboo';
+      const key=idA<idB?idA+':'+idB:idB+':'+idA;
+      const previous=contactEnvelope.get(key);
+      // A sustained normal force is a resting prop, not another sound.
+      // Trigger on new contact or on the sharp rise of another hit.
+      const onset=previous&&calls-previous.step<6?force-previous.force:force;
+      contactEnvelope.set(key,{step:calls,force});
+      if(!mute&&onset>loudest){
+        loudest=onset;sound=a==='table'||b==='table'?'table':a==='steel'||b==='steel'?'steel':'bamboo';
       }
       if(!mute&&force>1)contacts++;
     });
