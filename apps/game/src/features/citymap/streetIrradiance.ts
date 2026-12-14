@@ -11,7 +11,7 @@ const quantize = (v: number) => Math.round(v / CELL) * CELL - SPAN / 2;
 const start = (u: number) => Math.max(0, Math.ceil(u * SCALE - .5));
 const end = (u: number) => Math.min(SIDE - 1, Math.floor(u * SCALE - .5));
 type Block = CityRect & { heightM: number; walkable?: boolean };
-type Crown = { x: number; z: number; height: number; rx: number; rz: number };
+type Crown = { x: number; z: number; height: number; rx: number; rz: number; shadowMapped?: boolean };
 
 /**
  * Local irradiance mask for road and paving receivers. R holds sunlight
@@ -37,6 +37,19 @@ export class StreetIrradiance {
     this.awnings = awnings;
     this.texture.minFilter = this.texture.magFilter = LinearFilter;
     this.texture.name = "street-sky-visibility";
+  }
+
+  /** Keep the same acoustic radius and leaf sources when GPU shadows take over. */
+  foliageAt(x: number, z: number) {
+    let presence = 0;
+    for (const crown of this.crowns) {
+      const dx = Math.max(0, Math.abs(crown.x - x) - crown.rx);
+      const dz = Math.max(0, Math.abs(crown.z - z) - crown.rz);
+      if (dx > 5 || dz > 5) continue;
+      presence = Math.max(presence, 1 - MathUtils.smoothstep(dx * dx + dz * dz, 0, 25));
+      if (presence === 1) break;
+    }
+    return presence;
   }
 
   update(x: number, z: number, sun: Vector3, cloud: number, useMap: boolean) {
@@ -81,6 +94,7 @@ export class StreetIrradiance {
       }
     }
     if (sun.y > .04) for (const tree of this.crowns) {
+      if (useMap && tree.shadowMapped) continue;
       const cx = tree.x - left + dx * tree.height, cz = tree.z - top + dz * tree.height;
       const rx = tree.rx * (1 + .24 * Math.abs(dx)), rz = tree.rz * (1 + .24 * Math.abs(dz));
       if (cx + rx < 0 || cx - rx > SPAN || cz + rz < 0 || cz - rz > SPAN) continue;

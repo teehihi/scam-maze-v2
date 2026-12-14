@@ -58,6 +58,19 @@ it("keeps foliage world locked across a cell boundary without uploading for clou
   expect(pixel(sky, 0, 0)).toEqual({ shade: 0, contact: center.contact });
 });
 
+it("keeps mapped trees audible without doubling their shadows", () => {
+  const sky = new StreetIrradiance([], []);
+  sky.crowns.push({ x: 3, z: 0, height: 3, rx: 2, rz: 2, shadowMapped: true });
+  sky.update(0, 0, morning, 0, true);
+  expect(pixel(sky, 0, 0).shade).toBe(0);
+  expect(sky.foliageAt(3, 0)).toBe(1);
+  expect(sky.foliageAt(7, 0)).toBeGreaterThan(0);
+  expect(sky.foliageAt(10, 0)).toBe(0);
+  sky.update(0, 0, morning, 0, false);
+  expect(pixel(sky, 0, 0).shade).toBeGreaterThan(0);
+  expect(sky.foliageAt(3, 0)).toBe(1);
+});
+
 it("preserves an existing paving program and gives it a separate shader cache entry", () => {
   const material = new MeshStandardMaterial();
   material.customProgramCacheKey = () => "paving";

@@ -1,5 +1,6 @@
 import type { VehicleAgent } from "../testbus/openworld/traffic/types";
 import type { StreetSource } from "./saigonStreetLights";
+import { DraftKerbs, graniteKerb } from "./draftKerbs";
 import { WindShelter } from "../testbus/openworld/world/windShelter";
 import { StreetLeaves } from "./streetLeaves";
 import { StreetIrradiance } from "./streetIrradiance";
@@ -239,7 +240,9 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   const roofline = buildCityRoofline(city.frame,shadeWalls);
   const skyAccess = new StreetIrradiance(shadeWalls, shadeRoofs);
   const windShelter = new WindShelter(shadeWalls, shadeRoofs);
-  if (opts.nativeShade && SOFT_GL) skyAccess.crowns.push(...opts.nativeShade.crowns);
+  if (opts.nativeShade) for (const crown of opts.nativeShade.crowns) {
+    skyAccess.crowns.push({ ...crown, shadowMapped: true });
+  }
   const sources = skyAccess.lights.sources;
   if (opts.nativeShade) sources.push(...opts.nativeShade.streetSources);
   // Three samples across the luminous showroom fascia, facing the pavement.
@@ -789,7 +792,7 @@ const addChunked = (
     cube.translate(0, 0.5, 0);
     if (canalBounds) {
       const parts = canalBankParts(canalBounds, city.decks);
-      const stone = canalMasonry(canalBounds);
+      const stone = canalMasonry(canalBounds, parts.runs);
       skyAccess.receive(stone);
       const rail = enamelledSteel(new THREE.MeshStandardMaterial({ roughness: .42 }));
       const pipe = new THREE.CylinderGeometry(.5, .5, 1, 8, 1, true).rotateZ(Math.PI / 2);
@@ -1001,6 +1004,9 @@ const addChunked = (
     }
     if(opts.thiNgheAlleyFinish)addThiNgheAlleyFinish(roadMat,"asphalt",alleyFinishStrength);
     cityRoadMaterial = roadMat;
+    // Approved draft surfaces carry convex polygons rather than the street
+    // segments used by the generator's kerb builder.
+    const draftKerbs = opts.draftPavement ? new DraftKerbs(surface.tiles.values()) : undefined;
     const addSurface = (
       kind: keyof SurfaceTile, material: THREE.Material, pitch: number, elevation: number,
       paving?: "landing" | "street",
@@ -1017,6 +1023,7 @@ const addChunked = (
         data.set(renderCell, chunk);
         const polygons = paving && !opts.draftPavement ? tile[kind].flatMap((p)=>partitionSidewalkPaving(p)[paving]) : tile[kind];
         const appendFan=(polygon:readonly SurfacePoint[],groundY:(x:number,z:number)=>number,raised=false)=>{
+          if (kind === "sidewalk") draftKerbs?.append(polygon,groundY,raised ? thiNgheDeckGrade : undefined);
           for (let i = 1; i + 1 < polygon.length; i += 1) {
             // A counterclockwise polygon in XZ faces down. Reverse the fan for an upward normal.
             for (const [px, pz] of [polygon[0], polygon[i + 1], polygon[i]]) {
@@ -1263,6 +1270,16 @@ const addChunked = (
     if(opts.thiNgheAlleyFinish)addThiNgheAlleyFinish(apron,"sidewalk",alleyFinishStrength);
     if (SOFT_GL) apron.bumpMap = null;
     addSurface("sidewalk", apron, 1, CURB_HEIGHT, "street");
+    const kerbStrip = draftKerbs?.build();
+    if (kerbStrip) {
+      const stone = graniteKerb(apronWetness);
+      skyAccess.receive(stone);
+      const edge = new THREE.Mesh(kerbStrip, stone);
+      edge.name = "saigon-draft-kerbs";
+      edge.receiveShadow = !SOFT_GL;
+      root.add(edge);
+      chunks++;
+    }
     // The legacy TestBus granite transition is part of the base preview
     // only. On the approved map this span belongs to the red apron above.
     if (!opts.draftPavement) {
@@ -1366,7 +1383,8 @@ const addChunked = (
         target.addShadeTree(t.x,plantedY,t.z,scale,treeLod.leafCards,crown?{
           x:Math.min(1,crown.halfWidthX/radius),z:Math.min(1,crown.halfWidthZ/radius),
         }:undefined);
-        if (target !== canopyPilot || SOFT_GL) skyAccess.crowns.push({
+        skyAccess.crowns.push({
+          shadowMapped: target === canopyPilot,
           x: t.x, z: t.z, height: plantedY + 4.1 * scale,
           rx: Math.min(crown?.halfWidthX ?? radius, radius), rz: Math.min(crown?.halfWidthZ ?? radius, radius),
         });
@@ -1377,7 +1395,7 @@ const addChunked = (
       for (const tree of park.trees) if (!skipTree(tree.x,tree.z)) {
         parkTrees.addShadeTree(tree.x, 0.054, tree.z, tree.scale, treeLod.leafCards);
         const radius = GENERATED_TREE_CROWN_RADIUS_M * tree.scale;
-        if (SOFT_GL) skyAccess.crowns.push({ x: tree.x, z: tree.z, height: 4.1 * tree.scale, rx: radius, rz: radius });
+        skyAccess.crowns.push({ x: tree.x, z: tree.z, height: 4.1 * tree.scale, rx: radius, rz: radius, shadowMapped: true });
       }
       if (park.trees.length) {
         const parkTreeRoot = new THREE.Group();
@@ -1619,17 +1637,7 @@ const addChunked = (
     surface,
     houseAssetState: authoredBuildings?.state,
     streetLighting: skyAccess,
-    foliageAt(x, z) {
-      let presence = 0;
-      for (const crown of skyAccess.crowns) {
-        const dx = Math.max(0, Math.abs(crown.x - x) - crown.rx);
-        const dz = Math.max(0, Math.abs(crown.z - z) - crown.rz);
-        if (dx > 5 || dz > 5) continue;
-        presence = Math.max(presence, 1 - THREE.MathUtils.smoothstep(dx*dx + dz*dz, 0, 25));
-        if (presence === 1) break;
-      }
-      return presence;
-    },
+    foliageAt: (x, z) => skyAccess.foliageAt(x, z),
     disposeBuildingAssets: () => {lockerOwner.abort();streetArt?.stop();authoredBuildings?.stop();cityGarden?.stop();},
     disposeMetroAsset: metroAsset?.stop,
     disposeBroadleaf: broadleafPilot?.stop,

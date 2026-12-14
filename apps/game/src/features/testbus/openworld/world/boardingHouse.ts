@@ -1,9 +1,8 @@
-import { windShelterUniforms } from "./windShelter";
+import { balconyLaundry } from "./balconyLaundry";
 import { enamelledSteel, stainedOak } from "./exteriorFinishes";
 import { lightCourtyard, shelterFixtures } from "./courtyardLight";
 import { condenserFan, curtainedWindow, fitBoardingWindow } from "./boardingWindows";
 import { streetGlass } from "./streetGlass";
-import { windVertex, windField } from "./windField";
 import { shoeStand, alignCourtyardSlabs, courtyardTinRoof, gateEave, addDoorHardware, addYardDrain } from "./boardingSurfaces";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -540,33 +539,8 @@ export function buildBoardingHouse(
 
   // Hanging laundry line on Floor 2 balcony (east of Room 6.07) with live wind sway shader
   rod(root, [24.6, Y2 + 2.15, -12.56], [29.4, Y2 + 2.15, -12.56], 0.008, aluFrame);
-  const clothColors = [0xd8e0e8, 0x3b6682, 0xc77558, 0xe8d9a8, 0x526b56];
-  clothColors.forEach((col, i) => {
-    const cm = new T.MeshStandardMaterial({ color: col, roughness: 0.9, side: T.DoubleSide });
-    cm.onBeforeCompile = (shader) => {
-      shader.uniforms.uStreetWind = windField;
-      Object.assign(shader.uniforms, windShelterUniforms);
-      shader.uniforms.uWindTime = windUniforms.time;
-      shader.uniforms.uWindAmp = windUniforms.amp;
-      shader.vertexShader =
-        windVertex + "uniform float uWindTime, uWindAmp;\n" +
-        shader.vertexShader.replace(
-          "#include <begin_vertex>",
-          `#include <begin_vertex>
-           float hang = 1. - uv.y;
-           float flutter = sin(uWindTime * 4.3 + modelMatrix[3].x * 1.4 + position.x * 4.2 - hang * 2.6);
-           vec2 gust = streetGust(modelMatrix[3].xyz, uWindTime - hang * .48, flutter);
-           transformed.xz += gust * vec2(.042,.091) * hang * uWindAmp;
-           transformed.y += hang * hang * dot(gust,gust) * .018 * uWindAmp;`,
-        );
-    };
-    const w = 0.42 + (i % 2) * 0.14;
-    const h = 0.62 + (i % 3) * 0.12;
-    const mesh = new T.Mesh(new T.PlaneGeometry(w, h, 4, 8), cm);
-    mesh.position.set(25.2 + i * 0.88, Y2 + 2.14 - h / 2, -12.56);
-    mesh.castShadow = true;
-    root.add(mesh);
-  });
+  const laundry = balconyLaundry(Y2 + 2.15, windUniforms);
+  root.add(laundry);
 
   // =========================================================================
   // 6. SEAMLESS CONCRETE STAIRCASE (X: 19.2 → 14.4, Z: [-14.55, -12.65], Y: 3.20 → 0.16)
@@ -791,9 +765,9 @@ export function buildBoardingHouse(
     }
   };
 
-  // Batch ~260 static boarding-house meshes by material down to ~16 GPU draw calls (ZERO visual change!)
-  const isMovingStructure = (object: T.Object3D) => object === gate.group || object === storeroom.group;
-  shelterFixtures([aluFrame, darkIron, casing, greenIron, bluePlastic, warmWindow, glass, pvcPipe]);
+  // Preserve moving doors and the single, vertex-coloured laundry draw.
+  const isMovingStructure = (object: T.Object3D) => object === gate.group || object === storeroom.group || object === laundry;
+  shelterFixtures([aluFrame, darkIron, casing, greenIron, bluePlastic, warmWindow, glass, pvcPipe, laundry.material]);
   const courtyardLight = lightCourtyard(root, [wallCream, wallMint, yardTile, balconyTile, concrete, woodDoor, blueDoor]);
   mergeStaticMeshesByMaterial(root,isMovingStructure);
   freezeStaticMatrices(root,isMovingStructure);

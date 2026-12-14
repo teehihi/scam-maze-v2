@@ -56,12 +56,14 @@ const courtyardKeyLight = /* glsl */ `
     openSun = min(openSun,deckD > .13 ? smoothstep(-.035,.035,max(deck.x,deck.y)) : 1.);
     // A low eastern ray can miss the sheet yet still strike the
     // 6.25 m party wall. The courtyard boundary to the south is lower.
-    if (L.x > .01 && P.x < 31.57) {
+    // Test through the inside face. A centimetre of bias towards the
+    // viewer left a sunlit hairline on the adjoining deck and plaster.
+    if (L.x > .01 && P.x <= 31.5801) {
       vec2 edge = P.yz + L.yz * ((31.58-P.x)/L.x);
       float gap = max(edge.x-6.25,abs(edge.y+12.9)-6.3);
       openSun = min(openSun,smoothstep(-.06,.06,gap));
     }
-    if (L.z > .01 && P.z < -6.77) {
+    if (L.z > .01 && P.z <= -6.7599) {
       vec2 edge = P.xy + L.xy * ((-6.76-P.z)/L.z);
       float gap = max(edge.y-3.10,abs(edge.x-22.5)-9.3);
       openSun = min(openSun,smoothstep(-.06,.06,gap));

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createSaigonHorizon, districtHorizonShader } from "./saigonHorizon";
 import { weatherSample } from "../testbus/openworld/world/saigonClimate";
 import type { AtmosphereState } from "../testbus/openworld/world/AtmosphereSystem";
 import { createSaigonCloudField } from "./saigonSkyWeather";
@@ -88,6 +89,7 @@ const saigonSkyShader = /* glsl */ `
   uniform float uHumidity;
   uniform sampler2D uCloudField;
   varying vec3 vDir;
+  ${districtHorizonShader}
 
   // Project the same advecting thickness field to the low base and upper
   // flanks of the bank. The offset between them grows along a slant ray.
@@ -226,6 +228,7 @@ const saigonSkyShader = /* glsl */ `
     col = mix(uSaigonHorizon, col, smoothstep(hazeStart, .08, d.y));
     col = mix(col, mix(vec3(.38,.368,.34),vec3(.072,.068,.081),uNight),
       1.0 - smoothstep(hazeStart - .32, hazeStart, d.y));
+    col = districtHorizon(col, d, footprint, humidity, sunset * sunsetSide);
     col = clamp(col, 0.0, 1.0);
     if (uSaigonSkyPresentation > 1.5) col = saigonChapterSkyInput(col);
     else if (uSaigonSkyPresentation > .5) col = saigonPreviewSkyInput(col);
@@ -271,7 +274,9 @@ export function installSaigonDaySky(
   // Avoid inaccurate mip derivatives where yaw wraps across 0/360°.
   image.generateMipmaps = false;
   image.minFilter = THREE.LinearFilter;
+  const districts = createSaigonHorizon();
   sky.uniforms = {
+    ...districts,
     ...original.uniforms, // retain references to live sun, weather and night states
     uCloudField: { value: field }, uCloudTravel: { value: travel }, uCloudOffset: { value: offset },
     uWind: { value: wind }, uHumidity: humidity, uSaigonHorizon: { value: horizon },
@@ -313,6 +318,7 @@ export function installSaigonDaySky(
       skyMesh.material = original;
       skyMesh.onBeforeRender = previousRender;
     }
+    districts.uSkyDistricts.value.dispose();
     field.dispose();
     colorLut.dispose();
     sky.dispose();
