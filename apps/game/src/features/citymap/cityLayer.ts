@@ -3,6 +3,7 @@ import type { StreetSource } from "./saigonStreetLights";
 import { WindShelter } from "../testbus/openworld/world/windShelter";
 import { StreetLeaves } from "./streetLeaves";
 import { StreetIrradiance } from "./streetIrradiance";
+import { buildCityRoofline } from "./cityRoofline";
 import { addFacadeSurface, makeShutterMaterial } from "./cityFacadeSurface";
 import { mountCityGardenTowers } from "./cityGardenTower";
 import type { CityGardenSlot } from "./cityGardenPlan";
@@ -235,6 +236,7 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   const pedestrianAwnings = vinfastSiteReady
     ? [...meshData.pedestrianAwnings, VINFAST_ROOF] : meshData.pedestrianAwnings;
   const shadeRoofs = [...pedestrianAwnings, ...(opts.nearbyRoofs ?? [])];
+  const roofline = buildCityRoofline(city.frame,shadeWalls);
   const skyAccess = new StreetIrradiance(shadeWalls, shadeRoofs);
   const windShelter = new WindShelter(shadeWalls, shadeRoofs);
   if (opts.nativeShade && SOFT_GL) skyAccess.crowns.push(...opts.nativeShade.crowns);
@@ -537,6 +539,7 @@ if(abs(vMarketSurface.z-2.)<.5) {
   skyAccess.receive(ground.material);
   ground.material.addEventListener("dispose", () => {
     for (const restore of restoreReceivers) restore();
+    roofline.uLotHeights.value.dispose();
     windShelter.dispose();
     skyAccess.texture.dispose();
   });
@@ -863,7 +866,7 @@ const addChunked = (
         emissiveMap: map,
         emissiveIntensity: 0,
       });
-      addFacadeSurface(material,apronWetness,sxSurroundings,"wall");
+      addFacadeSurface(material,apronWetness,sxSurroundings,"wall",roofline);
       if(shophouseAtlas)addDistantFacadeLayer(material,shophouseAtlas,farFacadeReady,localPlaster);
       if(city.apartmentClearance)addSongXanhFacadeBounce(material,sxSurroundings);
       nightFacadeMaterials.push(material);
@@ -895,7 +898,7 @@ const addChunked = (
     concreteMap.wrapS=concreteMap.wrapT=THREE.RepeatWrapping;
     concreteMap.anisotropy=SOFT_GL?1:4;
     const skylineConcrete=new THREE.MeshStandardMaterial({map:concreteMap,color:"#f5f0e6",roughness:.89,metalness:.01,emissive:"#5a544d",emissiveIntensity:0});
-    addFacadeSurface(skylineConcrete,apronWetness,sxSurroundings,"wall");
+    addFacadeSurface(skylineConcrete,apronWetness,sxSurroundings,"wall",roofline);
     if(city.apartmentClearance)addSongXanhFacadeBounce(skylineConcrete,sxSurroundings);
     nightFacadeMaterials.push(skylineConcrete);
     const windowGlass=new THREE.MeshStandardMaterial({color:"#cad5db",roughness:.26,metalness:.44,envMapIntensity:.73});
@@ -911,7 +914,7 @@ const addChunked = (
         map: atlas, emissiveMap: atlas, emissive: "#5d554b", emissiveIntensity: 0,
         polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
       });
-      addFacadeSurface(shophouseMaterial,apronWetness,sxSurroundings,"shop");
+      addFacadeSurface(shophouseMaterial,apronWetness,sxSurroundings,"shop",roofline);
       if(city.apartmentClearance)addSongXanhFacadeBounce(shophouseMaterial,sxSurroundings);
       const byRegion = new Map<number, typeof meshData.facadePanels>();
       const kinds: FacadeBandKind[] = ["full", "ground", "upper"];
@@ -1288,7 +1291,7 @@ const addChunked = (
     if(opts.thiNgheAlleyFinish)addThiNgheAlleyFinish(kerbMat,"kerb",alleyFinishStrength);
     skyAccess.receive(kerbMat);
     gradeBoxes([...meshData.kerbs,...streetscape.kerbs,...bridgeKerbs],kerbMat,"thi-nghe-graded-kerb-and-divider");
-    towerSkin = makeCityTowerSkin(sxSurroundings,apronWetness);
+    towerSkin = makeCityTowerSkin(sxSurroundings,apronWetness,roofline);
     if(city.apartmentClearance)addSongXanhFacadeBounce(towerSkin,sxSurroundings);
     const towerMaterials = { materials:[towerSkin,roofMat,roofMat],receiveShadow:true,towerFinishes:true };
     const towers = meshData.prisms.filter(p=>p.towerFinish);

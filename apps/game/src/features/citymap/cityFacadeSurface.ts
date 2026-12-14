@@ -1,3 +1,4 @@
+import { noRoofline, reflectedSkyGLSL, rooflineGLSL, shadeFacade, type Roofline } from "./cityRoofline";
 import * as T from "three";
 
 /**
@@ -9,11 +10,13 @@ export function addFacadeSurface(
   wetness: T.IUniform<number>,
   night: T.IUniform<number>,
   kind: "shop" | "wall",
+  roofline?: Roofline,
 ) {
   const previous = material.onBeforeCompile.bind(material);
-  material.customProgramCacheKey = () => `saigon-surface-${kind}-1`;
+  material.customProgramCacheKey = () => `saigon-surface-${kind}-2`;
   material.onBeforeCompile = (shader, renderer) => {
     previous(shader, renderer);
+    Object.assign(shader.uniforms,roofline ?? noRoofline);
     shader.uniforms.uWallWetness = wetness;
     shader.uniforms.uWallNight = night;
     shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>
@@ -55,6 +58,7 @@ export function addFacadeSurface(
     shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>
       #define SAIGON_FACADE_SURFACE
       uniform float uWallWetness, uWallNight;
+      ${rooflineGLSL}
       varying vec4 vFacadePosition;
       varying vec3 vFacadeEdge;
       float lotNoise(vec2 p) {
@@ -118,14 +122,16 @@ export function addFacadeSurface(
       vec3 glazingNormal = normal;
       #include <normal_fragment_maps>
       normal = normalize(mix(normal,glazingNormal,paneMask));
-    `).replace("#include <opaque_fragment>", `
+    `).replace("#include <aomap_fragment>",shadeFacade("uWallNight")).replace("#include <opaque_fragment>", `
       float groundReturn = (1.-smoothstep(.1,4.2,h))*(1.-footing);
       outgoingLight += diffuseColor.rgb*vec3(.098,.077,.060)*groundReturn*(1.-uWallNight);
       if (paneMask > .001) {
         vec3 viewToEye = normalize(vViewPosition);
         float fresnel = .055+.80*pow(1.-clamp(dot(viewToEye,glazingNormal),0.,1.),5.);
-        float reflectedY = inverseTransformDirection(reflect(-viewToEye,glazingNormal),viewMatrix).y;
-        vec3 sky = mix(vec3(.09,.085,.073),vec3(.52,.64,.72),smoothstep(-.12,.28,reflectedY));
+        vec3 direction = inverseTransformDirection(reflect(-viewToEye,glazingNormal),viewMatrix);
+        vec3 horizon = mix(vec3(.09,.085,.073),vec3(.52,.64,.72),smoothstep(-.12,.28,direction.y));
+        horizon *= 1.-.93*uWallNight;
+        ${reflectedSkyGLSL}
         float occupant = lotNoise(suiteId);
         vec3 lamp = mix(vec3(.79,.89,1.),vec3(1.,.64,.33),step(.54,occupant));
         // A shallow interior plane behind the mullions slides with view angle.
@@ -140,7 +146,7 @@ export function addFacadeSurface(
         float blind = smoothstep(.62,.68,paneUv.y)*smoothstep(.65,.74,occupant);
         float occupied = smoothstep(.47,.66,occupant);
         vec3 room = outgoingLight*(.41-.16*blind) + lamp*uWallNight*occupied*fill*(.47-.35*blind);
-        vec3 glass = mix(room,sky*(1.-.93*uWallNight),fresnel);
+        vec3 glass = mix(room,horizon,fresnel);
         outgoingLight = mix(outgoingLight,glass,paneMask);
       }
       #include <opaque_fragment>

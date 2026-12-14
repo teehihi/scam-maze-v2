@@ -1,3 +1,4 @@
+import { noRoofline, reflectedSkyGLSL, rooflineGLSL, shadeFacade, type Roofline } from "./cityRoofline";
 import * as THREE from "three";
 import type { TowerFinish } from "./cityBuildingCharacter";
 
@@ -176,6 +177,7 @@ export function withTowerFinishes(geometry: THREE.BufferGeometry, parts: readonl
 export function makeCityTowerSkin(
   night: THREE.IUniform<number> = {value:0},
   wetness: THREE.IUniform<number> = {value:0},
+  roofline?: Roofline,
 ): THREE.MeshStandardMaterial {
   const [map, emissiveMap] = paintTowerAtlas();
   const material = new THREE.MeshStandardMaterial({
@@ -183,6 +185,7 @@ export function makeCityTowerSkin(
     color: "#f2f4f4", roughness: 0.69, metalness: 0.025,
   });
   material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms,roofline ?? noRoofline);
     shader.uniforms.uTowerNight = night;
     shader.uniforms.uTowerWetness = wetness;
     shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>
@@ -215,6 +218,7 @@ export function makeCityTowerSkin(
       varying vec2 vTowerTile;
       varying float vTowerPhase;
       uniform float uTowerNight, uTowerWetness;
+      ${rooflineGLSL}
       vec4 sampleTower(sampler2D atlas, vec2 uv){
         vec2 p = (vec2(1.5)+fract(uv+vec2(0.0,vTowerPhase))*vec2(253.0,125.0))/512.0;
         return textureGrad(atlas,vTowerTile+p,dFdx(uv)*vec2(.49414,.24414),dFdy(uv)*vec2(.49414,.24414));
@@ -242,13 +246,16 @@ export function makeCityTowerSkin(
       float towerGlass = glassExtent.x*glassExtent.y;
       roughnessFactor = mix(.69-.13*uTowerWetness,.20-.06*uTowerWetness,towerGlass);
       diffuseColor.rgb *= 1.-.58*towerGlass;
-    `).replace("#include <opaque_fragment>", `
+    `).replace("#include <aomap_fragment>",shadeFacade("uTowerNight")).replace("#include <opaque_fragment>", `
       vec3 toEye = normalize(vViewPosition);
       vec3 direction = inverseTransformDirection(reflect(-toEye,normal),viewMatrix);
       float coat = .13+.75*pow(1.-clamp(dot(normal,toEye),0.,1.),5.);
       vec3 horizon = mix(vec3(.093,.092,.085),vec3(.70,.78,.82),smoothstep(-.18,.25,direction.y));
       horizon = mix(horizon,vec3(.20,.36,.53),smoothstep(.20,.92,direction.y));
       horizon = mix(horizon,vec3(.026,.030,.041),uTowerNight);
+      if(towerGlass>.01) {
+        ${reflectedSkyGLSL}
+      }
       // Stagger light levels over complete floors even where the atlas repeats.
       float occupancy = fract(dot(floor(cells),vec2(.173,.612))+vTowerPhase);
       float suite = mix(.29,1.,smoothstep(.16,.59,occupancy));
@@ -257,6 +264,6 @@ export function makeCityTowerSkin(
       #include <opaque_fragment>
     `);
   };
-  material.customProgramCacheKey = () => "saigon-tower-curtain-wall-district-v4";
+  material.customProgramCacheKey = () => "saigon-tower-curtain-wall-district-v5";
   return material;
 }
