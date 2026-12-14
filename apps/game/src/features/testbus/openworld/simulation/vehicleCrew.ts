@@ -1,7 +1,7 @@
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
+import { cloneVehicleRig } from "./vehicleRig";
 import { upgradeHumanMaterials } from "./humanRealism";
 import { mergeVehicleBody } from "./vehicleLod";
 
@@ -686,7 +686,7 @@ export async function addCrew(
   const src = await source(files[variant % files.length]);
   if (!src || isDisposed()) return null;
 
-  const obj = cloneSkinned(src) as T.Group;
+  const obj = cloneVehicleRig(src) as T.Group;
   const crew = new T.Group();
   crew.name = "VehicleCrew";
   crew.add(obj);

@@ -16,7 +16,7 @@ import { mountAtlasVehicleLamps } from "./cityVehicleAtlasLamps";
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { cloneVehicleRig } from '../testbus/openworld/simulation/vehicleRig';
 import type { City, CityStreet } from './cityGen';
 import { cloneCityScooter, loadCityScooters } from './cityScooters';
 import { isCityMtpScooterSlot } from './cityMtpScooterRider';
@@ -1073,7 +1073,7 @@ export async function spawnCityVehicles(
     if (selected) {
       // No need to skin a seated driver at a distance where the cabin is only a few pixels.
       const driverDetail = new THREE.LOD();
-      driverDetail.addLevel(cloneSkinned(selected.driver), 0);
+      driverDetail.addLevel(cloneVehicleRig(selected.driver), 0);
       driverDetail.addLevel(new THREE.Object3D(), 25, .12);
       chassis.add(driverDetail);
     }

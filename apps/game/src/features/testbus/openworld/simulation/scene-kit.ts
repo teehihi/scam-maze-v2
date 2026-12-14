@@ -207,6 +207,9 @@ export function batch(group: T.Group) {
 export function disposeScene(scene: T.Object3D) {
   const geos = new Set<T.BufferGeometry>(), materials = new Set<T.Material>(), textures = new Set<T.Texture>();
   scene.traverse((object) => {
+    // The palette is owned by the rig, outside the material texture slots.
+    // Skeleton.dispose clears boneTexture, including for sibling meshes.
+    if (object instanceof T.SkinnedMesh && object.skeleton?.boneTexture) object.skeleton.dispose();
     if (object instanceof T.Mesh) {
       geos.add(object.geometry);
       for (const m of Array.isArray(object.material) ? object.material : [object.material]) materials.add(m);

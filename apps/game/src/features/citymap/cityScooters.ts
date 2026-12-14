@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
+import { cloneVehicleRig } from "../testbus/openworld/simulation/vehicleRig";
 import { mountAtlasVehicleLamps } from "./cityVehicleAtlasLamps";
 import { addCrew, type SeatSpec } from "../testbus/openworld/simulation/vehicleCrew";
 import { fitCityStandingHelmet } from "./cityRiderHelmets";
@@ -103,7 +103,7 @@ export function selectCityScooter(templates: readonly CityScooterTemplate[], mot
 }
 
 export function cloneCityScooter(template: CityScooterTemplate, withMtp = false): { chassis: THREE.Group; wheels: readonly THREE.Object3D[] } {
-  const chassis = cloneSkinned((withMtp && template.mtpChassis) || template.chassis) as THREE.Group;
+  const chassis = cloneVehicleRig((withMtp && template.mtpChassis) || template.chassis) as THREE.Group;
   const wheels = cityScooterWheels(chassis);
   for (const wheel of wheels) {
     // Traffic applies X wheel roll and Y front steering. Resolve steering first so the
