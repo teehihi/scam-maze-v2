@@ -1,5 +1,5 @@
 import { expect,it } from 'vitest';
-import { riceClosingCue, ricePushAnchor } from './riceClosing';
+import { riceClosingCue, ricePushAnchor,ricePushTurn } from './riceClosing';
 import { sampleRiceTrading } from './riceTrading';
 
 const frame=(minute:number)=>{
@@ -33,4 +33,13 @@ it('moves the hands and stance with the cart, not independently of the wheels',(
   const sample=frame(1246.65);
   frame(917);
   expect(frame(1246.65)).toEqual(sample);
+});
+
+it('squares the shoulders into the push across different baked yaw angles',()=>{
+  const f=[-.12,.02,.58,2.9,-3.08];
+  for(const angle of f){
+    const turn=ricePushTurn(Math.cos(angle),Math.sin(angle),-1,0);
+    expect(Math.cos(angle-turn)).toBeCloseTo(-1,6);
+    expect(Math.sin(angle-turn)).toBeCloseTo(0,6);
+  }
 });

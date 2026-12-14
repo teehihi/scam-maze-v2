@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { disposeScene } from './scene-kit';
 import { bindRiceMerchant, type RiceMerchant, type RiceVendorStation } from './riceVendor';
 import { backAtCart, sampleRiceService, type RiceServicePose } from './riceVendorMotion';
-import { ricePushAnchor, riceTarpGripSpread } from './riceClosing';
+import { ricePushAnchor, ricePushTurn, riceTarpGripSpread } from './riceClosing';
 import { kitchenAt } from '../world/riceKitchen';
 
 interface Header {
@@ -140,6 +140,18 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
     const actual=end.getWorldPosition(wrist).sub(elbow).normalize();
     aim(fore,q.setFromUnitVectors(actual,goal.clone().sub(hinge).normalize()));
   };
+  const leftHand=joints[bones.indexOf('hand.L')], rightHand=joints[bones.indexOf('hand.R')];
+  const chest=joints[bones.indexOf('spine')];
+  const shoulderLeft=new Vector3(),shoulderRight=new Vector3();
+  const aimedForward=new Vector3(), anatomicalForward=new Vector3(),cartLocal=new Vector3();
+  // Keep the approved take for stepping, but don't keep the torso turn or
+  // the tray-carrying gesture while shoving a stationary object.
+  function groundedPushUpperBody(){
+    const start=clip*frames*stride+3;
+    for(let i=0;i<joints.length;i++){
+      if(!/thigh|shin|foot|toe/i.test(bones[i]))joints[i].quaternion.fromArray(data,start+i*4);
+    }
+  }
   let alive = true;
   const driver: RiceMerchant = {
     configure,
@@ -186,14 +198,38 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
       const desired=closing?.facing??(walking?walkHeading:stopHeading);
       heading+=Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading))*Math.min(1,dt*7);
       driver.act(film);
+      const braced=closing?.action==='push'&&!!grip;
+      if(braced)groundedPushUpperBody();
       actor.updateWorldMatrix(true,true);
       const posedPelvis=actor.worldToLocal(joints[0].getWorldPosition(new Vector3()));
-      const x=closing?.x??-.012, z=closing?.z??(2.05+walk), yaw=heading;
+      const x=closing?.x??-.012, z=closing?.z??(2.05+walk);
+      let yaw=heading;
+      if(braced&&grip&&leftHand.parent?.parent&&rightHand.parent?.parent){
+        leftHand.parent.parent.getWorldPosition(shoulderLeft);
+        rightHand.parent.parent.getWorldPosition(shoulderRight);
+        anatomicalForward.subVectors(shoulderLeft,shoulderRight).cross(Y);
+        surface.worldToLocal(cartLocal.copy(grip));
+        aimedForward.set(cartLocal.x-x,0,cartLocal.z-z).normalize();
+        if(anatomicalForward.lengthSq()>.0001){
+          const facing=ricePushTurn(anatomicalForward.x,anatomicalForward.z,aimedForward.x,aimedForward.z);
+          // Be square before the wheels move, then turn away after release.
+          yaw+=Math.atan2(Math.sin(facing-yaw),Math.cos(facing-yaw))*
+            Math.min(1,.28+1.25*(closing?.contact??0));
+        }
+      }
       const anchor=pinHanhPelvis(posedPelvis,yaw,x,z);
       actor.position.x=anchor.x;
       actor.position.z=anchor.z;
       actor.rotation.y=yaw;
       actor.updateWorldMatrix(true,true);
+      if(braced&&chest&&closing){
+        turnAxis.crossVectors(Y,aimedForward);
+        if(turnAxis.lengthSq()>.001)aim(chest,q.setFromAxisAngle(turnAxis.normalize(),.13*closing.contact));
+      }
+      if(hands==='push'||hands==='tarp'){
+        leftHand.parent?.parent?.getWorldPosition(shoulderLeft);
+        rightHand.parent?.parent?.getWorldPosition(shoulderRight);
+      }
       const head=joints[bones.indexOf('head')];
       if(focus&&head){
         head.getWorldPosition(headWorld);
@@ -223,7 +259,10 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
             return wrist.lerp(knuckle.getWorldPosition(new Vector3()),.56);
           };
           const goal=grip.clone();
-          if(hands==='push'||hands==='tarp')goal.z+=(suffix==='.L'?1:-1)*(hands==='push'?ricePushAnchor.spread:riceTarpGripSpread);
+          if(hands==='push'||hands==='tarp'){
+            const leftSide=shoulderLeft.z>shoulderRight.z?1:-1;
+            goal.z+=(suffix==='.L'?leftSide:-leftSide)*(hands==='push'?ricePushAnchor.spread:riceTarpGripSpread);
+          }
           const desiredGrip=centre().lerp(goal,motion);
           for(let i=0;i<2;i++){
             const wrist=hand.getWorldPosition(new Vector3());

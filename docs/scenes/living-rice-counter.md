@@ -38,3 +38,8 @@ then grips the front of the cover and releases it to settle. The sequence uses
 the existing fractional clock and reconstructs on re-entry. The plate/service
 take and the normal grill lane are unchanged; this is not an overhaul of every
 packing interaction. Development review angles: `close-pole` and `closing`.
+
+When rolling the cart, only the legs reuse the walk cycle. The upper body
+starts from the neutral take, squares to the actual push rail, and leans
+slightly into it. Palm targets are assigned by the rendered shoulder sides
+before the IK solve, not by which way the baked carrying clip was facing.

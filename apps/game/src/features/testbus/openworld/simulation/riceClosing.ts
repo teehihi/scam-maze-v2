@@ -7,8 +7,8 @@ const stations = [
   [1232, -.012, 2.05], [1239.05, -.012, 2.05],
   [1239.83, -.155, 1.59], [1240.56, -.155, 1.59],
   [1241.03, -.14, .94], [1242.02, 1.46, .94],
-  [1242.77, 1.46, 1.92], [1243.56, 1.46, 1.92],
-  [1244.66, 1.46, 1.92], [1245.63, 1.33, 2.05],
+  [1242.77, 1.36, 1.92], [1243.56, 1.36, 1.92],
+  [1244.66, 1.36, 1.92], [1245.63, 1.33, 2.05],
   [1247.14, 1.33, 2.05], [1247.95, 1.33, 1.04],
 ] as const;
 export const ricePushAnchor = { x:.13, y:.815, z:.397, spread:.17 } as const;
@@ -46,4 +46,11 @@ export function riceClosingCue(minute:number,park:number):RiceClosingCue {
     action='tarp'; blend=contact(minute,1245.63,1246.5,1246.69,1247.14);
   }
   return { x,z,facing,travelling,distance:distance+segment*f,action,contact:blend };
+}
+
+/** Turn the whole rig using its anatomical forward, not the angle baked into
+ * a tray-carrying take. Three.js positive Y rotates +X towards -Z. */
+export function ricePushTurn(bakedX:number,bakedZ:number,targetX:number,targetZ:number) {
+  const delta=Math.atan2(bakedZ,bakedX)-Math.atan2(targetZ,targetX);
+  return Math.atan2(Math.sin(delta),Math.cos(delta));
 }
