@@ -1,5 +1,11 @@
 // @vitest-environment node
 import {beforeAll,expect,it} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {fitRouteProp} from '../world/saigonRouteProps';
+import {riceCounterSite} from '../../../chapter1/room/riceCounterSite';
+import {setLunchTable} from './riceTable';
 import {Box3,Group,Vector3} from 'three';
 import {perforatedCaddy} from './riceTableware';
 import {makeCaddyPhysics,readyCaddyPhysics} from './riceCaddyPhysics';
@@ -65,4 +71,28 @@ it('tips and releases separate utensils under gravity, then rests without sinkin
     }
     expect(new Set(props.children.filter(x=>/^caddy-/.test(x.name))).size).toBe(13);
   }finally{p.dispose();}
+});
+
+it('settles at the fitted real table and stools after the production spill direction',async()=>{
+  const bytes=readFileSync('public/assets/saigon/local-props/lunch-table.glb');
+  const end=20+bytes.readUInt32LE(12);
+  const json=JSON.parse(bytes.toString('utf8',20,end));
+  json.materials=json.materials.map(({name}:{name:string})=>({name}));
+  bytes.fill(32,20,end);Buffer.from(JSON.stringify(json)).copy(bytes,20);
+  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    .parseAsync(Uint8Array.from(bytes).buffer,'');
+  const top=fitRouteProp(scene,riceCounterSite)!;
+  setLunchTable(top,riceCounterSite);
+  const props=new Group(),cup=perforatedCaddy();
+  props.position.set(riceCounterSite.x,riceCounterSite.y,riceCounterSite.z);
+  props.add(cup);cup.position.set(.168,.734,-.312);
+  const sim=makeCaddyPhysics(props,cup,undefined,top);
+  try{
+    for(let i=0;i<32&&!sim.warm(32);i++){}
+    sim.nudge(new Vector3(.96,0,-.28),'push');
+    step(sim,510);
+    expect(sim.stats().sleeping).toBe(14);
+    expect(sim.bodies.slice(1).some(o=>sim.position(o.body).y<-.31)).toBe(true);
+    for(const {mesh} of sim.bodies)expect(new Box3().setFromObject(mesh,true).min.y).toBeGreaterThan(riceCounterSite.y-.007);
+  }finally{sim.dispose();disposeScene(props);disposeScene(top);}
 });

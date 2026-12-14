@@ -91,7 +91,7 @@ function mountCounter(world: OpenWorldEngine, source: T.Group, canTouch:()=>bool
     });
     dinnerProps.add(scene);
   },undefined,error=>console.warn('S06 tabletop accessories unavailable:',error));
-  const caddy = mountCaddyInteraction(world,dinnerProps,canTouch,gain);
+  const caddy = mountCaddyInteraction(world,dinnerProps,root,canTouch,gain);
   const kitchen = mountRiceKitchen(world, surface, site.y);
   kitchen.enableLiving();
   return { surface, kitchen, dinnerProps, caddy, dispose() {

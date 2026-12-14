@@ -12,7 +12,7 @@ export async function readyCaddyPhysics(){
 }
 type Dynamic = {mesh:T.Object3D; body:RigidBody; kind:CaddyImpact};
 export function makeCaddyPhysics(props:T.Group,cup:T.Group,
-  impact?:(kind:CaddyImpact, impulse:number)=>void, tableDepth:[number,number]=[-.510,.497]){
+  impact?:(kind:CaddyImpact, impulse:number)=>void, furniture?:T.Object3D){
   const world=new RAPIER.World(V(0,-9.81*cm,0));
   world.lengthUnit=cm;
   world.timestep=stepSize;
@@ -36,10 +36,35 @@ export function makeCaddyPhysics(props:T.Group,cup:T.Group,
     const value=world.createCollider(desc,owner); material.set(value.handle,kind);return value;
   }
   // A finite tabletop, so a spill over its edge can reach the pavement.
-  const minX=-.352,maxX=.287,[z0,z1]=tableDepth;
+  const minX=-.352,maxX=.287,z0=-.510,z1=.497;
   collider(Collider.cuboid((maxX-minX)*cm/2,.025*cm,(z1-z0)*cm/2)
     .setTranslation((maxX+minX)*cm/2,-.025*cm,(z0+z1)*cm/2),'table');
   collider(Collider.cuboid(cm*32,cm*2,cm*32).setTranslation(0,(-height-2)*cm,0),'table');
+  // Fit the fixed lower furniture from the *actual* local GLB after scene
+  // placement. Don't use an invisible box where the open stool legs are.
+  // The exact tabletop above it already has a finite swept slab.
+  if(furniture){
+    furniture.updateWorldMatrix(true,true);props.updateWorldMatrix(true,false);
+    const toProps=props.matrixWorld.clone().invert(), matrix=new T.Matrix4();
+    const point=new T.Vector3(), vertices:number[]=[], faces:number[]=[];
+    furniture.traverse(node=>{
+      if(!(node instanceof T.Mesh))return;
+      matrix.multiplyMatrices(toProps,node.matrixWorld);
+      const g=node.geometry, p=g.getAttribute('position'), idx=g.index;
+      const base=vertices.length/3;
+      for(let i=0;i<p.count;i++){
+        point.fromBufferAttribute(p,i).applyMatrix4(matrix);
+        vertices.push(point.x*cm,(point.y-height)*cm,point.z*cm);
+      }
+      for(let i=0;i+2<(idx?.count??p.count);i+=3){
+        const a=base+(idx?.getX(i)??i),b=base+(idx?.getX(i+1)??i+1),c=base+(idx?.getX(i+2)??i+2);
+        if(Math.max(vertices[3*a+1],vertices[3*b+1],vertices[3*c+1])>-.185*cm)continue;
+        faces.push(a,b,c);
+      }
+    });
+    if(faces.length)collider(Collider.trimesh(new Float32Array(vertices),new Uint32Array(faces),
+      RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES_TWO_SIDED|RAPIER.TriMeshFlags.DELETE_DEGENERATE_TRIANGLES),'table');
+  }
   const holder=body(home,cup.quaternion,true);
   holder.setBodyType(RAPIER.RigidBodyType.Fixed,false);
   bodies.push({mesh:cup,body:holder,kind:'steel'});

@@ -5,7 +5,7 @@ import type {CaddyImpact, CaddyTuning} from './riceCaddyPhysics';
 type Engine = typeof import('./riceCaddyPhysics'); // module type only
 type Physics = ReturnType<Engine['makeCaddyPhysics']>;
 const clips:Record<CaddyImpact,string>={steel:'caddy-steel',bamboo:'bamboo',table:'caddy-table'};
-export function mountCaddyInteraction(world:OpenWorldEngine,props:T.Group,enabled:()=>boolean,gain:()=>number){
+export function mountCaddyInteraction(world:OpenWorldEngine,props:T.Group,furniture:T.Object3D,enabled:()=>boolean,gain:()=>number){
   if(import.meta.env.DEV&&new URLSearchParams(location.search).has('caddyStatic'))return;
   const found=props.children.find(node=>node.name.startsWith('Ống đũa'));
   if(!(found instanceof T.Group))return;
@@ -45,7 +45,7 @@ export function mountCaddyInteraction(world:OpenWorldEngine,props:T.Group,enable
     void import('./riceCaddyPhysics').then(async mod=>{
       await mod.readyCaddyPhysics();
       if(disposed)return;
-      solver=mod.makeCaddyPhysics(props,caddy,play);
+      solver=mod.makeCaddyPhysics(props,caddy,play,furniture);
       wake();
     }).catch(e=>{if(!disposed)console.warn('S06 utensil physics unavailable',e);})
       .finally(()=>{pending=false;});

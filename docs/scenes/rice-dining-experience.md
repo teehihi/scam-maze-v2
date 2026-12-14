@@ -129,3 +129,9 @@ node scripts/asset-build/rice_table_pack.mjs /tmp/s06-props/table-accessories.gl
   Its QA nudge calls the same physics method as the production pointer gesture.
   `caddyStatic=1` skips the Rapier controller in development for a controlled
   comparison at the same resolution and view. These flags do not deploy.
+
+The table slab uses the measured GLB edges (X −0.352…0.287 m and
+Z −0.510…0.497 m, relative to the fixture anchor). A local two-sided
+triangle collider covers the lower geometry from the actual fitted stool
+and table mesh, so utensils also bounce off the occupied seat and leg
+surfaces rather than treating the entire bench area as empty.
