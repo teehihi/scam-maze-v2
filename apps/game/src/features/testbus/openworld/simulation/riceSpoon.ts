@@ -13,11 +13,43 @@ const hover = new T.Vector3(.104, .136, .134);
 const linear = T.MathUtils.lerp;
 const smooth = T.MathUtils.smoothstep;
 
+// Small local reflection probe for the stainless cutlery. Outdoor and lab
+// lighting can have no environment map; then a bare metallic BRDF goes flat
+// and dark on the tray. Broad shade/sky bands keep the same steel legible
+// from the seated camera without painting a white streak onto the model.
+function cutleryReflections() {
+  const width = 64, height = 32;
+  const pixels = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    const up = -Math.cos(Math.PI * (y + .5) / height);
+    for (let x = 0; x < width; x++) {
+      const angle = Math.PI * 2 * (x + .5) / width;
+      const sky = smooth(up, -.12, .64);
+      const opening = smooth(Math.cos(angle - 1.8), .10, .91);
+      const shade = smooth(Math.cos(angle + .8), -.18, .84);
+      const softSpecular = opening * smooth(up, -.24, .16) * (1 - smooth(up, .45, .90));
+      const light = .095 + .18 * sky + .12 * sky * shade + .53 * softSpecular;
+      const i = (y * width + x) * 4;
+      pixels[i] = Math.round(light * 251);
+      pixels[i + 1] = Math.round(light * 253);
+      pixels[i + 2] = Math.round(light * 255);
+      pixels[i + 3] = 255;
+    }
+  }
+  const map = new T.DataTexture(pixels, width, height);
+  map.mapping = T.EquirectangularReflectionMapping;
+  map.magFilter = map.minFilter = T.LinearFilter;
+  map.colorSpace = T.LinearSRGBColorSpace;
+  map.needsUpdate = true;
+  return map;
+}
+
 function steelSpoon() {
   const spoon = new T.Group();
   spoon.name = 'alex-stainless-spoon';
   const steel = new T.MeshStandardMaterial({
-    color: 0xdbe2e6, metalness: .72, roughness: .24, side: T.DoubleSide,
+    name: 'inox-cutlery', color: 0xe0e3e5, metalness: .88, roughness: .22, side: T.DoubleSide,
+    envMap: cutleryReflections(), envMapIntensity: .92,
   });
   // A pressed oval basin with a rolled lip and thin outer wall. The neck is raised
   // off the table; its curled wide end forms the second resting contact.

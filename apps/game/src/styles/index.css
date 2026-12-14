@@ -315,7 +315,7 @@ input, textarea, [contenteditable="true"] {
 .rice-context-action { pointer-events: auto; cursor: pointer; display: flex; min-height: 1.85rem; align-items: center; gap: .5rem; border-radius: .2rem; }
 .rice-context-action:is(:hover,:focus-visible,[data-held=true]) { color: #ece0ff; }
 .rice-context-action:focus-visible { outline: 1px solid #ece0ff; outline-offset: .2rem; }
-.rice-context-action kbd { display: grid; place-items: center; width: 1.22rem; height: 1.22rem; border: 1px solid #ffffff65; border-radius: .16rem; background: #15131bd9; font-size: .67rem; font-weight: 650; line-height: 1; text-shadow: none; }
-.rice-context-action[data-held=true] kbd { background: #e3d9f6; color: #21192d; border-color: #e3d9f6; }
+.rice-context-action kbd { display: grid; place-items: center; width: 1.22rem; height: 1.22rem; border: 1px solid #ffffffcc; border-radius: 4px; background: #f7f5f0; color: #18161d; box-shadow: 0 1px 3px #100e1673; font-size: .67rem; font-weight: 650; line-height: 1; text-shadow: none; }
+.rice-context-action[data-held=true] kbd { background: #dfd4f5; border-color: #dfd4f5; }
 @media (pointer: coarse) { .rice-context-action { min-height: 2.75rem; } }
 @media (max-width: 650px) { .rice-context-stack { top: 12vh; left: 3vw; } }
