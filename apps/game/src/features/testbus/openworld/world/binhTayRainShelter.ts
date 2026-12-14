@@ -1,6 +1,14 @@
 import { BINH_TAY_EXPANSION_WINGS, type BinhTayLayout } from "./binhTayExpansionPlan";
 import { BINH_TAY } from "./binhTaySite";
 
+/** Regular octagon; radius is measured to a rib tip rather than the inradius. */
+export type VendorCanopyRainCover = {x:number; z:number; y:number; radius:number; rise:number};
+export function underVendorCanopy(cover:VendorCanopyRainCover, x:number,y:number,z:number){
+  const a=Math.abs(x-cover.x),b=Math.abs(z-cover.z);
+  const edge=Math.max(a*.92387953+b*.38268343,a*.38268343+b*.92387953);
+  const inner=cover.radius*.92387953;
+  return inner>0 && edge<=inner && y<cover.y+cover.rise*(1-edge/inner);
+}
 export type MarketRainRoof = { x0: number; x1: number; z0: number; z1: number; eave: number; rise?: number };
 export const MARKET_RAIN_ROOF_LIMIT = 20;
 
@@ -58,6 +66,15 @@ export function withMarketRainMask(vertex: string, fragment: string, position: "
   return {
     vertexShader: varying + vertex.replace(marker, `vMarketRainWorld = ${position};\n          ${marker}`),
     fragmentShader: varying + `
+      uniform vec4 uRiceCanopy;
+      uniform float uRiceCanopyRise;
+      bool underRiceCanopy(vec3 p) {
+        float inner=uRiceCanopy.w*.92387953;
+        if(inner<=0.) return false;
+        vec2 d=abs(p.xz-uRiceCanopy.xy);
+        float edge=max(dot(d,vec2(.92387953,.38268343)),dot(d,vec2(.38268343,.92387953)));
+        return edge<=inner && p.y<uRiceCanopy.z+uRiceCanopyRise*(1.-edge/inner);
+      }
       uniform vec4 uMarketRoofBounds;
       uniform vec4 uMarketRoofRects[${MARKET_RAIN_ROOF_LIMIT}];
       uniform float uMarketRoofEaves[${MARKET_RAIN_ROOF_LIMIT}];
@@ -89,6 +106,6 @@ export function withMarketRainMask(vertex: string, fragment: string, position: "
         }
         return false;
       }
-    ` + fragment.replace("void main() {", "void main() {\n          if (underMarketCover(vMarketRainWorld) || underCityCover(vMarketRainWorld)) discard;"),
+    ` + fragment.replace("void main() {", "void main() {\n          if (underMarketCover(vMarketRainWorld) || underCityCover(vMarketRainWorld) || underRiceCanopy(vMarketRainWorld)) discard;"),
   };
 }

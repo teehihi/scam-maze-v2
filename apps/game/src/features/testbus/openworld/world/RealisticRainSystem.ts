@@ -1,3 +1,4 @@
+import type { VendorCanopyRainCover } from './binhTayRainShelter';
 /**
  * Photorealistic GPU-Driven Tropical Rain & Splash System for Ho Chi Minh City Open World
  * Inspired by:
@@ -29,6 +30,8 @@ export class RealisticRainSystem {
   private mistMesh: T.Mesh;
   private mistMat: T.ShaderMaterial;
   private readonly marketRoofUniforms = {
+    uRiceCanopy: { value: new T.Vector4() },
+    uRiceCanopyRise: { value: 0 },
     uMarketRoofBounds: { value: new T.Vector4() },
     uMarketRoofRects: { value: Array.from({ length: MARKET_RAIN_ROOF_LIMIT }, () => new T.Vector4()) },
     uMarketRoofEaves: { value: new Float32Array(MARKET_RAIN_ROOF_LIMIT) },
@@ -285,6 +288,10 @@ export class RealisticRainSystem {
     Object.assign(material, withMarketRainMask(material.vertexShader, material.fragmentShader, position));
   }
 
+  setRiceRainCover(cover?: VendorCanopyRainCover) {
+    this.marketRoofUniforms.uRiceCanopy.value.set(cover?.x??0,cover?.z??0,cover?.y??0,cover?.radius??0);
+    this.marketRoofUniforms.uRiceCanopyRise.value=cover?.rise??0;
+  }
   setMarketRainRoofs(roofs: readonly MarketRainRoof[]) {
     if (roofs.length > MARKET_RAIN_ROOF_LIMIT) throw new Error("Too many Bình Tây rain roofs");
     const { uMarketRoofBounds, uMarketRoofRects, uMarketRoofEaves, uMarketRoofCount, uMarketRoofPitch } = this.marketRoofUniforms;

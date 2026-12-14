@@ -11,7 +11,7 @@ import { makeRiceSpoon } from './riceSpoon';
 import { dockTea, teaLean, teaMotion, sipAt, sipSeconds, putDownAt } from './riceTea';
 import { sauceMotion, pourStart, pourTick } from './riceSauce';
 import { riceSeat } from './riceTable';
-import { createRiceVendor } from './riceVendor';
+import { prepareRiceMerchant, createRiceVendor } from './riceVendor';
 
 export type RiceStatus = 'waiting' | 'delivery' | 'ready' | 'loading' | 'away' | 'unavailable' | 'sip' | 'pour' | 'redock' | EatingPhase;
 export type RiceVoice = { line?: string; time?: number; lang: 'vi' | 'en' };
@@ -145,8 +145,11 @@ export function mountRiceService(input: ServiceInput) {
   let vendor: ReturnType<typeof createRiceVendor> | undefined;
   let staff: {dispose():void} | null = null;
   const prepareVendor = async () => {
-    if (!served) {
-      try {
+    if (!served && !prepareRiceMerchant(station)) {
+      // The ambient actor normally preloads while Alex walks up. Let
+      // that GLB finish in preference to creating a second actor.
+      for(let i=0;i<10&&!disposed&&!prepareRiceMerchant(station);i++)await new Promise(resolve=>setTimeout(resolve,100));
+      if(!disposed&&!prepareRiceMerchant(station))try {
         const {loadHanhVendor} = await import('./hanhVendor');
         if (!disposed) {
           const loaded = await loadHanhVendor(station,subject.signal);

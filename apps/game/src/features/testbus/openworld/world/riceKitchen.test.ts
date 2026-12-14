@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { activeSaigonMap } from '../../../citymap/draftCityView';
+import { riceCanopyOrigin } from './riceCanopy';
 import { BINH_TAY } from './binhTaySite';
 import { buildChoLon } from './choLon';
 import { riceCounterSite as diner } from '../../../chapter1/room/riceCounterSite';
@@ -48,6 +49,9 @@ describe('Bình Tây public-side rice kitchen', () => {
       }
       expect(hasKitchenClearance(footprint,occupied)).toBe(true);
     }
+    const pole={x:slot.x+riceCanopyOrigin.z,z:diner.z+2.05-riceCanopyOrigin.x,maxWidth:.31,maxDepth:.31};
+    expect(fitsApprovedSidewalk(pole,activeSaigonMap(''))).toBe(true);
+    expect(hasKitchenClearance(routePropFootprint(pole),occupied)).toBe(true);
     expect(hasKitchenClearance(rect,[rect])).toBe(false);
   });
   it('ships separate cutlery sockets and the same four foods as the V6 menu in a single offline LOD', () => {

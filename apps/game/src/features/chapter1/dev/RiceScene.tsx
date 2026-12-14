@@ -1,3 +1,5 @@
+import { RealisticRainSystem } from '../../testbus/openworld/world/RealisticRainSystem';
+import type { VendorCanopyRainCover } from '../../testbus/openworld/world/binhTayRainShelter';
 import { riceCounterSite } from "../room/riceCounterSite";
 // Isolated development host. This is the shipped React dining interaction, not
 // camera playback or a parallel simulated dinner. No production slot is opened.
@@ -19,6 +21,7 @@ import type { RoomStoryBridge } from '../room/roomStoryBridge';
 const key = 'scammaze-v2:dev:isolated-meal';
 const params = new URLSearchParams(location.search);
 const approach = params.get('start') === 'approach';
+const tradingReview=params.has('trade');
 const seat = params.get('seat') === '2' ? 2 : 1;
 const vi = params.get('lang') !== 'en';
 const selected = params.get('dish') ?? 'pork';
@@ -28,7 +31,7 @@ const bridge = { overlayOpen: () => false } as RoomStoryBridge;
 function start() {
   const store = createChapterStore(createInitialState());
   store.dispatch({ type: 'START_CHAPTER' });
-  if (!approach && params.get('start') !== 'order') {
+  if (!tradingReview && !approach && params.get('start') !== 'order') {
     store.dispatch({ type: 'RICE_MEAL', step: 'order', id: 1, dish });
     store.dispatch({ type: 'RICE_MEAL', step: 'sit', id: 1, seat });
     if (params.get('start') !== 'serve') {
@@ -42,18 +45,18 @@ function start() {
 function tableHost(canvas: HTMLCanvasElement, output: HTMLElement, walking: () => boolean) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: !params.has("lite"), alpha: false });
   renderer.setPixelRatio(1);
-  renderer.shadowMap.enabled = !params.has("lite");
+  renderer.shadowMap.enabled = !params.has("lite")||params.has("shade");
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   const scene = new T.Scene();
   scene.background = new T.Color(0x44454a);
-  const env = new RoomEnvironment();
-  const generator = new T.PMREMGenerator(renderer);
-  const studio = generator.fromScene(env, .032);
-  scene.environment = studio.texture;
+  const env = params.has("lite")?undefined:new RoomEnvironment();
+  const generator = env?new T.PMREMGenerator(renderer):undefined;
+  const studio = generator&&env?generator.fromScene(env,.032):undefined;
+  scene.environment = studio?.texture??null;
   scene.environmentIntensity = .36;
-  env.dispose();
-  generator.dispose();
+  env?.dispose();
+  generator?.dispose();
   const { y: ground, x, z } = riceCounterSite;
   const keylight = new T.DirectionalLight(0xffebd7, 1.85);
   keylight.position.set(x - 1.5, 5.5, z - 1.3);
@@ -92,9 +95,19 @@ function tableHost(canvas: HTMLCanvasElement, output: HTMLElement, walking: () =
   window.addEventListener('keyup', up, true);
   type ViewSource = (keys: ReadonlySet<string>) => TableView | null;
   let seated: ViewSource | undefined;
+  const rain=tradingReview?new RealisticRainSystem(scene,params.has("lite"),true):undefined;
+  const climate={timeOfDay:17,rainIntensity:0,windStrength:.32,nightFactor:0};
+  let view='street';
+  if(tradingReview)Object.assign(window,{reviewRiceShift(minute:number,nextView:string,wet=false){
+    climate.timeOfDay=minute/60;
+    climate.rainIntensity=wet?.66:0;
+    climate.windStrength=wet?.79:.32;
+    climate.nightFactor=minute>1200?.52:0;
+    view=nextView;
+  }});
   const world = {
-    outdoorRoot, atmosphere: { state: { timeOfDay: 17 } }, street: { solids: [] }, storyNpcs: { getActiveDialogue: () => null },
-    feet: new T.Vector3(approach ? startX : nearX, ground, z + .14),
+    outdoorRoot, atmosphere: { state: climate,setRiceRainCover:(cover?:VendorCanopyRainCover)=>rain?.setRiceRainCover(cover) }, street: { solids: [] }, storyNpcs: { getActiveDialogue: () => null },
+    feet: new T.Vector3(tradingReview ? x+4.7 : approach ? startX : nearX, ground, z + .14),
     addStreetFixtureCollider: () => () => {},
     attachTableView(read: ViewSource) {
       seated = read;
@@ -119,12 +132,33 @@ function tableHost(canvas: HTMLCanvasElement, output: HTMLElement, walking: () =
       camera.position.y += 1.61;
       camera.lookAt(x, ground + .86, z + 1.22);
     }
+    if(tradingReview){
+      if(view==='grill'){
+        camera.position.set(x+1.63,ground+1.51,z+3.86);
+        camera.lookAt(x+.62,ground+.98,z+2.83);
+      }else if(view==='cook'){
+        camera.position.set(x-1.17,ground+1.46,z+4.38);
+        camera.lookAt(x+.31,ground+1.12,z+2.81);
+      }else if(view==='closing'){
+        camera.position.set(x+2.45,ground+1.78,z-.72);
+        camera.lookAt(x+.31,ground+1.12,z+1.64);
+      }else if(view==='close-pole'){
+        camera.position.set(x-1.64,ground+1.70,z+.19);
+        camera.lookAt(x+.23,ground+1.12,z+1.79);
+      }else if(view==='wide'){
+        camera.position.set(x+4.67,ground+1.78,z+.28);
+        camera.lookAt(x+.07,ground+1.24,z+1.59);
+      }
+      keylight.intensity=climate.rainIntensity?.76:climate.nightFactor?1.05:1.85;
+      rain?.update(now/1000,camera.position,climate.rainIntensity,climate.windStrength,climate.nightFactor,0);
+    }
     renderer.render(scene, camera);
     if (prior) timings.push(now - prior);
     prior = now;
     if (timings.length >= 30) {
       const fps = timings.length * 1000 / timings.reduce((a,b) => a+b, 0);
       output.textContent = fps.toFixed(1) + ' FPS · p95 ' + timings.sort((a,b)=>a-b)[28].toFixed(1) + ' ms';
+      if(tradingReview)output.dataset.render=JSON.stringify(renderer.info.render);
       timings.length = 0;
     }
   });
@@ -136,7 +170,7 @@ function tableHost(canvas: HTMLCanvasElement, output: HTMLElement, walking: () =
     outdoorRoot.removeFromParent(); // RiceCounter owns its GLBs.
     disposeScene(scene);
     keylight.shadow.dispose();
-    studio.dispose();
+    studio?.dispose();
     renderer.dispose();
   } };
 }
