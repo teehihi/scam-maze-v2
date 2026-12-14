@@ -1,4 +1,5 @@
 import * as T from "three";
+import { prepareStreetVehicleOptics } from "../vehicle/streetVehicleOptics";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { buildLexusPivot, findLexusNode, LEXUS_MODEL_PATH } from "../vehicle/lexusRig";
@@ -26,6 +27,7 @@ export function createCityDisplayCars(stage: StageCityAsset) {
     try {
       const { scene } = await loader.loadAsync(base + files[model].slice(1));
       if (disposed) { disposeScene(scene); return; }
+      if (model === "merc") prepareStreetVehicleOptics(scene, "a45");
       let source: T.Object3D = scene;
       if (model === "lexus") {
         const node = findLexusNode(scene);

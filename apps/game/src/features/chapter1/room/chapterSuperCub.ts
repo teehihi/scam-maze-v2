@@ -1,5 +1,6 @@
 // The Chapter 1 cash ride uses the original rig, without changing any TestBus assets or behavior.
 import * as T from "three";
+import { prepareStreetVehicleOptics } from "../../vehicle/streetVehicleOptics";
 import { createMarketFace } from "../../testbus/openworld/simulation/marketFace";
 import { isolateCubSkull } from "./cubSkull";
 import { wrapCubGrip } from "./cubGrip";
@@ -193,6 +194,7 @@ export function mountChapterSuperCub(
         if (person) disposeScene(person);
         return;
       }
+      prepareStreetVehicleOptics(bike, "cub");
       front = bike.getObjectByName("front_wheel_pivot");
       rear = bike.getObjectByName("rear_wheel_pivot");
       steer = bike.getObjectByName("steering_pivot");

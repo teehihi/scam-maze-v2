@@ -1,4 +1,5 @@
 import * as T from "three";
+import { prepareStreetVehicleOptics } from "../vehicle/streetVehicleOptics";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { streetClips } from "../testbus/openworld/simulation/streetClips";
@@ -177,6 +178,7 @@ export function mountPechonimexFuel(station: T.Group, software: boolean, registe
       return;
     }
     if (disposed) { disposeScene(scene); return; }
+    if (path === STATION_PCX_ASSET) prepareStreetVehicleOptics(scene, "pcx");
     const isVision=path===STATION_VISION_ASSET;
     const bay = isVision?{...PECHONIMEX_FUEL_BAYS.scooter,width:.74,length:1.87,height:1.08}:PECHONIMEX_FUEL_BAYS[key];
     if (key==="car") scene.rotation.y += cityVehicleYawCorrection(scene, "car");
