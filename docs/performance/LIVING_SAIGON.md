@@ -1,16 +1,16 @@
 # Living Saigon
 
-The owner selected `main` instead of PR 21. The comparison build is `fbc99a94cdda1156252861261834654ec89c2810`. Earlier exploratory views at `5ac9c4e` predate the Bình Tây layout refinements. Work stays on `feat/saigon-environment-overhaul`.
+The owner selected `main`. Work now lives on `feat/saigon-environment-main` at base `8cf2b8c7c67115a3d9dabc6fbdc82c290c91b261` (#25). The earlier branch `feat/saigon-environment-overhaul` remains at `026ea18` based on `fbc99a9` (#24). Only the current branch includes the new rice vendor.
 
 ## Integration record
 
-- `ed4f97d` and `5bfae1c` connect solar direction, humidity, wind, cloud and rain history to the world and Chapter 1 exterior. Story time starts on reference day 258 with seed 7054. The same clock and previous showers reconstruct moisture on restore without new save fields.
-- `b8e7491` and `7a5d8a3` isolate planar rendering, retain roof bounds across batching and place splashes at terrain height. Diagnostics on `/saigon?debug=1&hud=0&quality=low&hour=16.3&day=260&seed=7054&weather=auto&checkpoint=long-q9-crosswalk` expose the current environment, passes, buffers and resource counts via `window.__saigonEngine.getEnvironment()`.
+- `9f7ec95` and `5841552` connect solar direction, humidity, wind, cloud and rain history to the world and Chapter 1 exterior. Story time starts on reference day 258 with seed 7054. The same clock and previous showers reconstruct moisture on restore without new save fields.
+- `bdbc8fc` and `e1caa79` isolate planar rendering, retain roof bounds across batching and place splashes at terrain height. Diagnostics on `/saigon?debug=1&hud=0&quality=low&hour=16.3&day=260&seed=7054&weather=auto&checkpoint=long-q9-crosswalk` expose the current environment, passes, buffers and resource counts via `window.__saigonEngine.getEnvironment()`.
 - A first comparison at 800 × 450 exposed uniform boarding-house tiles and dim road markings. A second night drive exercised the bounded lamp and vehicle lists at Lý Thái Tổ, the market, the commercial crossing and the entrance to the house. These exploratory images use Chromium and Mesa llvmpipe. The test environment has no hardware GPU.
-- The clean main suite reports 4,078 passes, 2 skips and 15 failures in 9 files. The first 55 focused integration tests passed. Separate lamp and irradiation checks pass all 7 tests. TypeScript passes for this milestone.
-- `b13dfac` and the courtyard pass add bounded vehicle lighting, a fitted gate canopy, corrugated roofing, marked asphalt, bank coping, sheltered rain sound and shared exterior exposure. All 130 focused tests and the workspace typecheck and build passed. A production New Game opened the room door at 17:04 using an empty browser profile. The first cold visit to the market still shows unfinished surfaces while models hydrate.
-- The controlled main run uses 32 warmup frames and 120 intervals per location. Median frame times at 800 × 450 in Chrome's software compatibility mode were 471 ms on the commercial street, 1,586 ms in the alley, 308 ms at Bình Tây, 838 ms on the boulevard, 219 ms at the canal, 401 ms at the pool, 537 ms in rain and 2,050 ms at night. These are software measurements only.
-- Next checks cover the outdoor checkpoint and Continue, twilight transitions, market finishes, street shadows, continuous footage, matched benchmarks and the final regression suite.
+- Clean #24 reported 4,078 passes, 2 skips and 15 failures in 9 files. The 135 focused integration tests, typecheck and production build passed on the last #24 development revision.
+- `bba1f0d` and `4720234` add vehicle lighting, courtyard surfaces, sheltered rain sound and shared exterior exposure. New Game from empty storage on the #24 revision crossed the door, staircase and gate. After a return to menu and reload, Continue showed the same pavement and objective at 17:26, with a live call and working controls.
+- The initial #24 run uses 32 warmup frames and 120 intervals per location. Median frame times at 800 × 450 in Chrome's software compatibility mode were 471 ms on the commercial street, 1,586 ms in the alley, 308 ms at Bình Tây, 838 ms on the boulevard, 219 ms at the canal, 401 ms at the pool, 537 ms in rain and 2,050 ms at night. These are software measurements only.
+- `2c2d7d7` uses the existing three PMREMs and one lazily allocated CubeUV target in twilight. Nine clock samples on the #24 revision triggered six blend draws. World projection removed the damp stripe from upper floors and the stretched tile pattern from stair risers. Next checks cover #25 integration, market floor hydration, traffic shadows, footage and controlled comparisons.
 
 ## Reference notes
 

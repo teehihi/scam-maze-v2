@@ -1,3 +1,4 @@
+import { vendorCanopyGLSL } from "./groundShelter";
 import { BINH_TAY_EXPANSION_WINGS, type BinhTayLayout } from "./binhTayExpansionPlan";
 import { BINH_TAY } from "./binhTaySite";
 
@@ -66,15 +67,7 @@ export function withMarketRainMask(vertex: string, fragment: string, position: "
   return {
     vertexShader: varying + vertex.replace(marker, `vMarketRainWorld = ${position};\n          ${marker}`),
     fragmentShader: varying + `
-      uniform vec4 uRiceCanopy;
-      uniform float uRiceCanopyRise;
-      bool underRiceCanopy(vec3 p) {
-        float inner=uRiceCanopy.w*.92387953;
-        if(inner<=0.) return false;
-        vec2 d=abs(p.xz-uRiceCanopy.xy);
-        float edge=max(dot(d,vec2(.92387953,.38268343)),dot(d,vec2(.38268343,.92387953)));
-        return edge<=inner && p.y<uRiceCanopy.z+uRiceCanopyRise*(1.-edge/inner);
-      }
+      ${vendorCanopyGLSL}
       uniform vec4 uMarketRoofBounds;
       uniform vec4 uMarketRoofRects[${MARKET_RAIN_ROOF_LIMIT}];
       uniform float uMarketRoofEaves[${MARKET_RAIN_ROOF_LIMIT}];

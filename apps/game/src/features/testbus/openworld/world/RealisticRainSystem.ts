@@ -1,19 +1,19 @@
-import type { VendorCanopyRainCover } from "./binhTayRainShelter";
 import { IMPACT_SPAN, RainImpacts } from "./rainImpacts";
-import { setGroundShelter } from "./groundShelter";
+import { releaseGroundShelter, setGroundCanopy, setGroundShelter } from "./groundShelter";
 import { RainRunoff, eaveOutlets, streetRainRoofs } from "./rainRunoff";
 import { windField } from "./windField";
 import * as T from "three";
 import { ROOM_ANCHOR } from "./boardingHouse";
 import { ROOM } from "../room/apartment";
 import { KhuphoRain } from "./KhuphoRain";
-import { MARKET_RAIN_ROOF_LIMIT, marketRoofPitch, withMarketRainMask, type MarketRainRoof } from "./binhTayRainShelter";
+import { MARKET_RAIN_ROOF_LIMIT, marketRoofPitch, underVendorCanopy, withMarketRainMask, type MarketRainRoof, type VendorCanopyRainCover } from "./binhTayRainShelter";
 import { SAIGON_COFFEE_SHELTER } from "./saigonCoffeeSite";
 
 import { CityRainShelterField, type FlatRainCover } from "./cityRainShelterField";
 
 export class RealisticRainSystem {
   private cityCover?: CityRainShelterField;
+  private vendorCover?: VendorCanopyRainCover;
   private readonly runoff: RainRunoff;
   private readonly drift = new T.Vector2();
   private lastTime = -1;
@@ -266,8 +266,11 @@ export class RealisticRainSystem {
   }
 
   setRiceRainCover(cover?: VendorCanopyRainCover) {
-    this.marketRoofUniforms.uRiceCanopy.value.set(cover?.x??0,cover?.z??0,cover?.y??0,cover?.radius??0);
-    this.marketRoofUniforms.uRiceCanopyRise.value=cover?.rise??0;
+    this.vendorCover = cover;
+    const { uRiceCanopy, uRiceCanopyRise } = this.marketRoofUniforms;
+    uRiceCanopy.value.set(cover?.x ?? 0, cover?.z ?? 0, cover?.y ?? 0, cover?.radius ?? 0);
+    uRiceCanopyRise.value = cover?.rise ?? 0;
+    setGroundCanopy(this.cityCover, uRiceCanopy.value, uRiceCanopyRise.value);
   }
   setMarketRainRoofs(roofs: readonly MarketRainRoof[]) {
     if (roofs.length > MARKET_RAIN_ROOF_LIMIT) throw new Error("Too many Bình Tây rain roofs");
@@ -299,6 +302,7 @@ export class RealisticRainSystem {
     if (this.expansion) roofs.push({...SAIGON_COFFEE_SHELTER, roofY: SAIGON_COFFEE_SHELTER.y});
     const field = this.cityCover = new CityRainShelterField(roofs);
     setGroundShelter(field);
+    this.setRiceRainCover(this.vendorCover);
     this.runoff.setOutlets(outlets.filter(p => !field.sheltered(p.x, .1, p.z)));
     this.marketRoofUniforms.uCityRainCover.value = field.texture;
     this.marketRoofUniforms.uCityRainCoverLive.value = true;
@@ -321,8 +325,9 @@ export class RealisticRainSystem {
     this.lastTime = elapsed;
     const {x, y, z} = camPos;
     const overhead = this.cityCover?.roofAbove(x, y, z);
-    this.shelter = overhead ? 1 : 0;
-    this.roofSurface = overhead ? overhead.surface ?? "awning" : "open";
+    const vendor = this.vendorCover && underVendorCanopy(this.vendorCover, x, y, z);
+    this.shelter = overhead || vendor ? 1 : 0;
+    this.roofSurface = vendor ? "awning" : overhead ? overhead.surface ?? "awning" : "open";
     if (this.cityCover?.move(x, z)) {
       this.marketRoofUniforms.uCityRainCoverBounds.value.copy(this.cityCover.bounds);
       this.runoff.move(camPos);
@@ -355,7 +360,8 @@ export class RealisticRainSystem {
   }
 
   covered(x: number, y: number, z: number) {
-    return this.cityCover?.sheltered(x, y, z) ?? false;
+    return Boolean(this.vendorCover && underVendorCanopy(this.vendorCover, x, y, z)) ||
+      (this.cityCover?.sheltered(x, y, z) ?? false);
   }
 
   diagnostics() {
@@ -375,7 +381,7 @@ export class RealisticRainSystem {
 
   dispose() {
     this.root.removeFromParent();
-    setGroundShelter(undefined);
+    releaseGroundShelter(this.cityCover);
     this.cityCover?.dispose();
     this.runoff.dispose();
     this.streaks.dispose();

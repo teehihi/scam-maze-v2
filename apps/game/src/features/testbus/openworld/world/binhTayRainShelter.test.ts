@@ -4,6 +4,7 @@ import { activeSaigonMap } from "../../../citymap/draftCityView";
 import { approvedBinhTayLayout, BINH_TAY_EXPANSION_WINGS, BINH_TAY_NEW_COURT } from "./binhTayExpansionPlan";
 import { BINH_TAY } from "./binhTaySite";
 import { binhTayRainRoofs, MARKET_RAIN_ROOF_LIMIT, underMarketRoof } from "./binhTayRainShelter";
+import { groundShelterUniforms } from "./groundShelter";
 import { RealisticRainSystem } from "./RealisticRainSystem";
 
 function layout() {
@@ -49,4 +50,38 @@ it("shares shelter state across streaks, ground splashes and low mist", () => {
     expect(mat.uniforms.uMarketRoofCount.value).toBe(roofs.length);
     expect(mat.uniforms.uMarketRoofEaves.value[0]).toBeCloseTo(roofs[0].eave);
   }
+  rain.dispose();
+});
+
+it("moves the vendor roof with the actual opening, including after a field rebuild", () => {
+  const rain = new RealisticRainSystem(new T.Scene(), true, true);
+  const canopy = { x: -113, y: 2.1, z: 231, radius: 1.5, rise: .32 };
+  const eye = new T.Vector3(canopy.x, 1.7, canopy.z);
+  rain.setRiceRainCover(canopy);
+  rain.setCityRainCovers([]);
+  rain.update(1, eye, .8, .2, .01, 0);
+  expect(rain.diagnostics().roofSurface).toBe("awning");
+  expect(rain.covered(canopy.x, 2.29, canopy.z)).toBe(true);
+  expect(rain.covered(canopy.x + 1.3, 2.29, canopy.z)).toBe(false);
+  expect(rain.covered(canopy.x + 1.45, 1, canopy.z + 1.45)).toBe(false);
+  expect(groundShelterUniforms.uRiceCanopy.value.toArray()).toEqual([-113,231,2.1,1.5]);
+  rain.setRiceRainCover();
+  rain.update(2, eye, .8, .2, .01, 0);
+  expect(rain.diagnostics().shelter).toBe(0);
+  expect(groundShelterUniforms.uRiceCanopy.value.w).toBe(0);
+  rain.dispose();
+});
+
+it("does not clear the current cover when an old world finishes disposing", () => {
+  const old = new RealisticRainSystem(new T.Scene(), true);
+  old.setCityRainCovers([]);
+  const live = new RealisticRainSystem(new T.Scene(), true);
+  live.setCityRainCovers([]);
+  live.setRiceRainCover({ x: -113, y: 2, z: 231, radius: 1.3, rise: .4 });
+  const texture = groundShelterUniforms.uGroundCover.value;
+  old.dispose();
+  expect(groundShelterUniforms.uGroundCover.value).toBe(texture);
+  expect(groundShelterUniforms.uRiceCanopy.value.w).toBe(1.3);
+  live.dispose();
+  expect(groundShelterUniforms.uGroundCover.value).toBeNull();
 });
