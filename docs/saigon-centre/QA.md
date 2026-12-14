@@ -88,3 +88,60 @@ Two rounds of /saigon captures exposed a blank return behind the L3 sports shops
 | [L1 south window](evidence/return-fit.jpg) | (−7.90, 0.72, 16.80) | 3.14, 0.04 | 856 × 482 |
 
 The [L3 diagnostic sample](evidence/retail-geometry.json) includes a 131.6 ms peak assembly slice and 41.5 ms maximum retail job. These are JS wall times during a multi-floor pose change. No hardware timing is inferred. Reduce synchronous floor work and improve distant mannequin detail, rear contrast, public seating, light bounce and human activity. Earlier traversal results precede the live fitting collisions.
+
+## Lê Lợi to the L1 displays
+
+The production game starts on the public sidewalk at world (411, −34), looking towards the Lê Lợi entrance. Only the initial pose comes from the URL. A single page follows the approach, the automatic doors, the main hall, the ÉTÉ beauty island and the GENT window. The driver uses keyboard and mouse-drag events. It reads feet, door travel and the game clock without setting the player position or the active floor.
+
+### Reproduce the two runs
+
+Run `pnpm build`, then `pnpm --filter @scammaze/game exec vite preview --host 127.0.0.1 --port 4242 --strictPort`. In another terminal, with Playwright and Chromium available, use fresh output directories. Set `PLAYWRIGHT_MODULE` and `CHROME_PATH` if the package or browser is installed separately.
+
+```sh
+export BASE=http://127.0.0.1:4242
+node apps/game/scripts/qa-saigon-centre.mjs --mode=l1 --software --film --width=1600 --height=900 --out=/tmp/l1-walk
+node apps/game/scripts/qa-saigon-centre.mjs --mode=l1 --software --probe --width=416 --height=234 --out=/tmp/l1-contacts
+```
+
+The film takes one JPEG per animation tick and three lossless PNGs from the same drawing buffer. The driver sets DPR to 1 and checks the native size on every tick. A missing frame, unexplained change in position or incomplete door cycle fails the run. Match the zero-based indices in `l1-walk.jsonl` to the six-digit filenames in `frames/`. The renderer's internal frame counter can advance more than once in a tick because of off-screen passes.
+
+The contact run deliberately presses forward into each display. It checks the distance between the player centre and the authored collision face over the last six samples, then backs away from the cosmetics island. It cannot run with `--film`. No frames from it belong in the walkthrough.
+
+### Continuous walk, 14 December 2026
+
+Game revision `e52eed04f0790d9f79023d6f6da50d36b311ebd4`. The final production bundle matched the recorded build byte for byte. One production page in Chromium 158.0.8127.0 with ANGLE SwiftShader produced 594 consecutive 1600 × 900 frames. All 594 decoded in the H.264 export. Every game tick advanced 0.05 s. The 29.70 s silent video plays those ticks at 20 fps without cuts, inserted frames or interpolation. Capture took 2,440.47 s of wall time including startup. **This is not a real-time performance result.** The [route record](evidence/l1-route.json) contains the source tree, controls, poses, trace digests, door travel and checksums of the separately delivered PNGs and MP4.
+
+| Event | Tick | Game time (s) | Local feet (x, y, z) in metres |
+| --- | ---: | ---: | --- |
+| Lê Lợi facade PNG | 46 | 2.35 | (−87.987, 0.16, −1.330) |
+| Both leaves start sliding | 84 | 4.25 | (−77.399, 0.16, −1.318) |
+| Both leaves at 2.20 m | 98 | 4.95 | (−74.495, 0.714, −0.873) |
+| Clear of the threshold on L1 | 116 | 5.85 | (−70.921, 0.72, 0.358) |
+| Both leaves closed behind the player | 139 | 7.00 | (−66.752, 0.72, 2.764) |
+| ÉTÉ PNG | 349 | 17.50 | (−11.699, 0.72, 4.085) |
+| GENT PNG | 580 | 29.05 | (−7.138, 0.72, 27.320) |
+
+The maximum measured horizontal step was 0.44001 m and the largest vertical step was 0.07228 m. The player stayed on the 0.72 m floor after clearing the entrance. The sustained sideslip past ÉTÉ uses D. The subsequent turn shows the escalators and all six GENT bays before the close view of the centre four.
+
+Reviewed the three native stills and the decoded walk. The watch and bag displays now flank the glazed entrance. The lobby coves and reflected shop lights remain legible against the stone. The testers rest on the counter, and the four close mannequins have distinct outfits, poses and planted shoes. The distant cosmetics displays still repeat some stock. Details in CÙ LAO appear on approach, and the upper gallery repeats the SÁNG sign. Compared with the [A01 and A02 reference samples](REFERENCES.md), the approach and hall are still conspicuously empty of people. The storefronts are interpretations, not surveyed replicas.
+
+Both runs reported a failed Google Fonts stylesheet request, with no shader or page exceptions. Hardware frame rates, phone controls, night and rain, Chapter 1 entry and the other floors were not rechecked in this pass.
+
+### Live contacts, 14 December 2026
+
+The 416 × 234 pass took 671 game ticks (33.1552 s of game time). The two door leaves cleared 2.12 m of travel at tick 100. The player cleared the entrance on L1 at tick 120. Both leaves returned to within 5 mm of the closed position at tick 143.
+
+| Display | Face Z (m) | Last six ticks holding W | Player Z (m) | Centre-to-face gap (m) |
+| --- | ---: | ---: | ---: | ---: |
+| ÉTÉ counter | 2.84 | 340–345 | 3.14574 | 0.30574 |
+| GENT glazing | 30.14 | 665–670 | 29.86492 | 0.27508 |
+
+Neither face was crossed. Holding S for five ticks after the first stop moved the player back to Z 4.19573. These checks cover the two sampled approaches, not every edge of either shop.
+
+### Regression checks
+
+`pnpm build` and `pnpm typecheck` passed. The targeted Vitest run passed 96 tests in 12 files: the ten Saigon Centre suites plus `saigonApprovedMap.test.ts` and `saigonRenderBudget.test.ts`. The site test reconstructed all 858 edits in order and matched the original JSON SHA-256 recorded in [HANDOFF.md](HANDOFF.md). The fitting checks cover both feet on the window plinths, six GENT silhouettes inside their recesses, the supported ÉTÉ tester sets, luggage clearances, the Lê Lợi approach and light-field disposal. These checks are independent of the visual review.
+
+```sh
+pnpm --filter @scammaze/game exec vitest run src/features/citymap/saigonCentre/ src/features/citymap/saigonApprovedMap.test.ts src/features/citymap/saigonRenderBudget.test.ts --maxWorkers=1 --testTimeout=120000
+```

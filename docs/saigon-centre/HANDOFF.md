@@ -22,3 +22,11 @@ Verified game checkpoint `ea743dbf3a52c6262f12a492bbf25b5f6db9806d`. The street-
 Verified browser harness and earlier trace at `c7489993b3e2226669437c77ac2e3f5b49ed8870`. Floor records and SVGs come from `fit.ts`, `programme.ts` and `drawings.test.ts`. Check `access.test.ts` before changing a public route. Activate the physical meshes and matching collision index together.
 
 Verified plan checkpoint `652ac91683ea6d9a64fc87b6ef49a28149c5b9c8`. Runtime assembly starts in `retail.ts`. Change fitting footprints in `fit.ts` and detailed kits in `casework.ts`, `products.ts` or `clothing.ts`. The high-detail surfaces share a per-site mesh library in `assemblies.ts`. The software path selects at most six focused sectors plus those immediately occupied. `retail.test.ts` exercises all sectors in one lettering session. Reproduce the views from the local coordinates in QA.md. Restore the same branch and inspect changes before doing more work.
+
+## 14 December: Lê Lợi to L1
+
+The verified game revision is `e52eed04f0790d9f79023d6f6da50d36b311ebd4`, based on `8b7a532f01df74212fc40d7ccd704a2c035b7fc7`. Check the current head of [Draft PR 26](https://github.com/teehihi/scam-maze-v2/pull/26) and continue forward on the same branch. The approval boundary remains the original 858-operation plan.
+
+See [QA](QA.md#lê-lợi-to-the-l1-displays) for production preview and recording commands. Only the 594-frame walk and the three matching native PNGs from that walk are the final media for this pass. The separate contact run is a collision test. The [route record](evidence/l1-route.json) identifies both runs and the media checksums. The QA-only probe option was added after the film started. The game source and production assets were unchanged.
+
+The B2 dining patch based on `8b7a532` remains separate and unaccepted. Before any later authorized use, run `git apply --check` on the then-current branch and reconcile overlapping changes rather than forcing it. The L4 garden was not part of this pass. Review transitions into nearby stores, repeated upper signage and visitor activity against the dated reference material before accepting the wider mall.

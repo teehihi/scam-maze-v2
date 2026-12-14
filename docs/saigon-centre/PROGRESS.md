@@ -43,3 +43,9 @@ Neither reproduction quality nor gameplay acceptance has been signed off.
 - Connected the seven shop plans to streamed partitions, counters and shop windows, including the side and rear display cases on the south side of the atrium. The static collision lookup uses the same placements.
 - Installed cosmetics testing counters, timepieces, illuminated jewel cases, denim and children's clothing, shoes, mannequins, luggage, domestic goods, electronics, books and packaged goods. Entrances, hangers, fittings and merchandise are geometry. Commercial artwork comes from the original lettering sheet.
 - The restaurant, food hall, washroom and public spaces still need their dedicated joinery and material passes. Recheck the occupied route in a new production build.
+
+## Lê Lợi and L1
+
+- Dressed the street windows and the existing lobby returns, added recessed lighting and a local reflection pass, and fitted the ÉTÉ testers and GENT window within their original footprints. The B1 wall trim now ends below the forecourt instead of appearing across the entrance. The stair geometry, thresholds and collision data did not move.
+- Verified the occupied route in the production game, including an independent pass holding forward against both displays. See [the L1 checks](QA.md#lê-lợi-to-the-l1-displays). The public-floor plans and the 858-operation map remain unchanged.
+- This is one route, not full-mall acceptance. More varied stock, shop interiors away from the route, visitor activity, hardware performance and the remaining floors still need review. The separate dining work is not included.
