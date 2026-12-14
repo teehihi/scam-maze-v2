@@ -10,3 +10,7 @@
 - See PROGRESS.md and QA.md for current status. Work exclusively on the feature branch. No merge, deployment, paid service or change to the competition project is authorized.
 
 - Verified spatial plan, editor and motion checkpoint `d16a8d323e4ca015443a3c954ca67952f6e90bd2`. See the pre-construction production screenshot in QA.md.
+
+## 14 December recovery
+
+Last verified remote before rebuilding the mesh layers is `16b4f31dbd768696a80328197ee219cb5a41c7d8` on draft PR 26. The old local checkout was absent after reconnection. The proposed later hash 5d6df378 was absent from both the PR history and GitHub's commit lookup. Continue from the actual branch head. The three exact Library inputs were rematerialized outside the repository. The backup hash is unchanged. Current local QA data lives in the sibling directory `centre-work/qa`.

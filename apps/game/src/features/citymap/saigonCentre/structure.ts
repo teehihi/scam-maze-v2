@@ -1,0 +1,195 @@
+import * as T from 'three';
+import { difference } from 'polygon-clipping';
+import { Atelier, axis, brass, clear, Finish, glass, light, locate, nickel, paint, porcelain, steel, type Skin } from './atelier';
+import { borderDistance, includes, panel, point, sides, type Bay, type Ring } from './geometry';
+import { ATRIUM, BANKS, cuts, ENTRANCES, GROUND, LEVELS, LIFTS, PODIUM, ROOF, SLAB, STREET, TERRACE, type Deck } from './plan';
+
+const ivory=0xeee8dc;
+const pearl=paint(0xf5f2ee,Finish.enamel,.415);
+const edge=glass(0x5da69e,.46);
+const cove=light(0xfff4dd,2.65);
+const grille=steel(0x655f5a,.46);
+const rail=steel(0x999793,.18);
+
+export function balustrade(a:Atelier,b:Bay,y:number) {
+  const count=Math.max(1,Math.ceil(b.width/1.48)),w=b.width/count;
+  a.block(b,0,y+.047,0,b.width,.094,.114,rail);
+  a.block(b,0,y+1.097,0,b.width,.058,.065,nickel);
+  a.block(b,0,y+.126,0,b.width,.029,.086,steel(0x817666));
+  a.tube(locate(b,-b.width/2,y+1.142,0),locate(b,b.width/2,y+1.142,0),.032,rail,8);
+  for(let i=0;i<count;i++){
+    const u=(i+.5)*w-b.width/2;
+    // Laminated panel with exposed green edges and a steel shoe.
+    a.face(b,u,y+.61,0,w-.017,.974,clear);
+    a.block(b,u,y+1.087,0,w-.012,.014,.023,edge);
+    a.block(b,u+.5*w,y+.6,0,.014,.974,.021,edge);
+    if(i%2===0) {
+      a.block(b,u-w/2,y+.569,0,.032,1.094,.041,nickel);
+      a.block(b,u-w/2,y+.037,0,.122,.074,.155,rail);
+    }
+    for(const s of [-1,1])a.block(b,u+s*.36*w,y+.126,0,.045,.085,.078,nickel);
+  }
+}
+
+export function galleryEdge(a:Atelier,d:Deck) {
+  const base=LEVELS[d.index-1].soffit;
+  for(const b of sides(ATRIUM)){
+    const h=d.y-base;
+    a.block(b,0,base+h/2,-.047,b.width+.05,h,.185,pearl);
+    a.block(b,0,d.y-.072,.059,b.width,.136,.034,porcelain);
+    a.block(b,0,base+.27,.042,b.width,.092,.057,cove);
+    a.block(b,0,base+.198,.076,b.width,.034,.125,steel(0xd6d0c6,.5));
+    a.block(b,0,base+.092,.06,b.width,.187,.072,ivory);
+    a.block(b,0,base-.01,-.41,b.width,.108,.95,pearl);
+    a.block(b,0,base-.073,-.58,b.width,.024,.079,cove);
+    const n=Math.ceil(b.width/3.02);
+    for(let j=0;j<n;j++) {
+      const [x,z]=point(b,(j+.5)*b.width/n-b.width/2,-.237);
+      a.round(x,base-.072,z,.048,.025,grille,7);
+      a.round(x,base-.088,z,.031,.012,cove,7);
+    }
+    balustrade(a,panel(b,0,-.077,b.width),d.y);
+  }
+}
+
+function deckFloor(d:Deck):Skin {
+  if(d.index===0)return paint(0xd9cdbc,Finish.ceramic,.41);
+  if(d.index===1)return paint(0xe6dcd1,Finish.tile,.33);
+  if(d.index===3 || d.index===4)return paint(0xf1e8d9,Finish.tile,.305);
+  if(d.index===6)return paint(0xead9bb,Finish.stone,.34);
+  return paint(0xf2ebdf,Finish.marble,.265);
+}
+export function ceilingCuts(d:Deck) {
+  const upper=LEVELS[d.index+1];
+  return upper?cuts(upper):[ATRIUM];
+}
+
+export function ceiling(a:Atelier,d:Deck) {
+  const above=ceilingCuts(d);
+  // The upper slab covers L1's recessed drop-off. The smaller ground
+  // outline would cut through the eastern edge of the atrium opening.
+  if(d.index===5) {
+    const pieces=difference([d.outline],[TERRACE],...above.map(h=>[h]));
+    for(const [outer,...holes] of pieces)a.plane(outer,d.soffit,pearl,holes,true);
+  }else a.plane(d===GROUND?PODIUM:d.outline,d.soffit,d.index===0?0xe7e1d6:pearl,above,true);
+}
+
+export function slab(a:Atelier,d:Deck) {
+  const voids=cuts(d),h=d.soffit;
+  a.plane(d.outline,d.y,deckFloor(d),voids);
+  a.plane(d.outline,d.y-SLAB,ivory,voids,true);
+  for(const b of d.walls)a.block(b,0,d.y-SLAB/2,.008,b.width,SLAB,.049,ivory);
+  for(const path of voids)for(const b of sides(path))a.block(b,0,d.y-SLAB/2,-.01,b.width,SLAB,.027,steel(0x999088));
+  if(d.index>STREET)galleryEdge(a,d);
+  ceiling(a,d);
+  if(d.index===5){
+    a.plane(TERRACE,d.y+.012,paint(0x9b7e59,Finish.wood,.58));
+    for(const b of sides(TERRACE).slice(3,-1))balustrade(a,b,d.y);
+  }
+  for(const hole of ceilingCuts(d))if(hole!==ATRIUM)for(const b of sides(hole)){
+    a.block(b,0,(d.nextY+h)/2,-.025,b.width,d.nextY-h,.051,porcelain);
+  }
+  for(const b of d.walls){
+    if(d.index<STREET){
+      a.block(b,0,(h+d.y)/2,-.072,b.width,.005+h-d.y,.16,0xe3d8c6);
+      a.block(b,0,d.y+.102,.018,b.width,.205,.044,brass);
+    }
+    if(d!==GROUND)a.block(b,0,(h+d.nextY)/2,.012,b.width,d.nextY-h,.11,0xd9d4cd);
+  }
+}
+
+export function roofLantern(a:Atelier) {
+  const high=LEVELS[6].soffit;
+  a.plane(ATRIUM,ROOF-.18,paint(0xfffce8,Finish.skylight,.39,.0,1.8),[],true);
+  for(const b of sides(ATRIUM)) {
+    a.block(b,0,(ROOF+high)/2,-.037,b.width,ROOF-high,.12,pearl);
+    a.block(b,0,high,-.09,b.width,.15,.38,cove);
+  }
+  // Diffusing laylight carried by white fins and linear lamps.
+  for(let i=0;i<=17;i++) {
+    const t=i/17,x=-21.4+29.55*t,z=30.3-4.1*t,x2=-19.1+27.25*t;
+    const b=sides([[x,13.7],[x2,z]])[0];
+    a.block(b,0,high+.323,0,b.width,.52,.15,ivory);
+    if(i%2===0)a.block(b,0,high+.074,0,b.width,.092,.188,light(0xfcfaff,2.62));
+  }
+  for(let i=1;i<7;i++){
+    const t=i/7;
+    a.beam([-21.4+2.3*t,high+.46,13.7+16.6*t],[8.15,high+.46,13.7+12.5*t],.076,.32,porcelain);
+  }
+}
+
+export const onTerrace=(d:Deck,x:number,z:number)=>d.index===5&&includes(TERRACE,x,z);
+export function columnSites(d:Deck):Ring {
+  const cores:Ring=[];
+  // Transfer spans bridge the doorways and the moving stairs.
+  for(let x=-80;x<34;x+=9.25)for(let z=-41;z<=44;z+=9.12){
+    if(!includes(d.outline,x,z)||onTerrace(d,x,z)||d.walls.some(b=>borderDistance(b,x,z)<1.9))continue;
+    if(x>-25.9&&x<11.8&&z>6.7&&z<33)continue;
+    if(x>-25.5&&x<5.5&&z>-10&&z<8)continue;
+    if(BANKS.some(b=>borderDistance(b,x,z)<3.6)||LIFTS.some(b=>borderDistance(b,x,z)<5.1))continue;
+    if(ENTRANCES.some(e=>borderDistance(e.line,x,z)<6.8))continue;
+    cores.push([x,z]);
+  }
+  return cores;
+}
+export const COLUMNS=LEVELS.map(columnSites);
+export function columns(a:Atelier,d:Deck,locations=COLUMNS[d.index]){
+  const mat=paint(d.index===0?0xd6c5ab:0xe4d9c9,Finish.stone,.32);
+  const h=d.soffit-d.y;
+  for(const [x,z] of locations){
+    a.box(x,d.y+h/2,z,.79,h,.79,mat);
+    a.box(x,d.y+.09,z,.81,.18,.81,grille);
+    a.box(x,d.soffit-.112,z,.855,.2,.855,ivory);
+    a.box(x,d.soffit-.243,z,.82,.054,.82,cove);
+    a.shade(axis(x,z),0,d.y,0,1.85,1.85,.46);
+    for(const s of [-1,1])a.box(x+.377*s,d.y+h/2,z+.376*s,.048,h,.048,brass);
+  }
+}
+
+/** Run lengths on the same half-metre grid used by the city's rain shader. */
+export function roofRuns(offsetX:number,offsetZ:number) {
+  const runs=[];
+  for(const [ring,y] of [[PODIUM,16.9],[LEVELS[5].outline,21.98],[LEVELS[6].outline,ROOF]] as const){
+    for(let j=-90;j<96;j++){
+      const z=j*.5+.25;
+      let left:number|undefined;
+      for(let i=-184;i<=46;i++){
+        const x=i*.5+.25,covered=includes(ring,x,z)&&!(y===21.98&&onTerrace(LEVELS[5],x,z));
+        if(covered&&left===undefined)left=i;
+        if(!covered&&left!==undefined){
+          runs.push({x0:left*.5+offsetX,x1:i*.5+offsetX,z0:j*.5+offsetZ,z1:(j+1)*.5+offsetZ,roofY:y});
+          left=undefined;
+        }
+      }
+    }
+  }
+  return runs;
+}
+
+/** Build recessed lights on active levels only. Group the two concentric
+ * cylinders into a single instanced draw, with shallow baffles and warm lenses. */
+export function lightingGrid(parent:T.Object3D,studio:import('./atelier').Studio,d:Deck){
+  const a=new Atelier(),above=ceilingCuts(d);
+  const fixtures:T.Matrix4[]=[];
+  const h=d.soffit;
+  const free=(x:number,z:number)=>includes(d.outline,x,z)&&!above.some(c=>includes(c,x,z))&&!onTerrace(d,x,z);
+  const temperature=d.index===4?0xedf6ff:d.index===6?0xffdda1:0xfff2da;
+  a.round(0,0,0,.093,.039,0x777068,8,.118);
+  a.round(0,-.016,0,.064,.019,light(temperature,3.45),8);
+  const lines=new Atelier();
+  for(let i=-32;i<=13;i++)for(let j=-16;j<=17;j++) {
+    const x=i*2.8,z=j*2.8;
+    if(!free(x,z))continue;
+    fixtures.push(new T.Matrix4().makeTranslation(x,h-.008,z));
+    if(i%3===0 && j%2===0 && free(x+.5,z+1.2)&&free(x+.5,z-1.2)){
+      lines.box(x+.49,h-.016,z,.124,.027,2.24,grille);
+      lines.box(x+.49,h-.032,z,.021,.014,2.23,0x97928b);
+    }
+    if(j%3===0&&free(x-1.4,z-.82)&&free(x+1.4,z-.82)){
+      lines.box(x,h-.031,z-.82,2.801,.073,.146,ivory);
+      lines.box(x,h-.077,z-.82,2.77,.025,.048,light(temperature,1.63));
+    }
+  }
+  if(fixtures.length)a.emit(parent,studio,d.label+' downlights',fixtures);
+  lines.emit(parent,studio,d.label+' air returns and coves');
+}

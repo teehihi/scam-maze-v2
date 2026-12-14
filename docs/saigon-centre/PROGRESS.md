@@ -18,3 +18,9 @@ Neither reproduction quality nor gameplay acceptance has been signed off.
 - Mounted protected plan and tower overlays in both editor views, filtered obsolete point handles in the parcel and added the podium to the shared map tiles. Corrected a 3D focus that landed on the roof when selecting the new landmark.
 - Fitted the slabs, five street portals, atrium, shafts and powered stairs. Shared lift behaviour with the residences. Motion tests run independently of WebGL. Rendering and first-person verification are separate work.
 - Applied the compatibility-tier texture budget to character sources and large street material sets. Hardware visual comparison and whole-world retest are pending.
+
+## 14 December 2026 — building section and recovery
+
+- Reconstructed the indexed geometry toolkit, all seven plates, suspended ceilings, stepped tower outlines, column grid, atrium edge hardware and roof lantern. The A02 B1 ascent supports a link to the perfume hall alongside the atrium. The resulting 14 pairs provide 28 working directions in motion tests.
+- The ceiling over the recessed L1 drop-off follows the L2 slab, avoiding an invalid triangulation across the east end of the void. Area tests measure the actual triangle buffers and sample each opening.
+- This checkpoint stores the geometry before attaching it to the renderer. The complete retail fit-out, lighting, gameplay route and visual comparison remain in production.

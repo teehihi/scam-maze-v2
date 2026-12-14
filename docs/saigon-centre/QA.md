@@ -27,3 +27,17 @@ The targeted 72-test run included the map snapshot, traffic, pedestrians, image 
 ## Cleared parcel in the full world
 
 After the compatibility-tier source changes, production /saigon ran to the [Lê Lợi viewpoint](evidence/cleared-ground.jpg) at (406, −34), yaw −1.57, pitch 0.08, clear weather at 13h. The pink public paving survives. No old houses, lamps, asphalt, markings or trees are visible across the cleared foreground. The browser signalled the player at 15.7 seconds. The [second sample](evidence/cleared-ground.json) reported 317 draws, 412,345 triangles, 195 geometries, 132 textures and 542.2 ms per frame (1.84 FPS). This is a single engine reading on a software rasterizer, before rendering the podium. Total Chromium RSS peaked at 2,625,240 KiB in one-second samples. A failed resource request appeared early in the log. Investigate URLs in the next run. Startup times between dev and production cannot be compared directly.
+
+## Production control at 16b4f31
+
+Fresh single-process Chromium 158.0.8127.0 with ANGLE SwiftShader, Linux Xeon Platinum 8573C, DPR 1, 800 × 450, 64° vertical FOV. Loaded the Vite production preview at `/saigon?debug=1&hud=0&perf=1&perfTrace=1&perfHud=0&t=406,-34&ty=0.17&yaw=-1.57&pitch=0.08&hour=13&weather=clear`. The initial player became available at 18.30 s. Peak sampled Chromium RSS was 3,439,232 KiB. This control includes the map delta and the reduced source sizes. The earlier untouched main baseline remains above.
+
+| Camera | X, Z in metres | Yaw, pitch in radians | Calls | Triangles | Game rolling FPS | Mean synchronized interval, ms |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Street | 406, −34 | −1.57, 0.08 | 317 | 412,345 | 0.75 | 898.66 |
+| Gate | 431.5, −30.5 | −1.05, 0.10 | 316 | 363,170 | 0.82 | 1,237.77 |
+| Future lift lobby | 486.5, −21 | 1.57, 0.03 | 8,529 | 4,388,025 | 0.42 | 3,277.12 |
+
+Cut to gate and lobby with the built-in debug position control. Each sample waited for the next frame and read one pixel to synchronize outstanding work. Readback includes queue stalls and CPU work. It cannot isolate GPU time. The game measures the recent rolling frame rate independently. Nine synchronized intervals at the street and six at each other position are diagnostic samples only. [Raw measurements](evidence/control-16b4f31.json).
+
+The six-file verification run passed all 65 tests, covering map identity, city network, circulation, saves, streaming and mesh geometry. Seven ceiling meshes agree with clipped areas within 0.005 m². This is a geometric check, independent of rendered gameplay.
