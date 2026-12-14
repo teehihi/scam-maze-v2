@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calendarDay, planSaigonDay, saigonSun, saigonSeason, SAIGON_START_DAY,
-  SAIGON_WEATHER_SEED, SaigonClimate, setWeatherNow, WEATHER_TARGETS, type SaigonClimateState,
+  SAIGON_WEATHER_SEED, SaigonClimate, setWeatherNow, stormAccumulation, stormRate, WEATHER_TARGETS, type SaigonClimateState,
 } from "./saigonClimate";
 
 function at(dayOfYear: number, timeOfDay: number, weatherSeed = SAIGON_WEATHER_SEED, x = 0, z = 0) {
@@ -42,6 +42,50 @@ describe("Saigon local time and storm history", () => {
     expect(wet.filter(e => e.start >= 14 && e.start <= 19).length).toBeGreaterThan(500);
     expect(calendarDay(366)).toBe(1);
     expect(Math.abs(saigonSeason(120).rainChance - saigonSeason(121).rainChance)).toBeLessThan(.02);
+  });
+
+  it("preserves monthly rain depth and rainy hours while blending through the year", () => {
+    const mm = [8.53,5.12,14.02,51.20,191.44,261.42,262.84,264.64,298.83,255.79,104.62,29.93];
+    const hours = [1.51,.84,2.02,6.89,26.99,39.67,41.61,42.17,48.37,41.54,17.01,5.21];
+    let day = 0;
+    let previous = saigonSeason(365);
+    for (const [i, days] of [31,28,31,30,31,30,31,31,30,31,30,31].entries()) {
+      let amount = 0, duration = 0;
+      for (let d = 0; d < days; d++) {
+        const season = saigonSeason(++day);
+        expect(season.rainPerEvent).toBeGreaterThan(0);
+        expect(season.hoursPerEvent).toBeGreaterThan(0);
+        expect(Math.abs(season.rainChance - previous.rainChance)).toBeLessThan(.02);
+        expect(Math.abs(season.high - previous.high)).toBeLessThan(.1);
+        amount += season.rainChance * season.rainPerEvent;
+        duration += season.rainChance * season.hoursPerEvent;
+        previous = season;
+      }
+      expect(amount).toBeCloseTo(mm[i], 8);
+      expect(duration).toBeCloseTo(hours[i], 8);
+    }
+    expect(day).toBe(365);
+  });
+
+  it("reconstructs the integral of the same storm rate after a seek", () => {
+    const wet = planSaigonDay(260, 223);
+    const n = 1200;
+    let total = 0;
+    for (let i = 0; i < n; i++) {
+      total += stormRate(wet.peakMmH, (i+.5)/n) * wet.duration/n;
+      if (i % 100 === 99) {
+        const progress = (i+1)/n;
+        const state = at(260, wet.start + progress * wet.duration, 223);
+        expect(stormAccumulation(wet.depthMm, progress)).toBeCloseTo(total, 4);
+        expect(state.stormDepthMm).toBeCloseTo(total, 4);
+        expect(state.rainRateMmH).toBeCloseTo(stormRate(wet.peakMmH, progress), 7);
+      }
+    }
+    expect(total).toBeCloseTo(wet.depthMm, 6);
+    expect(total).toBeGreaterThan(20);
+    expect(stormAccumulation(total, -1)).toBe(0);
+    expect(stormAccumulation(total, 2)).toBe(total);
+    expect(stormRate(wet.peakMmH, 1.5)).toBe(0);
   });
 
   it("retains the narrated opening shower and uses a different sky the following day", () => {
@@ -89,7 +133,10 @@ describe("Saigon local time and storm history", () => {
 
   it("drains manual storms after rain stops even with a paused sun", () => {
     const s = at(15, 12), climate = new SaigonClimate();
+    expect(s.rainRateMmH).toBeDefined();
     setWeatherNow(s, WEATHER_TARGETS.monsoon);
+    expect(s.rainRateMmH).toBeUndefined();
+    expect(s.stormDepthMm).toBeUndefined();
     for (let i = 0; i < 240; i++) climate.sample(s, 1 / 30, i / 30, 0, 0, WEATHER_TARGETS.clear);
     expect(s.rainIntensity).toBe(0);
     expect(s.puddles).toBeGreaterThan(.1);
