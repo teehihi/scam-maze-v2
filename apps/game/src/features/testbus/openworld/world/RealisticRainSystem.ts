@@ -1,6 +1,7 @@
 import { IMPACT_SPAN, RainImpacts } from "./rainImpacts";
 import { releaseGroundShelter, setGroundCanopy, setGroundShelter } from "./groundShelter";
 import { RainRunoff, eaveOutlets, streetRainRoofs } from "./rainRunoff";
+import { localWind } from "./windShelter";
 import { windField } from "./windField";
 import * as T from "three";
 import { ROOM_ANCHOR } from "./boardingHouse";
@@ -20,6 +21,7 @@ export class RealisticRainSystem {
   private readonly expansion: boolean;
   private canopies: readonly FlatRainCover[] = [];
   private markets: FlatRainCover[] = [];
+  localWindRatio = 1;
   shelter = 0;
   roofSurface: NonNullable<FlatRainCover["surface"]> | "open" = "open";
   private root = new T.Group();
@@ -335,7 +337,9 @@ export class RealisticRainSystem {
     // Keep the rain volume anchored in the world. Integrating velocity avoids the
     // streaks teleporting every time wind direction changes or the camera turns.
     const gust = Math.sin((x * windX + z * windZ) * .24 - elapsed * 1.26);
-    this.windVec.set(windX, windZ).multiplyScalar((.35 + windStrength * 2.65) * (1 + .21 * gust));
+    localWind(this.windVec, x, y, z, windX, windZ);
+    this.localWindRatio = this.windVec.length();
+    this.windVec.multiplyScalar((.35 + windStrength * 2.65) * (1 + .21 * gust));
     this.drift.addScaledVector(this.windVec, dt);
     this.runoff.update(elapsed, rainIntensity, waterFilm, this.windVec, nightFactor);
     const active = rainIntensity > .015;
@@ -367,6 +371,7 @@ export class RealisticRainSystem {
   diagnostics() {
     const active = this.root.visible;
     return {
+      localWindRatio: this.localWindRatio, driftVelocity: this.windVec.toArray(),
       shelter: this.shelter, roofSurface: this.roofSurface, canopies: this.canopies.length, marketRoofs: this.markets.length,
       field: this.cityCover?.bounds.toArray(),
       streaks: active && this.streaks.object.visible ? this.streaks.object.geometry.drawRange.count / 2 : 0,

@@ -64,7 +64,7 @@ describe("runtime D32 dealerships", () => {
     expect(oldNeighbors).toHaveLength(2);
     for(const neighbor of oldNeighbors) expect(city.buildings.find(b=>b.id===neighbor.id)).toBeDefined();
     const collisions: CityRect[] = [];
-    const loaded = mountVinfastShowroom(scene, scene, true, r => collisions.push(r));
+    const loaded = mountVinfastShowroom(scene, true, r => collisions.push(r));
     const architecture = scene.getObjectByName("vinfast-showroom-architecture");
     expect(architecture?.children.length).toBeGreaterThan(0);
     expect(scene.getObjectByName("vinfast-showroom-display-cars")?.children).toHaveLength(0);

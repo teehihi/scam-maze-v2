@@ -720,6 +720,7 @@ export class AtmosphereSystem {
     this.rainSystem.setStreetLighting(field);
   }
 
+  get localWindRatio() { return this.rainSystem.localWindRatio; }
   get rainShelter() { return this.rainSystem.shelter; }
   get rainRoof() { return this.rainSystem.roofSurface; }
 

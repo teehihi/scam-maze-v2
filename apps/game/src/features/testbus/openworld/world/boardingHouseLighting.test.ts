@@ -12,6 +12,10 @@ vi.mock("./pbrTextures", () => {
   return { createCeramicTilePBR: paint, createCorrugatedTinPBR: paint,
     createWorldFacadePBR: paint, createWeatheredStuccoPBR: paint };
 });
+vi.mock("./exteriorFinishes", () => ({
+  enamelledSteel: (m: T.MeshStandardMaterial) => m,
+  stainedOak: () => new T.MeshStandardMaterial(),
+}));
 vi.mock("./foliageAndProps", () => ({buildRealisticPottedPlants: () => {}}));
 vi.mock("../simulation/scene-kit", async original => {
   const paint = () => new T.MeshBasicMaterial();

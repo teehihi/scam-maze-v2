@@ -1,7 +1,7 @@
 import * as T from "three";
 import type { CityRect } from "../../../citymap/cityGen";
 
-export type FlatRainCover = CityRect & { roofY: number; surface?: "tin" | "market" | "awning" };
+export type FlatRainCover = CityRect & { roofY: number; surface?: "tin" | "market" | "awning" | "showroom" };
 /** Store the local box on the surviving parent. Static batching replaces the
  * individual meshes, sometimes combining dozens of awnings in one draw. */
 export function retainRainRoof(mesh: T.Mesh) {

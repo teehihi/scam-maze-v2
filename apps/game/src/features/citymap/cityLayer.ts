@@ -1,5 +1,7 @@
 import type { VehicleAgent } from "../testbus/openworld/traffic/types";
 import type { StreetSource } from "./saigonStreetLights";
+import { WindShelter } from "../testbus/openworld/world/windShelter";
+import { StreetLeaves } from "./streetLeaves";
 import { StreetIrradiance } from "./streetIrradiance";
 import { addFacadeSurface, makeShutterMaterial } from "./cityFacadeSurface";
 import { mountCityGardenTowers } from "./cityGardenTower";
@@ -29,6 +31,7 @@ import type { StageCityAsset } from "./cityAssetReveal";
 import { boundsAt, GENERATED_TREE_CROWN_RADIUS_M, fitFurnitureFootprint, fitGeneratedPropModel, landingLevel, orientedFurnitureBounds, planCrossingLandings, planGeneratedProps, type StreetCrossingGeometry } from "./cityRoadFurnitureClearance";
 import type { WaterWeather } from "../testbus/openworld/world/waterWeather";
 import { mountCityRiverView, SAIGON_RIVER_ID } from "./cityRiverView";
+import { enamelledSteel } from "../testbus/openworld/world/exteriorFinishes";
 import { canalBankParts, canalMasonry } from "./cityThiNgheBank";
 import { mountThiNgheWater, THI_NGHE_WATER_ID } from "./cityThiNgheWater";
 import { makeCityVacantGroundTexture } from "./cityVacantGround";
@@ -36,7 +39,7 @@ import { RESIDENCE_GARAGE } from "./cityResidenceAmenitiesPlan";
 import { residenceRectOutsideHole } from "./cityResidencePlan";
 import { addSongXanhFacadeBounce, songXanhStreetLightWeight } from "./citySongXanhNight";
 import { mountSouthBackdrop } from "./citySouthSkyline";
-import { insideVinfastLot, vinfastLotClear, VINFAST_BUILDING, VINFAST_X } from "./vinfastShowroomSite";
+import { insideVinfastLot, vinfastLotClear, VINFAST_BUILDING, VINFAST_ROOF, VINFAST_X } from "./vinfastShowroomSite";
 import { PARK_TURF_CELL_METERS, parkTurfGeometry, parkTurfProfile, planParkTurf } from "./cityParkTurf";
 import { mountParkModels } from "./cityParkModels";
 import { buildQ10PocketPark, medianPlantings, Q10_POCKET_PARK } from "./cityPocketPark";
@@ -228,10 +231,12 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
     furnitureExclusions:[...authoredFurnitureExclusions,...streetscape.solids,
       ...streetscape.bins.map(bin=>bin.bounds),...streetscape.batterySites.map(site=>boundsAt(site.x,site.z,.95))],
   });
-  const skyAccess = new StreetIrradiance(
-    [...city.buildings, ...(opts.nativeShade?.buildings ?? [])],
-    [...meshData.pedestrianAwnings, ...(opts.nearbyRoofs ?? [])],
-  );
+  const shadeWalls = [...city.buildings, ...(opts.nativeShade?.buildings ?? [])];
+  const pedestrianAwnings = vinfastSiteReady
+    ? [...meshData.pedestrianAwnings, VINFAST_ROOF] : meshData.pedestrianAwnings;
+  const shadeRoofs = [...pedestrianAwnings, ...(opts.nearbyRoofs ?? [])];
+  const skyAccess = new StreetIrradiance(shadeWalls, shadeRoofs);
+  const windShelter = new WindShelter(shadeWalls, shadeRoofs);
   if (opts.nativeShade && SOFT_GL) skyAccess.crowns.push(...opts.nativeShade.crowns);
   const sources = skyAccess.lights.sources;
   if (opts.nativeShade) sources.push(...opts.nativeShade.streetSources);
@@ -532,6 +537,7 @@ if(abs(vMarketSurface.z-2.)<.5) {
   skyAccess.receive(ground.material);
   ground.material.addEventListener("dispose", () => {
     for (const restore of restoreReceivers) restore();
+    windShelter.dispose();
     skyAccess.texture.dispose();
   });
   root.add(ground);
@@ -780,9 +786,9 @@ const addChunked = (
     cube.translate(0, 0.5, 0);
     if (canalBounds) {
       const parts = canalBankParts(canalBounds, city.decks);
-      const stone = canalMasonry(apronWetness, canalBounds);
+      const stone = canalMasonry(canalBounds);
       skyAccess.receive(stone);
-      const rail = new THREE.MeshStandardMaterial({ metalness: .28, roughness: .42 });
+      const rail = enamelledSteel(new THREE.MeshStandardMaterial({ roughness: .42 }));
       const pipe = new THREE.CylinderGeometry(.5, .5, 1, 8, 1, true).rotateZ(Math.PI / 2);
       const local = { meters: 72, hysteresis: 10 };
       addDistanceChunks(cube, parts.stone, 145, { materials: stone, castShadow: false, receiveShadow: !SOFT_GL }, local);
@@ -1599,6 +1605,12 @@ const addChunked = (
   const broadleafPilot = allowBroadleaf && opts.stageAsset
     ? mountHoaHungTreePilot(root,broadleaf,SOFT_GL,opts.stageAsset) : undefined;
   const streetArt=mountThiNgheStreetArt(root,rowSites,generatedFallbacks);
+  const leaves = new StreetLeaves(skyAccess.crowns, (x,z) => {
+    if (bridgeGrade && Math.abs(x-560) < 12 && Math.abs(z-THI_NGHE_GRADE_CENTER_Z) < THI_NGHE_GRADE_RADIUS+1) return false;
+    return surface.onSidewalkFootprint(boundsAt(x,z,.14));
+  });
+  root.add(leaves.mesh);
+  ground.material.addEventListener("dispose", () => leaves.mesh.dispose());
   return {
     root,
     surface,
@@ -1624,7 +1636,7 @@ const addChunked = (
     rejectedUtilitySites: meshData.rejectedUtilitySites,
     anchors: meshData.anchors,
     medianSolids: meshData.medianSolids,
-    pedestrianAwnings: meshData.pedestrianAwnings,
+    pedestrianAwnings,
     poleSolids: [
       ...meshData.poleSolids,
       ...streetscape.solids,
@@ -1640,6 +1652,8 @@ const addChunked = (
         alleyFinishStrength.value = thiNgheAlleyFinishStrength(cameraX, cameraZ, opts.thiNgheAlleyFinish());
       }
       if (!Number.isFinite(cameraX) || !Number.isFinite(cameraZ)) return;
+      windShelter.move(cameraX, cameraZ);
+      if (weather) leaves.update(cameraX,cameraZ,waterTime,wetness,weather);
       skyAccess.lights.update(cameraX, cameraZ, nightFactor, opts.nativeShade?.film() ?? wetness,
         opts.nativeShade?.vehicles() ?? []);
       if (sun) skyAccess.update(cameraX, cameraZ, sun, weather?.cloudCover ?? rain, !SOFT_GL && (opts.shadowMapsEnabled?.() ?? true));

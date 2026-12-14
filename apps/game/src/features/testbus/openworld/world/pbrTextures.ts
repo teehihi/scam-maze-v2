@@ -255,6 +255,7 @@ export function createWorldFacadePBR(
   tileMeters = 3.4,
   normalStrength = 1.0,
   roughness = 0.9,
+  receiver: "wall" | "floor" = "wall",
 ): T.MeshStandardMaterial {
   const map = loadPhotoTex(`q1/${id}-map.webp`, true);
   const normalMap = loadPhotoTex(`q1/${id}-normal.webp`, false);
@@ -268,7 +269,7 @@ export function createWorldFacadePBR(
     roughness,
     metalness: 0.02,
   });
-  injectTropicalWeathering(mat, "wall", .9, tileMeters);
+  injectTropicalWeathering(mat, receiver, .9, tileMeters);
   return mat;
 }
 
@@ -282,6 +283,9 @@ function projectFacadeUV(tileMeters: number) {
     fuv /= ${tileMeters.toFixed(3)};
     #ifdef USE_MAP
       vMapUv = fuv;
+    #endif
+    #ifdef USE_BUMPMAP
+      vBumpMapUv = fuv;
     #endif
     #ifdef USE_NORMALMAP
       vNormalMapUv = fuv;

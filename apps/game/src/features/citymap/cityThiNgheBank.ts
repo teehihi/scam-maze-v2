@@ -1,4 +1,4 @@
-import { MeshStandardMaterial } from "three";
+import { createWorldFacadePBR } from "../testbus/openworld/world/pbrTextures";
 import type { CityRect } from "./cityGen";
 import type { Part } from "./cityMesh";
 
@@ -47,43 +47,43 @@ export function canalBankParts(canal: CityRect, decks: readonly CityRect[]) {
   return { stone, rail };
 }
 
-/** Weathering from a persistent damp waterline and runoff below the cap.
- * Use the same moisture film as the path on both sides of the canal. */
-export function canalMasonry(wetness: { value: number }, bounds: CityRect) {
-  const material = new MeshStandardMaterial({ roughness: .9, metalness: 0 });
-  material.customProgramCacheKey = () => "thi-nghe-tide-mark-v1";
-  material.onBeforeCompile = shader => {
-    shader.uniforms.uBankWet = wetness;
-    shader.uniforms.uBankLimits = {value: [bounds.z0, bounds.z1]};
-    shader.vertexShader = "varying vec3 vBankPoint;\n" + shader.vertexShader.replace("#include <project_vertex>", `
+/** The bank uses the same concrete scan as the city, projected in metres.
+ * The low course is horizontal and collects water. The inner face carries a
+ * persistent band of algae and seepage from the cap joints. */
+export function canalMasonry(bounds: CityRect) {
+  const material = createWorldFacadePBR("concrete_wall_007", "#ffffff", 2.35, .62, .91, "floor");
+  const weather = material.onBeforeCompile;
+  material.customProgramCacheKey = () => "thi-nghe-tide-mark-v2";
+  material.onBeforeCompile = (shader, renderer) => {
+    weather.call(material, shader, renderer);
+    shader.uniforms.uBankLimits = { value: [bounds.z0, bounds.z1] };
+    shader.vertexShader = "varying vec2 vJointX;\n" + shader.vertexShader.replace("#include <project_vertex>", `
       #include <project_vertex>
-      vec4 bankPoint = vec4(transformed, 1.);
+      vJointX = vec2(position.x,.5);
       #ifdef USE_INSTANCING
-        bankPoint = instanceMatrix * bankPoint;
+        vJointX *= length(instanceMatrix[0].xyz);
       #endif
-      vBankPoint = (modelMatrix * bankPoint).xyz;
     `);
     shader.fragmentShader = /* glsl */ `
-      varying vec3 vBankPoint;
-      uniform float uBankWet;
+      varying vec2 vJointX;
       uniform vec2 uBankLimits;
-      float cementGrain(vec2 p) {
-        vec3 v = fract(p.xyx * vec3(.1031, .1030, .0973));
-        v += dot(v, v.yzx + 33.33);
-        return fract((v.x + v.y) * v.z);
-      }
-    ` + shader.fragmentShader.replace("#include <roughnessmap_fragment>", /* glsl */ `
-      #include <roughnessmap_fragment>
-      vec3 w = vBankPoint;
-      float bankFleck = cementGrain(floor(vec2(w.x + w.y, w.z - w.y) * 198.));
-      float detail = 1. - smoothstep(.003, .016, length(fwidth(w)));
-      float waterSide = 1. - smoothstep(-.064, .15, w.y + .017 * sin(w.x*2.13));
-      waterSide *= step(uBankLimits.x, w.z) * step(w.z, uBankLimits.y);
-      float leak = cementGrain(floor(vec2(w.x * 12., w.z * .8)));
-      float damp = max(waterSide, uBankWet * mix(.58, .93, leak));
-      diffuseColor.rgb *= mix(vec3(1.), vec3(.42,.47,.36), waterSide)
-                        * (1.-.22*damp) * (1.+.17*(bankFleck-.5)*detail);
-      roughnessFactor = mix(roughnessFactor, .45, damp);
+    ` + shader.fragmentShader.replace("#include <color_fragment>", /* glsl */ `
+      #include <color_fragment>
+      vec3 bank = vSaigonWorld;
+      float variation = sNoise(vec2(bank.x * .9, bank.z * .64));
+      float edgeZ = min(bank.z - uBankLimits.x, uBankLimits.y - bank.z);
+      float waterSide = smoothstep(-.04,.012,edgeZ) *
+        (1. - smoothstep(-.052,.15,bank.y + .093*(variation-.5)));
+      float jointWidth = max(.003, .6 * fwidth(vJointX.x));
+      float seam = 1. - smoothstep(.0,.018 + jointWidth,vJointX.y - abs(vJointX.x));
+      seam *= step(.32,vJointX.y) * min(1., .02 / jointWidth);
+      float toe = exp(-3.8 * abs(edgeZ)) * (1. - smoothstep(.22,.36,bank.y));
+      // The scan averages about 0.21 linear. The instances also carry a tint.
+      diffuseColor.rgb *= 3.04 * mix(vec3(1.),vec3(.43,.48,.34),waterSide);
+      diffuseColor.rgb *= (1. - .39*toe - .24*seam) * (.89 + .22*variation);
+    `).replace("#include <lights_physical_fragment>", `
+      roughnessFactor = mix(roughnessFactor, .46, waterSide);
+      #include <lights_physical_fragment>
     `);
   };
   return material;

@@ -35,6 +35,8 @@ export class SaigonStreetAudio {
   private earlyReturn?: GainNode;
   private leafBed?: GainNode;
   private waterBed?: GainNode;
+  private glassBed?: GainNode;
+  private glass = 0;
   private streetRain?: GainNode;
   private streetFilter?: BiquadFilterNode;
   private rainRequested = false;
@@ -195,7 +197,16 @@ export class SaigonStreetAudio {
     this.waterBed = this.ctx.createGain();
     this.waterBed.gain.value = 0;
     drops.connect(water).connect(this.waterBed).connect(this.masterGain);
+    const pane = this.ctx.createBiquadFilter();
+    pane.type = "bandpass";
+    pane.frequency.value = 2790;
+    pane.Q.value = 2.45;
+    this.glassBed = this.ctx.createGain();
+    this.glassBed.gain.value = 0;
+    drops.connect(pane).connect(this.glassBed).connect(this.masterGain);
   }
+
+  setRainOnGlass(exposure: number) { this.glass = exposure; }
 
   setRainSurroundings(leaves: number, water: number) {
     this.leaves = leaves;
@@ -235,12 +246,13 @@ export class SaigonStreetAudio {
     if (!this.ctx || !this.windBed || !this.eaveBed || this.ctx.state !== "running") return;
     if (this.standaloneRain && !this.rainRequested && rain > .015 && this.ambientLevel > 0) void this.startStreetRain();
     const now = this.ctx.currentTime;
-    const mix = rainSound(rain, wind, waterFilm, roof, this.leaves, this.water, this.ambientLevel);
+    const mix = rainSound(rain, wind, waterFilm, roof, this.leaves, this.water, this.ambientLevel, this.glass);
     const prev = this.lastRainMix;
     if (prev?.wind !== mix.wind) this.windBed.gain.setTargetAtTime(mix.wind, now, .21);
     if (prev?.impacts !== mix.impacts) this.eaveBed.gain.setTargetAtTime(mix.impacts, now, .16);
     if (prev?.impactHz !== mix.impactHz) this.eaveFilter?.frequency.setTargetAtTime(mix.impactHz, now, .16);
     if (prev?.returnGain !== mix.returnGain) this.earlyReturn?.gain.setTargetAtTime(mix.returnGain, now, .16);
+    if (prev?.glass !== mix.glass) this.glassBed?.gain.setTargetAtTime(mix.glass, now, .17);
     if (prev?.foliage !== mix.foliage) this.leafBed?.gain.setTargetAtTime(mix.foliage, now, .2);
     if (prev?.ripples !== mix.ripples) this.waterBed?.gain.setTargetAtTime(mix.ripples, now, .2);
     if (prev?.street !== mix.street) this.streetRain?.gain.setTargetAtTime(mix.street, now, .2);

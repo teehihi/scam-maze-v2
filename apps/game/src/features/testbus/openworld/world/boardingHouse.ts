@@ -1,5 +1,8 @@
+import { windShelterUniforms } from "./windShelter";
+import { enamelledSteel, stainedOak } from "./exteriorFinishes";
+import { streetGlass } from "./streetGlass";
 import { windVertex, windField } from "./windField";
-import { alignCourtyardSlabs, courtyardTinRoof, gateEave } from "./boardingSurfaces";
+import { alignCourtyardSlabs, courtyardTinRoof, gateEave, addDoorHardware, addYardDrain } from "./boardingSurfaces";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createBoardingPropLoader, type BoardingProp } from "../simulation/boardingProps";
@@ -165,7 +168,7 @@ export function buildBoardingHouse(
 
   const concrete = createWorldFacadePBR("concrete_wall_007", "#f3efe4", 2.2, .73, .91);
   const darkConcrete = createCeramicTilePBR("#666863", "#353733", 4, 3, 2);
-  const greenIron = material(0x234a3c, 0.42, 0.68);
+  const greenIron = enamelledSteel(material(0x234a3c, .42));
   const darkIron = material(0x28302e, 0.48, 0.64);
   const tinRoof = createCorrugatedTinPBR("#648696", "#72432a", 12, 3);
   tinRoof.side = T.DoubleSide;
@@ -173,8 +176,8 @@ export function buildBoardingHouse(
   const pvcPipe = material(0x7c8e9c, 0.36, 0.12);
   const bluePlastic = material(0x1f62b5, 0.34, 0.04);
   const redPaint = material(0xb52424, 0.38, 0.3);
-  const woodDoor = material(0x6e4c36, 0.62, 0.08);
-  const blueDoor = material(0x3a6475, 0.52, 0.22);
+  const woodDoor = stainedOak();
+  const blueDoor = enamelledSteel(material(0x3a6475, .52));
   const aluFrame = material(0xb5b9bc, 0.35, 0.78);
   const inox = material(0xd2d8da, 0.24, 0.92);
   const terracotta = material(0xa85638, 0.84);
@@ -184,6 +187,7 @@ export function buildBoardingHouse(
     metalness: 0.55,
     envMapIntensity: 1.4,
   });
+  streetGlass(glass);
   const warmWindow = new T.MeshStandardMaterial({
     color: 0x2a3538,
     emissive: new T.Color(0xffc87a),
@@ -379,6 +383,7 @@ export function buildBoardingHouse(
   for (const u of groundUnits) {
     // Blue-painted metal/wood boarding door
     box(root, [u.x - 0.65, Y1 + 1.04, -14.68], [0.92, 2.08, 0.08], blueDoor);
+    addDoorHardware(root, u.x - .65, Y1, -14.64, .92, blueDoor, aluFrame, true);
     box(root, [u.x - 0.65, Y1 + 2.11, -14.65], [1.02, 0.08, 0.12], concrete);
     // Security iron-bar louvered window
     box(root, [u.x + 0.62, Y1 + 1.42, -14.68], [1.05, 1.05, 0.08], warmWindow);
@@ -413,6 +418,7 @@ export function buildBoardingHouse(
   solidsUpper.push(rect(16.36, -16.88, 5.95, 4.55));
   // P. 6.06 door & louvered window facing south over the staircase
   box(root, [18.2, Y2 + 1.04, -14.63], [0.88, 2.04, 0.08], woodDoor);
+  addDoorHardware(root, 18.2, Y2, -14.59, .88, woodDoor, aluFrame, false);
   box(root, [16.4, Y2 + 1.45, -14.63], [1.1, 1.05, 0.08], warmWindow);
   plane(root, [18.2, Y2 + 1.85, -14.57], [0.24, 0.11], textLabel("P. 6.06", "#18466b", "#fff5d2", 160, 72, 42));
 
@@ -421,6 +427,7 @@ export function buildBoardingHouse(
   solidsUpper.push(rect(28.14, -16.88, 6.96, 4.55));
   for (const [ux, code] of [[26.2, "P. 6.08"], [29.6, "P. 6.09"]] as const) {
     box(root, [ux, Y2 + 1.04, -14.63], [0.88, 2.04, 0.08], woodDoor);
+    addDoorHardware(root, ux, Y2, -14.59, .88, woodDoor, aluFrame, false);
     box(root, [ux + 1.25, Y2 + 1.45, -14.63], [1.0, 1.0, 0.08], warmWindow);
     plane(root, [ux, Y2 + 1.85, -14.57], [0.24, 0.11], textLabel(code, "#18466b", "#fff5d2", 160, 72, 42));
     box(root, [ux - 0.65, Y2 + 1.72, -14.6], [0.22, 0.3, 0.1], aluFrame);
@@ -538,6 +545,7 @@ export function buildBoardingHouse(
     const cm = new T.MeshStandardMaterial({ color: col, roughness: 0.9, side: T.DoubleSide });
     cm.onBeforeCompile = (shader) => {
       shader.uniforms.uStreetWind = windField;
+      Object.assign(shader.uniforms, windShelterUniforms);
       shader.uniforms.uWindTime = windUniforms.time;
       shader.uniforms.uWindAmp = windUniforms.amp;
       shader.vertexShader =
@@ -547,7 +555,7 @@ export function buildBoardingHouse(
           `#include <begin_vertex>
            float hang = 1. - uv.y;
            float flutter = sin(uWindTime * 4.3 + modelMatrix[3].x * 1.4 + position.x * 4.2 - hang * 2.6);
-           vec2 gust = streetGust(modelMatrix[3].xz, uWindTime - hang * .48, flutter);
+           vec2 gust = streetGust(modelMatrix[3].xyz, uWindTime - hang * .48, flutter);
            transformed.xz += gust * vec2(.042,.091) * hang * uWindAmp;
            transformed.y += hang * hang * dot(gust,gust) * .018 * uWindAmp;`,
         );
@@ -682,7 +690,7 @@ export function buildBoardingHouse(
       rod(root, [gx + lx, Y1, gz + lz], [gx + lx * 0.85, Y1 + 0.42, gz + lz * 0.85], 0.018, bluePlastic);
     }
   }
-  box(root, [18.0, Y1 + 0.008, -11.2], [0.58, 0.02, 0.58], darkIron, false);
+  addYardDrain(root, Y1, darkIron);
 
   // 5. Hẻm 462/14 Blue Vietnamese Address Plaque & Orange Convex Alley Safety Mirror
   const alleyMirrorZ = (entrance?.z0 ?? -12.5) - .02;

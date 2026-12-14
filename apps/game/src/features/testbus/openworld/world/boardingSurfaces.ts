@@ -1,4 +1,5 @@
-import { Box3, PlaneGeometry, Vector3, type Mesh } from "three";
+import { box } from "../simulation/scene-kit";
+import { Box3, PlaneGeometry, Vector3, MeshStandardMaterial, type Mesh, type Group, type Material } from "three";
 import { HY3D_BOARDING_GATE } from "./boardingHouseGateHy3d";
 
 /** The shared slab photograph is a four-by-four sheet. A 40 cm course must
@@ -39,4 +40,37 @@ export function courtyardTinRoof() {
   for (let i = 0; i < p.count; i++) p.setY(i, .008 * (1 - Math.cos(uv.getX(i) * Math.PI * 384)));
   geometry.computeVertexNormals();
   return geometry;
+}
+
+/** Neighbouring closed doors only. The playable opening is a separate asset. */
+export function addDoorHardware(root: Group, x: number, floor: number, front: number, width: number,
+  finish: Material, handle: Material, pressed: boolean) {
+  const height = pressed ? 2.08 : 2.04;
+  const y = floor + 1.04;
+  for (const sign of [-1, 1]) {
+    box(root, [x + sign * width * .5, y, front], [.044, height, .064], finish, false);
+    box(root, [x, y + sign * (height * .5 - .03), front + .007], [width - .044, .06, .028], finish, false);
+  }
+  if (pressed) for (let j = 0; j < 6; j++) {
+    box(root, [x, floor + .19 + .075 * j, front + .005], [width - .16, .031, .026], finish, false);
+  }
+  const latch = x + width * .5 - .094;
+  box(root, [latch, floor + .98, front + .007], [.048, .15, .018], handle, false);
+  box(root, [latch, floor + 1.012, front + .032], [.022, .022, .044], handle, false);
+  box(root, [latch - .049, floor + 1.012, front + .053], [.116, .019, .018], handle, false);
+}
+
+/** Preserve the 58 cm cover, with a recessed seat below the cast bars. */
+export function addYardDrain(root: Group, floor: number, iron: Material) {
+  const recess = new MeshStandardMaterial({ color: 0x0b0d0c, roughness: .92 });
+  const x = 18, z = -11.2, y = floor + .012;
+  box(root, [x, floor + .001, z], [.58, .009, .58], recess, false);
+  for (const sign of [-1, 1]) {
+    box(root, [x + .272 * sign, y, z], [.036, .012, .58], iron, false);
+    box(root, [x, y, z + .272 * sign], [.508, .012, .036], iron, false);
+  }
+  box(root, [x, y, z], [.036, .012, .508], iron, false);
+  for (let i = -5; i <= 5; i++) for (const side of [-1, 1]) {
+    box(root, [x + side * .136, y, z + .046 * i], [.236, .012, .022], iron, false);
+  }
 }

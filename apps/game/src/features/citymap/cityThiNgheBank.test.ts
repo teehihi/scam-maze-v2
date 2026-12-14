@@ -1,5 +1,7 @@
+import { ShaderLib, type WebGLRenderer } from "three";
+import { StreetIrradiance } from "./streetIrradiance";
 import { expect, it } from "vitest";
-import { canalBankParts } from "./cityThiNgheBank";
+import { canalBankParts, canalMasonry } from "./cityThiNgheBank";
 import { THI_NGHE_DECK } from "./cityThiNgheBridge";
 
 it("keeps the raised bank inside blocked water and leaves every bridge open", () => {
@@ -15,4 +17,25 @@ it("keeps the raised bank inside blocked water and leaves every bridge open", ()
     }
     for (const d of decks) if (p.x - p.sx / 2 < d.x1 && p.x + p.sx / 2 > d.x0) throw Error("Intruded on deck");
   }
+});
+
+it("applies metre-scale concrete, runoff and local shadowing in the same draw", () => {
+  const canal = { x0: 120, x1: 720, z0: -312, z1: -288 };
+  const surface = canalMasonry(canal);
+  const sky = new StreetIrradiance([], []);
+  const restore = sky.receive(surface);
+  const shader = {
+    vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader,
+    uniforms: {} as Record<string, unknown>,
+  };
+  surface.onBeforeCompile(shader as Parameters<typeof surface.onBeforeCompile>[0], {} as WebGLRenderer);
+  expect(surface.map?.userData.src).toContain("concrete_wall_007-map");
+  expect(shader.vertexShader).toContain("fuv /= 2.350");
+  expect(shader.uniforms.uBankLimits).toEqual({ value: [-312, -288] });
+  expect(shader.uniforms.uStreetIrradiance).toEqual({ value: sky.texture });
+  expect(shader.fragmentShader).toContain("float waterSide");
+  expect(shader.fragmentShader).toContain("float slabMacro");
+  restore();
+  surface.dispose();
+  sky.texture.dispose();
 });

@@ -1,3 +1,5 @@
+import { windShelterUniforms } from "../world/windShelter";
+import { streetGlass } from "../world/streetGlass";
 import type { StreetSource } from "../../../citymap/saigonStreetLights";
 import { retainRainRoof } from "../world/cityRainShelterField";
 import { windVertex, windField } from "../world/windField";
@@ -106,6 +108,7 @@ function stopEnvironment(parent: T.Group, solids: Solid[], stopZ: number, destin
   const bench = material(0xabb6b8, 0.42, 0.65);
   const light = lamp(0xe9ebcb, 1.0);
   const glass = new T.MeshPhysicalMaterial({ color: 0x729c98, metalness: 0.23, roughness: 0.14, transparent: true, opacity: 0.23, side: T.DoubleSide, depthWrite: false, clearcoat: 0.7, envMapIntensity: 1.15 });
+  streetGlass(glass);
   const centre = BUS_SHELTER_ROOF.centerZ;
   const ends = [-2.39, -0.59, 1.12, 2.84, 4.63];
   for (const z of ends) {
@@ -269,6 +272,7 @@ export function buildStreet(
   });
   const floorColor = material(0x777b73, 0.91);
   const balconyGlass = new T.MeshStandardMaterial({ color: 0x34514e, metalness: 0.63, roughness: 0.29, envMapIntensity: 0.92 });
+  streetGlass(balconyGlass);
   const balconyShadow = material(0x242c2b, 0.82);
   const molding = material(0xaeb1a4, 0.72);
   const white = new T.MeshStandardMaterial({ color: 0xd7d5bc, map: wallMap, roughness: 0.91, polygonOffset: true, polygonOffsetFactor: -1 });
@@ -296,11 +300,12 @@ export function buildStreet(
       shader.uniforms.uWind = sway;
       shader.uniforms.uWindAmp = windAmp;
       shader.uniforms.uStreetWind = windField;
+      Object.assign(shader.uniforms, windShelterUniforms);
       shader.vertexShader = windVertex + "uniform float uWind, uWindAmp;\n" +
         shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
           vec3 p = (modelMatrix * vec4(position, 1.)).xyz;
           float ripple = sin(uWind * 6.4 + p.z * 3.15 + p.y * 1.72);
-          vec2 gust = streetGust(p.xz, uWind, ripple);
+          vec2 gust = streetGust(p, uWind, ripple);
           ${deformation}`);
       if (surface === leaves) shader.fragmentShader = shader.fragmentShader.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0

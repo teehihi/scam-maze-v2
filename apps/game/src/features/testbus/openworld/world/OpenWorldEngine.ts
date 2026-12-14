@@ -2628,7 +2628,7 @@ export class OpenWorldEngine {
     const atm = this.atmosphere.state;
 
     const shelter = indoors || viewMode ? 1 : this.atmosphere.rainShelter;
-    this.traffic.audio.setRain(atm.rainIntensity, atm.windStrength, atm.waterFilm,
+    this.traffic.audio.setRain(atm.rainIntensity, atm.windStrength * this.atmosphere.localWindRatio, atm.waterFilm,
       viewMode || indoors ? "awning" : this.atmosphere.rainRoof);
     SAIGON_SHADER_UNIFORMS.uSurfaceWind.value.set(atm.windX, atm.windZ).multiplyScalar(atm.windStrength);
     SAIGON_SHADER_UNIFORMS.uStandingWater.value = atm.puddles;

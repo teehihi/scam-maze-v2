@@ -1,3 +1,4 @@
+import { streetGlass } from "../testbus/openworld/world/streetGlass";
 import type { StageCityAsset } from "./cityAssetReveal";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -5,12 +6,11 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { CityRect } from "./cityGen";
 import { VEHICLES } from "./cityShowroom";
-import { VINFAST_BUILDING as B, VINFAST_LOT as LOT, VINFAST_X as CENTER, VINFAST_FLOOR_Y as GROUND,
+import { VINFAST_BUILDING as B, VINFAST_LOT as LOT, VINFAST_X as CENTER, VINFAST_FLOOR_Y as GROUND, VINFAST_CEILING as CEILING,
   VINFAST_DOOR_WIDTH as DOOR, VINFAST_CARS, vinfastWallColliders } from "./vinfastShowroomSite";
 
 const asset = (path:string) => `${import.meta.env.BASE_URL}assets/${path}`;
 const width = B.x1-B.x0, depth = B.z1-B.z0, middleZ = (B.z0+B.z1)/2;
-const CEILING = 4.83;
 type CanvasPaint = (p: CanvasRenderingContext2D, w: number, h: number) => void;
 function canvasMap(w:number,h:number,paint:CanvasPaint) {
   const canvas = document.createElement("canvas"); canvas.width=w; canvas.height=h;
@@ -78,32 +78,7 @@ function porcelain() {
   tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(width/.90,depth/.90);return tex;
 }
 
-/** Clip all three weather particle passes under this roof, leaving street rain visible. */
-function shelterFromRain(scene: T.Scene) {
-  const patched: { material:T.ShaderMaterial; vertex:string; fragment:string }[] = [];
-  const range = `vVinfastRain.x > ${B.x0} && vVinfastRain.x < ${B.x1} &&
-    vVinfastRain.z > ${B.z0} && vVinfastRain.z < ${B.z1} && vVinfastRain.y < 5.41`;
-  scene.getObjectByName("AAARealisticRainSystem")?.traverse(o => {
-    if (!(o instanceof T.Mesh || o instanceof T.LineSegments) || !(o.material instanceof T.ShaderMaterial)) return;
-    const material=o.material;
-    const out=/gl_Position = projectionMatrix \* viewMatrix \* vec4\((q|worldPos), 1\.0\);/;
-    const match=material.vertexShader.match(out);
-    if(!match) return;
-    patched.push({material,vertex:material.vertexShader,fragment:material.fragmentShader});
-    const varying="varying vec3 vVinfastRain;\n";
-    material.vertexShader=varying+material.vertexShader.replace(out,`vVinfastRain = ${match[1]};\n${match[0]}`);
-    material.fragmentShader=varying+material.fragmentShader.replace("void main() {",`void main() { if (${range}) discard;`);
-    material.needsUpdate=true;
-  });
-  return ()=>{
-    for(const {material,vertex,fragment} of patched){
-      material.vertexShader=vertex;material.fragmentShader=fragment;material.needsUpdate=true;
-    }
-  };
-}
-
-export function mountVinfastShowroom(parent:T.Object3D, scene:T.Scene, software:boolean, register:(r:CityRect)=>void, stage?:StageCityAsset) {
-  const restoreRain=shelterFromRain(scene);
+export function mountVinfastShowroom(parent:T.Object3D, software:boolean, register:(r:CityRect)=>void, stage?:StageCityAsset) {
   const root=new T.Group();root.name="saigon-vinfast-public-showroom";parent.add(root);
   const body=new T.Group();body.name="vinfast-showroom-architecture";body.position.y=GROUND;root.add(body);
   const display=new T.Group();display.name="vinfast-showroom-display-cars";display.position.y=GROUND;root.add(display);
@@ -118,6 +93,7 @@ export function mountVinfastShowroom(parent:T.Object3D, scene:T.Scene, software:
   const ceramic=new T.MeshStandardMaterial({map:texture(porcelain()),roughness:.39,metalness:.06});
   const glass=new T.MeshPhysicalMaterial({color:"#8ac4e1",metalness:.07,roughness:.22,transparent:true,opacity:.14,
     depthWrite:false,side:T.DoubleSide,clearcoat:.7});
+  streetGlass(glass);
   const paleGlass=new T.MeshBasicMaterial({color:"#c3def4",transparent:true,opacity:.08,depthWrite:false,side:T.DoubleSide});
   const panel=(t:T.Texture,emissive:number)=>new T.MeshStandardMaterial({map:texture(t),emissiveMap:t,emissive:"#dbeaff",emissiveIntensity:emissive,roughness:.58,side:T.DoubleSide});
   const fascia=panel(facadeMap("front"),.19), interiorSign=panel(facadeMap("interior"),.27);
@@ -388,7 +364,7 @@ export function mountVinfastShowroom(parent:T.Object3D, scene:T.Scene, software:
       towerType.emissiveIntensity=.10+night*.57;
     },
     dispose(){
-      gone=true;restoreRain();root.removeFromParent();disposeVehicles(display);
+      gone=true;root.removeFromParent();disposeVehicles(display);
       for(const child of body.children)if(child instanceof T.Mesh)child.geometry.dispose();
       batch.forEach((_,m)=>m.dispose());ownTextures.forEach(t=>t.dispose());
     },

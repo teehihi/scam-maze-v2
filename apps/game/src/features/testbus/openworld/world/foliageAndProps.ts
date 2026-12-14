@@ -1,3 +1,4 @@
+import { windShelterUniforms } from "./windShelter";
 import { botanicalWind, windVertex, windField } from "./windField";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -288,6 +289,7 @@ export function buildRealisticPottedPlants(
       shader.uniforms.uTime = windUniforms.time;
       shader.uniforms.uAmp = windUniforms.amp;
       shader.uniforms.uStreetWind = windField;
+      Object.assign(shader.uniforms, windShelterUniforms);
       shader.vertexShader = windVertex + "uniform float uTime, uAmp;\n" +
         shader.vertexShader.replace("#include <begin_vertex>", botanicalWind(.049, "uTime", "uAmp"));
     };
@@ -410,6 +412,7 @@ export class SaigonBotanicalBatch {
         shader.uniforms.uTime = windUniforms.uTime;
         shader.uniforms.uWind = windUniforms.uWind;
         shader.uniforms.uStreetWind = windField;
+        Object.assign(shader.uniforms, windShelterUniforms);
         shader.vertexShader = windVertex + "uniform float uTime, uWind;\n" +
           shader.vertexShader.replace("#include <begin_vertex>", botanicalWind(scaleAmp, "uTime", "uWind"));
       };

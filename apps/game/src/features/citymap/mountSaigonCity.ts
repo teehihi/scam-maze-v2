@@ -20,7 +20,7 @@ import { browserFrameWork } from "../../game/world/streaming/frameWorkQueue";
 import { mountCityDeadEndCaps, mountVinfastCurbHoarding, planCityDeadEndCaps, planVinfastCurbHoarding } from "./cityDeadEndHoarding";
 import { createCityDisplayCars } from "./cityDisplayCars";
 import { displayCarFootprint, GARAGE_DISPLAY_CARS, SHOWROOM_DISPLAY_CARS } from "./cityDisplayCarPlan";
-import { VINFAST_FLOOR_Y, VINFAST_X } from "./vinfastShowroomSite";
+import { showroomGlassRain, VINFAST_FLOOR_Y, VINFAST_X } from "./vinfastShowroomSite";
 import { RESIDENCE_GARAGE, RESIDENCE_POOL } from "./cityResidenceAmenitiesPlan";
 import { createCityAssetReveal, createCityGeometryWarmup } from "./cityAssetReveal";
 import { createCityAmbientQueue } from "./cityAmbientQueue";
@@ -193,6 +193,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     engine.atmosphere.setStreetLighting();
     engine.atmosphere.setCityRainCovers([]);
     engine.traffic.audio.setRainSurroundings(0, 0);
+    engine.traffic.audio.setRainOnGlass(0);
     if(lttWestMouthOpen)engine.districts.setLttRiversideWestMouth?.(false);
     ambientQueue?.dispose();
     stopBuildingAssets?.();
@@ -513,7 +514,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       });
       if (layer.vinfastSiteReady) {
         unregisterDisplayCars = spot => registerLotSolid(displayCarFootprint(spot));
-        vinfast = mountVinfastShowroom(root, engine.scene, software, registerLotSolid, assetReveal.stage);
+        vinfast = mountVinfastShowroom(root, software, registerLotSolid, assetReveal.stage);
         if (!ambientQueue) vinfastStaff = mountVinfastStaff(root, layer.surface, software);
       }
       showroom = mountCityShowroom(root, city, layer.surface, software, protectedSolidRects, registerLotSolid, assetReveal.stage);
@@ -855,6 +856,11 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           }
           const nearGround = 1 - THREE.MathUtils.smoothstep(earY, 3, 11);
           engine.traffic.audio.setRainSurroundings(layer.foliageAt(x, z) * nearGround, water * nearGround);
+        }
+        if (vinfast) {
+          const air = engine.atmosphere.state;
+          engine.traffic.audio.setRainOnGlass(showroomGlassRain(x,earY,z,
+            air.windX * air.windStrength, air.windZ * air.windStrength));
         }
         if(alexAssetsReady)alexSun?.update(x,z,elapsedSeconds);
         const { nightFactor, wetness, timeOfDay, rainIntensity } = engine.atmosphere.state;

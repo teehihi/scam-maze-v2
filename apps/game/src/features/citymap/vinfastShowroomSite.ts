@@ -7,6 +7,29 @@ export const VINFAST_BUILDING = { x0: 159.94, x1: 175.81, z0: -63.55, z1: -43.85
 export const VINFAST_X = (VINFAST_BUILDING.x0 + VINFAST_BUILDING.x1) / 2;
 export const VINFAST_DOOR_WIDTH = 3.26;
 export const VINFAST_FLOOR_Y = .158;
+export const VINFAST_CEILING = 4.83;
+// Use the underside of the roof slab, including the coping, for all passes.
+export const VINFAST_ROOF = {
+  x0: VINFAST_BUILDING.x0 - .10, x1: VINFAST_BUILDING.x1 + .10,
+  z0: VINFAST_BUILDING.z0 - .03, z1: VINFAST_BUILDING.z1 + .03,
+  roofY: VINFAST_FLOOR_Y + VINFAST_CEILING + .51 - .085, surface: "showroom",
+} as const;
+
+/** Front panes face -Z, and the short return on the right faces +X.
+ * The open sliding doorway and rear service wall are not glass. */
+export function showroomGlassRain(x: number, y: number, z: number, wx: number, wz: number) {
+  const b = VINFAST_BUILDING;
+  if (x < b.x0-4 || x > b.x1+4 || z < b.z0-4 || z > b.z0+13 || y > VINFAST_ROOF.roofY) return 0;
+  const gap = Math.max(0, VINFAST_DOOR_WIDTH/2 - Math.abs(x-VINFAST_X), b.x0+.18-x, x-b.x1+.18);
+  const front = Math.hypot(gap,z-b.z0-.02);
+  const side = Math.hypot(x-b.x1+.08,Math.max(0,b.z0-z,z-b.z0-8.9));
+  const toFront = Math.max(0,1-front/4);
+  const toSide = Math.max(0,1-side/4);
+  return Math.min(1,Math.max(
+    toFront * toFront * (.22 + Math.max(0,wz)),
+    toSide * toSide * (.22 + Math.max(0,-wx)),
+  ));
+}
 
 export const VINFAST_CARS = [
   { model:"vf5", x:162.35, z:-58.61, yaw:Math.PI+.16 },
