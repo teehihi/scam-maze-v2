@@ -58,3 +58,6 @@ fixture is not part of the production bundle or an end-to-end Chapter 1 run.
   in for pickup and out after setdown; the same glass then moves rigidly
   with the tray. An actual-GLB ray test checks the centre and 12 points
   around the foot against the steel and the ceramic plate.
+- Dining HUD only prompts available actions. Eating, swallowing, sipping,
+  delivery and returning the bowl are shown through animation without text.
+  While the pour control is held, only its keycap highlights.

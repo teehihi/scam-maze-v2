@@ -324,17 +324,6 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
       disabled={!!line || disabled} onClick={()=>choose(code)}>
       <kbd aria-hidden="true" className={STREET_ACTION.keycap}>{code.replace(/Key|Digit/,'')}</kbd><span>{label}</span>
     </button>;
-  const captions: Record<RiceStatus, string> = vi ? {
-    pour:'Thả để dừng chế nước mắm', redock:'Đặt chén xuống',
-    delivery:'Cơm sắp tới…', sip:'Đang uống trà đá', waiting:'Chị đang chuẩn bị món…', loading:'Đang dọn bàn…', unavailable:'Không tải được món hoặc tay Alex.',
-    ready:'Ăn', away:'Ngồi lại', grasp:'Cầm muỗng', lower:'Đưa muỗng xuống',
-    scoop:'Xúc cơm', lift:'Đưa lên miệng', eat:'Ăn', chew:'Nhai', swallow:'Nuốt', return:'Hạ muỗng',
-  } : {
-    pour:'Release to stop pouring', redock:'Returning the bowl',
-    delivery:'Almost ready…', sip:'Drinking iced tea', waiting:'Preparing your meal…', loading:'Setting the table…', unavailable:'Could not load the meal or hand.',
-    ready:'Take a bite', away:'Sit back down', grasp:'Picking up spoon', lower:'Reaching for rice',
-    scoop:'Scooping', lift:'Lifting', eat:'Taking a bite', chew:'Chewing', swallow:'Swallowing', return:'Lowering spoon',
-  };
   const plate = order && !order.paid;
   const showingMenu = line === menuLine && menu;
   const complete = order?.bites === mouthfuls.length;
@@ -344,14 +333,18 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     className="rice-context-action" onClick={()=>choose(code)}>
     <kbd aria-hidden="true">{code.replace(/Key|Digit/,'')}</kbd><span>{label}</span>
   </button>;
-  if (plate&&order.served&&!line) return (
+  if (plate&&!line) return (
+    // Only actionable controls. The animation itself shows what Alex is doing.
     <div data-touch className="absolute inset-0 z-30 pointer-events-none">
       <section className="rice-context-stack" aria-label={vi?'Tương tác bữa ăn':'Dining actions'}>
-        {status==='ready'&&<>
-          {!complete&&contextControl('KeyE',captions.ready)}
+        {!order.seat&&contextControl('KeyE',vi?'Chọn chỗ này':'Choose this place')}
+        {order.seat&&!order.served&&status==='waiting'&&teaAvailable&&contextControl('KeyG',vi?'Uống trà đá':'Drink iced tea')}
+        {order.served&&status==='ready'&&<>
+          {!complete&&contextControl('KeyE',vi?'Ăn':'Eat')}
           {teaAvailable&&contextControl('KeyG',vi?'Uống trà đá':'Drink iced tea')}
         </>}
-        {((status==='ready'&&sauceAvailable)||status==='pour')&&<button key="pour-sauce" type="button" className="rice-context-action touch-none select-none"
+        {order.served&&((status==='ready'&&sauceAvailable)||status==='pour')&&<button key="pour-sauce" type="button" className="rice-context-action touch-none select-none" data-held={status==='pour'}
+            aria-label={vi?'Giữ H để rưới nước mắm':'Hold H to pour fish sauce'}
             onPointerDown={e=>{
               if(status!=='ready'||e.button!==0||!e.isPrimary)return;
               e.preventDefault();
@@ -362,13 +355,11 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
             onPointerCancel={()=>driver.current?.releaseSauce()}
             onLostPointerCapture={()=>driver.current?.releaseSauce()}
             onContextMenu={e=>e.preventDefault()}>
-            <kbd aria-hidden="true">H</kbd><span>{status==='pour'?captions.pour:vi?'Giữ để chế nước mắm':'Hold to pour fish sauce'}</span>
+            <kbd aria-hidden="true">H</kbd><span>{vi?'Rưới nước mắm':'Pour fish sauce'}</span>
           </button>}
-        {status==='ready'&&contextControl('KeyF',vi?'Ăn xong':'Finish meal')}
-        {status==='away'&&<>{contextControl('KeyE',captions.away)}{contextControl('KeyF',vi?'Ăn xong':'Finish meal')}</>}
+        {order.served&&status==='ready'&&contextControl('KeyF',vi?'Ăn xong':'Finish meal')}
+        {order.served&&status==='away'&&<>{contextControl('KeyE',vi?'Ngồi lại':'Sit down')}{contextControl('KeyF',vi?'Ăn xong':'Finish meal')}</>}
         {status==='unavailable'&&contextControl('KeyE',vi?'Tải lại':'Retry')}
-        {!['ready','away','unavailable','pour'].includes(status)&&<span data-rice-status={status} role="status"
-          className="rice-context-caption">{captions[status]}</span>}
       </section>
     </div>
   );
@@ -385,11 +376,8 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
         {line === casualRiceReply.id ? casualRiceReply[lang] : mission03V6Lines[line][lang]}
       </NarrativeSubtitle>
     </div>}
-    {(!line || showingMenu) && <section className={`${STREET_ACTION.panel} ` + (plate
-      ? 'pointer-events-auto absolute bottom-[10%] left-[2%] max-w-[min(96vw,15rem)] [@media(max-width:1050px)]:flex [@media(max-width:1050px)]:max-w-[96vw] [@media(max-width:1050px)]:flex-wrap [@media(max-width:1050px)]:items-center [@media(max-width:1050px)]:text-xs px-2 py-1.5'
-      : 'pointer-events-auto absolute left-1/2 max-w-[94%] -translate-x-1/2 overflow-auto p-3 ' +
-        (showingMenu ? 'bottom-[26%] max-h-[60%]' : 'bottom-[12%] max-h-[74%]')) + ' ' + STREET_ACTION.label}>
-      {!plate ? <>
+    {(!line || showingMenu) && <section className={`${STREET_ACTION.panel} ${STREET_ACTION.label} pointer-events-auto absolute left-1/2 max-w-[94%] -translate-x-1/2 overflow-auto p-3 ` +
+        (showingMenu ? 'bottom-[26%] max-h-[60%]' : 'bottom-[12%] max-h-[74%]')}>
         {menu && <div className="grid w-[min(87vw,29rem)] grid-cols-2 gap-2">
           {dishes.map((id,i) =>
             <button type="button" key={id} disabled={!!line || cash<riceMenu[id].price} onClick={()=>choose('Digit'+(i+1))}
@@ -403,13 +391,6 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
           {button('KeyE',menu ? vi?'Không mua':'No thanks' : vi?'Quán cơm · Xem thực đơn':'Rice stall · View menu')}
           {!menu && !declined && !order && button('KeyX',vi?'Không mua':'No thanks')}
         </div>}
-      </> : <>
-        {!order.seat ? button('KeyE',vi?'Chọn chỗ này':'Choose this place') : <>
-          <p className="px-2 py-2" data-rice-status={status}>{captions[status]}</p>
-          {status==='unavailable'&&button('KeyE',vi?'Tải lại':'Retry')}
-          {status==='waiting'&&teaAvailable&&button('KeyG',vi?'Uống trà đá':'Drink iced tea')}
-        </>}
-      </>}
     </section>}
   </div>;
 }
