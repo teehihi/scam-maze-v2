@@ -232,7 +232,7 @@ export function mountRiceKitchen(world: OpenWorldEngine, surface: Object3D, grou
       let wiping:Vector3|undefined;
       if(staff&&!serving){
         const goal=state.work&&live?grillGrip(state.work):undefined;
-        let focus=goal?rig.root.localToWorld(goal.contact.clone()):rig.root.localToWorld(grillPivot.clone().set(-.34,.90,-.14));
+        let focus=goal?rig.root.localToWorld(goal.grip.clone().lerp(goal.contact,goal.lift)):rig.root.localToWorld(grillPivot.clone().set(-.34,.90,-.14));
         let grip=goal?rig.root.localToWorld(goal.grip.clone()):undefined;
         let hand:'left'|'right'|'push'|undefined;
         let atGrill=false;

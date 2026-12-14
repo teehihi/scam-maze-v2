@@ -4,6 +4,10 @@ export const grillPivot = new T.Vector3(-1.067,.797,.012);
 const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 const cutSites=[v(-1.171,.797,-.058),v(-1,.797,-.047),v(-1.078,.797,.094)];
 const TOOL_STROKE=v(0,-.64,.768).normalize();
+const TONGS_REST=v(-1.29,.831,-.307);
+const TONGS_REST_ROTATION=new T.Quaternion().setFromEuler(new T.Euler(0,Math.PI/2,-.04));
+const TOOL_FORWARD=v(0,0,1);
+const HANDLE_OFFSET=.062;
 const travel = (n:number) => smooth((n-.29)/.50);
 const raw = (i:number) => v(-.945+(i-1)*.018,.799+i*.014,-.270+(i-1)*.014);
 const done = (i:number) => v(-1.189+(i-1)*.019,.799+i*.015,-.274-(i-1)*.014);
@@ -27,8 +31,17 @@ export function grillGrip(work:RiceWork) {
   const carry = travel(p);
   const contact = start.clone().lerp(end,carry);
   contact.y += Math.sin(Math.PI*carry)*(kind==='flip'?.088:.145);
-  return {contact,turned:kind==='flip'?Math.PI*smooth((p-.40)/.24):kind==='plate'?Math.PI:0,
-    clamped:p>=.28&&p<=.80,grip:contact.clone().addScaledVector(TOOL_STROKE,-.183)};
+  const clamped=p>=.28&&p<=.80;
+  const turned=kind==='flip'?Math.PI*smooth((p-.40)/.24):kind==='plate'?Math.PI:0;
+  // Reach the parked handle first. At the end, the chop is already parked
+  // before the hand returns the tool. Both ends match the physical rest pose.
+  const lift=smooth((p-.05)/.23)*(1-smooth((p-.81)/.17));
+  const toolRotation=TONGS_REST_ROTATION.clone().slerp(
+    new T.Quaternion().setFromUnitVectors(TOOL_FORWARD,TOOL_STROKE)
+      .multiply(new T.Quaternion().setFromAxisAngle(TOOL_FORWARD,turned*.35)),lift);
+  const restGrip=TOOL_FORWARD.clone().multiplyScalar(HANDLE_OFFSET).applyQuaternion(TONGS_REST_ROTATION).add(TONGS_REST);
+  const grip=restGrip.lerp(contact.clone().addScaledVector(TOOL_STROKE,-.183),lift);
+  return {contact,turned,clamped,grip,lift,toolRotation};
 }
 
 type CutMaterial = {material:T.MeshStandardMaterial; cook:T.Vector2};
@@ -230,15 +243,17 @@ export function mountRiceGrillLife(root:T.Group,source:T.Group,tongs:T.Group) {
         for(const m of materials[i])m.cook.set(item.a,item.b);
       }
       serviceTongs.visible=state.phase!=='closed'&&state.phase!=='packing';
-      if(hand&&held){
-        serviceTongs.position.copy(held).addScaledVector(TOOL_STROKE,-.062);
-        // Positive Z is the tip direction in the original service tongs GLB.
-        serviceTongs.quaternion.setFromUnitVectors(z,TOOL_STROKE);
-        serviceTongs.rotateZ(hand.turned*.35);
+      if(hand&&held&&hand.lift>0){
+        // The handle and palm share the same offset in every orientation.
+        // Smooth residual IK error back to the physical rest at both ends.
+        serviceTongs.position.copy(hand.grip).lerp(held,hand.lift)
+          .sub(TOOL_FORWARD.clone().multiplyScalar(HANDLE_OFFSET).applyQuaternion(hand.toolRotation));
+        serviceTongs.quaternion.copy(hand.toolRotation);
         serviceTongs.children.forEach((part,i)=>part.rotation.y=(i===0?-1:1)*(hand.clamped?.006:.11));
       } else {
-        serviceTongs.position.set(-1.29,.831,-.307);
-        serviceTongs.rotation.set(0,Math.PI/2,-.04);
+        serviceTongs.position.copy(TONGS_REST);
+        serviceTongs.quaternion.copy(TONGS_REST_ROTATION);
+        serviceTongs.children.forEach((part,i)=>part.rotation.y=(i===0?-1:1)*.11);
       }
     }
   };

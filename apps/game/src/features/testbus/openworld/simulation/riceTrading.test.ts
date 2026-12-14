@@ -45,6 +45,25 @@ describe('Hạnh calendar + stock',()=>{
       expect(socket(.54).contact.y).toBeGreaterThan(Math.max(socket(0).contact.y,socket(1).contact.y)+.06);
     }
   });
+  it('starts and ends each pass at the physical tongs rack, before and after handling food',()=>{
+    for(const kind of ['load','plate','flip'] as const){
+      for(const slot of [0,1,2]){
+        const pose=(progress:number)=>grillGrip({kind,slot,progress});
+        const parked=pose(0), returned=pose(1);
+        expect(parked.lift).toBe(0);
+        expect(returned.lift).toBe(0);
+        expect(parked.grip.distanceTo(returned.grip)).toBeLessThan(1e-7);
+        expect(parked.toolRotation.angleTo(returned.toolRotation)).toBeLessThan(1e-7);
+        expect(pose(.01).grip.distanceTo(parked.grip)).toBeLessThan(1e-7);
+        expect(pose(.995).grip.distanceTo(returned.grip)).toBeLessThan(1e-7);
+        expect(pose(.28).lift).toBe(1);
+        expect(pose(.80).lift).toBe(1);
+        for(const edge of [.05,.28,.81,.98]){
+          expect(pose(edge-.0001).grip.distanceTo(pose(edge+.0001).grip)).toBeLessThan(.001);
+        }
+      }
+    }
+  });
   it('clips rain only inside the open octagon and below the cloth',()=>{
     const cover={x:11,z:-21,y:2.2,radius:1.05,rise:.46};
     expect(underVendorCanopy(cover,11,2.6,-21)).toBe(true);
