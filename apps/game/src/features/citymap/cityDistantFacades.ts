@@ -165,6 +165,12 @@ export function addDistantFacadeLayer(
         vCityDistantAmount = uCityDistantReady * .92;
       }
       vCityTubeStyle = -1.0;
+      // Backs of ordinary townhouses can face a second street. Their vents
+      // and upstairs rooms must survive the transition to close plaster.
+      if (canalCode < .5 && dot(normal.xz,frontage) < -.5) {
+        vCityTubeStyle = -2.;
+        vCityDistantUv.x = uv.x * facadePitch(faceWidth,4.25);
+      }
       if (tube > .5) {
         // The same three midrise patterns can also dress just the front of a podium.
         float podium = step(20.5,canalCode);
@@ -213,6 +219,39 @@ export function addDistantFacadeLayer(
       // Three defines USE_INSTANCING only on the vertex shader. Non-instanced
       // draws supply a zero blend instead of depending on a fragment macro.
       // Variant and weight are per wall instance/face, so mip derivatives stay stable.
+      #ifdef SAIGON_FACADE_SURFACE
+      if (vCityTubeStyle < -1.5) {
+        // The scanned stucco is continuous across the back. No ground-floor
+        // shop signs or roller doors. The same opening drives colour, gloss,
+        // interior light and the reflection of surrounding buildings.
+        vec2 bay = floor(vCityDistantUv);
+        vec2 cell = fract(vCityDistantUv);
+        vec2 aa = max(vec2(.002),fwidth(vCityDistantUv)*.65);
+        float visibleBay = 1.-smoothstep(.10,.25,max(aa.x,aa.y));
+        suiteId = bay + vec2(vFacadePosition.w*53.,12.);
+        float plan = lotNoise(vec2(suiteId.x,3.));
+        float chance = lotNoise(suiteId + vec2(21.,4.));
+        bool vent = bay.y < .5 || plan < .24;
+        vec2 span = vent ? vec2(.101,.059) : vec2(.128+.062*plan,.196);
+        vec2 delta = cell - vec2(.35+.30*plan,vent ? .72 : .54);
+        vec2 opening = span-abs(delta);
+        float includeBay = visibleBay*smoothstep(.11,.18,chance);
+        vec2 frame = smoothstep(-aa,aa,opening+vec2(.018,.022));
+        vec2 pane = smoothstep(-aa,aa,opening);
+        float frameMask = includeBay*frame.x*frame.y;
+        float div = vent ? abs(delta.y) : abs(delta.x);
+        float barAA = vent ? aa.y : aa.x;
+        float mullion = smoothstep(.008-barAA,.008+barAA,div);
+        paneUv = .5+delta/(span*2.);
+        paneMask = includeBay*pane.x*pane.y*mullion*(vent ? .27 : .95);
+        float sill = 1.-smoothstep(.012,.027+aa.y,abs(delta.y+span.y+.033));
+        float drip = smoothstep(-.22,-.05,delta.y+span.y) * (1.-smoothstep(-.04,.0,delta.y+span.y));
+        float under = includeBay * (1.-smoothstep(-.03,.016+aa.x,-opening.x));
+        sampledDiffuseColor.rgb *= 1.+under*(.21*sill-.28*drip);
+        sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb,vec3(.12,.135,.127),frameMask);
+        sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb,vec3(.028,.045,.052),paneMask);
+      } else
+      #endif
       if (vCityDistantAmount > .002) {
         float glassCoverage = 0.;
         vec2 atlasCell = vec2(mod(vCityDistantTile,3.0),1.0-floor(vCityDistantTile/3.0));
@@ -235,7 +274,9 @@ export function addDistantFacadeLayer(
         vec2 atlasScale = vec2(.958/3.0,.958*bandHeight/2.0);
         vec2 atlasOrigin = (atlasCell+vec2(.021,.021+.958*bandStart))/vec2(3.0,2.0);
         vec2 at = atlasOrigin+fract(faceUv)*atlasScale;
-        vec2 gradScale = atlasScale * (canal ? 1.35 * vec2(1.0,yScale) : vec2(1.0));
+        // The band already spans only the source floor's fraction of
+        // the atlas. Use the actual footprint before wrapping at a bay.
+        vec2 gradScale = atlasScale * (canal ? vec2(1.0,yScale) : vec2(1.0));
         vec3 faceAlbedo = textureGrad(uCityDistantAtlas,at,dFdx(vCityDistantUv)*gradScale,dFdy(vCityDistantUv)*gradScale).rgb;
         if (vCityTubeStyle > 1.5 && vCityTubeStyle < 2.5 && !blindBase) {
           vec2 f = fract(faceUv);

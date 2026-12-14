@@ -1,4 +1,5 @@
 import * as T from "three";
+import { galvanizedSignal, restoreSignalSteel } from "./signalSteel";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { TRAFFIC_SIGNAL_GLB } from "../../../../config/assetPaths";
@@ -72,12 +73,25 @@ export function resetTrafficSignalTemplate(): void {
 
 /** Marks shadow casters (pole, arm, bodies) once on the template so every clone inherits the flags. */
 export function prepareTemplate(root: T.Object3D): TrafficSignalTemplate {
+  const finishes = new Map<T.MeshStandardMaterial,T.MeshStandardMaterial>();
   root.traverse((o) => {
     const mesh = o as T.Mesh;
     if (!mesh.isMesh) return;
     const casts = o.name === SIGNAL_NODES.pole || o.name === SIGNAL_NODES.arm || o.name.endsWith("_body");
     mesh.castShadow = casts;
     mesh.receiveShadow = false;
+    const mast = o.name === SIGNAL_NODES.pole;
+    if ((mast || o.name === SIGNAL_NODES.arm) && mesh.material instanceof T.MeshStandardMaterial) {
+      const geometry = restoreSignalSteel(mesh.geometry, mesh.position, mesh.scale, mast);
+      if (!geometry) return;
+      let steel = finishes.get(mesh.material);
+      if (!steel) {
+        steel = galvanizedSignal(mesh.material);
+        finishes.set(mesh.material, steel);
+      }
+      mesh.geometry = geometry;
+      mesh.material = steel;
+    }
   });
   return { root };
 }

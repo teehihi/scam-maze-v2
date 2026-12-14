@@ -23,6 +23,7 @@ export function installQ10PaverWeather(material: Material, wetness: Wetness, ove
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `
         #include <common>
+        #define SAIGON_Q10_PAVING
         uniform float uPaverWet;
         uniform float uPaverStanding, uPaverFilm;
         ${water ? groundShelterGLSL : ""}
@@ -43,6 +44,7 @@ export function installQ10PaverWeather(material: Material, wetness: Wetness, ove
         float pavementRoughness = 0.94;
         vec2 bevelSlope = vec2(.0);
         float groutWater = .0;
+        float paverSheen = 0.;
         #ifdef USE_MAP
         ${overlay ? "if (alexWalk)" : ""}
         {
@@ -67,6 +69,10 @@ export function installQ10PaverWeather(material: Material, wetness: Wetness, ove
           float cement = smoothstep(.58, .97, wear * .76 + lot * .24);
           vec3 pigment = mix(vec3(.78,.41,.35),vec3(.85,.63,.55),cement);
           pigment = mix(pigment, vec3(.52,.49,.45), grout);
+          // A few millimetres of settlement across a 38 cm tile break up
+          // long specular streaks. Suppress the slope on distant tiles.
+          vec2 tilt = vec2(lot,paverHash(floor(paver*4.)+vec2(11.,28.))) - .5;
+          bevelSlope += tilt * (.093*detail);
           float retention = smoothstep(.24, .79, wear * .88 + (1.0 - lot) * .12);
           float exposure = ${water ? "uPaverWet > 0.0 ? groundExposure(vec3(paver.x/.66,.16,-paver.y/.66)) : 1.0" : "1.0"};
           float damp = smoothstep(.015, .87, uPaverWet * exposure * (.93 + grout * .65 + retention * .23));
@@ -75,6 +81,8 @@ export function installQ10PaverWeather(material: Material, wetness: Wetness, ove
           diffuseColor.rgb *= pigment * (.82 + .20 * lot + .16 * wear)
                              * (1.0 - damp * .31 - film * .14 - groutWater * .11);
           pavementRoughness = .94 - .10 * lot - .18 * damp - .27 * film - .24 * groutWater;
+          float glaze = mix(.83,.25,cement) * (.53 + .47*retention);
+          paverSheen = film * mix(glaze*(1.-.63*grout),.94,groutWater);
         }
         #endif
         #include <color_fragment>

@@ -175,7 +175,8 @@ export function buildBoardingHouse(
   tinRoof.side = T.DoubleSide;
   tinRoof.normalScale.setScalar(.18); // Most of the rib slope now comes from geometry.
   const pvcPipe = material(0x7c8e9c, 0.36, 0.12);
-  const bluePlastic = material(0x1f62b5, 0.34, 0.04);
+  const bluePlastic = material(0x3a608c, .59);
+  const casing = enamelledSteel(material(0xbebfb6, .65));
   const redPaint = material(0xb52424, 0.38, 0.3);
   const woodDoor = stainedOak();
   const blueDoor = enamelledSteel(material(0x3a6475, .52));
@@ -616,7 +617,10 @@ export function buildBoardingHouse(
   rod(root, [19.45, Y1, -14.55], [19.45, Y2 + 2.8, -14.55], 0.042, pvcPipe);
 
   // 2. Wall-mounted Electric Meter Bank (Đồng Hồ Điện P.6.06–6.08) + tangled overhead cables
-  box(root, [24.85, Y2 + 1.55, -14.58], [0.76, 0.48, 0.14], material(0xd8dcd6, 0.55));
+  // Leave 18 mm between the painted cover and the return wall. They
+  // used to share a depth plane when looking along the balcony.
+  box(root, [24.85, Y2 + 1.55, -14.562], [.76, .48, .14], casing);
+  box(root, [24.85, Y2 + 1.82, -14.56], [.136, .083, .08], pvcPipe, false);
   for (let m = 0; m < 3; m++) {
     box(root, [24.62 + m * 0.23, Y2 + 1.58, -14.5], [0.16, 0.22, 0.08], glass, false);
     box(root, [24.62 + m * 0.23, Y2 + 1.4, -14.5], [0.12, 0.06, 0.05], darkIron, false);
@@ -639,12 +643,20 @@ export function buildBoardingHouse(
   }
 
   // 3. Outdoor AC Condenser Units (Dàn nóng máy lạnh) with fan grilles & brackets
-  const casing = material(0xdcdad2, .62, .06);
   for (const [ax, ay, az] of [[25.8, Y2 + 2.2, -14.32], [29.4, Y2 + 2.2, -14.32], [26.0, Y1 + 2.25, -14.32]]) {
     box(root, [ax, ay, az], [0.78, 0.54, 0.3], casing);
     condenserFan(root, ax-.12, ay, az+.15, .19, darkIron, aluFrame);
-    box(root, [ax - 0.28, ay - 0.3, az - 0.02], [0.04, 0.04, 0.34], darkIron, false);
-    box(root, [ax + 0.28, ay - 0.3, az - 0.02], [0.04, 0.04, 0.34], darkIron, false);
+    // The cantilevers reach through the plaster and have a diagonal
+    // brace. The insulated line turns back into the wall beside the unit.
+    for (const side of [-.28, .28]) {
+      const x = ax + side;
+      box(root, [x, ay - .288, az - .102], [.041,.042,.516], darkIron, false);
+      rod(root, [x,ay-.30,az+.041], [x,ay-.485,az-.356], .014, darkIron);
+    }
+    tube(root, [
+      [ax+.38,ay-.07,az], [ax+.434,ay-.13,az-.044],
+      [ax+.459,ay-.208,az-.162], [ax+.464,ay-.158,az-.37],
+    ], .024, pvcPipe, 10);
   }
 
   // 4. Resident Shoe Racks, Wall Fire Extinguisher, Saigon Plastic Stools & Drainage Grate

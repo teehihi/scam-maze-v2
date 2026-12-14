@@ -109,6 +109,10 @@ describe("coarse residential walls", () => {
     expect(shader.vertexShader).toContain("distance(cameraPosition,boxCenter)");
     expect(shader.vertexShader).toContain("abs(normal.y)");
     expect(shader.vertexShader).toContain("max(canalFront,canalFlank)");
+    expect(shader.vertexShader).toContain("dot(normal.xz,frontage) < -.5");
+    expect(shader.fragmentShader).toContain("vCityTubeStyle < -1.5");
+    expect(shader.fragmentShader).toContain("paneMask = includeBay*pane.x*pane.y");
+    expect(shader.fragmentShader).toContain("vec2(1.0,yScale)");
     expect(shader.fragmentShader).toContain("lowerBand && vCityCanalFacade > 1.5");
     expect(shader.fragmentShader).toContain("textureGrad(uCityDistantAtlas");
     expect(shader.fragmentShader).not.toContain("#include <map_fragment>");

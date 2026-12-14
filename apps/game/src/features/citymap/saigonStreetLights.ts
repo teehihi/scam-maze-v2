@@ -119,6 +119,11 @@ export const streetLightFinish = /* glsl */`
     #ifdef SAIGON_ROAD_FINISH
       film = roadFilm;
       depth = roadPuddle;
+    #elif defined(SAIGON_Q10_PAVING)
+      // The pavement finish already includes roof cover and different
+      // retention on exposed tile, pore-filled repairs and recessed grout.
+      film = paverSheen;
+      depth = groutWater;
     #elif defined(SAIGON_GROUND_SHELTER)
       if (film > .001) film *= groundExposure(vStreetPoint);
     #endif

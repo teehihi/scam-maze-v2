@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as T from "three";
 import { SaigonRoadGraph } from "../traffic";
-import { createMastArmSignal, signalLampMaterial } from "./mastArmSignal";
+import { createMastArmSignal, createSignalLamps, signalLampMaterial } from "./mastArmSignal";
 import {
   EASTBOUND,
   NORTHBOUND,
@@ -98,6 +98,23 @@ describe("mast-arm signal model", () => {
 });
 
 describe("signalLampMaterial", () => {
+  it("keeps all three phases distinct below the highlight shoulder, without sharing state across approaches", () => {
+    const { r, y, g } = createSignalLamps();
+    const red = r.emissive.clone().multiplyScalar(3.8);
+    const amber = y.emissive.clone().multiplyScalar(3.5);
+    const green = g.emissive.clone().multiplyScalar(3.6);
+    expect(red.r).toBeGreaterThan(.8);
+    expect(red.g).toBeLessThan(.05);
+    expect(amber.r).toBeGreaterThan(.8);
+    expect(amber.g).toBeGreaterThan(.27);
+    expect(amber.b).toBeLessThan(.04);
+    expect(green.g).toBeGreaterThan(.38);
+    expect(green.g).toBeGreaterThan(3 * Math.max(green.r,green.b));
+    for (const lens of [red, amber, green]) expect(Math.max(...lens.toArray())).toBeLessThan(1);
+    g.emissiveIntensity = 3.6;
+    expect(createSignalLamps().g.emissiveIntensity).toBe(0);
+  });
+
   it("has a black body and no emission until the controller lights it, so unlit lenses show no tint", () => {
     const m = signalLampMaterial(0xff3426);
     expect(m.color.getHex()).toBe(0x000000);

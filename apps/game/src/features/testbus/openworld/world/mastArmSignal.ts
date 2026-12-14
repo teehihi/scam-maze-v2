@@ -17,6 +17,23 @@ export function signalLampMaterial(emissive: T.ColorRepresentation): T.MeshStand
   return new T.MeshStandardMaterial({ color: 0x000000, emissive, emissiveIntensity: 0, roughness: 0.35 });
 }
 
+/**
+ * Limit the radiance leaving each coloured lens before ACES compresses it
+ * toward white. This is a fixed linear filter on the material, independent of
+ * the controller's intensity, timer and the calling renderer's exposure.
+ */
+export function createSignalLamps(): LampSet {
+  const lamps = {
+    r: signalLampMaterial(0xff3426),
+    y: signalLampMaterial(0xffa61b),
+    g: signalLampMaterial(0x28e67b),
+  };
+  lamps.r.emissive.multiplyScalar(.245);
+  lamps.y.emissive.multiplyScalar(.255);
+  lamps.g.emissive.multiplyScalar(.151);
+  return lamps;
+}
+
 export interface MastArmSignalOptions {
   /** World position of the pole base (y is the sidewalk height). */
   x?: number;
@@ -68,7 +85,7 @@ const lensGeometry = new T.CylinderGeometry(0.12, 0.12, 0.04, 16);
  */
 export function createMastArmSignal(opts: MastArmSignalOptions): MastArmSignal {
   const armLen = opts.armLength ?? 5.2;
-  const lamps = opts.lamps ?? { r: signalLampMaterial(0xff3426), y: signalLampMaterial(0xffb524), g: signalLampMaterial(0x28e672) };
+  const lamps = opts.lamps ?? createSignalLamps();
   const group = new T.Group();
   group.position.set(opts.x ?? 0, opts.y ?? 0, opts.z ?? 0);
   if (opts.heading) group.rotation.y = signalYaw(opts.heading);

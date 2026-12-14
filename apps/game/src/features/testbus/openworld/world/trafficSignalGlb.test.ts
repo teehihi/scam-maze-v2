@@ -4,7 +4,8 @@ import { NodeIO, type Document, type Node } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { dequantize } from "@gltf-transform/functions";
 import { MeshoptDecoder } from "meshoptimizer";
-import { LENS_PUSH } from "./trafficSignalModel";
+import { LENS_PUSH, prepareTemplate } from "./trafficSignalModel";
+import * as T from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 
 const FILE = resolve(__dirname, "../../../../../public/assets/3d/optimized/props/traffic-signal.optimized.glb");
@@ -46,6 +47,58 @@ describe("traffic-signal.optimized.glb", () => {
       expect(() => find(name), name).not.toThrow();
     }
     expect(doc.getRoot().listNodes().find((n) => n.getName() === "head_low_countdown")).toBeUndefined();
+  });
+
+  it("repairs the scanned tube normals once and preserves signal extents", () => {
+    const template = new T.Group();
+    const paint = new T.MeshStandardMaterial();
+    const hardware = ["pole","arm"].map(name => {
+      const part = find(name);
+      const primitive = part.getMesh()!.listPrimitives()[0];
+      const original = new T.BufferGeometry();
+      for (const [semantic,key,components] of [["POSITION","position",3],["NORMAL","normal",3],["TEXCOORD_0","uv",2]] as const) {
+        original.setAttribute(key, new T.Float32BufferAttribute(primitive.getAttribute(semantic)!.getArray()!,components));
+      }
+      original.setIndex(Array.from(primitive.getIndices()!.getArray()!));
+      original.computeBoundingBox();
+      const mesh = new T.Mesh(original,paint);
+      mesh.name = name;
+      mesh.position.fromArray(part.getTranslation());
+      mesh.scale.fromArray(part.getScale());
+      template.add(mesh);
+      return {mesh,original};
+    });
+    prepareTemplate(template);
+    expect(hardware[0].mesh.material).toBe(hardware[1].mesh.material);
+    expect(hardware[0].mesh.material).not.toBe(paint);
+    for (const {mesh,original} of hardware) {
+      const g = mesh.geometry;
+      const i = mesh.name === "pole" ? 1 : 0;
+      expect(g.index!.count).toBeLessThan(original.index!.count*.65);
+      for (const side of ["min","max"] as const) {
+        expect(g.boundingBox![side].getComponent(i)).toBeCloseTo(original.boundingBox![side].getComponent(i),5);
+      }
+      const {normal,position,aSteel} = g.attributes;
+      expect(aSteel.count).toBe(position.count);
+      const unit = new T.Vector3();
+      const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
+      let triangles = 0;
+      for (let j = 0;j < g.index!.count; j+=3) {
+        const ia = g.index!.getX(j), ib = g.index!.getX(j+1), ic = g.index!.getX(j+2);
+        if (!aSteel.getX(ia)) continue;
+        a.fromBufferAttribute(position,ia);
+        b.fromBufferAttribute(position,ib).sub(a);
+        c.fromBufferAttribute(position,ic).sub(a);
+        unit.fromBufferAttribute(normal,ia).add(a.fromBufferAttribute(normal,ib)).add(a.fromBufferAttribute(normal,ic));
+        expect(b.cross(c).normalize().dot(unit.normalize())).toBeGreaterThan(0);
+        triangles++;
+      }
+      expect(triangles).toBeGreaterThan(100);
+      g.dispose();
+      original.dispose();
+    }
+    hardware[0].mesh.material.dispose();
+    paint.dispose();
   });
 
   it("stays within the triangle and size budget", () => {

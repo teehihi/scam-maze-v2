@@ -28,6 +28,8 @@ describe("Q10 wet paving", () => {
     expect(uniforms.uPaverWet.value).toBe(.86);
     expect(mat.customProgramCacheKey()).toBe(key);
     expect(fragment).toContain("vec2 paver = vMapUv;");
+    expect(fragment).toContain("paverSheen = film * mix(glaze");
+    expect(fragment).toContain("bevelSlope += tilt");
     const sampling = /sampler2D|texture2D\(/g;
     expect(fragment.match(sampling)).toEqual(ShaderLib.standard.fragmentShader.match(sampling));
     expect(fragment.indexOf("diffuseColor.rgb *= pigment")).toBeLessThan(fragment.indexOf("float oldGrey"));
