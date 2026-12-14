@@ -1,0 +1,102 @@
+import * as T from 'three';
+import { type Atelier, Finish, paint, type RectUV } from './atelier';
+import type { Bay } from './geometry';
+
+/** A single 2048-square sheet of original letterforms and illustrations.
+ * The 8 first columns share a baseline for the moving advertising strips. */
+export function makePrintRoom(){
+  const size=2048,canvas=document.createElement('canvas');
+  canvas.width=canvas.height=size;
+  const c=canvas.getContext('2d')!;
+  const sheet=new T.CanvasTexture(canvas);
+  sheet.name='Saigon Centre • lettering';
+  sheet.anisotropy=4;
+  const labels=new Map<string,RectUV>(),prints:RectUV[]=[];
+  const uv=(x:number,y:number,w:number,h:number):RectUV=>
+    [(x+1)/size,1-(y+h-1)/size,(x+w-1)/size,1-(y+1)/size];
+  function type(text:string,x:number,y:number,width:number,px:number,style=0){
+    c.textAlign='center';c.textBaseline='middle';
+    c.font=style===1?'500 '+px+'px Georgia, serif':style===2?'italic 600 '+px+'px Georgia, serif':
+      style===3?'700 '+px+'px Arial, sans-serif':'500 '+px+'px Arial, sans-serif';
+    c.fillText(text,x,y,width);
+  }
+  function label(text:string,style=0){
+    const key=style+' '+text;
+    let box=labels.get(key);
+    if(!box){
+      const i=labels.size,x=i%12*170,y=672+Math.floor(i/12)*38;
+      if(y+38>size)throw Error('Saigon Centre lettering sheet capacity exceeded');
+      c.fillStyle='#fff';type(text,x+85,y+20,164,28,style);
+      const width=Math.min(164,Math.ceil(c.measureText(text).width)+6);
+      box=uv(x+85-width/2,y,width,38);labels.set(key,box);sheet.needsUpdate=true;
+    }
+    return box;
+  }
+  const disc=(x:number,y:number,r:number,colour:string)=>{
+    c.fillStyle=colour;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+  };
+  const art=[
+    ['LINH','EAU DE PARFUM','#e9d3cd','#a43c4b','#4b242c'],
+    ['MÉRIDIEN','ATELIER  N° 12','#172634','#dda560','#fff0d8'],
+    ['GẠO','TABLE  06','#c05738','#a84732','#fff3d0'],
+    ['TSUKI','KAPPO  ·  L5','#13382f','#ffbe85','#f0ecd9'],
+    ['NẾP','THE FOLD','#e4422f','#381e29','#efe6da'],
+    ['HÀ','ÉDITION  I','#e7cb9d','#52432b','#292425'],
+    ['BÌNH MINH','LUMIÈRE','#2e535c','#ecc7a1','#fbf6ea'],
+    ['ORBE','1921','#0b0d12','#b4bcbf','#faf7f5'],
+  ];
+  art.forEach(([brand,tag,bg,fg,ink],i)=>{
+    const w=256,h=672;
+    prints.push(uv(i*w,0,w,h));
+    c.save();c.translate(i*w,0);c.beginPath();c.rect(0,0,w,h);c.clip();
+    const tone=c.createLinearGradient(0,0,w,h);
+    tone.addColorStop(0,bg);tone.addColorStop(1,fg);
+    c.fillStyle=tone;c.fillRect(0,0,w,h);c.fillStyle=bg+'cc';c.fillRect(0,0,w,h);
+    c.strokeStyle=ink+'85';c.lineWidth=1;c.strokeRect(13,15,w-26,h-30);
+    c.fillStyle=ink;type(brand,128,87,222,33,i%2?1:0);
+    type(tag,128,125,218,13);
+    c.save();c.translate(130,343);c.rotate(i%2?.18:-.25);
+    c.globalAlpha=.25;disc(-32,-27,144,fg);c.globalAlpha=1;
+    if(i===1||i===7) {
+      c.fillStyle=fg;c.fillRect(-36,-161,72,322);
+      for(let j=-157;j<160;j+=12){c.fillStyle=bg;c.fillRect(-35,j,70,2);}
+      disc(2,5,92,'#0006');disc(0,0,91,fg);disc(0,0,85,ink);disc(0,0,82,bg);
+      c.fillStyle=ink;
+      for(let j=0;j<60;j++){c.fillRect(-1,-77,2,j%5?4:10);c.rotate(Math.PI/30);}
+      c.rotate(1.1);c.fillRect(-1,-62,2,76);c.rotate(-2.1);c.fillRect(-2,-46,4,58);disc(0,0,5,fg);
+    }else if(i===2||i===3){
+      disc(3,9,112,'#140e0a50');disc(0,0,112,'#e8dbba');disc(0,0,102,'#f7f2e6');
+      disc(0,0,94,i===3?'#7e4a28':'#dcad6b');
+      for(let j=0;j<28;j++){
+        const r=12+70*(j%8)/8;
+        disc(Math.cos(j*1.9)*r,Math.sin(j*1.9)*r,7+(j%6),['#f6e6b9','#618343','#e7883c','#9c3c25'][j%4]);
+      }
+      c.fillStyle='#594122';c.fillRect(-144,87,268,5);c.fillRect(-144,99,268,4);
+    }else if(i===4){
+      for(let k=0;k<12;k++){
+        c.save();c.rotate(k*.055);c.fillStyle=k%2?ink:fg;
+        c.fillRect(-114,-142+24*k,228,11);c.restore();
+      }
+    }else{
+      c.fillStyle='#0002';c.fillRect(-62,-70,142,199);
+      const tint=c.createLinearGradient(-73,0,73,10);
+      for(const [k,col] of [[0,ink],[.05,fg],[.18,'#fff9e2'],[.31,fg],[.89,fg],[1,ink]] as const)tint.addColorStop(k,col);
+      c.fillStyle=tint;c.beginPath();c.roundRect(-70,-78,140,188,17);c.fill();
+      c.fillStyle=ink;c.fillRect(-34,-142,68,60);c.fillRect(-19,-85,38,13);
+      c.fillStyle=bg;c.fillRect(-56,-32,112,78);c.fillStyle=ink;type(brand,0,9,98,19,1);
+      c.fillStyle='#fff8';c.fillRect(-64,-63,3,153);c.fillRect(-59,98,114,3);
+    }
+    c.restore();c.fillStyle=ink;type('S A I G O N',128,610,210,15,1);c.fillRect(107,642,42,1);c.restore();
+  });
+  function sign(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,text:string,
+    rgb=0xfff8e6,style=0,glow=1.27,inside=false){
+    const uv=label(text,style);
+    const aspect=(uv[2]-uv[0])/(uv[3]-uv[1]);
+    a.face(b,u,y,v,Math.min(w,h*aspect*1.35),h,paint(rgb,Finish.sign,.34,.04,glow),uv,inside);
+  }
+  function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
+    a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
+  }
+  return {sheet,label,sign,poster,prints,get used(){return labels.size;},dispose(){sheet.dispose();canvas.width=canvas.height=1;}};
+}
+export type PrintRoom=ReturnType<typeof makePrintRoom>;

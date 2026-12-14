@@ -1,0 +1,228 @@
+import * as T from 'three';
+import { browserFrameWork } from '../../../game/world/streaming/frameWorkQueue';
+import { Atelier, discardBatch, GALLERY_LAYER } from './atelier';
+import { envelope, gateLeaves, pedestal, skyline, towers } from './facade';
+import { borderDistance, includes, sides } from './geometry';
+import { cabin, movingStairs, shaft, truss } from './mechanical';
+import { createCentreMotion } from './motion';
+import { ATRIUM, FLIGHTS, GROUND, LEVELS, ORIGIN_X, ORIGIN_Z, PODIUM, STREET, nearestDeck, type Deck } from './plan';
+import { CENTRE_LOT, insideCentreLot } from './site';
+import { COLUMNS, columns, lightingGrid, onTerrace, roofLantern, roofRuns, slab } from './structure';
+import { suspendedDisplay } from './suspended';
+import { makeStudio, type Mill } from './studio';
+
+const perimeter=sides(PODIUM);
+const voidEdge=sides(ATRIUM);
+const distance=(x:number,z:number)=>Math.hypot(Math.max(0,CENTRE_LOT.x0-x,x-CENTRE_LOT.x1),Math.max(0,CENTRE_LOT.z0-z,z-CENTRE_LOT.z1));
+type Anchor={x:number;y?:number;z:number};
+type Tier={shell:T.Group;detail?:T.Group;seen:number};
+type Layer={
+  group:T.Group;mill:Mill;plates:Tier[];tick:(()=>void)[];installation:T.Group;
+  crown:T.Group;entrances:T.Group;
+  stairs:{f:typeof FLIGHTS[number];group:T.Group;move:(time:number)=>void}[];
+};
+
+export function mountSaigonCentre(parent:T.Object3D){
+  const root=new T.Group();
+  root.name='Saigon Centre';root.position.set(ORIGIN_X,0,ORIGIN_Z);
+  parent.add(root);
+  const far=skyline(root);
+  let near:Layer|undefined;
+  let background:Generator<void,Layer>|undefined;
+  let pending:(()=>void)|undefined;
+  let queued=-1,dead=false,last=0;
+  const stats={buildMs:0,largestSliceMs:0,hydrated:0,released:0,loads:0,enclosed:false};
+  const motion=createCentreMotion((d,x,z,r)=>{
+    for(const [a,b] of COLUMNS[d.index])if(Math.abs(a-x)<.41+r&&Math.abs(b-z)<.41+r)return true;
+    return false;
+  },i=>!!near?.plates[i].detail);
+
+  function* shell():Generator<void,Layer>{
+    const group=new T.Group(),mill=makeStudio(),tick:Layer['tick']=[];
+    let ready=false;
+    try{
+      group.name='Saigon Centre envelope';
+      yield;
+      const high=new Atelier();
+      towers(high);
+      const crown=high.emit(group,mill.exterior,'crown and office blocks');
+      yield;
+      const exterior=new Atelier();
+      envelope(exterior,mill);
+      exterior.emit(group,mill.exterior,'stepped podium');
+      yield;
+      const entry=new Atelier();
+      pedestal(entry,mill);
+      const entrances=entry.emit(group,mill.exterior,'street entrances');
+      tick.push(gateLeaves(entrances,mill,motion));
+      for(const car of motion.cars)tick.push(cabin(group,mill,car));
+      yield;
+      const plates:Tier[]=[];
+      for(const deck of LEVELS){
+        const a=new Atelier();
+        slab(a,deck);
+        for(const car of motion.cars)shaft(a,deck,car,mill);
+        const shell=a.emit(group,mill.floor(deck),deck.label+' slab and cores');
+        plates.push({shell,seen:0});yield;
+      }
+      const lightwell=new Atelier();
+      suspendedDisplay(lightwell,mill);
+      roofLantern(lightwell);
+      const installation=lightwell.emit(group,mill.floor(LEVELS[6]),'suspended gallery');
+      const stairs:Layer['stairs']=[];
+      for(const f of FLIGHTS){
+        const g=new T.Group(),a=new Atelier();
+        g.name=f.bank.name+' '+f.deck.label;
+        group.add(g);
+        truss(a,f,mill);a.emit(g,mill.floor(f.deck),g.name+' structure');
+        stairs.push({f,group:g,move:movingStairs(g,mill,f)});
+        yield;
+      }
+      ready=true;stats.loads++;
+      return {group,mill,tick,plates,stairs,installation,crown,entrances};
+    }finally{
+      if(!ready){discardBatch(group);mill.dispose();}
+    }
+  }
+  function mark(start:number){
+    const cost=performance.now()-start;
+    stats.buildMs+=cost;stats.largestSliceMs=Math.max(stats.largestSliceMs,cost);
+  }
+  function buildStep(){
+    const start=performance.now();
+    background??=shell();
+    do{
+      const part=background.next();
+      if(part.done){
+        near=part.value;root.add(near.group);far.visible=false;
+        background=undefined;break;
+      }
+    }while(performance.now()-start<4);
+    mark(start);
+  }
+  const cancel=()=>{pending?.();pending=undefined;queued=-1;};
+  function streamShell(){
+    if(near||pending||dead)return;
+    pending=browserFrameWork.enqueue('hydrate',()=>{
+      pending=undefined;
+      if(dead)return;
+      buildStep();streamShell();
+    },true);
+  }
+  function populate(d:Deck){
+    if(!near||near.plates[d.index].detail||dead)return;
+    const start=performance.now(),group=new T.Group(),studio=near.mill.floor(d);
+    group.name=d.label+' architectural detail';
+    const kit=new Atelier();
+    columns(kit,d);
+    kit.emit(group,studio,d.label+' supports');
+    lightingGrid(group,studio,d);
+    near.group.add(group);
+    near.plates[d.index].detail=group;
+    near.plates[d.index].seen=last;
+    stats.hydrated++;mark(start);
+  }
+  function request(d:Deck){
+    if(!near||near.plates[d.index].detail||dead||queued===d.index)return;
+    cancel();queued=d.index;
+    pending=browserFrameWork.enqueue('hydrate',()=>{
+      pending=undefined;queued=-1;populate(d);
+    },true);
+  }
+  function release(p:Tier){
+    if(p.detail){discardBatch(p.detail);p.detail=undefined;stats.released++;}
+  }
+  function unload(){
+    cancel();
+    if(background){background.return(undefined as never);background=undefined;}
+    if(!near)return;
+    for(const p of near.plates)release(p);
+    discardBatch(near.group);near.mill.dispose();near=undefined;
+    far.visible=true;
+  }
+  function prepare(p:Anchor){
+    if(dead)return;
+    const metres=distance(p.x,p.z);
+    if(metres>24){if(metres<186)streamShell();return;}
+    // A restored indoor save can bypass the entire street preload band.
+    cancel();
+    while(!near)buildStep();
+    populate(nearestDeck(p.y??GROUND.y));
+  }
+  function update(dt:number,camera:T.Vector3,night:number,rain:number,cloud:number,sun:T.Vector3){
+    if(dead)return;
+    const wx=camera.x,wz=camera.z,dist=distance(wx,wz);
+    last+=Math.min(.15,dt);
+    if(dist>235){unload();return;}
+    if(!near&&dist<187){
+      if(dist<13)prepare({x:wx,y:camera.y-1.62,z:wz});
+      else streamShell();
+    }
+    if(!near)return;
+    const x=wx-ORIGIN_X,z=wz-ORIGIN_Z,feet=camera.y-1.62;
+    const d=nearestDeck(feet),i=d.index;
+    const inside=includes(d.outline,x,z);
+    const front=inside?0:Math.min(...perimeter.map(b=>borderDistance(b,x,z)));
+    const byAtrium=includes(ATRIUM,x,z)||voidEdge.some(b=>borderDistance(b,x,z)<22);
+    near.mill.update(motion.time,night,rain,cloud,sun);
+    const target=motion.cars.find(c=>c.lift.rider)?.lift.destination;
+    if(target)request(target);
+    else if(front<49)request(inside?d:GROUND);
+    near.tick.forEach(run=>run());
+    near.installation.visible=i>=STREET&&front<42;
+    near.crown.visible=!inside||onTerrace(d,x,z)||d.walls.some(b=>borderDistance(b,x,z)<8);
+    near.entrances.visible=i<=STREET+1||byAtrium;
+    let next:Deck|undefined;
+    for(const {f,group,move} of near.stairs){
+      const gap=borderDistance(f.bank,x,z);
+      const connected=f.deck.index===i||f.deck.index===i-1;
+      group.visible=front<55&&((connected&&gap<60)||(f.bank.name==='atrium'&&i>=STREET&&byAtrium)
+        ||(gap<10&&Math.abs(f.deck.index-i)<=2));
+      if(group.visible)move(motion.time);
+      if(connected&&gap<6){
+        const along=(x-f.bank.x)*f.bank.dx+(z-f.bank.z)*f.bank.dz;
+        if(f.deck.index===i&&along<0)next=LEVELS[i+1];
+        if(f.deck.index===i-1&&along>0)next=f.deck;
+      }
+    }
+    if(!target&&next&&near.plates[i].detail)request(next);
+    near.plates.forEach((p,j)=>{
+      p.shell.visible=j===i||Math.abs(i-j)===1||i>=STREET&&j>=STREET&&byAtrium||
+        !inside&&j>=STREET||i===STREET&&front<18&&j<STREET;
+      if(!p.detail)return;
+      const hot=j===i&&front<=58||j===target?.index||j===next?.index;
+      if(hot)p.seen=last;
+      if(!hot&&(front>79||Math.abs(i-j)>1||last-p.seen>8))release(p);
+      else p.detail.visible=hot||Math.abs(feet-LEVELS[j].y)<4.3;
+    });
+  }
+  function preparePass(camera:T.PerspectiveCamera){
+    stats.enclosed=false;
+    if(!near)return;
+    const x=camera.position.x-ORIGIN_X,z=camera.position.z-ORIGIN_Z;
+    const d=nearestDeck(camera.position.y-1.62);
+    if(!includes(d.outline,x,z)||onTerrace(d,x,z))return;
+    // Preserve the street at doors and the open garden. Street simulation
+    // and streaming continue regardless of the temporary camera mask.
+    if(d===GROUND&&d.walls.some(b=>borderDistance(b,x,z)<15))return;
+    if(d.index>STREET&&(x< -53||(x< -27&&z>2.5&&d.index>=5)))return;
+    const mask=camera.layers.mask;
+    camera.layers.set(GALLERY_LAYER);stats.enclosed=true;
+    return ()=>{camera.layers.mask=mask;};
+  }
+  function zone(x:number,y:number,z:number){
+    if(!insideCentreLot(x,z))return;
+    return 'Saigon Centre · '+nearestDeck(y).label;
+  }
+  return {
+    root,hooks:motion.hooks,prepare,update,motion,preparePass,zone,roofs:roofRuns(ORIGIN_X,ORIGIN_Z),
+    stats:()=>({...stats,near:!!near,detail:near?.plates.flatMap((p,i)=>p.detail?[LEVELS[i].label]:[])??[],
+      labels:near?.mill.print.used??0,queued,phase:motion.time}),
+    dispose(){
+      if(dead)return;
+      dead=true;unload();motion.dispose();
+      far.geometry.dispose();far.material.dispose();
+      root.removeFromParent();root.clear();
+    },
+  };
+}

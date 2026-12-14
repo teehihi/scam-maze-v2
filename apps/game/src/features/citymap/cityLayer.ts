@@ -332,10 +332,11 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   const marketLayout=approvedBinhTayLayout(opts.draftProps);
   const hasMarketCourt=!!marketLayout || showBinhTayAnnexTest();
   const groundGeometry=()=>{
-    if(!city.apartmentClearance && !riverBounds && !hasMarketCourt)return new THREE.PlaneGeometry(groundWidth,groundDepth);
+    if(!city.apartmentClearance && !riverBounds && !hasMarketCourt && !city.saigonCentre)return new THREE.PlaneGeometry(groundWidth,groundDepth);
     const bounds={x0:groundX-groundWidth/2,x1:groundX+groundWidth/2,z0:groundZ-groundDepth/2,z1:groundZ+groundDepth/2};
     const position:number[]=[],uv:number[]=[],finishes:number[]=[];
     let patches = riverBounds ? residenceRectOutsideHole(bounds,riverBounds) : [bounds];
+    if(city.saigonCentre)patches=patches.flatMap(rect=>residenceRectOutsideHole(rect,CENTRE_LOT));
     if (city.apartmentClearance) patches = patches.flatMap(rect => residenceRectOutsideHole(rect,RESIDENCE_GARAGE.ramp));
     // Retain native street-front shops and public curb/road mouths where the
     // broad editor reservation touches them. No new asphalt or wall is added.

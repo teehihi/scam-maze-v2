@@ -24,3 +24,10 @@ Neither reproduction quality nor gameplay acceptance has been signed off.
 - Reconstructed the indexed geometry toolkit, all seven plates, suspended ceilings, stepped tower outlines, column grid, atrium edge hardware and roof lantern. The A02 B1 ascent supports a link to the perfume hall alongside the atrium. The resulting 14 pairs provide 28 working directions in motion tests.
 - The ceiling over the recessed L1 drop-off follows the L2 slab, avoiding an invalid triangulation across the east end of the void. Area tests measure the actual triangle buffers and sample each opening.
 - This checkpoint stores the geometry before attaching it to the renderer. The complete retail fit-out, lighting, gameplay route and visual comparison remain in production.
+
+## Live gallery and envelopes
+
+- Reconstructed the three tower volumes, glass entrance cube, patterned corner, blade screens, canopies and five moving door sets. Used original signage and commercial artwork.
+- Installed the staggered mirror fins, hanging advertisements, butterflies and a roof lantern. Added full-length travelling stairs with synchronized marker strips, two moving passenger cabins, doors and displays.
+- Linked the shell, fitted floor stream, camera visibility, rain covers, diagnostics and disposal to the active city. The floor-plate checkpoint is `24720447831abccd25835623d145dd8709457391`.
+- Open issues at this pass include exposed floor plates, incomplete enclosure of service areas, flat indirect light, limited local reflections, missing tenants, garden, visitors and audio. Visual acceptance and continuous route verification are open.

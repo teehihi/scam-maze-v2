@@ -41,3 +41,11 @@ Fresh single-process Chromium 158.0.8127.0 with ANGLE SwiftShader, Linux Xeon Pl
 Cut to gate and lobby with the built-in debug position control. Each sample waited for the next frame and read one pixel to synchronize outstanding work. Readback includes queue stalls and CPU work. It cannot isolate GPU time. The game measures the recent rolling frame rate independently. Nine synchronized intervals at the street and six at each other position are diagnostic samples only. [Raw measurements](evidence/control-16b4f31.json).
 
 The six-file verification run passed all 65 tests, covering map identity, city network, circulation, saves, streaming and mesh geometry. Seven ceiling meshes agree with clipped areas within 0.005 m². This is a geometric check, independent of rendered gameplay.
+
+## First full-world gallery pass
+
+Production /saigon, the software configuration above. Player ready at 18.20 s. Moved the camera to eight poses in one visit using the game's diagnostic controls. Captures include [the installation from L1](evidence/suspended-gallery.jpg) and [the up escalator looking east in local coordinates](evidence/ascending-l1.jpg). These are in-engine views before shop fit-out. Retain them to check whether later finishes, occlusion and lower tiers compromise sightlines. A console network error appeared at startup. No shader compile errors appeared in the capture log.
+
+Open `/saigon?debug=1&hud=0&t=489.5,-22.2&ty=0.72&yaw=-1.55&pitch=0.24&hour=13&weather=clear` to approach the atrium escalator. In a separate 406 × 230 input run, the player started at (411, −34), walked across the apron, opened the Lê Lợi doors by proximity, climbed the approach and reached L1 at (439.10, 0.72, −32.45). No position setter was used after that starting URL. Keep this route separate from performance samples.
+
+An automated envelope test found a 10 mm overhang at the lot edge. Recessed the perimeter return and checked all four extrema on the assembled meshes. Verified cold spawn, cancellation, one-floor rehydration on L3 and B2, restoration of the camera mask, retirement beyond 235 m and disposal on teardown.

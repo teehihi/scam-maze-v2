@@ -1,0 +1,90 @@
+import * as T from 'three';
+import type { Studio } from './atelier';
+import { makePrintRoom } from './printRoom';
+import { GROUND, ORIGIN_X, ORIGIN_Z, type Deck } from './plan';
+import vertexShader from './finish.vert.glsl?raw';
+import lighting from './light.frag.glsl?raw';
+import solid from './finish.frag.glsl?raw';
+import clear from './glass.frag.glsl?raw';
+import shadow from './shade.frag.glsl?raw';
+
+/** Periodic mineral height, grain derivatives and aggregate in one RGBA tile. */
+function makeGrain(){
+  const n=256,texels=new Uint8Array(n*n*4);
+  let seed=7281;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  const heights=new Float32Array(n*n);
+  for(let step=64;step>=1;step>>=1){
+    const w=n/step;
+    const knots=Float32Array.from({length:w*w},random);
+    const at=(x:number,y:number)=>knots[(y%w)*w+x%w];
+    const fade=(x:number)=>x*x*(3-2*x);
+    for(let j=0;j<n;j++){
+      const z=Math.floor(j/step),v=fade(j/step-z);
+      for(let i=0;i<n;i++){
+        const x=Math.floor(i/step),u=fade(i/step-x);
+        const a=at(x,z)*(1-u)+at(x+1,z)*u;
+        const b=at(x,z+1)*(1-u)+at(x+1,z+1)*u;
+        heights[j*n+i]+=(a*(1-v)+b*v)*Math.sqrt(step);
+      }
+    }
+  }
+  const at=(x:number,z:number)=>heights[((z+n)%n)*n+(x+n)%n];
+  const byte=(x:number)=>Math.max(0,Math.min(255,Math.round(x)));
+  for(let z=0;z<n;z++)for(let x=0;x<n;x++){
+    const i=4*(z*n+x);
+    texels[i]=byte(at(x,z)*10.24);
+    texels[i+1]=byte(128+(at(x+1,z)-at(x-1,z))*65);
+    texels[i+2]=byte(128+(at(x,z+1)-at(x,z-1))*65);
+    texels[i+3]=byte(255*random());
+  }
+  const tile=new T.DataTexture(texels,n,n,T.RGBAFormat);
+  tile.name='Saigon Centre • mineral grain';
+  tile.generateMipmaps=true;tile.wrapS=tile.wrapT=T.RepeatWrapping;
+  tile.minFilter=T.LinearMipmapLinearFilter;tile.magFilter=T.LinearFilter;tile.needsUpdate=true;
+  return tile;
+}
+
+export function makeStudio(){
+  const print=makePrintRoom(),grain=makeGrain();
+  const common={
+    uNoise:{value:grain},uType:{value:print.sheet},uOrigin:{value:new T.Vector3(ORIGIN_X,0,ORIGIN_Z)},
+    uSun:{value:new T.Vector3(-.5,.79,.21)},uCloud:{value:0},uNight:{value:0},uTime:{value:0},uRain:{value:0},
+    uMirror:{value:null as T.Texture|null},uMirrorMatrix:{value:new T.Matrix4()},uReflect:{value:0},
+    uReflectY:{value:GROUND.y as number},
+  };
+  const materials:T.ShaderMaterial[]=[];
+  function studio(deck:Deck,exterior=false):Studio {
+    function surface(name:string,body:string,transparent=false){
+      const mat=new T.ShaderMaterial({
+        name:'Saigon Centre • '+(exterior?'envelope':deck.label)+' '+name,
+        uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...common,
+          uFloor:{value:new T.Vector2(deck.y,deck.soffit)},uExterior:{value:exterior?1:0}},
+        vertexShader,fragmentShader:lighting+'\n'+body,
+        side:T.DoubleSide,transparent,depthWrite:!transparent,fog:true,
+      });
+      mat.forceSinglePass=true;
+      materials.push(mat);
+      return mat;
+    }
+    return {solid:surface('finish',solid),clear:surface('laminated glass',clear,true),shadow:surface('ambient',shadow,true)};
+  }
+  const exterior=studio(GROUND,true);
+  const decks=new Map<number,Studio>();
+  function floor(deck:Deck) {
+    let s=decks.get(deck.index);
+    if(!s){s=studio(deck);decks.set(deck.index,s);}
+    return s;
+  }
+  function update(time:number,night:number,rain:number,cloud:number,sun?:T.Vector3) {
+    common.uTime.value=time;common.uNight.value=night;common.uCloud.value=cloud;common.uRain.value=rain;
+    if(sun&&sun.lengthSq()>.001)common.uSun.value.copy(sun).normalize();
+  }
+  function dispose(){
+    print.dispose();grain.dispose();
+    for(const m of materials)m.dispose();
+    materials.length=0;decks.clear();
+  }
+  return {print,exterior,floor,common,update,dispose};
+}
+export type Mill=ReturnType<typeof makeStudio>;

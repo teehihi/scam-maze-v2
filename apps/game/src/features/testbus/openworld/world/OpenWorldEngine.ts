@@ -342,6 +342,8 @@ export class OpenWorldEngine {
   }
   /** Optional multilevel extension. Vanilla TestBus retains its original movement and actions. */
   public cityPedestrianGround:((x:number,z:number)=>number|undefined)|undefined;
+  /** Scoped to the city camera. Room, preview and probe passes retain their masks. */
+  public prepareCityPass?: (camera:T.PerspectiveCamera) => (()=>void) | undefined;
   public cityStructure: {
     floorAt(x: number, z: number, y: number): number | undefined;
     resolve(x: number, z: number, feet: T.Vector3): { x: number; z: number } | undefined;
@@ -3032,7 +3034,9 @@ export class OpenWorldEngine {
           this.camera.setViewOffset(Wf, Hf, x, Hf - y - h, w, h);
           r.setRenderTarget(rt);
           const updateSun = sm.enabled && sm.needsUpdate;
-          r.render(this.scene, this.camera);
+          const restoreCity=this.prepareCityPass?.(this.camera);
+          try { r.render(this.scene, this.camera); }
+          finally { restoreCity?.(); }
           if (updateSun && !sm.needsUpdate) {
             if (indoors || viewMode) sunFrame.invalidate();
             else sunFrame.recordRender();
@@ -3049,8 +3053,11 @@ export class OpenWorldEngine {
     } else {
       const sm = this.renderer.shadowMap;
       const updateSun = sm.enabled && sm.needsUpdate;
-      if (this.composer) this.composer.render();
-      else this.renderer.render(this.scene, this.camera);
+      const restoreCity=this.prepareCityPass?.(this.camera);
+      try {
+        if (this.composer) this.composer.render();
+        else this.renderer.render(this.scene, this.camera);
+      } finally { restoreCity?.(); }
       if (updateSun && !sm.needsUpdate) {
         if (indoors || viewMode) sunFrame.invalidate();
         else sunFrame.recordRender();

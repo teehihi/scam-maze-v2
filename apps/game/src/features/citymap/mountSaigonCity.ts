@@ -7,6 +7,8 @@ import { makeAlexSun } from './draftAlexSun';
 import { activeSaigonMap, editDraftNativeHouses, findDraftNativePlot, mountDraftDetails, rectMatches } from './draftCityView';
 import { maskDraftNativePaving } from './draftNativePaving';
 import { footprintBounds, withDraftCity } from './draftCityPlan';
+import { mountSaigonCentre } from './saigonCentre/mount';
+import { addStructure } from './saigonCentre/motion';
 import { benSongConnectorFloor, hasBenSongConnector } from "./cityBenSongConnector";
 import { marketWestMouth } from './cityMarketWestLinks';
 import { MARKET_WEST_CURB_X } from '../testbus/openworld/world/lttMarketMouths';
@@ -124,6 +126,9 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
   const previousCityEdgePavement = engine.cityEdgePavement;
   const previousSolids = engine.citySolids;
   const previousStructure = engine.cityStructure;
+  const previousZone = engine.streamer.authoredZone;
+  const previousCityPass = engine.prepareCityPass;
+  let centre: ReturnType<typeof mountSaigonCentre> | undefined;
   const previousDisplaySeatAt = engine.cityDisplaySeatAt;
   const previousCityPedestrianGround=engine.cityPedestrianGround;
   let residence: ReturnType<typeof mountCityResidence> | undefined;
@@ -203,6 +208,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     vinfast?.dispose();
     vinfastStaff?.dispose();
     residenceStream?.dispose();
+    centre?.dispose();
     cancelResidenceBuild?.();
     residence?.dispose();
     // Hidden detail is detached so even Three's matrix traversal skips it.
@@ -223,6 +229,8 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     engine.cityEdgePavement = previousCityEdgePavement;
     engine.citySolids = previousSolids;
     engine.cityStructure = previousStructure;
+    engine.streamer.authoredZone = previousZone;
+    engine.prepareCityPass = previousCityPass;
     engine.cityDisplaySeatAt = previousDisplaySeatAt;
     engine.cityPedestrianGround=previousCityPedestrianGround;
     engine.districts.setBenSongSouthMouth?.(false);
@@ -355,7 +363,15 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           draftMovedTrees: new Map<string,number>(),
           update() {},
         };
+    if(cityEnabled&&city.saigonCentre){
+      centre=mountSaigonCentre(root);
+      engine.streamer.authoredZone=(x,y,z)=>centre?.zone(x,y,z) ?? previousZone?.(x,y,z);
+      engine.prepareCityPass=camera=>centre?.preparePass(camera) ?? previousCityPass?.(camera);
+      engine.cityStructure=addStructure(centre.hooks,previousStructure);
+      centre.prepare(options.resumePosition ?? engine.feet);
+    }
     engine.atmosphere.setCityRainCovers([
+      ...(centre?.roofs ?? []),
       ...layer.pedestrianAwnings,
       ...collectNativeRainCovers(nativeRoots),
       ...CITY_LOCAL_SOCIAL_SITES.map(({ roof }) => ({...roof, roofY: 2.63})),
@@ -508,7 +524,8 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           cancelResidenceBuild=undefined;
           for(const solid of pendingResidenceSolids)registerLotSolid(solid);
           pendingResidenceSolids.length=0;
-          engine.cityStructure=residence.hooks;
+          const hooks=addStructure(residence.hooks,previousStructure);
+          engine.cityStructure=centre ? addStructure(centre.hooks,hooks) : hooks;
           if(trafficStaticsReady)updateTrafficStatics();
           return true;
         };
@@ -783,7 +800,11 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       startAmbientLife: () => ambientQueue?.start(),
       getStreamingPerf: () => ({ gpu: assetReveal.gpuStats(), hydration: engine.streamer.hydrationStats() }),
       poolOpticsAt: poolAppearanceAt,
-      prepareResidenceAt(x: number,z: number) { residenceStream?.prepare(x,z); },
+      prepareResidenceAt(x: number,z: number) {
+        residenceStream?.prepare(x,z);
+        centre?.prepare({x,z,y:engine.feet.y});
+      },
+      getCentreStats:()=>centre?.stats(),
       async prepareResumeResidence(signal: AbortSignal) {
         const pose = options.resumePosition;
         if (!residenceStream || !pose) return !signal.aborted;
@@ -804,6 +825,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
         const { x, z } = engine.camera.position;
         if(alexAssetsReady)alexSun?.update(x,z,elapsedSeconds);
         const { nightFactor, wetness, timeOfDay, rainIntensity } = engine.atmosphere.state;
+        centre?.update(dt,engine.camera.position,nightFactor,rainIntensity,engine.atmosphere.skyMat.uniforms.uCloudCover.value,engine.atmosphere.sunDir);
         layer.update(x, z, nightFactor, wetness, elapsedSeconds, rainIntensity, engine.atmosphere.sunDir);
         draftProps?.update(elapsedSeconds,nightFactor);
         thiNgheBridge?.update(x,z);
