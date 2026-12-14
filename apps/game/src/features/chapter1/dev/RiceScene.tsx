@@ -139,6 +139,12 @@ function tableHost(canvas: HTMLCanvasElement, output: HTMLElement, walking: () =
       }else if(view==='cook'){
         camera.position.set(x-1.17,ground+1.46,z+4.38);
         camera.lookAt(x+.31,ground+1.12,z+2.81);
+      }else if(view==='closing'){
+        camera.position.set(x+2.45,ground+1.78,z-.72);
+        camera.lookAt(x+.31,ground+1.12,z+1.64);
+      }else if(view==='close-pole'){
+        camera.position.set(x-1.64,ground+1.70,z+.19);
+        camera.lookAt(x+.23,ground+1.12,z+1.79);
       }else if(view==='wide'){
         camera.position.set(x+4.67,ground+1.78,z+.28);
         camera.lookAt(x+.07,ground+1.24,z+1.59);

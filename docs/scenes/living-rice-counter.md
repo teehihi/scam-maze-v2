@@ -27,3 +27,14 @@ The authored meat and grill geometry are separated from the baked cart per primi
 The previous idle-to-work switch snapped the tongs out of their parked pose as soon as the vendor's palm target existed. The motion now starts and ends at one rack anchor, blends rotation and hand position into the existing food contact, then returns the tongs after the cut is released. While reaching and withdrawing, Hạnh's head target blends back to the handle. No change to the meat transfer times, service take, clock or meal state. The regression test covers all three cut positions and all three actions, including both rack endpoints and continuity across the pickup/release boundaries. The 37 related tests and TypeScript check passed. This is not a finger-by-finger clipping guarantee.
 
 At the seam between the walk and grill idle, the original bake could swing Hạnh around a pelvis more than 2 m from the node origin instead of turning her in place. Ambient motions now pin the actual posed pelvis horizontally to the approach lane, leaving the baked vertical motion unchanged and facing the actual heading for gaze. The original seated/service take is unchanged. Regression coverage is now 38 tests across the five related files.
+
+## Follow-up: closing movement
+
+The original clip staged the animated objects by clock but left Hạnh on the same
+service lane. Closing now uses surveyed work positions and a path around the end
+of the cart. She approaches the draw cord before it moves, walks to the street
+side, finds a physical push rail with both hands and takes steps with the cart,
+then grips the front of the cover and releases it to settle. The sequence uses
+the existing fractional clock and reconstructs on re-entry. The plate/service
+take and the normal grill lane are unchanged; this is not an overhaul of every
+packing interaction. Development review angles: `close-pole` and `closing`.

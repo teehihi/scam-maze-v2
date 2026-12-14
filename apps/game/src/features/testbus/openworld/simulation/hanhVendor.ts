@@ -5,6 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { disposeScene } from './scene-kit';
 import { bindRiceMerchant, type RiceMerchant, type RiceVendorStation } from './riceVendor';
 import { backAtCart, sampleRiceService, type RiceServicePose } from './riceVendorMotion';
+import { ricePushAnchor, riceTarpGripSpread } from './riceClosing';
 import { kitchenAt } from '../world/riceKitchen';
 
 interface Header {
@@ -120,8 +121,7 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
     throw Error('Hạnh face controls absent');
   const q = new Quaternion();
   const gaze = new Quaternion(), turnAxis=new Vector3(), toFocus=new Vector3(), headWorld=new Vector3();
-  let walk = 0, strideDistance=0, heading=0, reach=0, pushing=0;
-  const parkedGrip=new Vector3();
+  let walk = 0, strideDistance=0, heading=0, reach=0;
   const arm = (end:Bone, goal:Vector3, side:number) => {
     const fore=end.parent as Bone, upper=fore.parent as Bone;
     const shoulder=upper.getWorldPosition(new Vector3()), elbow=fore.getWorldPosition(new Vector3());
@@ -168,7 +168,7 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
       const delta=Math.min(Math.abs(t-1.72),Math.abs(t-5.012),Math.abs(t-8.27),Math.abs(t-12.08));
       weights[morph['Hanh.Blink.L']]=weights[morph['Hanh.Blink.R']]=Math.max(0,1-delta/.085)**2;
     },
-    ambient(grip, focus, seconds, dt, hands, atGrill) {
+    ambient(grip, focus, seconds, dt, hands, atGrill, closing) {
       if (!alive) return;
       const atStove=!!(grip&&!hands||atGrill);
       const target=atStove ? 1.04 : 0;
@@ -176,27 +176,19 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
       const step=Math.min(Math.abs(target-walk),dt*.88);
       walk+=direction*step;
       strideDistance+=step;
-      const walking=step>.0001 && Math.abs(target-walk)>.045;
+      const walking=closing?closing.travelling:step>.0001 && Math.abs(target-walk)>.045;
       // Reuse the approved walk cycles, but remove their displacement before
       // staging the steps on the narrow operator-side strip behind the cart.
-      const tick=walking?6.77+(strideDistance%.72)/.72*1.02:0;
+      const tick=walking?6.77+((closing?.distance??strideDistance)%.72)/.72*1.02:0;
       const walkHeading=direction<0?0:Math.PI;
       const film=sampleRiceService(tick,{x:table.position.x,z:0,height,yaw:table.rotation.y,dish});
       const stopHeading=atStove?-.13:0;
-      const desired=walking?walkHeading:stopHeading;
+      const desired=closing?.facing??(walking?walkHeading:stopHeading);
       heading+=Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading))*Math.min(1,dt*7);
       driver.act(film);
       actor.updateWorldMatrix(true,true);
       const posedPelvis=actor.worldToLocal(joints[0].getWorldPosition(new Vector3()));
-      let x=-.012,z=2.05+walk,yaw=heading;
-      pushing+=(Number(!!grip&&hands==='push')-pushing)*Math.min(1,dt*4);
-      if(grip&&hands==='push')parkedGrip.copy(grip);
-      if(pushing>.008){
-        const local=surface.worldToLocal(parkedGrip.clone());
-        x+=(local.x+.45-x)*pushing;
-        z+=(local.z-z)*pushing;
-        yaw+=Math.PI*pushing;
-      }
+      const x=closing?.x??-.012, z=closing?.z??(2.05+walk), yaw=heading;
       const anchor=pinHanhPelvis(posedPelvis,yaw,x,z);
       actor.position.x=anchor.x;
       actor.position.z=anchor.z;
@@ -211,12 +203,12 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
         if(turnAxis.lengthSq()>.0001)aim(head,gaze.setFromAxisAngle(turnAxis.normalize(),Math.min(.52,forward.angleTo(toFocus)*.69)));
       }
       let contact:Vector3|undefined;
-      const canReach=!!grip&&!walking&&Math.abs(walk-target)<.18;
+      const canReach=!!grip&&(closing?closing.contact>0:!walking&&Math.abs(walk-target)<.18);
       reach+=(Number(canReach)-reach)*Math.min(1,dt*10);
       if(grip&&canReach){
-        const motion=1-Math.pow(1-reach,2);
+        const motion=closing?closing.contact:1-Math.pow(1-reach,2);
         // The authored kitchen take grips the tongs with her left hand.
-        for(const suffix of hands==='push'?['.L','.R']:[hands==='right'?'.R':'.L']){
+        for(const suffix of hands==='push'||hands==='tarp'?['.L','.R']:[hands==='right'?'.R':'.L']){
         const hand=joints[bones.indexOf('hand'+suffix)];
         const knuckle=joints[bones.indexOf('middle1'+suffix)];
         if(hand&&knuckle) {
@@ -231,7 +223,7 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
             return wrist.lerp(knuckle.getWorldPosition(new Vector3()),.56);
           };
           const goal=grip.clone();
-          if(hands==='push')goal.z+=suffix==='.L'?.17:-.17;
+          if(hands==='push'||hands==='tarp')goal.z+=(suffix==='.L'?1:-1)*(hands==='push'?ricePushAnchor.spread:riceTarpGripSpread);
           const desiredGrip=centre().lerp(goal,motion);
           for(let i=0;i<2;i++){
             const wrist=hand.getWorldPosition(new Vector3());

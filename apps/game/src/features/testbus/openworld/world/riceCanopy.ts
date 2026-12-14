@@ -78,15 +78,23 @@ export function mountRiceCanopy(root:T.Group){
   const rag=new T.Mesh(ragGeo,cloth(0x8d8172));
   rag.name='used cotton counter rag';rag.visible=false;rag.castShadow=true;
   root.add(rag);
-  let last=-1,lastTarp=-1;
+  let last=-1,lastTarp=-1,lastOpen=-1;
   const tip=(i:number,r:number,y:number)=>new T.Vector3(Math.cos(i*Math.PI/4)*r,y,Math.sin(i*Math.PI/4)*r);
   const topRear=-.097,topFront=.223,left=-.805,right=.811;
-  const dimensions=(y:number)=>{
+  const tarpFront=(covered:number)=>topFront-.10*(1-smooth(covered*7));
+  const dimensions=(y:number,covered:number)=>{
     const rear=topRear-.253*smooth((1.29-y)/.44);
-    const front=topFront+.128*smooth((1.50-y)/.65);
+    const front=Math.min(topFront+.128*smooth((1.50-y)/.65),tarpFront(covered)+Math.max(0,1.5-y)*.59);
     return [[left,rear],[right,rear],[right,front],[left,front]];
   };
   return {
+    tarpGrip(covered:number,park:number){
+      const f=smooth(covered);
+      // Hạnh draws the top towards her, then lets the weighted hem settle
+      // after letting go. Grip denotes the centre of the two hand targets.
+      const y=1.504-Math.min(.33,f*1.34);
+      return new T.Vector3(0,y,dimensions(y,covered)[2][1]-.56*park);
+    },
     wipe(point?:T.Vector3){
       rag.visible=!!point;
       if(point)rag.position.copy(point);
@@ -99,7 +107,8 @@ export function mountRiceCanopy(root:T.Group){
       // Treat geometry deformation as an LOD: below this delta update only
       // the subtly moving cloth at a tenth of a second.
       const tick=Math.floor(time*10);
-      if(tick!==last){
+      if(tick!==last||o!==lastOpen){
+        lastOpen=o;
         last=tick;
         runner.position.y=hub;
         join(cord,new T.Vector3(.04,crown-.12,-.034),new T.Vector3(.04,1.40+.27*o,-.034));
@@ -136,7 +145,7 @@ export function mountRiceCanopy(root:T.Group){
             const rip=gather*h*(.029+.056*folds)*(.45+.55*f);
             const hem=Math.pow(h,7)*f*(.043*Math.sin(c*.29+i)+.023*Math.sin(c*1.11-i));
             const y=1.504-h*f*1.34+hem;
-            const bd=dimensions(y),[x,z]=bd[i],[xx,zz]=bd[(i+1)%4];
+            const bd=dimensions(y,covered),[x,z]=bd[i],[xx,zz]=bd[(i+1)%4];
             p.setXYZ(r*15+c,x+(xx-x)*u+(i%2?rip*(i===1?1:-1):0),y,
               z+(zz-z)*u+(i%2?0:rip*(i===2?1:-1)));
           }
@@ -145,7 +154,7 @@ export function mountRiceCanopy(root:T.Group){
         const p=cap.geometry.getAttribute('position') as T.BufferAttribute;
         for(let r=0;r<=8;r++)for(let c=0;c<=12;c++){
           const u=r/8,w=c/12;
-          p.setXYZ(r*13+c,left+(right-left)*u,1.505+Math.sin(w*Math.PI)*Math.sin(u*Math.PI)*(.016+.006*Math.sin(u*12+w*5)),topRear+(topFront-topRear)*w);
+          p.setXYZ(r*13+c,left+(right-left)*u,1.505+Math.sin(w*Math.PI)*Math.sin(u*Math.PI)*(.016+.006*Math.sin(u*12+w*5)),topRear+(tarpFront(covered)-topRear)*w);
         }
         p.needsUpdate=true;cap.geometry.computeVertexNormals();
       }
