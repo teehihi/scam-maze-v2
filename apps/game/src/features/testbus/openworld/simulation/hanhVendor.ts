@@ -32,6 +32,13 @@ const profile = [[43.2,33.5],[45.1,36.3],[46.6,39.6],[47.7,42.9],[47.9,46.2],
   [47.5,50.5],[45.9,54.8],[43.9,58.1],[41.3,61.9],[38.2,65.2],[38.1,62.5]];
 const X=new Vector3(1,0,0),Y=new Vector3(0,1,0),Z=new Vector3(0,0,1);
 
+/** Keep the baked pelvis on the operator route when switching takes or yaw.
+ * The bake's root is more than two metres from the scene node's origin. */
+export function pinHanhPelvis(pelvis:Vector3,yaw:number,x:number,z:number) {
+  const offset=pelvis.clone().applyAxisAngle(Y,yaw);
+  return new Vector3(x-offset.x,0,z-offset.z);
+}
+
 function aim(bone:Bone, delta:Quaternion) {
   const parent=bone.parent!.getWorldQuaternion(new Quaternion());
   bone.quaternion.premultiply(parent.clone().invert().multiply(delta).multiply(parent));
@@ -179,31 +186,27 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
       const desired=walking?walkHeading:stopHeading;
       heading+=Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading))*Math.min(1,dt*7);
       driver.act(film);
-      if(walking) {
-        actor.rotation.y=heading;
-        const neutral=new Vector3(film.root.x,0,film.root.z).applyAxisAngle(Y,heading);
-        actor.position.x=-neutral.x-.012;
-        actor.position.z=2.05+walk-neutral.z;
-      } else {
-        actor.rotation.y=heading*.20;
-        actor.position.z=walk;
-      }
+      actor.updateWorldMatrix(true,true);
+      const posedPelvis=actor.worldToLocal(joints[0].getWorldPosition(new Vector3()));
+      let x=-.012,z=2.05+walk,yaw=heading;
       pushing+=(Number(!!grip&&hands==='push')-pushing)*Math.min(1,dt*4);
       if(grip&&hands==='push')parkedGrip.copy(grip);
       if(pushing>.008){
         const local=surface.worldToLocal(parkedGrip.clone());
-        actor.position.x+=(local.x+.45-actor.position.x)*pushing;
-        // Baked rest faces the cabinet across +X; pushing from street-side
-        // reverses the stance and follows the cart's wallward handle.
-        actor.rotation.y+=Math.PI*pushing;
-        actor.position.z+=(local.z+2.05-actor.position.z)*pushing;
+        x+=(local.x+.45-x)*pushing;
+        z+=(local.z-z)*pushing;
+        yaw+=Math.PI*pushing;
       }
+      const anchor=pinHanhPelvis(posedPelvis,yaw,x,z);
+      actor.position.x=anchor.x;
+      actor.position.z=anchor.z;
+      actor.rotation.y=yaw;
       actor.updateWorldMatrix(true,true);
       const head=joints[bones.indexOf('head')];
       if(focus&&head){
         head.getWorldPosition(headWorld);
         toFocus.copy(focus).sub(headWorld).normalize();
-        const forward=new Vector3(1,-.10,0).applyAxisAngle(Y,heading*.20).normalize();
+        const forward=new Vector3(1,-.10,0).applyAxisAngle(Y,yaw).normalize();
         turnAxis.crossVectors(forward,toFocus);
         if(turnAxis.lengthSq()>.0001)aim(head,gaze.setFromAxisAngle(turnAxis.normalize(),Math.min(.52,forward.angleTo(toFocus)*.69)));
       }

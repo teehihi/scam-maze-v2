@@ -5,11 +5,27 @@ import { kitchenAt, mountRiceKitchen } from '../world/riceKitchen';
 import type { OpenWorldEngine } from '../world/OpenWorldEngine';
 import { createRiceVendor, bindRiceMerchant } from './riceVendor';
 import { backAtCart, putDown, sampleRiceService, type ServingLocation } from './riceVendorMotion';
+import { pinHanhPelvis } from './hanhVendor';
 
 const locations:ServingLocation[] = [1,-1].flatMap(side=>
   (Object.keys(riceMenu) as RiceDish[]).map(dish=>({
     x:side===1?.110:-.176, height:.737, z:0, yaw:side*Math.PI/2, dish,
   })));
+
+it('turns Hạnh in place when the walk take hands back to the grill idle',()=>{
+  const location=locations[0];
+  const target=new Vector3(-.012,0,3.09);
+  for(const yaw of [0,.43,Math.PI,Math.PI*1.5,-.13]){
+    for(const seconds of [0,6.77,7.24,7.78]){
+      const torso=sampleRiceService(seconds,location).root;
+      const position=pinHanhPelvis(torso,yaw,target.x,target.z);
+      const world=torso.clone().applyAxisAngle(new Vector3(0,1,0),yaw).add(position);
+      expect(world.x).toBeCloseTo(target.x,6);
+      expect(world.z).toBeCloseTo(target.z,6);
+      expect(world.y).toBeCloseTo(torso.y,6);
+    }
+  }
+});
 
 async function stage(loc: ServingLocation, staff = true) {
   const surface = new Group(), table = new Group(), handoff = new Group(), plate = new Group();
