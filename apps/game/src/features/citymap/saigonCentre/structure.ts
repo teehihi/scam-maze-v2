@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { difference } from 'polygon-clipping';
+import { exposedRail } from './gardenPlan';
 import { form } from './forms';
 import { Atelier, axis, brass, clear, Finish, glass, light, locate, nickel, paint, porcelain, steel, type Skin } from './atelier';
 import { borderDistance, includes, panel, point, sides, type Bay, type Ring } from './geometry';
@@ -85,12 +86,14 @@ export function slab(a:Atelier,d:Deck) {
   ceiling(a,d);
   if(d.index===5){
     a.plane(TERRACE,d.y+.012,paint(0x9b7e59,Finish.wood,.58));
-    for(const b of sides(TERRACE).slice(3,-1))balustrade(a,b,d.y);
+    for(const b of exposedRail)balustrade(a,b,d.y);
   }
   for(const hole of ceilingCuts(d))if(hole!==ATRIUM)for(const b of sides(hole)){
     a.block(b,0,(d.nextY+h)/2,-.025,b.width,d.nextY-h,.051,porcelain);
   }
-  for(const b of d.walls){
+  // On the garden floor the spandrel belongs to the set-back L5 edge.
+  // Following the L4 slab here leaves a floating band over open air.
+  for(const b of d.index===5?LEVELS[6].walls:d.walls){
     if(d.index<STREET){
       a.block(b,0,(h+d.y)/2,-.072,b.width,.005+h-d.y,.16,0xe3d8c6);
       a.block(b,0,d.y+.102,.018,b.width,.205,.044,brass);

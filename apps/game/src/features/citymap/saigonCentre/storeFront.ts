@@ -12,12 +12,19 @@ import {
   veneer,
   type Skin,
 } from './atelier';
+import { apparelFront } from './apparel';
 import { entryReturn, leLoiWindow } from './arcade';
 import { bodyCare, facesVoid, catering, rotated, valuables, type Room } from './fit';
 import { borderDistance, point, type Bay } from './geometry';
+import { teaFascia, teaFloor, teaReturn } from './gardenPlan';
+import { horologyFront } from './horology';
+import { bookHead, bookCeiling } from './bookShop';
+import { teaCeiling } from './teaShop';
+import { opticFront } from './optics';
 import { GROUND, type Deck } from './plan';
 import type { Space } from './programme';
 import { interiorScheme, type Scheme } from './shopStyles';
+import { hasVanity, vanityFront } from './vanity';
 import type { Mill } from './studio';
 
 const warm = light(0xffe5ac, 1.88);
@@ -57,7 +64,16 @@ function service(a: Atelier, b: Bay, y: number, h: number, depth: number) {
   }
 }
 
-function glazing(a: Atelier, b: Bay, y: number, h: number, st: Scheme, fine: boolean, restaurant: boolean, collection = false) {
+function glazing(
+  a: Atelier,
+  b: Bay,
+  y: number,
+  h: number,
+  st: Scheme,
+  fine: boolean,
+  restaurant: boolean,
+  collection = false,
+) {
   const w = b.width;
   const parts = collection ? 4 : Math.max(1, Math.round(w / (restaurant ? 1.04 : 1.81)));
   const rail = restaurant ? st.cabinetry : st.trim;
@@ -66,7 +82,7 @@ function glazing(a: Atelier, b: Bay, y: number, h: number, st: Scheme, fine: boo
   a.face(b, 0, y + (h + raised) * 0.5, 0, w, h - raised, st.glazing);
   for (let i = 0; i <= parts; i++) {
     // A clear pane per pair of looks. Avoid a seam through each face.
-    const u = collection && i > 0 && i < parts ? (i-2)*(w-2.135)/3 + .085 : w * (i / parts - 0.5);
+    const u = collection && i > 0 && i < parts ? ((i - 2) * (w - 2.135)) / 3 + 0.085 : w * (i / parts - 0.5);
     if (restaurant || i === 0 || i === parts)
       a.block(b, u, y + h * 0.5, 0, restaurant ? 0.071 : 0.037, h, 0.12, rail);
     else if (fine) a.block(b, u, y + h * 0.5, 0, 0.016, h - 0.08, 0.021, glassEdge);
@@ -79,6 +95,50 @@ function glazing(a: Atelier, b: Bay, y: number, h: number, st: Scheme, fine: boo
     for (const u of [-w * 0.5 + 0.125, w * 0.5 - 0.125])
       a.block(b, u, y + h - 0.072, 0, 0.162, 0.144, 0.067, steel(0x6b6661));
   }
+}
+
+function teaLintel(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill: Mill, fine: boolean) {
+  const height = 2.87,
+    cap = h - height;
+  for (const f of [teaFascia, teaReturn]) {
+    const w = f.width,
+      margin = f === teaReturn ? 0.029 : 0.103;
+    a.block(f, 0, y + height + cap * 0.5, margin, w + 0.055, cap, 0.275, st.fascia);
+    a.block(f, 0, y + height + 0.037, margin - 0.068, w + 0.05, 0.076, 0.371, st.trim);
+    a.block(f, 0, y + height - 0.016, margin - 0.073, w - 0.02, 0.025, 0.288, st.lamp);
+    a.block(f, 0, y + h - 0.11, margin - 0.144, w - 0.048, 0.026, 0.078, brass);
+    mill.print.sign(
+      a,
+      f,
+      0,
+      y + height + cap * 0.52,
+      margin - 0.144,
+      Math.min(w * 0.727, 5.52),
+      0.499,
+      s.name,
+      0xfff3d9,
+      1,
+      1.39,
+    );
+    if (fine) {
+      const n = Math.floor(w / 0.169);
+      for (let j = 0; j < n; j++)
+        a.block(
+          f,
+          ((j + 0.5) / n - 0.5) * w,
+          y + height + 0.133,
+          margin - 0.128,
+          0.058,
+          0.117,
+          0.111,
+          st.cabinetry,
+        );
+    }
+  }
+  for (const k of [-1, 1])
+    a.block(s.front, k * (s.entry / 2 + 0.062), y + height * 0.5, 0.12, 0.121, height, 0.263, st.trim);
+  a.rug(s.front, 0, y + 0.016, 0.116, s.entry, 0.369, st.trim);
+  return height;
 }
 
 function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill: Mill, fine: boolean) {
@@ -180,6 +240,14 @@ function galleryWindow(
   const panels = Math.max(1, Math.round(span / 9.4));
   for (let j = 0; j < panels; j++) {
     const u = ((j - (panels - 1) / 2) * span) / panels;
+    if (s.id === 'L2-25' && j !== 1) {
+      // A single wordmark and a pair of narrow brass sunbursts.
+      for (let i = -10; i <= 10; i++) {
+        const h = 0.112 + Math.pow(Math.cos(i * 0.226), 2) * 0.394;
+        a.block(b, u + i * 0.093, y + height + cap * 0.5, -0.115, 0.054, h, 0.023, brass);
+      }
+      continue;
+    }
     mill.print.sign(
       a,
       b,
@@ -304,13 +372,24 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
     return;
   }
   if (form === 'island') {
+    if (s.id === 'L2-50') return horologyFront(a, d, s, mill.print, fine);
+    if (s.id === 'L2-49' || s.id === 'L2-51') return apparelFront(a, d, s, mill.print, fine);
+    if (hasVanity(s)) return vanityFront(a, d, s, mill.print, fine);
     islands(a, d, s, mill, st, fine);
     if (fine && depth > 1.7) a.rug(b, 0, y + 0.014, depth * 0.5, w, depth, st.floor);
     return;
   }
   const food = catering(use),
     open = form === 'open';
-  const lintel = open ? h : frontSign(a, s, st, y, h, mill, fine);
+  const lintel = open
+    ? h
+    : s.id === 'L4-14'
+      ? bookHead(a, d, s, mill.print, fine)
+      : s.id === 'L4-16'
+        ? teaLintel(a, s, st, y, h, mill, fine)
+        : s.id === 'B1-27'
+          ? opticFront(a, s, y, d.soffit, mill.print, fine)
+          : frontSign(a, s, st, y, h, mill, fine);
   for (const { b: f, kind, depth: t } of walls) {
     if (kind === 'window') {
       glazing(a, f, y, lintel, st, fine, food);
@@ -347,7 +426,10 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
   if (!fine) return;
   const rim = valuables(use) || bodyCare(use) ? brass : st.trim;
   const floor = form === 'portal' ? veneer(0xc58d5d) : st.floor;
-  a.rug(b, 0, y + 0.012, depth * 0.5, w - 0.085, depth - 0.082, floor);
+  if (s.id === 'L4-16') a.plane(teaFloor, y + 0.012, floor);
+  else a.rug(b, 0, y + 0.012, depth * 0.5, w - 0.085, depth - 0.082, floor);
+  if (s.id === 'L4-14') return bookCeiling(a, d, s);
+  if (s.id === 'L4-15' || s.id === 'L4-16') return teaCeiling(a, d, s, mill.print);
   if (!open) {
     a.block(b, 0, d.soffit - 0.049, depth * 0.5, w - 0.17, 0.092, depth - 0.27, st.ceiling);
     a.block(b, 0, d.soffit - 0.127, 0.728, w - 0.56, 0.029, 0.064, st.lamp);

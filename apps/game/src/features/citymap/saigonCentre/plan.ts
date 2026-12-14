@@ -41,7 +41,11 @@ export const PODIUM = podium;
 export const ATRIUM: Ring = [[-21.4,13.7],[8.15,13.7],[8.15,26.2],[-19.1,30.3]];
 export const TERRACE: Ring = [[-78,7.85],[-64,10.8],[-44.8,10.8],...garden.slice(9)];
 export const TOWERS = [
-  { id:'pasteur', base:rect(-69.8,19.7,-41,42.5), top:106, bottom:16.92 },
+  // The oblique office wall is also the garden's southeast limit. The
+  // old rectangular proxy crossed the lower garden by more than 70 m².
+  { id:'pasteur', base:[[-61.5,19.7],[-41,19.7],[-41,42.5],[-65.3,42.5],
+    [-67.1,42.13],[-68.6,41.14],[-69.53,39.62],[-69.8,38.34],[-69.8,36.9]] as Ring,
+    top:106, bottom:16.92 },
   { id:'office', base:rect(-36,-39,-6,-11.5), top:111.8, bottom:ROOF },
   { id:'suites', base:rect(-6,-39,12.5,-11.5), top:164, bottom:ROOF },
   { id:'crown', base:rect(-20,-39.2,-5.7,-11.3), top:168, bottom:111.8 },

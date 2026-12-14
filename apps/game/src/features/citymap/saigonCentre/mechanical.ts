@@ -103,6 +103,11 @@ export function movingStairs(parent:T.Object3D,mill:Mill,f:Flight) {
   a.box(0,-.115,0,pitch+.012,.219,1.134,metal);
   a.rug(axis(0,0),-pitch/2+.014,.001,0,.027,1.125,yellow);
   for(const s of [-1,1])a.rug(axis(0,0),0,.001,s*.546,pitch,.031,yellow);
+  // Carry the flush safety strip around the leading edge. At eye
+  // height the narrow horizontal tread is hidden by the next step.
+  if(f.deck.label==='B1'||f.deck.label==='L2') {
+    a.face(axis(-pitch/2-.0065,0,Math.PI/2),0,-.013,0,1.121,.024,yellow);
+  }
   const name=f.bank.name+' '+f.deck.label+' risers';
   const group=a.emit(parent,mill.floor(f.deck),name,Array.from({length:2*count},()=>new T.Matrix4()));
   const mesh=group.children[0] as T.InstancedMesh;

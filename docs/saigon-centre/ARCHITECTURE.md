@@ -84,3 +84,41 @@ The sector grid is 17 × 15 m. Fronts and furnishings are assigned to the cell c
 Stock variants, mannequins, rail assemblies and their components are authored in metres. Shared geometry is released when the last instanced sector using that design is retired. Opaque, transparent and shadow batches share a shader family with packed material traits, vertex pigment and signed-byte normals. The layout is a reconstruction, and the commercial identities and products are fictional.
 
 The street niches in `arcade.ts` live between the Lê Lợi glazing and the existing lease backs. The lobby displays occupy existing shelf positions. The beauty islands use `cosmetics.ts` for their profiles, trays and instanced tester sets. The GENT wall units use `windowDisplay.ts` and `collection.ts` to keep the plinths, poses and garment colours aligned as detail streams in. The beauty illustration shares unused space on the lettering sheet. No change to a floor drawing is needed to replace a display within its footprint.
+
+## B1 and L2 lift gallery
+
+The vertical route begins on B1 at the open side of ANN, follows the south-facing accessory fronts west to lift A, crosses L1 at the escalator and exits beside the north rail on L2. Shop numbers refer to the game's fitted plan. The original visitor plans establish the anchors and large corridors. Individual leases, names, shelf layouts and product styling are reconstructions.
+
+| Deck | Addresses | Frontage and view |
+| --- | --- | --- |
+| B1 at −4.28 m | B1-27, 28, 29 | MẮT has a lightbox return to the lift, ANN has leather goods and KẺ has a trainer wall. Frontages face the aisle at local z = 3.32 m. |
+| B1 | B1-30, 31 | MÀU and BỘT sit on opposite approaches to the stair, with face-to-face counters, cosmetics and mirrors. |
+| L2 at 6.52 m | L2-49, 50, 51, 53 | SEN and DÁNG frame MÚI. MÁT stands opposite DÁNG. The centre aisle at MÚI has a raised clock, illuminated watch cases, a cross-facing display and dedicated player clearance. |
+| L2 | L2-25 | SÁNG trades from the corridor at z = 35.32 m. The five double-faced cases present shoes to the customer side and to the glass looking over the well. |
+| L2 | Atrium edge | Five bracketed troughs project into the void. Their distribution avoids the hanging mirror strips on the south edge. The existing guard is the player boundary. |
+
+The shop geometry follows the same `furnish()` placements used by the movement and resume checks. `retail.ts` associates special joinery with individual lease IDs. The resident sector owns display instances, including curved optical frames, stitched bags, watch trays, sculpted lasts, hanging garments and mannequins. These are shop fixtures. The guest character rigs are unchanged.
+
+`campaigns.ts` draws original illustrated inserts into a shared 1024² sheet on first use. Its use count follows detailed floors and reaches zero on final retirement. The B1 and L2 shaders share the concourse shading method, with independent light fields, floor heights, reflection transforms and targets. `hallLightField` samples the room plan at 4 texels per metre (528 × 384, RGBA8, 811,008 bytes each). A cached planar reflection uses the concourse mesh pass and deliberately omits high-detail merchandise. Glass and mirrors use a view-dependent approximation. They do not reproduce every nearby item.
+
+## L4 setback and Tree Garden
+
+The retained 680.06 m² terrace is part of L4 at +16.92 m. The upper slab edge and its spandrel follow L5. Tower 1's diagonal side runs from (−61.50, 19.70) to (−69.80, 36.90) in building coordinates. The former rectangle intersected the public deck by about 71 m². The aligned footprint and [terrace](plans/L4.svg) have zero polygon overlap.
+
+The registered map shows Garden and Tree Garden as distinct shapes. The planted horseshoe follows the latter, with a recess for the bookshop approach, a turn round the rail and an inset at the tower. The fitted soil area is 197.95 m². The seven slatted benches are clear of the bed. Their real dimensions, the raised stone edge and the glass wall survive mesh retirement in the static collision index. Species, seat count, paving, small radii and exact heights are inferred landscaping.
+
+The 2.56 m automatic opening is centred at (−47.82, 9.70) between the tea room and the bookshop. It uses two sliding leaves and two fixed sidelights. One state drives the model and swept motion. Checkpoints cannot be inside the moving opening. A diagonal return at TRÀ MỘC keeps six fittings and clears the turn from the lift. The studio uses separate lighting and a reflective floor for L4. The outdoor finish receives the original atmosphere's sun, clouds, wetness and night uniforms. Only an active L4 detail group builds the vegetation and seats. Its five instanced plant kits retire with the level.
+
+### West shops
+
+Opposite the lift return, the L4 tea room spans two existing units. The shared table is 6.84 m long and has sixteen chairs. The opposite counter uses a separate working line, urns, a card rail, a register and collection trays. The corner recess is part of the walking path to TRANG. A 1.02 m diameter clearance check runs from local x −47.82 to −68.10 at z 3.41 past the display tables. Angled jacket displays alternate with stacked books and tightly packed spines. Light timber fixtures, a dark slatted portal and suspended strips replace the previous general shelving.
+
+The two shops share a 1024 × 1024 atlas of original jackets, shelf spines and beverage cards. A streamed L4 detail group acquires the atlas and releases it when that floor retires. Instanced joinery and products follow the smaller retail sectors. The [L4 drawing](plans/L4.svg) comes from the same fitted items used for motion.
+
+### View through the L4 door
+
+The bookshop and tea room share the public passage at local x = −47.82. `seesGarden` tests an expanded portal against the camera frustum. An interior view behind a solid return uses the existing gallery layer and temporarily hides the planted group. A second test in `behindOffice` projects the two rear corners of the passage onto the north face of the Pasteur office tower. If both rays land at least 55 cm inside the face, the open-air planting, glass and tower stay in the view while the remote city layer is masked. The exceptions at the curtain wall, outer path and threshold retain the skyline.
+
+For an exposed view, `terraceDetailLod` measures each candidate's world bounds relative to a fixed circle around the whole court. This prevents the selection changing as the visitor crosses the threshold. Only meshes beyond a 46 m guard plus 128 m qualify. A colour-writing mesh must have its top at least 0.6 m below the terrace and span less than 12 percent of its conservative range. Distant, non-writing shadow proxies can also leave this pass. Skinned, morphed and batched meshes keep their normal renderer rules. An instanced group must already have an aggregate box. The filter saves and restores layer masks without retiring street objects or suppressing child objects. It runs on the main view and has a CPU cost proportional to the visible scene graph.
+
+The deck shader uses the same terrace-only finish ID for wet and dry boards. It filters gaps in metres along both grain directions and scatters the reflected sky into a broad horizon. Wetness still comes from the existing city weather. Fourteen tree crowns project approximate shade using the existing sun direction and cloud cover. Their positions and radii come from the plant placements. The approximation adds no target, shadow texture or separate scene pass. It does not model every leaf or building shadow. Wider flowering crowns fit over the rim, smaller rosettes stay near the stone coping and the open centre remains walkable.

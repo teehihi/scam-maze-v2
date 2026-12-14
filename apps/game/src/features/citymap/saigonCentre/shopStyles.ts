@@ -105,6 +105,26 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
     s.end = odd ? 0x201d20 : 0xe9c0ac;
     s.floor = paint(v % 3 === 0 ? 0x2f2a31 : 0xf5ede9, Finish.marble, 0.21);
     s.swatch = palette[2];
+  } else if (id === 'L4-14') {
+    s.fascia = veneer(0xba8856);
+    s.floor = veneer(0x684b36);
+    s.lining = veneer(0xe6bd86);
+    s.end = paint(0x8d623e, Finish.slats, 0.58);
+    s.ceiling = plaster;
+    s.cabinetry = veneer(0xdeba8c);
+    s.trim = charcoal;
+  } else if (id === 'L4-15' || id === 'L4-16') {
+    s.style = 1;
+    s.fascia = paint(0x12382d, Finish.enamel, 0.305);
+    s.logo = 0xfff3da;
+    s.trim = gold;
+    s.lining = paint(0xca8d53, Finish.slats, 0.48);
+    s.end = paint(0x1a4838, Finish.ceramic, 0.38);
+    s.ceiling = paint(0x211b1b, Finish.enamel, 0.61);
+    s.floor = paint(0xcdbaa0, Finish.stone, 0.447);
+    s.cabinetry = veneer(0xd19e65);
+    s.top = paint(0xf3eddd, Finish.marble, 0.31);
+    s.fabric = paint(0x3a6046, Finish.fabric, 0.79);
   } else if (catering(u)) {
     const asian = u === 'sushi' || u === 'grill' || u === 'noodles';
     s.style = asian ? 3 : odd ? 2 : 1;
@@ -180,24 +200,49 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
     s.floor = odd ? veneer(0xbf976d) : paint(0xafa195, Finish.carpet, 0.72);
   }
   if (id.startsWith('L1-') && form === 'island' && bodyCare(u)) {
-    const shade = id === 'L1-41' ? 0x641d33 : id === 'L1-42' ? 0x9b5653 :
-      id === 'L1-35' ? 0x21473d : id === 'L1-44' ? 0x25333c : [0x633f35,0x34393d,0x33242c][v%3];
-    s.cabinetry = paint(shade, Finish.slats, .35, .115);
-    s.fascia = paint(shade, Finish.enamel, .22, .12);
-    s.trim = id === 'L1-42' ? steel(0xeab090,.23) : gold;
+    const shade =
+      id === 'L1-41'
+        ? 0x641d33
+        : id === 'L1-42'
+          ? 0x9b5653
+          : id === 'L1-35'
+            ? 0x21473d
+            : id === 'L1-44'
+              ? 0x25333c
+              : [0x633f35, 0x34393d, 0x33242c][v % 3];
+    s.cabinetry = paint(shade, Finish.slats, 0.35, 0.115);
+    s.fascia = paint(shade, Finish.enamel, 0.22, 0.12);
+    s.trim = id === 'L1-42' ? steel(0xeab090, 0.23) : gold;
     s.logo = 0xffeac5;
     s.style = id === 'L1-35' ? 0 : 1;
-    s.backing = paint(0x37282a, Finish.enamel, .27);
-    s.top = paint(id === 'L1-35' ? 0xc8c9ae : 0xf4ddc4, Finish.marble, .264);
+    s.backing = paint(0x37282a, Finish.enamel, 0.27);
+    s.top = paint(id === 'L1-35' ? 0xc8c9ae : 0xf4ddc4, Finish.marble, 0.264);
     s.lamp = light(0xffe1ad, 1.7);
   }
+  if (id === 'B1-28') {
+    s.fascia = paint(0x622333, Finish.enamel, 0.26);
+    s.glazing = glass(0xbdcece, 0.096);
+    s.floor = paint(0xdec7ab, Finish.marble, 0.319);
+    s.lining = paint(0xceb398, Finish.stone, 0.56);
+    s.end = paint(0x4d1920, Finish.slats, 0.45);
+    s.ceiling = paint(0xf4e1ce, Finish.stone, 0.72);
+    s.logo = 0xffecd6;
+  }
+  if (id === 'B1-27') {
+    s.cabinetry = veneer(0xc48e59);
+    s.trim = steel(0x393137, 0.29);
+    s.end = paint(0x332622, Finish.slats, 0.4);
+    s.glazing = glass(0xbdd3ce, 0.085);
+    s.floor = paint(0xe6dbca, Finish.marble, 0.37);
+    s.ceiling = paint(0xf2ebdf, Finish.stone, 0.83);
+  }
   if (id === 'L1-21') {
-    s.fascia = paint(0x16272e, Finish.enamel, .325);
+    s.fascia = paint(0x16272e, Finish.enamel, 0.325);
     s.cabinetry = veneer(0x51392e);
-    s.top = paint(0xc2a783, Finish.stone, .32);
-    s.backing = paint(0x34433f, Finish.slats, .39);
-    s.trim = steel(0xb08858, .31);
-    s.glazing = glass(0xb2cdd0, .092);
+    s.top = paint(0xc2a783, Finish.stone, 0.32);
+    s.backing = paint(0x34433f, Finish.slats, 0.39);
+    s.trim = steel(0xb08858, 0.31);
+    s.glazing = glass(0xb2cdd0, 0.092);
     s.logo = 0xffebc9;
     s.style = 1;
   }

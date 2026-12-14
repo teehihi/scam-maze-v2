@@ -15,3 +15,25 @@ External material is evidence only. Keep source photographs, videos, signage art
 | [A04](https://www.youtube.com/watch?v=-Rt3DXIleTs) | Urban approach, 25m24s to 29m17s, published 30 March 2026 | Street context only. Do not infer pre-renovation interior |
 
 The local survey projects geographic coordinates onto a tangent plane near 10.77296° N, 106.70090° E and rotates the grid by approximately 22.95°. Fit floor layers by matching escalator banks and voids before tracing the public circulation.
+
+## B1 and L2 visual survey
+
+| Source sample | Direct observation at storyboard resolution | Production interpretation |
+| --- | --- | --- |
+| [A01, 29m10s onward](https://www.youtube.com/watch?v=ln8wQt9uMTI&t=1750s) | B1 eyewear frontage, dark fascia, luminous lettering, pale wood, illuminated shelf runs and pale jointed floor. Cosmetics displays have raised image boxes and open counters. | The V2 lift approach uses a folded black fascia, a projecting optical symbol, strip-lit shelves, tiered testers and original printed artwork. |
+| [A02, 12m00s–14m40s](https://www.youtube.com/watch?v=TfFUzdw3Fp0&t=720s) | Side-by-side escalators with silver edges, dark steps and yellow markings. Dark footwear frontage after the descent. | Check the comb plates, visibility of the nosing and the lighting contrast at KẺ. Precise shelf count and shoe designs are inferred. |
+| [A01, 8m20s–12m20s](https://www.youtube.com/watch?v=ln8wQt9uMTI&t=500s) | L2 watch displays with warm plinths and dark trim, lightbox ends and overhead tracks. A later view shows inset floor accents and plants near the atrium. | Two-sided hour displays, a hanging clock, contrasting casework, patterned tile and clustered vegetation along the rail. The number and placement of pots are inferred. |
+| [A01, 12m30s–13m50s](https://www.youtube.com/watch?v=ln8wQt9uMTI&t=750s), [A02, 3m00s onward](https://www.youtube.com/watch?v=TfFUzdw3Fp0&t=180s) | Low apparel islands, display figures, lighting tracks and racks of closely spaced garments. The second walk clarifies material contrast but has a different sequence. | SEN and DÁNG have independent display compositions. The silk motif, cuts, promotional graphics and all brand marks were authored for V2. |
+
+The 2022 and 2025 frames predate the March 2026 atrium work. The later map supplies circulation and zone boundaries. A thumbnail does not establish the precise tenant mix, exact focal length, floor reflectance or dimensions of the fit-out.
+
+## L4 survey
+
+The visitor layer's L4 Garden, Tree Garden and Office Tower 1 features were registered with the existing building. In the project coordinate fit the Garden feature covers about 763.13 m² and Tree Garden about 256.23 m². Of the latter, 178.08 m² falls within the existing terrace. The constructed bed intersects 146.91 m² of the projected Tree Garden. These are registered-model measurements. They do not establish surveyed areas or 2025 planting positions. Floor 6 promotional roof park views and waterfalls were excluded from this L4 interpretation.
+
+The visitor plan locates the bookstore beside the terrace passage, two tea tenancies at the turn, and the clothing hall beyond. A01's 19:10 to 20:50 sequence supports the sequence of frontages, high contrast book display, coloured lettering and glazed edges. The public storyboard frames have insufficient resolution to determine exact door widths or finishes. The portal and the dimensions of the diagonal return are fitted to player clearance.
+
+### Shop photographs
+
+- The centre's [bookstore listing](https://shopping.saigoncentre.com.vn/en/store-directory/phuong-nam-bookstore) shows bright individual letters over a dark slatted head, open services and track lights, light timber book stands on darker flooring, tilted covers, globes and a pale checkout. The photo carries no reliable capture date. The position follows the visitor plan. Letter colour, light strips and the glazed edge agree with the older walkthrough. TRANG uses original titles and covers.
+- A [9 December 2024 report on the Saigon Centre tea room](https://thanhnien.vn/tra-sua-quoc-dan-phuc-long-ra-mat-thiet-ke-moi-nang-cao-gia-tri-cho-khach-hang-185241209143243711.htm) shows a long pale-veined communal table, green upholstered timber seating, oak wall linings, planted accents and nested illuminated perimeter pendants under dark services. It supports the pre-renovation palette. The two fitted tenancies share the table-room and brewing functions in this interpretation. Drink cards, equipment, names, table lengths and working clearances are authored. No source imagery is bundled.

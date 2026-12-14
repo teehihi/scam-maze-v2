@@ -2,30 +2,39 @@ import * as T from 'three';
 import { axis, type Studio } from './atelier';
 import { bodyCare, floorPlan } from './fit';
 import type { Bay } from './geometry';
-import { GROUND, ORIGIN_X, ORIGIN_Z } from './plan';
+import { GROUND, ORIGIN_X, ORIGIN_Z, type Deck } from './plan';
 import type { Mill } from './studio';
 
-/** Sample contact, spill from the windows, and the cool/warm mix in plan.
- * Six samples per metre cover the 128 × 96 m trading floor including returns.
- * The field only exists while L1 is resident. No individual WebGL lights. */
-export function hallLightField() {
-  const width = 768,
-    height = 576;
+export function hasShowroomLighting(deck: Deck) {
+  return deck.label === 'B1' || deck.label === 'L2';
+}
+
+export function usesHallLightField(deck: Deck) {
+  return hasShowroomLighting(deck) || deck.label === 'L4';
+}
+
+/** Stamp contact, lamp spill and colour temperature from this floor's actual
+ * leases. The lower podium runs farther east. Four samples per metre keep
+ * the extra field below 0.8 MiB, released when the floor is retired. */
+export function hallLightField(deck: Deck = GROUND) {
+  const scale = deck === GROUND ? 6 : 4;
+  const width = (deck === GROUND ? 128 : 132) * scale,
+    height = 96 * scale;
   const pixels = new Uint8Array(width * height * 4);
-  const floor = floorPlan(GROUND);
+  const floor = floorPlan(deck);
   function stamp(b: Bay, depth: number, brightness: number, cool: boolean, tall: boolean) {
     const hw = b.width / 2,
       hd = depth / 2;
     const sx = Math.abs(b.dx) * hw + Math.abs(b.dz) * hd + 2.3;
     const sz = Math.abs(b.dz) * hw + Math.abs(b.dx) * hd + 2.3;
-    const x0 = Math.max(0, Math.floor((96 + b.x - sx) * 6));
-    const z0 = Math.max(0, Math.floor((48 + b.z - sz) * 6));
-    const x1 = Math.min(width, Math.ceil((96 + b.x + sx) * 6));
-    const z1 = Math.min(height, Math.ceil((48 + b.z + sz) * 6));
+    const x0 = Math.max(0, Math.floor((96 + b.x - sx) * scale));
+    const z0 = Math.max(0, Math.floor((48 + b.z - sz) * scale));
+    const x1 = Math.min(width, Math.ceil((96 + b.x + sx) * scale));
+    const z1 = Math.min(height, Math.ceil((48 + b.z + sz) * scale));
     for (let z = z0; z < z1; z++) {
-      const dz = (z + 0.5) / 6 - 48 - b.z;
+      const dz = (z + 0.5) / scale - 48 - b.z;
       for (let x = x0; x < x1; x++) {
-        const dx = (x + 0.5) / 6 - 96 - b.x;
+        const dx = (x + 0.5) / scale - 96 - b.x;
         const du = Math.max(0, Math.abs(dx * b.dx + dz * b.dz) - hw);
         const dv = Math.max(0, Math.abs(dx * b.dz - dz * b.dx) - hd);
         const r2 = du * du + dv * dv;
@@ -40,7 +49,7 @@ export function hallLightField() {
     }
   }
   for (const { s, walls, items } of floor.rooms) {
-    const cool = s.use === 'cosmetics' || s.use === 'watch';
+    const cool = s.use === 'cosmetics' || s.use === 'watch' || (deck !== GROUND && s.use === 'optics');
     for (const wall of walls) stamp(wall.b, wall.depth, wall.kind === 'window' ? 0.78 : 0, cool, true);
     for (const i of items) {
       const power = i.kind === 'wall' || i.kind === 'mannequin' ? 0.86 : bodyCare(i.use) ? 1 : 0.45;
@@ -49,19 +58,27 @@ export function hallLightField() {
   }
   for (const [x, z] of floor.columns) stamp(axis(x, z, 0, 0.79), 0.79, 0, false, true);
   const map = new T.DataTexture(pixels, width, height, T.RGBAFormat);
-  map.name = 'Saigon Centre • L1 light field';
+  map.name = 'Saigon Centre • ' + deck.label + ' light field';
   map.magFilter = map.minFilter = T.LinearFilter;
   map.needsUpdate = true;
   return map;
 }
 
-/** Reflect the existing concourse geometry in the L1 marble. The low detail
+/** Reflect the existing concourse geometry in polished flooring. The low detail
  * batches share their buffers and shader with the live floor. Leave stock,
  * glass and floors out of this pass. Keep the original projection between
  * updates so highlights stay fixed to the architecture as the player moves. */
-export function makeHallLighting(detail: T.Group, studio: Studio, mill: Mill, compact: boolean) {
-  const { uHall, uMirror, uMirrorMatrix, uReflect } = mill.common;
-  const light = hallLightField();
+export function makeHallLighting(
+  detail: T.Group,
+  studio: Studio,
+  mill: Mill,
+  compact: boolean,
+  deck: Deck = GROUND,
+) {
+  // A neighbouring storey may be visible through the atrium. Never share
+  // its floor datum, reflection projection or light field with this one.
+  const { uHall, uMirror, uMirrorMatrix, uReflect } = deck === GROUND ? mill.common : studio.solid.uniforms;
+  const light = hallLightField(deck);
   uHall.value = light;
   const model = new T.Group();
   model.position.set(ORIGIN_X, 0, ORIGIN_Z);
@@ -78,13 +95,13 @@ export function makeHallLighting(detail: T.Group, studio: Studio, mill: Mill, co
   let lastNight = -1;
   function draw(renderer: T.WebGLRenderer, camera: T.PerspectiveCamera) {
     camera.getWorldDirection(forward);
-    if (forward.y > 0.65 || renderer.xr.isPresenting || camera.position.y <= GROUND.y) return;
+    if (forward.y > 0.65 || renderer.xr.isPresenting || camera.position.y <= deck.y) return;
     if (!target) {
       target = new T.WebGLRenderTarget(compact ? 320 : 512, compact ? 180 : 288, {
         minFilter: T.LinearMipmapLinearFilter,
         generateMipmaps: true,
       });
-      target.texture.name = 'Saigon Centre • L1 stone reflection';
+      target.texture.name = 'Saigon Centre • ' + deck.label + ' stone reflection';
     } else if (
       uMirror.value === target.texture &&
       previous.distanceToSquared(camera.position) < (compact ? 0.36 : 0.06) &&
@@ -98,7 +115,7 @@ export function makeHallLighting(detail: T.Group, studio: Studio, mill: Mill, co
     lastView.copy(forward);
     lastNight = mill.common.uNight.value;
     eye.position.copy(camera.position);
-    eye.position.y = 2 * GROUND.y - eye.position.y;
+    eye.position.y = 2 * deck.y - eye.position.y;
     eye.up.set(0, 1, 0).applyQuaternion(camera.quaternion);
     eye.up.y *= -1;
     forward.y *= -1;
@@ -140,5 +157,11 @@ export function makeHallLighting(detail: T.Group, studio: Studio, mill: Mill, co
     light.dispose();
     model.clear();
   }
-  return { draw, dispose };
+  return {
+    draw,
+    dispose,
+    suspend() {
+      uReflect.value = 0;
+    },
+  };
 }

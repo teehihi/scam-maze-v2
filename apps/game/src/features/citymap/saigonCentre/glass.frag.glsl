@@ -7,7 +7,7 @@ void main(){
   float lobe=pow(abs(sin(ray.x*7.+ray.y*12.+ray.z*4.)),44.);
   float hard=smoothstep(.25,.46,vFx.w);
   vec3 c=vColour*(.23-.115*hard)+env*(.43+.52*edge)+vec3(.11*lobe);
-  #ifdef SC_GROUND
+  #if defined(SC_GROUND) || defined(SC_GALLERY)
     float opacity=vFx.w;
     float up=smoothstep(.01,.57,ray.y);
     float lightLine=aaLine(ray.y-.198,.003,.019);

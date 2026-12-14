@@ -1,15 +1,25 @@
+import { diningLife } from './b2Life';
 import * as T from 'three';
 import { browserFrameWork } from '../../../game/world/streaming/frameWorkQueue';
 import { Atelier, discardBatch } from './atelier';
+import { apparel } from './apparel';
 import type { Library } from './assemblies';
-import { b2Dining, b2FoodItem } from './b2Dining';
+import { b2Dining, b2FoodItem, bakeryReturn } from './b2Dining';
+import { bookItem } from './bookShop';
+import { teaItem } from './teaShop';
 import { casework, proxyCase } from './casework';
 import { floorPlan, type Item, type Room } from './fit';
 import { borderDistance, project, type Bay } from './geometry';
+import { hasShowroomLighting } from './hallLighting';
+import { shoeArcade, trainers } from './footwear';
+import { horology } from './horology';
+import { leather } from './leather';
+import { optics } from './optics';
 import { STREET, type Deck } from './plan';
 import { interiorScheme } from './shopStyles';
 import { entryReturn } from './arcade';
 import { storeFront } from './storeFront';
+import { hasVanity, vanityCounter } from './vanity';
 import type { Mill } from './studio';
 
 type Fixtures = { room: Room; item: Item };
@@ -70,6 +80,9 @@ export function galleryRibbon(a: Atelier, d: Deck, mill: Mill) {
 
 export type RetailStats = { buildMs: number; peakJobMs: number; built: number; dropped: number };
 export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Library, stats: RetailStats) {
+  const releasePrints =
+    d.label === 'L4' ? mill.folio.acquire() : hasShowroomLighting(d) ? mill.campaigns.acquire() : undefined;
+  const diners = d.label === 'B2' ? diningLife(parent, d) : undefined;
   const studio = mill.floor(d),
     tiles: Tile[] = [];
   let clock = 0,
@@ -80,7 +93,10 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
     const start = performance.now();
     const a = new Atelier(),
       batch = library.batch(studio);
-    for (const room of t.fronts) storeFront(a, d, room, mill, close);
+    for (const room of t.fronts) {
+      storeFront(a, d, room, mill, close);
+      if (d.label === 'B2' && room.s.name === 'LA MIE') bakeryReturn(a, room, d.y, mill, close);
+    }
     for (const { room, item } of t.cases) {
       const s = room.s,
         st = interiorScheme(s);
@@ -91,6 +107,15 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
       a.shade(item.b, 0, d.y + 0.016, 0, item.b.width + 0.84, item.depth + 0.76, 0.38);
       const ctx = { a, y: d.y, soffit: d.soffit, s, st, put: batch.put, mill };
       if (b2FoodItem(d, item)) b2Dining(ctx, item);
+      else if (s.id === 'B1-27') optics(ctx, item);
+      else if (s.id === 'B1-28') leather(ctx, item);
+      else if (s.id === 'B1-29' && (item.kind === 'wall' || item.kind === 'plinth')) trainers(ctx, item);
+      else if (s.id === 'L2-25' && item.kind === 'wall') shoeArcade(a, item, d.y, ctx);
+      else if (hasVanity(s)) vanityCounter(ctx, item);
+      else if (s.id === 'L2-50') horology(ctx, item);
+      else if (s.id === 'L2-49' || s.id === 'L2-51') apparel(ctx, item);
+      else if (s.id === 'L4-14') bookItem(ctx, item);
+      else if (s.id === 'L4-15' || s.id === 'L4-16') teaItem(ctx, item);
       else casework(ctx, room, item);
     }
     const g = a.emit(parent, studio, d.label + ' ' + (close ? 'fit-out ' : 'concourse ') + t.id);
@@ -142,6 +167,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
     lookZ: number,
     compact: boolean,
   ) {
+    diners?.update(dt, x, z, current && !outside, compact);
     clock += Math.min(0.2, dt);
     wanted = [];
     const detailRange = outside ? 12.5 : compact ? 19 : 26;
@@ -167,7 +193,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
       } of t.cases) {
         const [u, v] = project(s.front, x, z);
         const directlyVisible =
-          (item.kind === 'wall' && (entryReturn(s, item.b) || s.id === 'L1-21')) ||
+          (item.kind === 'wall' && (entryReturn(s, item.b) || s.id === 'L1-21' || s.id === 'L2-25')) ||
           v < 0.12 ||
           s.form === 'island' ||
           s.form === 'open' ||
@@ -195,6 +221,8 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
     } else if (wanted.some((o) => !o.tile.high)) build();
   }
   function dispose() {
+    diners?.dispose();
+    releasePrints?.();
     disposed = true;
     pending?.();
     pending = undefined;
@@ -205,6 +233,8 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
   return {
     update,
     dispose,
+    occupied: diners?.blocked,
+    crowd: diners?.count,
     get count() {
       return tiles.filter((t) => t.ready).length;
     },

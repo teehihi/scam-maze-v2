@@ -1,6 +1,7 @@
-import { clamp, point, type Bay, type Point } from './geometry';
+import { clamp, point, side, type Bay, type Point } from './geometry';
 import { type Deck } from './plan';
 import { programme, type Space, type Use } from './programme';
+import { gardenBoundary, GARDEN_LEVEL, outdoorSeats, teaReturn } from './gardenPlan';
 import { COLUMNS } from './structure';
 
 export type Fitting =
@@ -117,6 +118,14 @@ export function furnish(s: Space): Room {
   if (form !== 'island' && form !== 'open') {
     if (form !== 'portal') wall('back', 0, d - 0.077, w, 0.154);
     for (const k of [-1, 1]) {
+      if (s.id === 'L4-16' && k === 1) {
+        const corner = point(teaReturn, -teaReturn.width / 2, 0),
+          end = point(teaReturn, teaReturn.width / 2, 0);
+        walls.push({ kind: 'window', b: side(point(b, entry / 2, 0.123), corner), depth: 0.18 });
+        walls.push({ kind: 'window', b: teaReturn, depth: 0.18 });
+        walls.push({ kind: 'side', b: side(point(b, a - 0.063, d - 0.008), end), depth: 0.126 });
+        continue;
+      }
       if (form !== 'portal') wall('side', k * (a - 0.063), d * 0.5, d - 0.015, 0.126, -k * right);
       wall(use === 'wc' ? 'side' : 'window', (k * (w + entry)) / 4, 0.123, (w - entry) / 2, 0.18);
     }
@@ -163,6 +172,15 @@ export function furnish(s: Space): Room {
   }
 
   if (catering(use)) {
+    if (s.id === 'L4-15') {
+      // The tea lounge shares service with the bar across the aisle.
+      // The long table includes two end seats and a planted head.
+      item('table', 0, 2.08, 6.84, 2.036);
+      for (const k of [-1, 1]) item('booth', k * 2.816, d - 1.35, 3.926, 2.346);
+      item('host', 0, d - 0.707, 1.467, 0.938);
+      item('plant', a - 0.845, 1.027, 0.77, 0.77);
+      return room;
+    }
     const quick = form === 'food' || d < 4.9;
     if (quick) {
       const length = Math.max(1.7, w - 0.9);
@@ -208,9 +226,13 @@ export function furnish(s: Space): Room {
       if (!columns && w > 4.7)
         for (let j = 0; j < rows; j++) item('table', a - 1.65, first + ((j + 0.5) * free) / rows, 1.91, 2.09);
     } else if (w > 6 && !open) {
-      for (const k of [-1, 1]) item('table', k * (a - 1.55), 1.71, 1.84, 2.02);
+      for (const k of [-1, 1]) {
+        if (s.id === 'L4-16' && k === 1) item('table', 2.345, 2.03, 1.84, 2.02);
+        else item('table', k * (a - 1.55), 1.71, 1.84, 2.02);
+      }
     }
-    if (w > 7.8 && !open) item('plant', a - 0.76, 0.95, 0.77, 0.77);
+    if (s.id === 'L4-16') item('plant', 3.756, 3.52, 0.77, 0.77);
+    else if (w > 7.8 && !open) item('plant', a - 0.76, 0.95, 0.77, 0.77);
     return room;
   }
 
@@ -295,6 +317,7 @@ function drawFloor(deck: Deck) {
     for (const w of room.walls) index.add(w);
     for (const i of room.items) index.add(i);
   }
+  if (deck === GARDEN_LEVEL) for (const bench of outdoorSeats) index.add(bench);
   // Where a column would cut a window or a doorway, a transfer beam
   // carries the opening. Encased columns need no second collision proxy.
   const columns: Point[] = [];
@@ -305,7 +328,11 @@ function drawFloor(deck: Deck) {
     columns.push([x, z]);
     index.add({ b: { x, z, dx: 1, dz: 0, width: 0.82 }, depth: 0.82 });
   }
-  return { rooms, columns, blocked: index.blocked };
+  const blocked =
+    deck === GARDEN_LEVEL
+      ? (x: number, z: number, r: number) => index.blocked(x, z, r) || gardenBoundary(x, z, r)
+      : index.blocked;
+  return { rooms, columns, blocked };
 }
 const data = new Map<number, ReturnType<typeof drawFloor>>();
 export function floorPlan(deck: Deck) {

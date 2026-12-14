@@ -6,7 +6,7 @@ export async function walkB2(page, destination, { film, viewport, log }) {
   const frames = path.join(destination, 'frames');
   const trace = path.join(destination, 'b2-walk.jsonl');
   if (film) fs.mkdirSync(frames);
-  const stops = ['lift', 'pastry', 'seats'];
+  const stops = ['lift', 'queue', 'pastry', 'seats'];
   const shots = {};
   let next = 0;
   await page.exposeFunction('storeB2Step', (s, frame, still) => {
@@ -105,6 +105,7 @@ export async function walkB2(page, destination, { film, viewport, log }) {
           drag,
           wallMs: round(performance.now() - wall),
           shot,
+          dining: stats.retail.dining,
           calls: renderer.info.render.calls,
           triangles: renderer.info.render.triangles,
         };
@@ -164,6 +165,8 @@ export async function walkB2(page, destination, { film, viewport, log }) {
         await look(1.57, 0.025, 11, 'lift');
         await walk(-22.53, 11.85, -0.04, false);
         await walk(-22.53, -0.58, -0.052, false);
+        await walk(-16.9, -0.58, -0.064, false, true);
+        await look(0.56, -0.088, 14, 'queue');
         await walk(-15.34, -0.58, -0.064, false, true);
         await look(0, -0.061, 16);
         await walk(-15.34, -2.73, -0.179, false);

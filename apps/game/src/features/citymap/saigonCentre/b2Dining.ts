@@ -391,6 +391,25 @@ function displayFood(c: Joinery, i: Item) {
   const height = y + h + 0.078;
   a.block(b, till, height + 0.021, 0, 1.09, 0.045, d, st.top);
   terminal(a, b, till + 0.086, height + 0.046, 0);
+  if (s.name === 'BƠ' && w > 10) {
+    // Separate collection point opposite the till, in the open end bay.
+    const p = w * 0.5 - 1.38;
+    a.block(b, p, height + 0.016, 0, 0.79, 0.032, 0.49, oak);
+    for (const k of [-1, 1]) {
+      const x = p + 0.42 * k;
+      a.block(b, x, height + 0.056, 0, 0.045, 0.097, 0.49, brass);
+    }
+    for (let j = 0; j < 3; j++) {
+      const x = p + (j - 1) * 0.233;
+      a.block(b, x, height + 0.102, 0.035, 0.22, 0.132, 0.224, porcelain);
+      a.block(b, x, height + 0.175, 0.035, 0.225, 0.018, 0.227, st.fascia);
+      a.block(b, x, height + 0.11, -0.081, 0.048, 0.153, 0.005, brass);
+      a.block(b, x, height + 0.188, 0.035, 0.048, 0.006, 0.23, brass);
+    }
+    a.block(b, p, height + 0.113, -0.3, 0.85, 0.215, 0.054, st.fascia);
+    c.mill.print.sign(a, b, p, height + 0.115, -0.333, 0.758, 0.114, 'NHẬN BÁNH', st.logo, st.style, 0.94);
+    terminal(a, b, p - 0.82, height, 0);
+  }
   const mark = Math.min(1.97, w * 0.49);
   a.block(b, 0, y + h * 0.535, edge - 0.037, mark, 0.364, 0.051, st.fascia);
   c.mill.print.sign(a, b, 0, y + h * 0.537, edge - 0.068, mark - 0.131, 0.247, s.name, st.logo, st.style, 0.92);
@@ -696,5 +715,63 @@ export function b2Dining(c: Joinery, i: Item) {
       return plates(c, i);
     case 'counter':
       return displayFood(c, i);
+  }
+}
+
+// Authored shop identity on the opaque LA MIE return facing the lift aisle.
+// Keep the relief inside the 0.2 m pedestrian clearance, including the lights.
+export function bakeryReturn(
+  a: Atelier,
+  room: import('./fit').Room,
+  y: number,
+  mill: Joinery['mill'],
+  fine: boolean,
+) {
+  const wall = room.walls.find((w) => w.kind === 'side' && w.b.dz > 0.99);
+  if (!wall || wall.b.width < 7) return;
+  const b = rotated(wall.b, 0, wall.depth * 0.5, wall.b.width, Math.PI);
+  const enamel = paint(0x0c302b, Finish.enamel, 0.31, 0.1),
+    gilt = steel(0xd8ad6e, 0.29);
+  const center = y + 1.78;
+  const label = (u: number, h: number, w: number, size: number, text: string, style = 0) =>
+    mill.print.sign(a, b, u, center + h, -0.094, w, size, text, 0xffedc4, style, 1.32);
+  a.block(b, 0, center, -0.041, 3.31, 1.45, 0.068, gilt);
+  a.block(b, 0, center, -0.079, 3.263, 1.403, 0.022, enamel);
+  label(0, 0.095, 2.52, 0.485, 'LA MIE', 1);
+  label(0, -0.36, 2.03, 0.131, 'BOULANGERIE   •   CAFÉ', 3);
+  for (const k of [-1, 1]) {
+    a.block(b, k * 1.129, center + 0.46, -0.093, 0.718, 0.015, 0.005, gilt);
+    a.block(b, k * 0.889, center + 0.46, -0.094, 0.104, 0.043, 0.005, gilt);
+    const u = k * 2.58;
+    const disc = (r: number, v: number, tone: typeof gilt) =>
+      a.tube(locate(b, u, center, v), locate(b, u, center, v - 0.019), r, tone, 36);
+    disc(0.638, -0.031, gilt);
+    disc(0.613, -0.052, enamel);
+    if (!fine) continue;
+    disc(0.559, -0.073, gilt);
+    disc(0.546, -0.093, enamel);
+    for (const stem of [-1, 0, 1]) {
+      const lean = 0.61 * stem;
+      const at = (along: number, out: number) =>
+        locate(
+          b,
+          u + along * Math.sin(lean) + out * Math.cos(lean),
+          center - 0.308 + along * Math.cos(lean) - out * Math.sin(lean),
+          -0.12,
+        );
+      a.tube(at(-0.102, 0), at(0.716, 0), 0.011, gilt, 5);
+      for (let j = 0; j < 4; j++)
+        for (const sign of [-1, 1]) {
+          const atY = 0.261 + j * 0.093;
+          a.tube(at(atY, 0), at(atY + 0.054, sign * 0.052), 0.009, gilt, 6, 0.029);
+          a.tube(at(atY + 0.054, sign * 0.052), at(atY + 0.117, sign * 0.081), 0.029, gilt, 6, 0.003);
+        }
+    }
+    for (const x of [k * 1.38, u]) {
+      a.block(b, x, center + 0.938, -0.068, 0.034, 0.091, 0.144, black);
+      a.block(b, x, center + 0.916, -0.144, 0.542, 0.062, 0.066, brass);
+      a.block(b, x, center + 0.878, -0.143, 0.507, 0.013, 0.051, light(0xffdc99, 1.55));
+      a.halo(b, x, center + 0.835, -0.148, 0.91, 0.325, 0xffe3b7, 0.206);
+    }
   }
 }

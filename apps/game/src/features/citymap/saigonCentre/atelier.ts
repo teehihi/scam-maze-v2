@@ -4,7 +4,7 @@ import { point, panel, side, type Bay, type Point, type Ring } from './geometry'
 export const Finish = {
   enamel:0, marble:1, wood:2, stone:3, steel:4, fabric:5, tile:6, tower:7, lattice:8,
   sign:9, handrail:10, tread:11, display:12, brick:13, ceramic:14, textile:15,
-  glass:16, shade:17, halo:18, carpet:19, granite:20, mirror:21, slats:22, skylight:23,
+  glass:16, shade:17, halo:18, carpet:19, granite:20, mirror:21, slats:22, skylight:23, insert:24, deckBoard:25, leaf:26,
 } as const;
 export type Pigment = {rgb:number;finish:number;rough:number;metal:number;glow:number};
 export type Skin = number | Pigment;

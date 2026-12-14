@@ -1,0 +1,663 @@
+{
+  "routeCommit": "98209d8077a3d6bc9a508087c648f33a7019403a",
+  "traceSha256": "a90d95fce526709d7d0bbed6a0c93312b4fa373f3d904ebef65dd3289ad84da7",
+  "coordinateConvention": "Shot poses use metres relative to (509.5,0,-33). Save positions use absolute metres.",
+  "traceMetres": 114.411676,
+  "peakAxisDelta": [
+    0.2405,
+    0.19156,
+    0.21
+  ],
+  "mode": "gallery",
+  "url": "http://127.0.0.1:5420/saigon?debug=1&hud=0&perf=1&perfTrace=1&perfHud=0&t=506.3,-27.96&ty=-4.28&yaw=.11&pitch=-.056&hour=13&weather=clear",
+  "date": "2026-12-14T07:57:45.166Z",
+  "browser": "158.0.8127.0",
+  "args": [
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--no-zygote",
+    "--single-process",
+    "--in-process-gpu",
+    "--enable-precise-memory-info",
+    "--disable-features=UseSkiaRenderer,CanvasOopRasterization",
+    "--disable-accelerated-2d-canvas",
+    "--renderer-process-limit=1",
+    "--js-flags=--max-old-space-size=1472"
+  ],
+  "platform": "linux",
+  "os": "6.18.64",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "viewport": [
+    416,
+    234
+  ],
+  "errors": [
+    "net::ERR_EMPTY_RESPONSE https://fonts.googleapis.com/css2",
+    "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+  ],
+  "samples": {},
+  "readyMs": 16346,
+  "renderer": {
+    "vendor": "Google Inc. (Google)",
+    "name": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "timerQueries": true
+  },
+  "walk": {
+    "frames": 1671,
+    "seconds": 76.2439,
+    "wallMs": 618341,
+    "rides": [
+      {
+        "before": {
+          "x": -15.56001,
+          "y": 0.97856,
+          "z": 10.73979,
+          "yaw": -1.5364,
+          "pitch": 0.1834,
+          "zone": "Saigon Centre · L1"
+        },
+        "after": {
+          "x": -14.11822,
+          "y": 1.70954,
+          "z": 10.73979,
+          "yaw": -1.5364,
+          "pitch": 0.1834,
+          "zone": "Saigon Centre · L1"
+        },
+        "rate": 0.6100020909920211,
+        "seconds": 2.6499999999998494
+      }
+    ],
+    "shots": {
+      "ann": {
+        "index": 9,
+        "time": 0.3472,
+        "x": -3.2,
+        "y": -4.28,
+        "z": 5.04,
+        "yaw": 0.2066,
+        "pitch": -0.0602,
+        "zone": "Saigon Centre · B1",
+        "frame": 136,
+        "wallMs": 811.4,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "ann",
+        "detail": [
+          "B1"
+        ],
+        "waiting": 0,
+        "triangles": 329287,
+        "calls": 88
+      },
+      "leather": {
+        "index": 67,
+        "time": 2.9742,
+        "x": -3.20141,
+        "y": -4.28,
+        "z": 1.07142,
+        "yaw": 1.0844,
+        "pitch": -0.2072,
+        "zone": "Saigon Centre · B1",
+        "frame": 207,
+        "wallMs": 24450.5,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "leather",
+        "detail": [
+          "B1"
+        ],
+        "waiting": 0,
+        "triangles": 301515,
+        "calls": 102
+      },
+      "beauty": {
+        "index": 144,
+        "time": 6.2191,
+        "x": -3.19849,
+        "y": -4.28,
+        "z": 4.8153,
+        "yaw": 1.9076,
+        "pitch": -0.1106,
+        "zone": "Saigon Centre · B1",
+        "frame": 309,
+        "wallMs": 56388.4,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "beauty",
+        "detail": [
+          "B1"
+        ],
+        "waiting": 0,
+        "triangles": 324891,
+        "calls": 105
+      },
+      "lip": {
+        "index": 222,
+        "time": 9.3126,
+        "x": -10.11455,
+        "y": -4.28,
+        "z": 5.08138,
+        "yaw": 2.6678,
+        "pitch": -0.2156,
+        "zone": "Saigon Centre · B1",
+        "frame": 414,
+        "wallMs": 83580.7,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "lip",
+        "detail": [
+          "B1"
+        ],
+        "waiting": 0,
+        "triangles": 261243,
+        "calls": 76
+      },
+      "optics": {
+        "index": 297,
+        "time": 12.4995,
+        "x": -14.52428,
+        "y": -4.28,
+        "z": 5.03377,
+        "yaw": 0.047,
+        "pitch": -0.0518,
+        "zone": "Saigon Centre · B1",
+        "frame": 512,
+        "wallMs": 106720.6,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "optics",
+        "detail": [
+          "B1"
+        ],
+        "waiting": 0,
+        "triangles": 396737,
+        "calls": 80
+      },
+      "trays": {
+        "index": 352,
+        "time": 14.8101,
+        "x": -14.81587,
+        "y": -4.28,
+        "z": 1.40196,
+        "yaw": 1.0088,
+        "pitch": -0.203,
+        "zone": "Saigon Centre · B1",
+        "frame": 577,
+        "wallMs": 126223,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "trays",
+        "detail": [
+          "B1"
+        ],
+        "waiting": 0,
+        "triangles": 353837,
+        "calls": 74
+      },
+      "optical-return": {
+        "index": 489,
+        "time": 21.229,
+        "x": -21.7288,
+        "y": -4.28,
+        "z": 5.07569,
+        "yaw": -0.8686,
+        "pitch": 0.091,
+        "zone": "Saigon Centre · B1",
+        "frame": 758,
+        "wallMs": 172305.6,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "optical-return",
+        "detail": [
+          "B1"
+        ],
+        "waiting": 0,
+        "triangles": 349029,
+        "calls": 90
+      },
+      "crossing": {
+        "index": 586,
+        "time": 25.8613,
+        "x": -23.05176,
+        "y": -4.28,
+        "z": 10.58918,
+        "yaw": -1.591,
+        "pitch": -0.0434,
+        "zone": "Saigon Centre · B1",
+        "frame": 889,
+        "wallMs": 202900.6,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "crossing",
+        "detail": [
+          "B1",
+          "L1"
+        ],
+        "waiting": 0,
+        "triangles": 408709,
+        "calls": 103
+      },
+      "call": {
+        "index": 666,
+        "time": 29.5833,
+        "x": -26.50021,
+        "y": -4.28,
+        "z": 11.85149,
+        "yaw": -4.7116,
+        "pitch": 0.028,
+        "zone": "Saigon Centre · B1",
+        "frame": 992,
+        "wallMs": 227911.4,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "call",
+        "detail": [
+          "B1",
+          "L1"
+        ],
+        "waiting": 0,
+        "triangles": 304769,
+        "calls": 57
+      },
+      "car": {
+        "index": 816,
+        "time": 36.5218,
+        "x": -29.86021,
+        "y": -4.28,
+        "z": 11.85149,
+        "yaw": -1.5826,
+        "pitch": -0.0686,
+        "zone": "Saigon Centre · B1",
+        "frame": 1165,
+        "wallMs": 272148,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "car",
+        "detail": [
+          "B1"
+        ],
+        "waiting": 0,
+        "triangles": 259041,
+        "calls": 68
+      },
+      "steps": {
+        "index": 1013,
+        "time": 45.8218,
+        "x": -19.53907,
+        "y": 0.72,
+        "z": 10.841,
+        "yaw": -1.57,
+        "pitch": 0.1834,
+        "zone": "Saigon Centre · L1",
+        "frame": 1388,
+        "wallMs": 342369.8,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "steps",
+        "detail": [
+          "B1",
+          "L1",
+          "L2"
+        ],
+        "waiting": 0,
+        "triangles": 474231,
+        "calls": 118
+      },
+      "well": {
+        "index": 1188,
+        "time": 54.0793,
+        "x": -2.18541,
+        "y": 6.52,
+        "z": 10.73047,
+        "yaw": -3.5356,
+        "pitch": -0.2618,
+        "zone": "Saigon Centre · L2",
+        "frame": 1596,
+        "wallMs": 418105.4,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "well",
+        "detail": [
+          "L1",
+          "L2"
+        ],
+        "waiting": 0,
+        "triangles": 325931,
+        "calls": 87
+      },
+      "fashion": {
+        "index": 1278,
+        "time": 58.3988,
+        "x": -1.7798,
+        "y": 6.52,
+        "z": 5.49618,
+        "yaw": -5.1694,
+        "pitch": -0.0728,
+        "zone": "Saigon Centre · L2",
+        "frame": 1717,
+        "wallMs": 452532.8,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "fashion",
+        "detail": [
+          "L1",
+          "L2"
+        ],
+        "waiting": 0,
+        "triangles": 376417,
+        "calls": 145
+      },
+      "runway": {
+        "index": 1352,
+        "time": 61.8938,
+        "x": -8.92036,
+        "y": 6.52,
+        "z": 5.28203,
+        "yaw": -5.6734,
+        "pitch": -0.1442,
+        "zone": "Saigon Centre · L2",
+        "frame": 1808,
+        "wallMs": 488689,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "runway",
+        "detail": [
+          "L1",
+          "L2"
+        ],
+        "waiting": 0,
+        "triangles": 330241,
+        "calls": 112
+      },
+      "skin": {
+        "index": 1396,
+        "time": 63.4737,
+        "x": -8.92036,
+        "y": 6.52,
+        "z": 5.28203,
+        "yaw": -2.8636,
+        "pitch": -0.1652,
+        "zone": "Saigon Centre · L2",
+        "frame": 1867,
+        "wallMs": 503061.1,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "skin",
+        "detail": [
+          "L1",
+          "L2"
+        ],
+        "waiting": 0,
+        "triangles": 264451,
+        "calls": 71
+      },
+      "watch": {
+        "index": 1505,
+        "time": 68.5101,
+        "x": -19.62756,
+        "y": 6.52,
+        "z": 5.03825,
+        "yaw": -6.1858,
+        "pitch": -0.0896,
+        "zone": "Saigon Centre · L2",
+        "frame": 2011,
+        "wallMs": 545109.5,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "watch",
+        "detail": [
+          "L2"
+        ],
+        "waiting": 0,
+        "triangles": 328901,
+        "calls": 97
+      },
+      "dial": {
+        "index": 1559,
+        "time": 71.022,
+        "x": -20.19163,
+        "y": 6.52,
+        "z": 1.48503,
+        "yaw": -4.7998,
+        "pitch": -0.3248,
+        "zone": "Saigon Centre · L2",
+        "frame": 2076,
+        "wallMs": 564000.1,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "dial",
+        "detail": [
+          "L2"
+        ],
+        "waiting": 0,
+        "triangles": 396529,
+        "calls": 133
+      },
+      "sen": {
+        "index": 1668,
+        "time": 76.1439,
+        "x": -23.99569,
+        "y": 6.52,
+        "z": 4.92541,
+        "yaw": -5.5684,
+        "pitch": -0.1022,
+        "zone": "Saigon Centre · L2",
+        "frame": 2218,
+        "wallMs": 608714.1,
+        "op": "look",
+        "keys": [],
+        "events": [],
+        "drag": [
+          0,
+          0
+        ],
+        "shot": "sen",
+        "detail": [
+          "L2"
+        ],
+        "waiting": 0,
+        "triangles": 298917,
+        "calls": 91
+      }
+    },
+    "input": [
+      "+KeyW",
+      "-KeyW",
+      "+KeyS",
+      "-KeyS",
+      "+KeyW",
+      "-KeyW",
+      "+KeyW",
+      "-KeyW",
+      "+KeyW",
+      "-KeyW",
+      "+KeyS",
+      "-KeyS",
+      "+KeyW",
+      "-KeyW",
+      "+KeyW",
+      "-KeyW",
+      "+KeyD",
+      "-KeyD",
+      "+KeyW",
+      "-KeyW",
+      "+KeyE",
+      "-KeyE",
+      "+KeyW",
+      "-KeyW",
+      "+KeyE",
+      "-KeyE",
+      "+ArrowUp",
+      "-ArrowUp",
+      "+Enter",
+      "-Enter",
+      "+KeyW",
+      "-KeyW",
+      "+KeyW",
+      "-KeyW",
+      "+KeyW",
+      "-KeyW",
+      "+KeyW",
+      "-KeyW",
+      "+KeyW",
+      "-KeyW",
+      "+KeyW",
+      "-KeyW",
+      "+KeyW",
+      "-KeyW",
+      "+KeyW",
+      "-KeyW",
+      "+KeyS",
+      "-KeyS",
+      "+KeyW",
+      "-KeyW"
+    ]
+  },
+  "complete": true,
+  "resume": {
+    "commit": "40a679499ff02de309f2875840d26b4c03a2a8a7",
+    "viewport": [
+      832,
+      468
+    ],
+    "errors": [
+      "net::ERR_EMPTY_RESPONSE https://fonts.googleapis.com/css2",
+      "Failed to load resource: net::ERR_EMPTY_RESPONSE",
+      "net::ERR_ABORTED http://127.0.0.1:5413/assets/audio/soundtrack/trick-or-trust.mp3",
+      "net::ERR_EMPTY_RESPONSE https://fonts.googleapis.com/css2",
+      "Failed to load resource: net::ERR_EMPTY_RESPONSE",
+      "net::ERR_ABORTED http://127.0.0.1:5413/assets/audio/soundtrack/trick-or-trust.mp3"
+    ],
+    "initial": {
+      "position": [
+        489.95829,
+        6.52,
+        -27.96018
+      ],
+      "yaw": 0.0973853,
+      "placement": {
+        "version": 1,
+        "space": "saigon",
+        "pitch": -0.0896
+      },
+      "time": "2026-12-14T07:33:38.644Z"
+    },
+    "one": {
+      "position": [
+        489.8357783843939,
+        6.52,
+        -29.214209865689654
+      ],
+      "yaw": 0.0973853,
+      "placement": {
+        "version": 1,
+        "space": "saigon",
+        "pitch": -0.0896
+      },
+      "time": "2026-12-14T07:35:02.147Z"
+    },
+    "two": {
+      "position": [
+        489.8357783843939,
+        6.52,
+        -29.214209865689654
+      ],
+      "yaw": 0.0973853,
+      "placement": {
+        "version": 1,
+        "space": "saigon",
+        "pitch": -0.0896
+      },
+      "time": "2026-12-14T07:36:03.855Z"
+    },
+    "move": 1.260000000000007,
+    "drift": 0
+  }
+}

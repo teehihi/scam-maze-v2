@@ -162,3 +162,128 @@ The B2 pass was built on `b99340b7fa37d6d56e8ddc7f55f1d55f9803ec0a`. Only the B2
 | LA MIE seating | 345 | 17.3 | -13.338, 4.727 |
 
 Reproduce after building and starting the Vite game preview on port 4173. Set CHROME_PATH and PLAYWRIGHT_MODULE as in the gallery test, then run `node apps/game/scripts/qa-saigon-centre.mjs --mode=b2 --software --film --width=864 --height=486 --out=/tmp/sc-b2-new`. The harness writes the original JPEG sequence, three PNG samples from the same walk, JSONL input and pose trace, and browser report. At close range the pastry types repeat along the shelves. The game still needs visitors, local sound and lighting refinement for visual acceptance.
+
+## B2 service and seating
+
+### Continuous input check
+
+The production build of `e059a92eeacf8eb0c59270cd4b7ae39a2a96c2ca` ran in Chromium 158.0.8127.0 at 864 × 486 on a Xeon Platinum 8573C with ANGLE Vulkan SwiftShader. The [trace summary](evidence/b2-service.json) records the checksums of the original JSONL input log and PNGs. The automated visitor started outside lift A by URL on B2 at 13h in clear weather. All subsequent travel used keyboard events and mouse drags. The four captures show the lift, queue with a server and passing visitor, pastry counter, and two guests facing one another across a LA MIE table.
+
+- 401 samples over 34.028 m. Maximum planar step 0.21001 m. All samples stayed at B2, y = −9.08 m. All nine actors had loaded by sample 37. They are distributed between rooms, so the count does not imply that all nine were visible together.
+- Game clock 19.318 s, wall span 362.247 s. The harness observed 1.104 samples per wall second, with 14 skipped renderer IDs. Median gap 606.6 ms, p95 1,863 ms and worst gap 35,231.4 ms. PNG readback and concurrent test activity affected this trace. The software run is far below real-time playback. Google Fonts returned an empty response.
+- Compared with the prior bakery walk, the lift sample matched exactly at 57 calls and 218,979 triangles. At LA MIE the camera moved 2.72 cm from the previous sample and retained its orientation. The new seated pair took the view from 94 calls and 290,969 triangles to 114 calls and 364,206 triangles. The two input runs use different capture schedules, so wall times cannot isolate the cost of the cast.
+- New and retained checks cover B2-only activation, chair headings, 5 cm sampling of pedestrian clearance, service and queue clearances, temporary occupancy versus save validation, room disposal, opaque returns and edge sight lines. Save/Continue was not exercised interactively in this pass.
+
+Reproduce in a clean preview from the repository root with CHROME_PATH and PLAYWRIGHT_MODULE set as above. Use an empty output directory per run.
+
+```sh
+pnpm build
+pnpm --filter @scammaze/game exec vite preview --host 127.0.0.1 --port 4173
+# In a second shell
+node apps/game/scripts/qa-saigon-centre.mjs --mode=b2 --software --width=864 --height=486 --out=/tmp/sc-service
+node apps/game/scripts/qa-saigon-centre.mjs --mode=b2profile --software --width=864 --height=486 --out=/tmp/sc-profile
+```
+
+### Opaque wall check
+
+The follow-up uses the full-height opaque returns from the retail floor plan. It checks the width of the guest against both ends of a partition to retain partially visible silhouettes. The pedestrian continues moving and the glass shopfronts stay transparent. The fixed-pose diagnostic uses the same script against two production previews and cuts directly to each pose. It is separate from the input walk above. Each sample waits for a one-pixel GPU readback. Five intervals per view only support a short diagnostic on this software renderer.
+
+Each cell follows the same order. First comes the animated cast (e059a92), then wall culling (625be9e), then the illuminated LA MIE return (8acfc6f). The camera, field of view, browser, renderer and loaded cast of nine matched across all three builds.
+
+| Pose | Calls | Triangles | Mean synchronized interval, ms |
+| --- | --- | --- | --- |
+| turn | 156 / 134 / 134 | 664957 / 546718 / 550082 | 634.8 / 652.2 / 613.2 |
+| aisle | 126 / 104 / 104 | 556753 / 438514 / 441878 | 720.4 / 634.2 / 1205.2 |
+| queue | 83 / 83 / 83 | 383123 / 383123 / 386479 | 1161.3 / 704.4 / 731.8 |
+| seats | 114 / 114 / 114 | 364206 / 364206 / 367570 | 979.2 / 877.7 / 707.1 |
+
+The wall test alone removed 22 draws and 118,239 triangles at both lift-side views. The queue and seated pair retained the same geometry counts. The turn interval rose from 634.8 to 652.2 ms despite the smaller workload. After adding the sign the aisle mean rose from 634.2 ms to 1,205.2 ms in this sample. The extra 3,364 triangles were batched with the room and added zero draws at that pose. The cause of the timing change remains unverified. Timing varies substantially across runs. These results provide no hardware FPS guarantee. The original wall shown in the first two builds was blank. The final return adds a fictional bakery sign, wheat reliefs and picture lights while retaining the opaque partition. The final two revisions were checked at fixed poses. Only the initial cast revision has the full input walk here.
+
+The final suite passed 102 tests in 14 files. Run `pnpm --filter @scammaze/game exec vitest run src/features/citymap/saigonCentre src/features/citymap/saigonApprovedMap.test.ts src/features/citymap/saigonRenderBudget.test.ts --maxWorkers=1 --testTimeout=120000`. Each production build includes TypeScript compilation.
+
+## Gallery input and menu restoration
+
+Use a production build and a fresh output directory per run. The optional `--software` flag selects software rendering. Provide `CHROME_PATH` for a local Chromium executable if Playwright does not already have one. Run these from the repository root.
+
+```sh
+pnpm build
+pnpm --filter @scammaze/game exec vite preview --host 127.0.0.1 --port 4173 --strictPort
+# Second terminal
+export BASE=http://127.0.0.1:4173
+export PLAYWRIGHT_MODULE="$(node -p 'require.resolve("playwright")')"
+node apps/game/scripts/qa-saigon-centre.mjs --mode=gallery --software --width=416 --height=234 --out=/tmp/sc-gallery
+node apps/game/scripts/qa-saigon-centre.mjs --mode=resume --software --width=832 --height=468 --out=/tmp/sc-resume
+node apps/game/scripts/qa-saigon-centre.mjs --mode=galleryprofile --software --width=704 --height=396 --out=/tmp/sc-profile
+```
+
+The gallery entry is `/saigon?debug=1&hud=0&perf=1&perfTrace=1&perfHud=0&t=506.3,-27.96&ty=-4.28&yaw=.11&pitch=-.056&hour=13&weather=clear`. Keyboard events come from the browser. The look controller dispatches drag events to the game canvas and window. The driver reads pose after each frame. The lift control is the game's own HTML menu. A gallery run writes `walk.jsonl`, named stills, the selector screenshot and `report.json`. The separate fixed-pose profiler uses debug position/time/weather setters and synchronous pixel reads.
+
+### Continue from the main menu
+
+The standalone city route has no Chapter 1 save menu. The `resume` run opens `/` with a V3 test fixture in an empty Chromium context. It seeds one outdoor placement from a prior walk at MÚI (489.95829, 6.52, −27.96018). It chooses Continue, walks with W, uses Escape and Return to Main Menu, reads the saved game, reloads, continues and then returns to the menu again.
+
+In the run on `40a6794`, the player moved 1.26 m. The two game saves contained (489.8357783843939, 6.52, −29.214209865689654), yaw 0.0973853 and pitch −0.0896. Position drift was 0 m. Both scene captures showed the MÚI aisle and the central clock at that pose. Remote font requests failed and the menu soundtrack request aborted when leaving the menu. No JavaScript or shader error was reported. This verifies the UI cycle with the fixture on a stable floor. It leaves naturally progressed story saves, moving stairs and lift occupancy untested.
+
+### Verified gallery walk
+
+On the production assets at `98209d8`, one `--mode=gallery` run on Chromium 158.0.8127.0 and SwiftShader at 416 × 234 reached all 18 named views. [The route](evidence/gallery-route.json) has 1,671 samples across 114.41 m of three-dimensional movement, 76.244 seconds of simulation and 618.341 seconds of elapsed walk time. The route uses one initial spawn. It crosses ANN, MÀU and MẮT, calls lift A from B1, boards, selects L1, leaves and takes the moving steps to L2. With movement keys released for 2.65 simulation seconds the measured velocity along the incline was 0.610 m/s. The player finished near SEN, after the DÁNG, skincare and MÚI views, at local (−23.996, 6.52, 4.925). The font request failed. The driver recorded no game or WebGL errors.
+
+A repeat of `--mode=resume` at this revision exhausted the driver’s fixed Enter sequence during the cinematic voice hold. The screen still showed “Click to continue”. A RAM guard stopped a second attempt during a concurrent build. The successful save cycle above refers to `40a6794`. Recheck after waiting for the actual Continue prompt.
+
+### Matched gallery cost
+
+The [seven-view comparison](evidence/gallery-profile.json) uses production builds of `32a57f8` and `98209d8`, Chromium 158.0.8127.0, ANGLE SwiftShader on Linux with a Xeon Platinum 8573C, 704 × 396, vertical FOV 64°, hour 13 and clear weather. Each view has eight synchronous pixel-read intervals, a distinct engine timing sample and a position in world space. The arithmetic means below are across the same seven poses in one run per build.
+
+| Metric | 32a57f8 | 98209d8 |
+| --- | ---: | ---: |
+| Calls per rendered frame | 87.14 | 92.43 |
+| Triangles | 364,375 | 356,213 |
+| Read interval (ms) | 753.06 | 742.41 |
+| Engine frame (ms) | 837.19 | 947.74 |
+| Engine FPS | 1.23 | 1.09 |
+| Chromium peak sampled RSS (MiB) | 2,439.48 | 2,550.74 |
+| Ready time (ms) | 15,845 | 15,965 |
+| Peak retail job (ms) | 51.9 | 61.4 |
+
+The cost of the new detail rose by 111.26 MiB in process RSS, sampled once per second, and the average engine frame took 110.55 ms longer despite fewer triangles. JS heap readings are sensitive to garbage collection. Draw counts and synchronous reads do not measure GPU time. Separate GPU timings, upload stalls and hardware FPS remain open. No software performance target is claimed.
+
+### First L4 garden checkpoint
+
+The five suites covering garden, structure, access, programme and mount passed 36 tests. The garden test walks both ways along the lift, tea corner, bookshop, glass door and seating court at ≤82 mm intervals using the motion hooks. Another test checks that the closed door prevents a long step, the leaves open and close from either side, checkpoints avoid the moving threshold and the floor above or below cannot trigger it. Geometry checks found 695 plant instances in the bed. Garden detail stores 14,164 triangles in seven batches, representing 81,768 triangles if every batch is in view. It drops all plant kits on release. The [L4 drawing](plans/L4.svg) was regenerated and verified separately.
+
+The game TypeScript build and Vite production build passed. Diagnostic shots in Chromium 158 SwiftShader showed an unsupported band above the old terrace. L4's spandrel now follows L5's shorter edge. The indoor camera at world (479.49, 16.92, −25.32), yaw 1.088, pitch −0.03, FOV 64°, clear at 13:00 previously drew 8,510 calls / 4,694,431 triangles behind the tea-room wall. Masking enclosed space yielded 89 calls / 386,469 triangles. Those initial captures were 768 × 432 and 640 × 360 respectively. They check visibility and do not constitute a paired timing benchmark. A RAM guard closed that browser while the city was becoming visible. The open terrace, matched profiling and player travel require follow-up.
+
+### Played-save return at MÚI
+
+The [second menu check](evidence/gallery-resume.json) used production assets from `98209d8` and the revised `--mode=resume` driver above. The fixture has the chapter start action emitted by a played save. The driver also waits for the actual cinematic prompt if the intro appears. Run from the main menu at `/` in an isolated browser.
+
+W moved the player 1.05 m. After Escape, Return to Main Menu, page reload and Continue the watch display was in the same place in the scene. The second return wrote a fresh timestamp. The two saved positions were both (489.8561969869949, 6.52, −29.00520488807471) with yaw 0.0973853 and pitch −0.0896 radians, for a measured drift of 0 m. Both saves retained `START_CHAPTER`. The external font request failed and menu soundtrack requests were aborted during transitions. The check covers placement through a real menu save cycle. A save containing later mission progress and hardware timing are still outstanding.
+
+### First west shop fit
+
+`pnpm build` passed, including the Chapter 1 lab exclusion check. From the repo root run `pnpm --filter @scammaze/game exec vitest run src/features/citymap/saigonCentre src/features/citymap/saigonApprovedMap.test.ts src/features/citymap/saigonRenderBudget.test.ts --maxWorkers=1 --testTimeout=120000`. All 118 checks in 16 files passed. The gallery test covers independent release of book and clothing prints. The garden tests include the rear aisle beside the long table and the front of the service bar.
+
+In the diagnostics below Chromium 158 ran SwiftShader at clear 13:00 on the normal `/saigon` route. Fixed camera placement and readback are diagnostic only. The 832 × 468 counter view at (470.04, 16.92, −30.39), yaw 3.042, pitch −0.047, showed four tea card designs, urns and trays. At (465.05, 16.92, −32.959), yaw −0.47, pitch −0.08, the two pendants are above the long table. The return counter repeated the brewing room too closely. TRANG's entrance at (461.68, 16.92, −29.59), yaw 1.57, pitch 0.007, showed the two window displays, a clear central aisle and stocked racks back to the register. At that position 8,550 draw calls and 4,795,891 triangles included city meshes behind the shop walls.
+
+The separate 640 × 360 exterior run saw 8,362 calls and 4,114,373 triangles at the garden threshold, 8,445 and 4,556,944 on the walk, 7,582 and 3,805,317 across the court, 361 and 651,220 facing the tower and 2,319 and 2,578,173 on the outer path. Of 8,230 mesh records in the threshold view, 5,795 used standard materials from the core neighbourhood about 800 m away. The sky proxy creates rectangular streaks on dry wood and the court needs planted shade. These are open review items.
+
+## Terrace recovery and walk
+
+The clean recovery initially passed 119 of 120 checks. The single failure identified three stale footprints in the L4 drawing. Regenerating from the fitted plan changed only L4. Two booth outlines and a host station replaced the obsolete return-counter outlines. The later planting pass also added three root locations and updated one crown symbol. The geometric suite checks all seven plans. The map export test matched SHA-256 `f194fc42359f285edf5550a836ffe88da3ce7345a05be88499f23543fdea3690` against the 858-operation input.
+
+The production game tree for the first capture is `da6005955f6afa75cf46f9f4ba15e862d3716ce5` (the `apps/game` subtree). The root typecheck and build passed, including the built lab exclusion check. The game assets and index matched the isolated Vite build used for capture. All 121 tests in the 17 files below passed. They cover both directions across the threshold, sliding and fixed glass, stand and restore clearance, the diagonal tea corner, contacts with the seats, retained skyline objects, layer restoration and the ceiling on planted detail. The final garden geometry has 698 plant instances and seven batches, storing 14,598 triangles and submitting up to 93,544 when all batches are in view.
+
+Use a fresh destination per run. From the repository root, start the game preview and set `BASE`, `CHROME_PATH` and `PLAYWRIGHT_MODULE` as in [the gallery setup](#gallery-input-and-menu-restoration). The short walk uses the same keyboard and mouse-look driver as the longer one. It sets a single initial URL position and captures the native drawing buffer at pixel ratio 1. The profile moves the camera with debug setters. Only the walks test travel.
+
+```sh
+pnpm typecheck
+pnpm build
+pnpm --filter @scammaze/game exec vitest run src/features/citymap/saigonCentre/ src/features/citymap/saigonApprovedMap.test.ts src/features/citymap/saigonRenderBudget.test.ts --maxWorkers=1 --testTimeout=120000
+# Run these with the preview running
+node apps/game/scripts/qa-saigon-centre.mjs --mode=terrace --software --width=1600 --height=900 --film --out=/tmp/sc-terrace
+node apps/game/scripts/qa-saigon-centre.mjs --mode=garden --software --width=416 --height=234 --out=/tmp/sc-garden
+node apps/game/scripts/qa-saigon-centre.mjs --mode=gardenprofile --software --width=832 --height=468 --out=/tmp/sc-terrace-profile
+node apps/game/scripts/qa-saigon-centre.mjs --mode=l1 --software --width=416 --height=234 --probe --out=/tmp/sc-street
+```
+
+The recovered dry court showed large rectangular highlights across the wood. A fixed-camera comparison at 13:00 in clear weather showed the scattered horizon on the replacement boards, with the change to the tree mix concentrated in the existing beds. The first implementation reduced the ten-pose mean from 697 to 484 draws. This was a development comparison with concurrent work on the machine. The subsequent office occlusion test and denser flowering crowns changed the final workload. Neither run establishes a hardware frame rate.

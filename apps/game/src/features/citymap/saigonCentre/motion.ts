@@ -8,6 +8,7 @@ import {
   approachY, ATRIUM, BANKS, BANK_HALF, CAB_DEPTH, ENTRANCES, FLIGHTS, GROUND, LANE, LEVELS,
   LIFTS, LINE_SPEED, nearestDeck, ORIGIN_X, ORIGIN_Z, STREET, type Deck,
 } from './plan';
+import { GARDEN_LEVEL, makeGardenGate } from './gardenPlan';
 import { insideCentreLot } from './site';
 
 export type CityStructure = NonNullable<OpenWorldEngine['cityStructure']>;
@@ -34,8 +35,9 @@ export function movingLane(x:number,z:number,y:number) {
 
 /** No indoor geometry needs to be streamed for this query. This also lets the
  * save validator check a direct arrival before the first rendered frame. */
-export function createCentreMotion(blocked: Blocked = () => false, prepared: (i:number)=>boolean = () => true) {
+export function createCentreMotion(blocked: Blocked = () => false, prepared: (i:number)=>boolean = () => true, occupied?: Blocked) {
   const cars = LIFTS.map(bay => ({ bay, lift:new PassengerLift(GROUND) }));
+  const garden=makeGardenGate();
   const doors = ENTRANCES.map(entry => ({ ...entry, amount:0 }));
   let selector: { close:()=>void; car:typeof cars[number] } | undefined;
   let time = 0;
@@ -49,6 +51,7 @@ export function createCentreMotion(blocked: Blocked = () => false, prepared: (i:
       const door = deck === GROUND && doors.find(d=>d.wall===i);
       if (!door || staticOnly || Math.abs(project(door.line,x,z)[0])+r >= door.opening*.5*door.amount) return false;
     }
+    if (deck===GARDEN_LEVEL && garden.blocked(x,z,r,staticOnly)) return false;
     if (deck.index>STREET && (includes(ATRIUM,x,z) || rails.some(b=>borderDistance(b,x,z)<r+.055))) return false;
     for (const {bay,lift} of cars) {
       const [u,v]=project(bay,x,z);
@@ -65,7 +68,7 @@ export function createCentreMotion(blocked: Blocked = () => false, prepared: (i:
       if (Math.abs(u) > b.width*.5) continue;
       return !!movingLane(x,z,y);
     }
-    return !blocked(deck,x,z,r);
+    return !blocked(deck,x,z,r) && (staticOnly || !occupied?.(deck,x,z,r));
   };
 
   function getCar(feet: Vector3) {
@@ -114,6 +117,7 @@ export function createCentreMotion(blocked: Blocked = () => false, prepared: (i:
       const d=clamp(dt,0,.1);
       const x=feet.x-ORIGIN_X,z=feet.z-ORIGIN_Z,y=feet.y;
       time+=d;
+      garden.step(d,x,y,z);
       for (const door of doors) {
         const [u,v]=project(door.line,x,z);
         const near=Math.abs(u)<door.opening/2+1.1 && Math.abs(v)<4.2 && Math.abs(y-GROUND.y)<1;
@@ -178,7 +182,7 @@ export function createCentreMotion(blocked: Blocked = () => false, prepared: (i:
     },
   };
 
-  return {hooks,cars,doors,get time(){ return time; },canStand,dispose(){ selector?.close(); }};
+  return {hooks,cars,doors,garden,get time(){ return time; },canStand,dispose(){ selector?.close(); }};
 }
 export type CentreMotion = ReturnType<typeof createCentreMotion>;
 

@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import { catering, bodyCare, floorPlan, garments, rotated, valuables, type Placement } from './fit';
 import { area, point, rect, type Point, type Ring } from './geometry';
+import { bed, gardenFixed, gardenGate, gardenOpening, outdoorSeats, teaFloor } from './gardenPlan';
+import { roots } from './terraceGarden';
 import {
   ATRIUM,
   BANKS,
@@ -121,8 +123,24 @@ function plan(d: Deck) {
     ring(localLot, '#e6e2d8', '#c1b9ad', 1.5),
     ring(d.outline, '#fffefa', ink, 2.1),
   ];
-  if (d.index === 5)
-    out.push(ring(TERRACE, '#d4e3c9', '#598467'), label(256, 835, 'GARDEN', 15, 'middle', '#2c6c4e', 700));
+  if (d.index === 5) {
+    out.push(
+      ring(TERRACE, '#f1e3cb', '#8c745a'),
+      ring(bed, '#b9d5b6', '#508364'),
+      label(284, 843, 'GARDEN', 15, 'middle', '#2c6c4e', 700),
+      label(284, 859, 'L4   /   OUTDOOR', 9, 'middle', '#2c6c4e', 600),
+    );
+    for (const [x, z, h] of roots) {
+      const [u, v] = at([x, z]);
+      out.push('<circle cx="' + u + '" cy="' + v + '" r="' + (h > 2.7 ? 6 : 3) + '" fill="#457957"/>');
+    }
+    for (const seat of outdoorSeats) out.push(ring(path(seat), '#9c612e', '#754c31', 0.65));
+    for (const b of gardenFixed) out.push(ring(path({ b, depth: 0.18 }), '#588084'));
+    out.push(
+      ring(path({ b: rotated(gardenGate, 0, 0, gardenOpening), depth: 0.42 }), '#e8a632'),
+      label(561, 731, 'IN', 9, 'middle', ink, 700),
+    );
+  }
   if (d.index >= STREET)
     out.push(
       ring(ATRIUM, d === GROUND ? '#faf0d3' : '#e0eeee', '#779399', 1.5),
@@ -133,7 +151,7 @@ function plan(d: Deck) {
     const h = colour[category(s)];
     out.push(
       '<g><title>' + escape(s.id + '  ' + s.name + '  ·  ' + s.use) + '</title>',
-      ring(s.plan, h, h, 1.6, 0.21),
+      ring(s.id === 'L4-16' ? teaFloor : s.plan, h, h, 1.6, 0.21),
     );
     if (s.use !== 'core') {
       for (const i of items) out.push(ring(path(i), h, 'none', 0, 0.45));

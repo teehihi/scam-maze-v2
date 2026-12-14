@@ -14,6 +14,9 @@ import path from 'node:path';
 import { cpus, platform, release } from 'node:os';
 import { parseArgs } from 'node:util';
 import { walkB2 } from './qa-saigon-b2.mjs';
+import { gallerySpawn, walkGallery } from './qa-saigon-gallery.mjs';
+import { gardenPath, gardenSpawn, gardenViews, terracePath, terraceSpawn } from './qa-saigon-garden.mjs';
+import { resumeFixture, verifyResume } from './qa-saigon-resume.mjs';
 import { walkL1 } from './qa-saigon-l1.mjs';
 
 const { values: opt } = parseArgs({
@@ -32,7 +35,7 @@ const mode = opt.mode,
   base = new URL(process.env.BASE || 'http://127.0.0.1:4173').origin;
 const width = Number(opt.width),
   height = Number(opt.height);
-if (!['benchmark', 'route', 'ride', 'survey', 'l1', 'b2'].includes(mode)) throw Error('Unknown mode');
+if (!['benchmark', 'route', 'ride', 'survey', 'l1', 'b2', 'b2profile', 'gallery', 'galleryprofile', 'garden', 'gardenprofile', 'terrace', 'resume'].includes(mode)) throw Error('Unknown mode');
 if (opt.probe && (mode !== 'l1' || opt.film)) throw Error('Run L1 collision probes separately from the film');
 if (![width, height].every((x) => Number.isInteger(x) && x >= 180 && x <= 3840)) throw Error('Invalid viewport');
 const destination = path.resolve(opt.out);
@@ -44,7 +47,7 @@ const out = path.join(destination, mode),
 const log = (...a) => console.log(((Date.now() - stamp) * 0.001).toFixed(2), ...a);
 const playback = mode === 'ride' || mode === 'route';
 const entry = '/saigon?debug=1&hud=0&perf=1&perfTrace=1&perfHud=0';
-const query = mode === 'b2' ? '&t=482.65,-21.15&ty=-9.08&yaw=1.57&pitch=.025' :
+const query = mode === 'terrace' ? terraceSpawn : mode === 'garden' ? gardenSpawn : mode === 'gardenprofile' ? '&t=482.8,-21.14&ty=16.92&yaw=-1.45&pitch=-.02' : mode === 'gallery' || mode === 'galleryprofile' ? gallerySpawn : (mode === 'b2' || mode === 'b2profile') ? '&t=482.65,-21.15&ty=-9.08&yaw=1.57&pitch=.025' :
   mode === 'ride'
     ? '&t=489.5,-22.27&ty=.72&yaw=-1.57&pitch=.18'
     : mode === 'l1'
@@ -52,7 +55,7 @@ const query = mode === 'b2' ? '&t=482.65,-21.15&ty=-9.08&yaw=1.57&pitch=.025' :
       : mode === 'route'
         ? '&t=411,-34&ty=0.17&yaw=-1.57&pitch=0.08'
         : '&t=406,-34&ty=0.17&yaw=-1.57&pitch=0.08';
-const url = base + entry + query + '&hour=13&weather=clear';
+const url = mode === 'resume' ? base + '/' : base + entry + query + '&hour=13&weather=clear';
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const chromium = playwright.chromium ?? playwright.default.chromium;
 const args = opt.software
@@ -85,7 +88,8 @@ const report = {
   samples: {},
 };
 try {
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const storageState = mode === 'resume' ? resumeFixture(base) : undefined;
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, storageState });
   const page = await ctx.newPage();
   const error = (...msg) => {
     report.errors.push(msg.join(' '));
@@ -104,6 +108,15 @@ try {
   page.on('response', (r) => {
     if (r.status() >= 400) error('HTTP', r.status(), source(r));
   });
+  if (mode === 'resume') report.resume = await verifyResume(page, base, destination, log);
+  else await runEngine(page);
+  report.complete = true;
+} finally {
+  fs.writeFileSync(path.join(destination, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+  await browser.close().catch(() => {});
+}
+
+async function runEngine(page) {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.waitForFunction(
     () =>
@@ -222,6 +235,34 @@ try {
   if (mode === 'l1')
     report.walk = await walkL1(page, destination, { film: opt.film, probe: opt.probe, viewport: report.viewport, log });
   else if (mode === 'b2') report.walk = await walkB2(page, destination, { film: opt.film, viewport: report.viewport, log });
+  else if (mode === 'gallery') report.walk = await walkGallery(page, destination, { film: opt.film, viewport: report.viewport, log });
+  else if (mode === 'garden' || mode === 'terrace') report.walk = await walkGallery(page, destination, {
+    film: opt.film, viewport: report.viewport, log, pathSteps: mode === 'terrace' ? terracePath : gardenPath,
+  });
+  else if (mode === 'gardenprofile') {
+    for (const pose of gardenViews) await collect([...pose, 13, 'clear', 5]);
+  }
+  else if (mode === 'galleryprofile') {
+    // Camera cuts only. Read back after warmup, with a matched viewport, lighting and field of view.
+    for (const [id, x, y, z, yaw, pitch, settle] of [
+      ['handbags', -6.28, -4.28, 4.74, -.7, -.09, 26],
+      ['lip', -11.5, -4.28, 4.91, -2.85, -.23, 10],
+      ['optics', -14.47, -4.28, 4.84, .06, -.05, 9],
+      ['crossing', -20.2, -4.28, 10.87, -.87, -.04, 10],
+      ['well', -1.79, 6.52, 11.78, 2.72, -.22, 30],
+      ['fashion', -15.91, 6.52, 5.37, -.99, -.04, 10],
+      ['watch', -20.43, 6.52, 4.67, .03, -.14, 10],
+    ]) await collect([id, x, y, z, yaw, pitch, settle, 13, 'clear', 8]);
+  }
+  else if (mode === 'b2profile') {
+    // Fixed sight lines from the input trace. This diagnostic deliberately cuts between poses.
+    for (const [id, x, z, yaw, pitch, settle] of [
+      ['turn', -26.85, 11.85, -0.8492, -0.038, 45],
+      ['aisle', -22.61697, 11.84261, -0.4334, -0.0506, 7],
+      ['queue', -17.06911, -0.57384, 0.5578, -0.0842, 8],
+      ['seats', -13.33811, 4.72739, -2.042, -0.248, 8],
+    ]) await collect([id, x, -9.08, z, yaw, pitch, settle, 13, 'clear', 5]);
+  }
   else if (playback) await route(page, collect);
   else {
     const poses =
@@ -245,10 +286,6 @@ try {
           ];
     for (const pose of poses) await collect(pose);
   }
-  report.complete = true;
-} finally {
-  fs.writeFileSync(path.join(destination, 'report.json'), JSON.stringify(report, null, 2) + '\n');
-  await browser.close().catch(() => {});
 }
 
 /** Drive the public first-person route using only mouse drag, movement keys,

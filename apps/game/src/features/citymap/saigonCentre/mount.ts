@@ -1,13 +1,17 @@
 import * as T from 'three';
 import { browserFrameWork } from '../../../game/world/streaming/frameWorkQueue';
 import { Atelier, discardBatch, GALLERY_LAYER } from './atelier';
+import { terraceGarden } from './terraceGarden';
+import { behindOffice, seesGarden, terraceDetailLod } from './terraceSight';
+import { terracePortal } from './terracePortal';
+import { galleryPlants } from './galleryPlants';
 import { galleryPanels } from './arcade';
 import { sampleLibrary } from './assemblies';
 import { floorPlan, furnishingAt } from './fit';
 import { createRetail, galleryRibbon, type Retail } from './retail';
 import { envelope, gateLeaves, pedestal, skyline, towers } from './facade';
 import { borderDistance, includes, project, sides } from './geometry';
-import { makeHallLighting } from './hallLighting';
+import { usesHallLightField, makeHallLighting } from './hallLighting';
 import { cabin, movingStairs, shaft, truss } from './mechanical';
 import { createCentreMotion } from './motion';
 import { ATRIUM, ENTRANCES, FLIGHTS, GROUND, LEVELS, ORIGIN_X, ORIGIN_Z, PODIUM, STREET, nearestDeck, type Deck } from './plan';
@@ -24,7 +28,7 @@ const leLoiCurb=410.4045307764268;
 const leLoiFront=GROUND.walls[ENTRANCES.find(e=>e.id==='le-loi')!.wall];
 const distance=(x:number,z:number)=>Math.hypot(Math.max(0,CENTRE_LOT.x0-x,x-CENTRE_LOT.x1),Math.max(0,CENTRE_LOT.z0-z,z-CENTRE_LOT.z1));
 type Anchor={x:number;y?:number;z:number};
-type Tier={shell:T.Group;ribbon?:T.Group;detail?:T.Group;retail?:Retail;lighting?:ReturnType<typeof makeHallLighting>;seen:number};
+type Tier={shell:T.Group;garden?:T.Group;ribbon?:T.Group;detail?:T.Group;retail?:Retail;lighting?:ReturnType<typeof makeHallLighting>;seen:number};
 type Layer={
   group:T.Group;mill:Mill;plates:Tier[];tick:(()=>void)[];installation:T.Group;
   crown:T.Group;entrances:T.Group;
@@ -36,6 +40,7 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false){
   root.name='Saigon Centre';root.position.set(ORIGIN_X,0,ORIGIN_Z);
   parent.add(root);
   const far=skyline(root);
+  const gardenView=terraceDetailLod(root);
   let near:Layer|undefined;
   let background:Generator<void,Layer>|undefined;
   let pending:(()=>void)|undefined;
@@ -43,7 +48,8 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false){
   const stats={buildMs:0,largestSliceMs:0,hydrated:0,released:0,loads:0,enclosed:false};
   const library=sampleLibrary(),look=new T.Vector3();
   const retailStats={buildMs:0,peakJobMs:0,built:0,dropped:0};
-  const motion=createCentreMotion(furnishingAt,i=>!!near?.plates[i].detail);
+  const motion=createCentreMotion(furnishingAt,i=>!!near?.plates[i].detail,
+    (d,x,z,r)=>near?.plates[d.index].retail?.occupied?.(x,z,r)??false);
 
   function* shell():Generator<void,Layer>{
     const group=new T.Group(),mill=makeStudio(),tick:Layer['tick']=[];
@@ -71,6 +77,7 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false){
         slab(a,deck);
         for(const car of motion.cars)shaft(a,deck,car,mill);
         const shell=a.emit(group,mill.floor(deck),deck.label+' slab and cores');
+        if(deck.label==='L4')tick.push(terracePortal(shell,mill,motion));
         const plate:Tier={shell,seen:0};
         plates.push(plate);yield;
         if(deck.index>=STREET){
@@ -131,10 +138,17 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false){
     const kit=new Atelier();
     columns(kit,d,floorPlan(d).columns);
     if(d===GROUND)galleryPanels(kit,near.mill);
+    if(d.label==='L2')galleryPlants(kit,d.y);
     kit.emit(group,studio,d.label+' supports');
     lightingGrid(group,studio,d);
     near.plates[d.index].retail=createRetail(group,d,near.mill,library,retailStats);
-    if(d===GROUND)near.plates[STREET].lighting=makeHallLighting(group,studio,near.mill,compact);
+    if(d.label==='L4'){
+      const planting=new T.Group();
+      planting.name='L4 planting and seating';group.add(planting);
+      near.plates[d.index].garden=planting;
+      terraceGarden(planting,near.mill.exterior,library);
+    }
+    if(d===GROUND||usesHallLightField(d))near.plates[d.index].lighting=makeHallLighting(group,studio,near.mill,compact,d);
     const ribbon=near.plates[d.index].ribbon;
     if(ribbon)ribbon.visible=false;
     near.group.add(group);
@@ -151,6 +165,7 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false){
   }
   function release(p:Tier){
     p.lighting?.dispose();p.lighting=undefined;
+    p.garden=undefined;
     p.retail?.dispose();p.retail=undefined;
     if(p.ribbon)p.ribbon.visible=true;
     if(p.detail){discardBatch(p.detail);p.detail=undefined;stats.released++;}
@@ -193,7 +208,7 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false){
     else if(front<49)request(inside?d:GROUND);
     near.tick.forEach(run=>run());
     near.installation.visible=i>=STREET&&front<42;
-    near.crown.visible=!inside||onTerrace(d,x,z)||d.walls.some(b=>borderDistance(b,x,z)<8);
+    near.crown.visible=!inside||onTerrace(d,x,z)||d.label==='L4'&&x< -44&&z> -6||d.walls.some(b=>borderDistance(b,x,z)<8);
     near.entrances.visible=i<=STREET+1||byAtrium;
     let next:Deck|undefined;
     for(const {f,group,move} of near.stairs){
@@ -226,19 +241,30 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false){
   function preparePass(camera:T.PerspectiveCamera,renderer?:T.WebGLRenderer){
     stats.enclosed=false;
     if(!near)return;
-    near.mill.common.uReflect.value=0;
+    for(const plate of near.plates)plate.lighting?.suspend();
     camera.getWorldDirection(look);
     const x=camera.position.x-ORIGIN_X,z=camera.position.z-ORIGIN_Z;
     const d=nearestDeck(camera.position.y-1.62);
-    if(!includes(d.outline,x,z)||onTerrace(d,x,z))return;
-    if(d===GROUND&&renderer)near.plates[STREET].lighting?.draw(renderer,camera);
+    if(!includes(d.outline,x,z))return;
+    if(onTerrace(d,x,z))return gardenView();
+    if(renderer)near.plates[d.index].lighting?.draw(renderer,camera);
     // Preserve the street at doors and the open garden. Street simulation
     // and streaming continue regardless of the temporary camera mask.
     if(d===GROUND&&d.walls.some(b=>borderDistance(b,x,z)<(x< -52?15:8)))return;
-    if(d.index>STREET&&(x< -53||(x< -27&&z>2.5&&d.index>=5)))return;
+    let gardenVisible=false;
+    if(d.label==='L4'){
+      gardenVisible=seesGarden(camera,x,z);
+      if(gardenVisible&&!behindOffice(x,z))return gardenView();
+    }else if(d.index>STREET&&(x< -53||(x< -27&&z>2.5&&d.index>=5)))return;
     const mask=camera.layers.mask;
     camera.layers.set(GALLERY_LAYER);stats.enclosed=true;
-    return ()=>{camera.layers.mask=mask;};
+    const garden=near.plates[d.index].garden;
+    const planted=garden?.visible;
+    if(garden&&!gardenVisible)garden.visible=false;
+    return ()=>{
+      camera.layers.mask=mask;
+      if(garden)garden.visible=!!planted;
+    };
   }
   function zone(x:number,y:number,z:number){
     if(y>=-.25&&y<2.4&&z>CENTRE_LOT.z0&&z<CENTRE_LOT.z1&&x>=leLoiCurb){
@@ -253,7 +279,7 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false){
     root,hooks:motion.hooks,prepare,update,motion,preparePass,zone,roofs:roofRuns(ORIGIN_X,ORIGIN_Z),
     stats:()=>({...stats,near:!!near,detail:near?.plates.flatMap((p,i)=>p.detail?[LEVELS[i].label]:[])??[],
       labels:near?.mill.print.used??0,queued,phase:motion.time,
-      retail:{...retailStats,library:library.size,
+      retail:{...retailStats,library:library.size,dining:near?.plates[0].retail?.crowd?.()??0,
         tiles:near?.plates.reduce((n,p)=>n+(p.retail?.count??0),0)??0,
         waiting:near?.plates.reduce((n,p)=>n+(p.retail?.waiting??0),0)??0}}),
     dispose(){

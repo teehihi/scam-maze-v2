@@ -6,6 +6,7 @@ import { folded, garmentsOnRail, mannequin } from './clothing';
 import { windowModel } from './collection';
 import { bodyCare, facesVoid, garments, rotated, valuables, type Item, type Room } from './fit';
 import type { Bay } from './geometry';
+import { shoeArcade } from './footwear';
 import { retailStock } from './products';
 import type { Space, Use } from './programme';
 import type { Scheme } from './shopStyles';
@@ -412,6 +413,7 @@ export function proxyCase(a: Atelier, i: Item, y: number, st: Scheme, s: Space) 
   const { kind: k, b, depth: d } = i,
     w = b.width;
   if (k === 'sales' && beautyIsland(s) && w >= 2.7) return beautySilhouette(a, i, y, st);
+  if (k === 'wall' && s.id === 'L2-25') return shoeArcade(a, i, y);
   if (k === 'wall' && entryReturn(s, b))
     return arcadeShelf(a, s, rotated(b, 0, 0, w, Math.PI), y, d, false);
   if (k === 'wall' && facesVoid(b)) {

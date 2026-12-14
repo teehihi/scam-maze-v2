@@ -2,6 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Atelier, axis, black, brass, clear, Finish, glass, light, locate, nickel, paint, steel, type Skin } from './atelier';
 import { panel, point, project, side, sides, type Bay, type Ring } from './geometry';
+import { gardenFixed, gardenGate } from './gardenPlan';
 import { ENTRANCES, GROUND, LEVELS, localLot, PAVING_Y, PODIUM, ROOF, TOWERS, type Entrance } from './plan';
 import { programme } from './programme';
 import type { Mill } from './studio';
@@ -29,7 +30,9 @@ export function skyline(parent:T.Object3D) {
   solid(LEVELS[6].outline,16.9,ROOF,0xa4a7a9);
   for(const tower of TOWERS) {
     solid(tower.base,tower.bottom,tower.top,0x56748e);
-    const rim=tower.base.map(([x,z],i)=>[x+(i===0||i===3?-.21:.21),z+(i<=1?-.21:.21)] as [number,number]);
+    const rim=tower.base.map(([x,z],i)=>tower.id==='pasteur'
+      ? [x+(x+55)*.014,z+(z-31)*.018] as [number,number]
+      : [x+(i===0||i===3?-.21:.21),z+(i<=1?-.21:.21)] as [number,number]);
     for(let y=tower.bottom+3.6;y<tower.top;y+=3.6)solid(rim,y-.18,y,0x8097a0);
   }
   const mesh=new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.23}));
@@ -62,8 +65,10 @@ function towerBlock(a:Atelier,base:Ring,y:number,top:number,bay:number,colour:nu
 export function towers(a:Atelier){
   const [old,office,suites,crown]=TOWERS;
   towerBlock(a,old.base,old.bottom,old.top,1.42,0x668398,silver,true);
-  towerBlock(a,[[-68,20.6],[-43.8,20.6],[-43.8,38.3],[-68,38.3]],old.top,old.top+2.1,1.1,0x758896,silver,false);
-  towerBlock(a,[[-70.3,24.8],[-69.5,24.8],[-69.5,36.8],[-70.3,36.8]],old.bottom,old.top+.6,.91,0x486779,anodized,false);
+  towerBlock(a,[[-61,20.6],[-43.8,20.6],[-43.8,40.3],[-66.4,40.3],[-68.6,38.61],[-68.6,37.1]],old.top,old.top+2.1,1.1,0x758896,silver,false);
+  const spine=sides(old.base).at(-1)!;
+  a.block(spine,0,(old.bottom+old.top)/2,-.118,spine.width*.682,old.top-old.bottom,.234,curtain);
+  for(const k of [-1,1])a.block(spine,k*spine.width*.341,(old.bottom+old.top)/2,-.189,.064,old.top-old.bottom,.162,anodized);
   towerBlock(a,office.base,office.bottom,office.top,1.6,0x4696b8,steel(0x849ea9),false);
   towerBlock(a,crown.base,crown.bottom,164,1.24,0x83a8ba,silver,true);
   towerBlock(a,suites.base,suites.bottom,suites.top,1.28,0x608196,steel(0xacbec9),true);
@@ -340,7 +345,11 @@ export function envelope(a:Atelier,mill:Mill) {
   a.plane(top.outline,ROOF,paint(0x9c9c90,Finish.granite));
   for(const [i,b]of top.walls.entries()){
     if(i>=6&&i<=8){
-      glazed(a,b,LEVELS[5].y,roof,glass(0x74a5bc,.33),1.7,anodized);
+      const panels=glass(0x74a5bc,.33);
+      if(i===7) {
+        for(const fixed of gardenFixed.slice(0,2))glazed(a,fixed,LEVELS[5].y,roof,panels,1.7,anodized);
+        glazed(a,gardenGate,LEVELS[5].y+3.272,roof,panels,1.7,anodized);
+      }else glazed(a,b,LEVELS[5].y,roof,panels,1.7,anodized);
       a.block(b,0,22.24,0,b.width,.31,.47,silver);
     }
     a.block(b,0,roof+.41,0,b.width,.84,.21,silver);

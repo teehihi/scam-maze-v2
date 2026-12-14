@@ -49,3 +49,34 @@ Neither reproduction quality nor gameplay acceptance has been signed off.
 - Dressed the street windows and the existing lobby returns, added recessed lighting and a local reflection pass, and fitted the ÉTÉ testers and GENT window within their original footprints. The B1 wall trim now ends below the forecourt instead of appearing across the entrance. The stair geometry, thresholds and collision data did not move.
 - Verified the occupied route in the production game, including an independent pass holding forward against both displays. See [the L1 checks](QA.md#lê-lợi-to-the-l1-displays). The public-floor plans and the 858-operation map remain unchanged.
 - This is one route, not full-mall acceptance. More varied stock, shop interiors away from the route, visitor activity, hardware performance and the remaining floors still need review. The separate dining work is not included.
+
+## 14 December 2026 — B2 service and seating
+
+- Checked out the draft's dining commit `cbd3b3a619e23660327b84b7e4ccd8864f58cb04` in isolation. Its tree `2a67e9689c0f7dac93802e4b1d79ba231d1fa09e` matches the earlier local dining pass.
+- Local code checkpoint `e059a92eeacf8eb0c59270cd4b7ae39a2a96c2ca` adds the BƠ pickup point, server, two waiting customers, five diners at LA MIE and ĐÁ, and one pedestrian in the lift aisle. The new cast uses existing city GLBs. No edits to L1 or L4 leases, external streets, map export or story.
+- The A01 B2 sequence starting at 32m20s and A02 storyboard support the combination of service counters and nearby seating. The brands, order handling and exact cast positions are authored decisions. No customer identities or exact historic occupancy are inferred.
+- See [the B2 service check](QA.md#b2-service-and-seating) for the measured route and limitations.
+- Opaque wall visibility revision `625be9e` and LA MIE relief revision `8acfc6f45f4634872a8f6a5a64ca9cd17b11b781` were verified at four repeatable production camera positions.
+
+## 14 December 2026 — accessories, apparel and watches
+
+Local branch `local/saigon-b1-l2` follows `32a57f8` (the B2 service sequence) on draft #26's `cbd3b3a`. Dot coordinates any push. The approved L1 retail rooms, Chapter 1 and the 858-operation map are unchanged.
+
+- `ada0c0d` adds the B1 optician, bag wall, beauty fixtures and shared drawing and lighting resources.
+- `40a6794` places MÚI, SEN and DÁNG on L2 and adds the browser drivers for a gallery visit and a save cycle. A production build and 109 tests passed at this checkpoint.
+- `98209d8` completes a second pass on B1 signs, the shoe halls, the opposing L2 textile displays and planters. One browser walk crossed B1, L1 and L2 by lift and moving stairs. The visual quality, rendering costs, uncovered shops, seven-floor travel and hardware performance still need review.
+
+See [the route and measurements](QA.md#verified-gallery-walk).
+
+## 14 December 2026 — L4 garden and shops
+
+- `78cd960` aligns the old office block with the outdoor court, keeps the established L4 plate, moves the overhead band onto L5 and adds the working glass entrance and seven benches.
+- The bookshop and tea pass adds a stock of 24 fictional covers, drink cards, slatted fascias, coloured book lettering, illuminated overhead tracks, filled service cases and two nested lights above the communal table. Retail detail follows the existing load and release queue.
+- `36ef0e6` independently records the played-save repeat at MÚI on L2. Neither checkpoint changes the original 858-operation plan or the B2 crowd.
+- The present outdoor run still submits the distant city behind the west hall. Optimise and verify the view before testing the whole route. The second counter treatment, planted shade, remaining tenancies and a continuous input walk are open.
+
+## 14 December 2026 — recovered integration
+
+The integration starts on `cbd3b3a`. The eleven historical local commit IDs in the transfer log identify the sources of the recovered content. The complete recovered tree and archive hash are in [the handoff](HANDOFF.md#integration-from-the-1556-recovery). The old dining patch was left separate. The imported work carries the B2 service cast and the B1–L2 gallery route forward.
+
+The L4 drawing now follows the furnished tea lounge. The sheltered shopfront view and exposed court use different visibility checks. The court keeps its open centre and existing seats. Its timber finish uses the city weather and its shade follows the planted perimeter. This checkpoint covers the code, build, visibility and contact checks and initial visual comparison. See [QA](QA.md#terrace-recovery-and-walk) for the travel protocol. The two input walks and the L1 regression remain to be verified at this checkpoint. Broader mall acceptance and player-device timing remain open.

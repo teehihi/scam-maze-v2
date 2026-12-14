@@ -1,0 +1,92 @@
+{
+  "gameRevision": "98209d8077a3d6bc9a508087c648f33a7019403a",
+  "fixture": "V3 START_CHAPTER at MÚI in empty browser storage",
+  "evidenceSha256": {
+    "walked.png": "48e61b78d0cb48e695e777b0c23c2241ec7b4880782d390228f3769ff5411c60",
+    "continue-scene.png": "18899f5676955693cafe61c2bd66d3273f46b3e355f299f7a3125431937fec7f",
+    "report.json": "38597e5e0ba4deb31dd92d7baa6824e306685ebbeb949b9f4fbac8247079dbf8"
+  },
+  "mode": "resume",
+  "url": "http://127.0.0.1:5421/",
+  "date": "2026-12-14T08:33:13.495Z",
+  "browser": "158.0.8127.0",
+  "args": [
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--no-zygote",
+    "--single-process",
+    "--in-process-gpu",
+    "--enable-precise-memory-info",
+    "--disable-features=UseSkiaRenderer,CanvasOopRasterization",
+    "--disable-accelerated-2d-canvas",
+    "--renderer-process-limit=1",
+    "--js-flags=--max-old-space-size=1472"
+  ],
+  "platform": "linux",
+  "os": "6.18.64",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "viewport": [
+    832,
+    468
+  ],
+  "errors": [
+    "net::ERR_EMPTY_RESPONSE https://fonts.googleapis.com/css2",
+    "Failed to load resource: net::ERR_EMPTY_RESPONSE",
+    "net::ERR_ABORTED http://127.0.0.1:5421/assets/audio/soundtrack/trick-or-trust.mp3",
+    "net::ERR_EMPTY_RESPONSE https://fonts.googleapis.com/css2",
+    "Failed to load resource: net::ERR_EMPTY_RESPONSE",
+    "net::ERR_ABORTED http://127.0.0.1:5421/assets/audio/soundtrack/trick-or-trust.mp3"
+  ],
+  "samples": {},
+  "resume": {
+    "initial": {
+      "position": [
+        489.95829,
+        6.52,
+        -27.96018
+      ],
+      "yaw": 0.0973853,
+      "placement": {
+        "version": 1,
+        "space": "saigon",
+        "pitch": -0.0896
+      },
+      "time": "2026-12-14T08:33:13.497Z",
+      "started": true
+    },
+    "one": {
+      "position": [
+        489.8561969869949,
+        6.52,
+        -29.00520488807471
+      ],
+      "yaw": 0.0973853,
+      "placement": {
+        "version": 1,
+        "space": "saigon",
+        "pitch": -0.0896
+      },
+      "time": "2026-12-14T08:34:56.790Z",
+      "started": true
+    },
+    "two": {
+      "position": [
+        489.8561969869949,
+        6.52,
+        -29.00520488807471
+      ],
+      "yaw": 0.0973853,
+      "placement": {
+        "version": 1,
+        "space": "saigon",
+        "pitch": -0.0896
+      },
+      "time": "2026-12-14T08:36:34.957Z",
+      "started": true
+    },
+    "move": 1.0500000000000058,
+    "drift": 0
+  },
+  "complete": true
+}

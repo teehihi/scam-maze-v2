@@ -4,7 +4,7 @@ varying vec3 vColour;
 varying vec2 vSt;
 varying vec4 vFx;
 uniform sampler2D uNoise;
-#ifdef SC_GROUND
+#if defined(SC_GROUND) || defined(SC_GALLERY)
 uniform sampler2D uHall;
 #endif
 uniform sampler2D uType;
@@ -68,12 +68,15 @@ vec3 ceiling(vec3 p,vec3 ray,float rough){
   vec2 fac=vec2(atan(ray.x,ray.z)*4.,ray.y*4.);
   float pane=rand2(floor(fac+vec2(.05*p.x,.11*p.y)));
   vec3 side=mix(vec3(.051,.037,.026),vec3(1.05,.93,.88),pane*pane);
-  #ifdef SC_GROUND
+  #if defined(SC_GROUND) || defined(SC_GALLERY)
     // Broad shop windows, a dark fascia and the edge of a light box. Project
     // onto a local room instead of flashing between random directions.
     vec2 axis=abs(ray.x)>abs(ray.z)?vec2(1.,0.):vec2(0.,1.);
     vec3 wall=p+ray*min(14.,5.2/max(.35,abs(dot(axis,ray.xz))));
     vec2 bay=vec2(dot(wall.xz,axis.yx)/2.38,wall.y/3.9);
+    #ifdef SC_GALLERY
+    bay.y=(wall.y-uFloor.x)/3.9;
+    #endif
     float frame=abs(fract(bay.x)-.5);
     float lamp=aaLine(frame-.439,.015,.027+rough*.18);
     vec3 warm=mix(vec3(.025,.018,.015),vec3(.47,.31,.2),smoothstep(-.04,.57,.56-frame));
@@ -118,13 +121,23 @@ vec3 finishColour(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float glow,v
   indirect+=champagne*.33*exp(-1.7*abs(max(court.x,court.y)))*atrium;
   indirect+=vec3(.16,.128,.092)*exp(-abs(mod(p.z+.82+4.2,8.4)-4.2)*.98)*down;
   indirect*=.69+.31*smoothstep(.0,.45,min(abs(p.y-uFloor.x),abs(p.y-uFloor.y))+.48*abs(N.y));
-  #ifdef SC_GROUND
+  #if defined(SC_GROUND) || defined(SC_GALLERY)
     if(uExterior<.5){
+      #ifdef SC_GALLERY
+      vec4 field=texture2D(uHall,(p.xz+vec2(96.,48.))/vec2(132.,96.));
+      #else
       vec4 field=texture2D(uHall,(p.xz+vec2(96.,48.))/vec2(128.,96.));
+      #endif
       float offset=p.y-uFloor.x;
       float foot=1.-smoothstep(.01,.72,offset);
       float shop=field.g*(1.-smoothstep(2.24,4.54,offset));
       float well=1.-smoothstep(-.42,3.7,max(court.x,court.y));
+      #ifdef SC_GALLERY
+      // The B1 staircase does not open onto the skylit court.
+      well*=step(0.,uFloor.x);
+      atrium*=step(0.,uFloor.x);
+      skylight*=step(0.,uFloor.x);
+      #endif
       vec3 wash=mix(vec3(1.,.728,.46),vec3(1.,.88,.806),field.b);
       vec3 bounce=mix(vec3(1.,.827,.69),vec3(1.,.949,.883),well*.71);
       // Recessed fixtures throw pools on the counter and paving. The soffit
@@ -140,6 +153,10 @@ vec3 finishColour(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float glow,v
       indirect+=daylight*skylight*(.34+.18*top-.205*down);
       indirect+=champagne*.20*exp(-1.85*abs(max(court.x,court.y)))*atrium;
       indirect+=daylight*well*(.086+.12*day)*(1.-.41*uCloud);
+      #ifdef SC_GALLERY
+      indirect+=mix(vec3(.031,.021,.014),vec3(.011,.023,.041),field.b)*shop;
+      indirect+=vec3(.062,.053,.047)*lower*down;
+      #endif
       ao*=1.-.47*field.r*foot-.22*field.a*(1.-foot)*down;
       ao*=.72+.28*smoothstep(.0,.32,abs(offset)+.41*abs(N.y));
       // A soft strip catches rolled edges and satin. Enough directionality
@@ -161,11 +178,14 @@ vec3 finishColour(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float glow,v
   float specWeight=(1.-.73*rough);
   vec3 diffuseTerm=albedo*diffuse*(1.-metal*.9);
   vec3 glossy=F*env*specWeight*(1.+.42*top*(1.-metal));
-  #ifdef SC_GROUND
+  #if defined(SC_GROUND) || defined(SC_GALLERY)
     if(uExterior<.5){
       float floorGloss=step(abs(p.y-uFloor.x),.045)*step(.975,N.y)*(1.-smoothstep(.31,.55,rough));
       diffuseTerm*=1.-floorGloss*(.078+.24*rim);
       glossy*=1.+floorGloss*(.58+.28*rim);
+      #ifdef SC_GALLERY
+      glossy*=1.-.56*smoothstep(.45,.98,down)*smoothstep(.13,.51,rough);
+      #endif
       if(vFx.x>20.5&&vFx.x<21.5)glossy+=champagne*.154*pow(abs(dot(V,vec3(.264,.86,.436))),9.);
       glow*=.79;
     }

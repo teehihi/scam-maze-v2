@@ -1,0 +1,259 @@
+import * as T from 'three';
+import { describe, expect, it, vi } from 'vitest';
+import { hangingRange } from './apparel';
+import { Atelier, discardBatch } from './atelier';
+import { campaignLibrary } from './campaigns';
+import { floorPlan, furnishingAt } from './fit';
+import { botanical, drinkCard, jacket, volumes } from './folio';
+import { makeShoe } from './footwear';
+import { brackets, galleryPlants } from './galleryPlants';
+import { includes, point } from './geometry';
+import { hallLightField, hasShowroomLighting, makeHallLighting } from './hallLighting';
+import { watchTray } from './horology';
+import { leatherGoods } from './leather';
+import { createCentreMotion } from './motion';
+import { frameTray } from './optics';
+import { ATRIUM, GROUND, LEVELS, ORIGIN_X, ORIGIN_Z, type Deck } from './plan';
+import { makeStudio } from './studio';
+import { hasVanity, shadeRange } from './vanity';
+
+const b1 = LEVELS[1],
+  l2 = LEVELS[3];
+const signed = [b1, l2].flatMap((d) => floorPlan(d).rooms.filter((r) => hasVanity(r.s)));
+function boxOf(build: (a: Atelier) => void) {
+  const a = new Atelier(),
+    mat = new T.ShaderMaterial();
+  build(a);
+  const scene = a.emit(new T.Group(), { solid: mat, clear: mat, shadow: mat }, 'gallery product');
+  const box = new T.Box3().setFromObject(scene, true);
+  discardBatch(scene);
+  mat.dispose();
+  return box;
+}
+function canvasStub() {
+  const ctx = new Proxy(
+    {
+      createLinearGradient: () => ({ addColorStop: () => {} }),
+      measureText: (s: string) => ({ width: s.length * 14 }),
+    },
+    { get: (t, key) => Reflect.get(t, key) ?? (() => {}) },
+  );
+  return vi
+    .spyOn(HTMLCanvasElement.prototype, 'getContext')
+    .mockImplementation((() => ctx) as unknown as typeof HTMLCanvasElement.prototype.getContext);
+}
+
+describe('B1 and L2 trading galleries', () => {
+  it('locates concessions on their surveyed frontages and keeps their counters solid before any mesh is loaded', () => {
+    expect(signed.map((r) => r.s.name)).toEqual(['MÀU', 'BỘT', 'MÁT']);
+    const motion = createCentreMotion(furnishingAt);
+    for (const d of [b1, l2]) {
+      for (const { s, items } of floorPlan(d).rooms) {
+        if (!['MẮT', 'ANN', 'KẺ', 'SÁNG', 'MÀU', 'BỘT', 'DÁNG', 'MÚI', 'SEN', 'MÁT'].includes(s.name)) continue;
+        for (const i of items) {
+          const [x, z] = point(i.b, 0, 0);
+          expect(motion.canStand(d, x, z, d.y), s.name + ' ' + i.kind).toBe(false);
+          expect(motion.hooks.checkpoint(x + ORIGIN_X, d.y, z + ORIGIN_Z)).toBe(false);
+        }
+      }
+    }
+    motion.dispose();
+  });
+  it('keeps the public walk and selected indoor save points clear with the display sectors retired', () => {
+    const motion = createCentreMotion(furnishingAt);
+    const visit = (d: Deck, points: number[][]) => {
+      for (let j = 1; j < points.length; j++) {
+        const [x0, z0] = points[j - 1],
+          [x1, z1] = points[j];
+        const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.09);
+        for (let k = 0; k <= n; k++) {
+          const x = x0 + ((x1 - x0) * k) / n,
+            z = z0 + ((z1 - z0) * k) / n;
+          if (!motion.hooks.checkpoint(x + ORIGIN_X, d.y, z + ORIGIN_Z)) throw Error('Blocked ' + [d.label, x, z]);
+        }
+      }
+    };
+    visit(b1, [
+      [-3.2, 0.72],
+      [-3.2, 5.04],
+      [-14.83, 5.04],
+      [-14.83, 1.23],
+      [-14.83, 5.04],
+      [-23.11, 5.04],
+      [-23.11, 11.85],
+      [-26.77, 11.85],
+    ]);
+    visit(l2, [
+      [-2, 11.8],
+      [-1.76, 5.25],
+      [-20.21, 5.25],
+      [-20.21, 1.394],
+      [-20.21, 4.94],
+      [-24.28, 4.94],
+    ]);
+    motion.dispose();
+  });
+  it('keeps the bottoms of optical trays, handbags and samples exactly on their supports', () => {
+    for (let i = 0; i < 4; i++) {
+      const b = boxOf((a) => frameTray(a, i));
+      expect(b.min.y).toBeCloseTo(0, 5);
+      expect(b.max.y).toBeLessThan(0.092);
+      expect(b.max.x).toBeLessThan(0.525);
+      expect(-b.min.z).toBeLessThan(0.11);
+    }
+    for (let i = 0; i < 8; i++) {
+      const b = boxOf((a) => leatherGoods(a, i));
+      expect(b.min.y).toBeCloseTo(0, 5);
+      expect(b.max.y).toBeLessThan(0.432);
+      expect(b.max.x).toBeLessThan(0.205);
+      expect(-b.min.z).toBeLessThan(0.123);
+    }
+    for (const p of ['MÀU', 'MÁT', 'BỘT'] as const) {
+      const b = boxOf((a) => shadeRange(a, p));
+      expect(b.min.y).toBeCloseTo(0, 5);
+      expect(b.max.x).toBeLessThan(0.425);
+      expect(b.max.y).toBeLessThan(0.492);
+    }
+  });
+  it('fits the watch trays and hanging ranges within the case depth and overhead rail', () => {
+    for (let i = 0; i < 3; i++) {
+      const b = boxOf((a) => watchTray(a, i));
+      expect(b.min.y).toBeCloseTo(0, 5);
+      expect(b.max.x).toBeLessThan(0.367);
+      expect(b.max.z).toBeLessThan(0.142);
+      expect(b.max.y).toBeLessThan(0.308);
+    }
+    for (let i = 0; i < 4; i++) {
+      const b = boxOf((a) => hangingRange(a, i));
+      expect(b.min.y).toBeGreaterThan(-1.3);
+      expect(b.max.y).toBeLessThan(0.023);
+      expect(Math.max(b.max.z, -b.min.z)).toBeLessThan(0.33);
+      expect(Math.max(b.max.x, -b.min.x)).toBeLessThan(0.499);
+    }
+  });
+  it('keeps footwear rooted on its shelf with matching space inside the two-sided shoe case', () => {
+    for (let i = 0; i < 6; i++) {
+      const box = boxOf((a) => makeShoe(a, i));
+      expect(box.min.y).toBeCloseTo(0, 5);
+      expect(box.max.y).toBeLessThan(0.155);
+      expect(box.max.y).toBeGreaterThan(0.09);
+      expect(box.max.x - box.min.x).toBeCloseTo(0.297, 3);
+      expect(box.max.z - box.min.z).toBeLessThan(0.12);
+    }
+    const sang = floorPlan(l2).rooms.find((r) => r.s.id === 'L2-25')!;
+    expect(sang.items.map((i) => i.kind)).toEqual(Array(5).fill('wall'));
+    expect(sang.items.every((i) => i.depth > 0.701)).toBe(true);
+  });
+
+  it('supports the planted troughs on the well side of the L2 rail and keeps the landing clear', () => {
+    const motion = createCentreMotion(furnishingAt);
+    for (const b of brackets) {
+      for (const u of [-0.5, 0, 0.5]) {
+        const [x, z] = point(b, b.width * u, 0.05);
+        expect(includes(ATRIUM, x, z)).toBe(true);
+        expect(motion.canStand(l2, x, z, l2.y)).toBe(false);
+      }
+    }
+    expect(motion.canStand(l2, -1.79, 11.78, l2.y)).toBe(true);
+    const a = new Atelier();
+    galleryPlants(a, l2.y);
+    expect(a.triangles).toBeLessThan(11000);
+    motion.dispose();
+  });
+  it('uses one deferred print texture across a vertical transition and retires it with its last user', () => {
+    const stub = canvasStub(),
+      lib = campaignLibrary();
+    try {
+      expect(lib.sampler.value).toBeNull();
+      const leaveB1 = lib.acquire(),
+        sheet = lib.sampler.value!;
+      const dispose = vi.fn();
+      sheet.addEventListener('dispose', dispose);
+      const leaveL2 = lib.acquire();
+      leaveB1();
+      leaveB1();
+      expect(lib.sampler.value).toBe(sheet);
+      expect(dispose).not.toHaveBeenCalled();
+      leaveL2();
+      expect(dispose).toHaveBeenCalledTimes(1);
+      expect(lib.sampler.value).toBeNull();
+    } finally {
+      lib.dispose();
+      stub.mockRestore();
+    }
+  });
+  it('loads original jacket and tea art only on L4 and releases it separately', () => {
+    const stub = canvasStub(),
+      mill = makeStudio();
+    try {
+      const books = mill.floor(LEVELS[5]).solid.uniforms;
+      const clothing = mill.floor(l2).solid.uniforms;
+      expect(books.uInsert.value).toBeNull();
+      const release = mill.folio.acquire();
+      expect(books.uInsert.value?.image.width).toBe(1024);
+      expect(clothing.uInsert.value).toBeNull();
+      const leave = mill.campaigns.acquire();
+      expect(books.uInsert.value).not.toBe(clothing.uInsert.value);
+      release();
+      expect(books.uInsert.value).toBeNull();
+      expect(clothing.uInsert.value).not.toBeNull();
+      leave();
+      const crops = [
+        ...Array.from({ length: 24 }, (_, i) => jacket(i)),
+        ...Array.from({ length: 4 }, (_, i) => drinkCard(i)),
+        ...Array.from({ length: 4 }, (_, i) => volumes(i)),
+        botanical(0),
+        botanical(1),
+      ];
+      for (let i = 0; i < crops.length; i++) {
+        const [x, y, right, top] = crops[i];
+        expect(x > 0 && y > 0 && right < 1 && top < 1 && x < right && y < top).toBe(true);
+        for (const [x0, y0, x1, y1] of crops.slice(i + 1))
+          expect(x1 < x || right < x0 || y1 < y || top < y0).toBe(true);
+      }
+    } finally {
+      mill.dispose();
+      stub.mockRestore();
+    }
+  });
+  it('owns independent contact and planar reflection maps while L1 is resident', () => {
+    expect(LEVELS.filter(hasShowroomLighting).map((d) => d.label)).toEqual(['B1', 'L2']);
+    const stub = canvasStub(),
+      mill = makeStudio();
+    try {
+      const active = [b1, l2].map((d) => makeHallLighting(new T.Group(), mill.floor(d), mill, true, d));
+      const base = mill.floor(GROUND).solid.uniforms;
+      expect(base.uHall).toBe(mill.common.uHall);
+      expect(base.uHall.value).toBeNull();
+      const left = mill.floor(b1).solid.uniforms,
+        right = mill.floor(l2).solid.uniforms;
+      for (const key of ['uHall', 'uMirror', 'uMirrorMatrix', 'uReflect', 'uReflectY']) {
+        expect(left[key]).not.toBe(right[key]);
+        expect(left[key]).not.toBe(base[key]);
+      }
+      expect(left.uHall.value.image.width).toBe(528);
+      expect(left.uReflectY.value).toBe(b1.y);
+      expect(right.uReflectY.value).toBe(l2.y);
+      active[0].dispose();
+      expect(left.uHall.value).toBeNull();
+      expect(right.uHall.value).not.toBeNull();
+      active[1].dispose();
+      expect(right.uHall.value).toBeNull();
+    } finally {
+      mill.dispose();
+      stub.mockRestore();
+    }
+  });
+  it('falls off between a fixture and the walking aisle on each floor', () => {
+    for (const [d, x, z, p, q] of [
+      [b1, -15.11, 7.56, -15, 4.8],
+      [l2, -21.74, 0.62, -23.48, 4.6],
+    ] as const) {
+      const map = hallLightField(d);
+      const at = (x: number, z: number) =>
+        (map.image.data as Uint8Array)[(Math.floor((z + 48) * 4) * map.image.width + Math.floor((x + 96) * 4)) * 4];
+      expect(at(x, z)).toBeGreaterThan(at(p, q));
+      map.dispose();
+    }
+  });
+});
