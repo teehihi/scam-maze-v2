@@ -1,4 +1,5 @@
-import { DataTexture, LinearFilter, MathUtils, RGFormat, Vector3, Vector4, type Material } from "three";
+import { StreetNightLights, streetLightFinish, streetLightUniforms } from "./saigonStreetLights";
+import { DataTexture, LinearFilter, MathUtils, RGBAFormat, Vector3, Vector4, type Material } from "three";
 import type { CityRect } from "./cityGen";
 import type { FlatRainCover } from "../testbus/openworld/world/cityRainShelterField";
 
@@ -14,18 +15,20 @@ type Crown = { x: number; z: number; height: number; rx: number; rz: number };
 
 /**
  * Local irradiance mask for road and paving receivers. R holds sunlight
- * occlusion and G the contact/sky deficit. The native shadow camera owns
+ * occlusion, G the sky deficit, BA the warm and cool lamp pools. The shadow camera owns
  * building shadows when enabled. Both paths need the missing crowns and
  * parked-bike contacts. World-locked 25 cm cells, no depth re-render.
  */
 export class StreetIrradiance {
-  private readonly pixels = new Uint8Array(SIDE * SIDE * 2);
-  readonly texture = new DataTexture(this.pixels, SIDE, SIDE, RGFormat);
+  private readonly pixels = new Uint8Array(SIDE * SIDE * 4);
+  readonly texture = new DataTexture(this.pixels, SIDE, SIDE, RGBAFormat);
+  readonly lights = new StreetNightLights();
   readonly bounds = new Vector4(0, 0, 1 / SPAN, 0);
   private readonly direction = new Vector3();
   private readonly buildings: readonly Block[];
   private readonly awnings: readonly FlatRainCover[];
   private useMap?: boolean;
+  private lampsOn = false;
   readonly crowns: Crown[] = [];
   readonly contacts: CityRect[] = [];
 
@@ -39,9 +42,11 @@ export class StreetIrradiance {
   update(x: number, z: number, sun: Vector3, cloud: number, useMap: boolean) {
     const left = quantize(x), top = quantize(z);
     this.bounds.w = MathUtils.smoothstep(sun.y, .04, .23) * (1 - .86 * MathUtils.smoothstep(cloud, .25, .95));
-    if (left === this.bounds.x && top === this.bounds.y && useMap === this.useMap &&
+    const lampsOn = this.lights.uniforms.uStreetLight.value.x > .001;
+    if (left === this.bounds.x && top === this.bounds.y && useMap === this.useMap && lampsOn === this.lampsOn &&
         (this.direction.dot(sun) > .99997 || (this.direction.y <= .04 && sun.y <= .04))) return false;
 
+    this.lampsOn = lampsOn;
     this.useMap = useMap;
     this.bounds.set(left, top, 1 / SPAN, this.bounds.w);
     this.direction.copy(sun);
@@ -64,10 +69,11 @@ export class StreetIrradiance {
     // Project the sheet at its real height. The gap underneath is open.
     for (const b of this.awnings) {
       const x0 = b.x0 - left, x1 = b.x1 - left, z0 = b.z0 - top, z1 = b.z1 - top;
-      if (x1 < -1 || z1 < -1 || x0 > SPAN + 1 || z0 > SPAN + 1) continue;
-      this.contact(x0, x1, z0, z1, .85, .21);
-      if (sun.y > .04) {
-        const ax = b.roofY * dx, az = b.roofY * dz;
+      const ax = b.roofY * dx, az = b.roofY * dz;
+      if (x1 >= -1 && z1 >= -1 && x0 <= SPAN + 1 && z0 <= SPAN + 1) {
+        this.contact(x0, x1, z0, z1, .85, .21);
+      }
+      if (sun.y > .04 && x1 + ax >= 0 && z1 + az >= 0 && x0 + ax <= SPAN && z0 + az <= SPAN) {
         this.sweep(x0 + ax, x1 + ax, z0 + az, z1 + az, 0, 0);
       }
     }
@@ -83,8 +89,24 @@ export class StreetIrradiance {
         const wx = i + left * SCALE, wz = j + top * SCALE;
         let hash = Math.imul(wx, 73856093) ^ Math.imul(wz, 19349663);
         hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
-        const k = 2 * (j * SIDE + i);
+        const k = 4 * (j * SIDE + i);
         this.pixels[k] = Math.max(this.pixels[k], (78 + (hash >>> 25)) * Math.min(1, (1 - r2) * 2.4));
+      }
+    }
+    // The static light footprints share the shadow field upload and sampler.
+    // Inverse-square falloff with a cosine receiver, smoothly cut before the edge.
+    if (lampsOn) for (const light of this.lights.sources) {
+      const cx = light.x - left, cz = light.z - top, h = light.height;
+      const r = 2.25 * h;
+      if (cx + r < 0 || cx - r > SPAN || cz + r < 0 || cz - r > SPAN) continue;
+      const last = end(cz + r), stop = end(cx + r), channel = light.output < 0 ? 3 : 2;
+      for (let j = start(cz - r); j <= last; j++) for (let i = start(cx - r); i <= stop; i++) {
+        const d2 = ((i + .5) / SCALE - cx) ** 2 + ((j + .5) / SCALE - cz) ** 2;
+        if (d2 >= r * r) continue;
+        const cosine = h / Math.sqrt(h*h + d2);
+        const power = Math.abs(light.output) * cosine ** 3 * (1 - (d2 / (r*r)) ** 2);
+        const k = 4 * (j * SIDE + i) + channel;
+        this.pixels[k] = Math.min(255, this.pixels[k] + 255 * power);
       }
     }
     this.texture.needsUpdate = true;
@@ -99,7 +121,7 @@ export class StreetIrradiance {
       const a = dz === 0 ? 0 : Math.max(0, (z - (dz > 0 ? z1 : z0)) / dz);
       const b = dz === 0 ? 1 : Math.min(1, (z - (dz > 0 ? z0 : z1)) / dz);
       const stop = end(x1 + dx * (dx > 0 ? b : a));
-      for (let i = start(x0 + dx * (dx > 0 ? a : b)); i <= stop; i++) this.pixels[2 * (j * SIDE + i)] = 242;
+      for (let i = start(x0 + dx * (dx > 0 ? a : b)); i <= stop; i++) this.pixels[4 * (j * SIDE + i)] = 242;
     }
   }
 
@@ -110,7 +132,7 @@ export class StreetIrradiance {
       for (let i = start(x0 - radius); i <= stop; i++) {
         const x = (i + .5) / SCALE, dx = Math.max(0, x0 - x, x - x1);
         const f = Math.max(0, 1 - Math.sqrt(dx * dx + dz * dz) / radius);
-        const k = 2 * (j * SIDE + i) + 1;
+        const k = 4 * (j * SIDE + i) + 1;
         this.pixels[k] = Math.max(this.pixels[k], 255 * strength * f * f);
       }
     }
@@ -120,11 +142,12 @@ export class StreetIrradiance {
     const previous = material.onBeforeCompile;
     const previousKey = material.customProgramCacheKey;
     const key = previousKey.call(material);
-    material.customProgramCacheKey = () => key + "-street-sky-v1";
+    material.customProgramCacheKey = () => key + "-street-sky-v2";
     material.onBeforeCompile = (shader, renderer) => {
       previous.call(material, shader, renderer);
       if (shader.uniforms.uStreetIrradiance) return;
       shader.uniforms.uStreetIrradiance = { value: this.texture };
+      Object.assign(shader.uniforms, this.lights.uniforms);
       shader.uniforms.uStreetDomain = { value: this.bounds };
       shader.vertexShader = "varying vec3 vStreetPoint;\n" + shader.vertexShader.replace("#include <project_vertex>", `
         #include <project_vertex>
@@ -137,18 +160,23 @@ export class StreetIrradiance {
       shader.fragmentShader = `varying vec3 vStreetPoint;
         uniform sampler2D uStreetIrradiance;
         uniform vec4 uStreetDomain;
+        ${streetLightUniforms}
       ` + shader.fragmentShader.replace("#include <aomap_fragment>", `
         #include <aomap_fragment>
         vec2 fieldUV = (vStreetPoint.xz - uStreetDomain.xy) * uStreetDomain.z;
         vec2 offsetXZ = abs(vStreetPoint.xz - cameraPosition.xz);
         float weight = (1.-smoothstep(19.,27.,max(offsetXZ.x,offsetXZ.y))) * (1.-smoothstep(.45,1.5,vStreetPoint.y));
         if(weight>0. && all(lessThan(abs(fieldUV-.5),vec2(.5)))) {
-          vec2 occ = texture2D(uStreetIrradiance,fieldUV).rg * weight;
+          vec4 skySample = texture2D(uStreetIrradiance,fieldUV);
+          vec2 occ = skySample.rg * weight;
           float direct = (1.-occ.x*uStreetDomain.w) * (1.-.66*occ.y);
           reflectedLight.directDiffuse *= direct;
           reflectedLight.directSpecular *= direct;
           reflectedLight.indirectDiffuse *= 1.-occ.y*vec3(.74,.84,.94);
           reflectedLight.indirectSpecular *= 1.-occ.y;
+          // Diffuse interreflection from ochre walls reaches the shaded floor.
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.084,.065,.046) * occ.x * uStreetDomain.w;
+          ${streetLightFinish}
         }
       `);
     };

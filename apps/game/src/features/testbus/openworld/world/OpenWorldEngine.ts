@@ -954,7 +954,7 @@ export class OpenWorldEngine {
     // 1. Pre-apply initial night/wet state BEFORE compile so street.wet() NEVER triggers runtime shader recompiles!
     this.street.wet(true, 0.86);
     this.bus.night(true);
-    this.lastStreetEnvHash = 100 + Math.round(0.86 * 20);
+    this.lastStreetEnvHash = -1; // Replace the precompile state on the first real frame.
 
     // 2. Make EVERY exterior group, LOD block, busCastGroup, and exteriorGlassMat visible for single-shot boot compile!
     this.exteriorGroup.visible = true;
@@ -2651,10 +2651,10 @@ export class OpenWorldEngine {
 
     // 5. Propagate Dynamic Weather & Lighting to ALL World Subsystems
     const isNight = atm.nightFactor > 0.45;
-    const streetEnvHash = (isNight ? 100 : 0) + Math.round(atm.wetness * 20);
+    const streetEnvHash = (isNight ? 10000 : 0) + 100 * Math.round(atm.nightFactor * 64) + Math.round(atm.wetness * 32);
     if (streetEnvHash !== this.lastStreetEnvHash) {
       this.lastStreetEnvHash = streetEnvHash;
-      this.street.wet(isNight, atm.wetness);
+      this.street.wet(isNight, atm.wetness, atm.nightFactor);
       this.bus.night(isNight);
     }
     this.street.setWind(0.35 + atm.windStrength * 1.8);

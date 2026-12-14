@@ -479,6 +479,8 @@ export function makeSurveyKit(
     }
     return true;
   }
+  const warmLens = new T.MeshStandardMaterial({ color: 0xe6e4ce, roughness: .38, emissive: 0xffc981, emissiveIntensity: 0 });
+  const coolLens = new T.MeshStandardMaterial({ color: 0xe2e5eb, roughness: .38, emissive: 0xd6edff, emissiveIntensity: 0 });
   function lampPost(g: T.Group, x: number, z: number, side: number) {
     rod(g, [x, 0.16, z], [x, 6.8, z], 0.095, steel, 0.055, 10);
     tube(
@@ -496,11 +498,20 @@ export function makeSurveyKit(
     bxLamp();
     function bxLamp() {
       box(g, [x - side * 3.18, 8.31, z], [0.74, 0.105, 0.22], steel);
+      box(g, [x - side * 3.18, 8.245, z], [.64, .036, .186], side > 0 ? warmLens : coolLens, false);
     }
   }
   const lit=[phone,kitchen,phoneBlade,kitchenBlade,display,finishes.phones,finishes.interior];
   for(const m of lit)if(m instanceof T.MeshStandardMaterial){m.emissiveMap=m.map;m.emissive.set(0xffe3be);}
-  return { block, lampPost, lights(level:number){for(const m of lit)if(m instanceof T.MeshStandardMaterial)m.emissiveIntensity=.035+level*(m===finishes.interior||m===finishes.phones?.75:1.35);} };
+  return {
+    block, lampPost, warmLens,
+    lights(level: number) {
+      warmLens.emissiveIntensity = coolLens.emissiveIntensity = 4.8 * level;
+      for (const m of lit) if (m instanceof T.MeshStandardMaterial) {
+        m.emissiveIntensity = .035 + level * (m === finishes.interior || m === finishes.phones ? .75 : 1.35);
+      }
+    },
+  };
 }
 // Vehicle silhouettes which set the scale in the west-facing photo. Local nose = -Z.
 export function deliveryVehicle(cargo: boolean) {

@@ -1,3 +1,4 @@
+import type { StreetSource } from "../../../citymap/saigonStreetLights";
 import { retainRainRoof } from "./cityRainShelterField";
 import { setWaterAir, type WaterWeather } from "./waterWeather";
 import type { StreetFleet } from "../simulation/streetFleet";
@@ -105,6 +106,7 @@ export interface SaigonDistricts {
   root: T.Group;
   solids: Solid[];
   lightSpecs: PooledLightSpec[];
+  streetSources: StreetSource[];
   routeHouseLots: readonly { slot: CityBuildingAssetSlot; legacy: T.Group }[];
   /** The Chợ Lớn block: Cô Ba's stall and the two bus shelters, addressed by name, not by prompt. */
   choLon: ChoLonHandles;
@@ -487,12 +489,14 @@ export function buildSaigonDistricts(
   const potWind = { time: windUniforms.uTime, amp: windUniforms.uWind };
 
   // Helper: Detailed Saigon Streetlamp with Volumetric Mist Halo Cone & Dynamic PointLight
+  const streetSources: StreetSource[] = [];
   const addLampPost = (parent: T.Group, x: number, z: number, armDirX: number, armDirZ: number, addLight = false) => {
     rod(parent, [x, CURB_HEIGHT, z], [x, 7.6, z], 0.095, steel, 0.055, 10);
     box(parent, [x, CURB_HEIGHT + 0.35, z], [0.28, 0.7, 0.28], darkMetal, false);
     rod(parent, [x, 7.55, z], [x + armDirX * 2.0, 7.9, z + armDirZ * 2.0], 0.045, steel, 0.032, 8);
     const lx = x + armDirX * 2.1;
     const lz = z + armDirZ * 2.1;
+    streetSources.push({x:lx, z:lz, height:7.79, output:.69});
     box(parent, [lx, 7.86, lz], [0.64, 0.12, 0.28], darkMetal, false);
     box(parent, [lx, 7.79, lz], [0.54, 0.05, 0.22], streetLampMat, false);
     const cone = new T.Mesh(new T.ConeGeometry(2.6, 5.8, 12, 1, true), haloMat);
@@ -2575,6 +2579,7 @@ export function buildSaigonDistricts(
     root,
     solids,
     routeHouseLots,
+    streetSources,
     lightSpecs: [...districtLights.map((d) => d.spec), ...(specialtyRetail.coffee?.lightSpecs ?? [])],
     choLon,
     setStreetPeopleHour: (hour:number) => {streetPeopleHour=hour;},

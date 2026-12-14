@@ -6,7 +6,7 @@ function pixel(sky: StreetIrradiance, x: number, z: number) {
   const { data, width } = sky.texture.image;
   const i = Math.floor((x - sky.bounds.x) * sky.bounds.z * width);
   const j = Math.floor((z - sky.bounds.y) * sky.bounds.z * width);
-  const k = 2 * (i + j * width);
+  const k = 4 * (i + j * width);
   const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
   return { shade: bytes[k], contact: bytes[k + 1] };
 }

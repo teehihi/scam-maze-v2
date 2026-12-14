@@ -297,7 +297,11 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
             ...nearbyRoofs,
             ...engine.districts.choLon.rainRoofs.map(r => ({...r, roofY: r.eave})),
           ],
-          nativeShade: { buildings: engine.street.streetBuildings, crowns: engine.street.streetCrowns, receivers },
+          nativeShade: {
+            buildings: engine.street.streetBuildings, crowns: engine.street.streetCrowns, receivers,
+            streetSources: [...engine.street.streetSources, ...engine.districts.streetSources],
+            vehicles: () => engine.traffic.vehicles, film: () => engine.atmosphere.state.waterFilm,
+          },
           shadowMapsEnabled: () => engine.renderer.shadowMap.enabled,
           chunkMeters: resolveCityChunkMeters(options.chunkMeters),
           parent: root,

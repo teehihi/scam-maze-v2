@@ -1,3 +1,4 @@
+import type { StreetSource } from "../../../citymap/saigonStreetLights";
 import { retainRainRoof } from "../world/cityRainShelterField";
 import { windVertex, windField } from "../world/windField";
 import type { StreetFleet } from "./streetFleet";
@@ -693,6 +694,7 @@ export function buildStreet(
     curb.add(approvedLip);
   }
 
+  const streetSources: StreetSource[] = [];
   const streetCrowns: { x: number; z: number; height: number; rx: number; rz: number }[] = [];
   const streetBuildings: (Solid & { heightM: number })[] = [];
   function tree(g: T.Group, x: number, z: number, s: number) {
@@ -750,7 +752,10 @@ export function buildStreet(
     const slot = opts.missionHouses && parent.parent && nativeMissionLots.length < 1 && sign !== 0 && sign !== 1 && sign !== 4
       ? planNativeMarketHouse(z, side, footprint, height) : undefined;
     const draftPlot=opts.useApprovedSaigonMap ? findDraftNativePlot(footprint) : undefined;
-    if (parent.parent && !draftPlot) streetBuildings.push({ ...footprint, heightM: height });
+    if (parent.parent && !draftPlot) {
+      streetBuildings.push({ ...footprint, heightM: height });
+      if (sign % 4 !== 1) streetSources.push({ x: face(.68), z, height: 2.85, output: sign % 3 ? .42 : -.57 });
+    }
     if (slot||draftPlot) {
       const near = new T.Group(), far = new T.Group();
       near.name = `${slot?.building.id??draftPlot!.id}:near-original`;
@@ -850,7 +855,9 @@ export function buildStreet(
     box(g, [x, 6.97, z], [1.26, 0.09, 0.14], darkMetal);
     for (let j = -1; j <= 1; j++) rod(g, [x + j * 0.48, 7.00, z], [x + j * 0.48, 7.25, z], 0.054, molding);
     tube(g, [[x, 5.72, z], [x - 0.39, 6.27, z], [x - 1.32, 6.63, z], [x - 1.80, 6.62, z]], 0.046, darkMetal, 9);
+    streetSources.push({ x: x - 1.85, z, height: 6.58, output: .71 });
     rounded(g, [x - 1.85, 6.58, z], [0.51, 0.105, 0.19], 0.046, corrugated);
+    box(g, [x - 1.85, 6.52, z], [.43, .03, .145], kit.warmLens, false);
     solids.push(rect(x, z, 0.33, 0.33));
   }
 
@@ -883,7 +890,9 @@ export function buildStreet(
       if(authored){const tx=side>0?(j===9?4.8:1.23):-WIDTH-1.15;
        // Irregular crowns open sightlines to the trading bays, not paired avenue trees.
        const offset=side>0?0:2.7;frontageTree(block,tx,start+4.1+offset,j%3===1?1.46:1.17);
-       if(side<0 || j!==7)frontageTree(block,tx+side*.42,start+15.3-offset,j%2===0?.92:1.21);if(j%2===0&&!westGap(side,start+8,.4)&&!atLanding(side>0?.85:-WIDTH-.85,start+8,.4)){const lx=side>0?.85:-WIDTH-.85;kit.lampPost(block,lx,start+8,side);solids.push(rect(lx,start+8,.22,.22));}}
+       if(side<0 || j!==7)frontageTree(block,tx+side*.42,start+15.3-offset,j%2===0?.92:1.21);if(j%2===0&&!westGap(side,start+8,.4)&&!atLanding(side>0?.85:-WIDTH-.85,start+8,.4)){const lx=side>0?.85:-WIDTH-.85;kit.lampPost(block,lx,start+8,side);
+         streetSources.push({x:lx-side*3.18,z:start+8,height:8.31,output:side>0?.68:-.53});
+         solids.push(rect(lx,start+8,.22,.22));}}
       else if (!(side === 1 && (Math.abs(z + 76) < 11.2 || Math.abs(z + 147) < 11.2))) frontageTree(block, side>0 ? eastWalkX(x,z) : x, z, 0.78 + rng() * 0.53);
       if (!authored && (j % 2 === 0 || side === -1) && !(side === 1 && (Math.abs(z + 9 + 76) < 11.2 || Math.abs(z + 9 + 147) < 11.2))) frontageTree(block, side === -1 ? -13.62 : eastWalkX(4.55,z+9), z + 9, 0.62 + rng() * 0.56);
       if (z > -15 && z < 6 || z > -138 && z < -122 || (side === 1 && (Math.abs(z + 76) < 11.5 || Math.abs(z + 147) < 11.5))) continue;
@@ -1241,8 +1250,9 @@ export function buildStreet(
       m.emissiveMap = m.map;
     }
   }
+  const nightLeaf = new T.Color(0x4d5e49), nightAsphalt = new T.Color(0x8a9aa8);
   return {
-    streetCrowns, streetBuildings,
+    streetCrowns, streetBuildings, streetSources,
     draftSignIds, draftSignsReady,
     solids,
     // Bake the seed against the original authored footprints so the setback cannot reseed other parcels.
@@ -1259,12 +1269,13 @@ export function buildStreet(
       propOwner.abort();
       fleet.dispose();
     },
-    wet(value: boolean, wetness: number) {
-      kit.lights(wetness);
-      leaves.emissiveIntensity = value ? 0.012 : 0.12;
-      leaves.color.set(value ? 0x4d5e49 : 0x8fa67e);
-      lightbox.emissiveIntensity = 0.12 + wetness * 0.72;
-      for (const m of skyline) m.emissiveIntensity = 0.02 + wetness * 0.95;
+    wet(value: boolean, wetness: number, night = value ? 1 : 0) {
+      const level = T.MathUtils.smoothstep(night, .12, .68);
+      kit.lights(level);
+      leaves.emissiveIntensity = T.MathUtils.lerp(.12, .012, level);
+      leaves.color.set(0x8fa67e).lerp(nightLeaf, level);
+      lightbox.emissiveIntensity = 0.12 + level * 0.72;
+      for (const m of skyline) m.emissiveIntensity = 0.02 + level * 0.95;
       paving.roughness = slab.roughness = 0.91 - wetness * 0.44;
       for (const m of [...shopNames, ...choLonSigns, ...shopfronts, periodFacade]) {
         if (m instanceof T.MeshStandardMaterial) {
@@ -1272,14 +1283,14 @@ export function buildStreet(
             m.emissiveMap = m.map;
             m.needsUpdate = true;
           }
-          m.emissive.set(value ? 0xffcea4 : 0x000000);
+          m.emissive.set(0xffcea4).multiplyScalar(level);
           m.emissiveIntensity = m === periodFacade ? 0.14 : shopfronts.includes(m) ? (m.map ? 0.32 : 0.0) : 1.35;
         }
       }
       roadWet.value = wetness;
       setSaigonRoadWetness(asphalt, wetness, "survey");
-      asphalt.color.set(value ? 0x8a9aa8 : 0xd4d8dc);
-      balconyGlass.emissive.set(value ? 0xa17b44 : 0x000000);
+      asphalt.color.set(0xd4d8dc).lerp(nightAsphalt, level);
+      balconyGlass.emissive.set(0xa17b44).multiplyScalar(level);
       balconyGlass.emissiveIntensity = 0.45;
     },
     update(dt: number, player: Point, time: number, skipBlockCull = false) {

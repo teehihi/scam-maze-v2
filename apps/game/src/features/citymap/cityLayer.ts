@@ -1,3 +1,5 @@
+import type { VehicleAgent } from "../testbus/openworld/traffic/types";
+import type { StreetSource } from "./saigonStreetLights";
 import { StreetIrradiance } from "./streetIrradiance";
 import { addFacadeSurface, makeShutterMaterial } from "./cityFacadeSurface";
 import { mountCityGardenTowers } from "./cityGardenTower";
@@ -115,6 +117,9 @@ export interface CityLayerOptions {
     buildings: readonly (CityRect & { heightM: number })[];
     crowns: StreetIrradiance["crowns"];
     receivers: Set<THREE.Material>;
+    streetSources: StreetSource[];
+    vehicles: () => readonly VehicleAgent[];
+    film: () => number;
   };
   /** Chia ô để cull theo khung nhìn (mỗi ô một lệnh vẽ). */
   chunkMeters?: number;
@@ -225,6 +230,12 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
     [...meshData.pedestrianAwnings, ...(opts.nearbyRoofs ?? [])],
   );
   if (opts.nativeShade && SOFT_GL) skyAccess.crowns.push(...opts.nativeShade.crowns);
+  const sources = skyAccess.lights.sources;
+  if (opts.nativeShade) sources.push(...opts.nativeShade.streetSources);
+  for (const { x, z } of meshData.lampEmitters) sources.push({ x, z, height: 7.68, output: .52 });
+  for (const panel of meshData.litFrontages) if (panel.y < 4.2 && Math.max(panel.sx, panel.sz) > .8) {
+    sources.push({ x: panel.x, z: panel.z, height: Math.max(2.1, panel.y), output: .36 });
+  }
   const restoreReceivers = Array.from(opts.nativeShade?.receivers ?? [], m => skyAccess.receive(m));
   const root = new THREE.Group();
   root.name = "saigon-procedural-city";
@@ -1591,6 +1602,8 @@ const addChunked = (
         alleyFinishStrength.value = thiNgheAlleyFinishStrength(cameraX, cameraZ, opts.thiNgheAlleyFinish());
       }
       if (!Number.isFinite(cameraX) || !Number.isFinite(cameraZ)) return;
+      skyAccess.lights.update(cameraX, cameraZ, nightFactor, opts.nativeShade?.film() ?? wetness,
+        opts.nativeShade?.vehicles() ?? []);
       if (sun) skyAccess.update(cameraX, cameraZ, sun, weather?.cloudCover ?? rain, !SOFT_GL && (opts.shadowMapsEnabled?.() ?? true));
       authoredBuildings?.update(cameraX, cameraZ);
       cityGarden?.update(cameraX, cameraZ);

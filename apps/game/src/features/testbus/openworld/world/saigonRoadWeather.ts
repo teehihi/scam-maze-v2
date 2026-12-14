@@ -55,6 +55,7 @@ export function installSaigonRoadWeather(
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `
         #include <common>
+        #define SAIGON_ROAD_FINISH
         uniform float uRoadWet, uRoadNight, uRoadTime, uRoadRain, uRoadFilm, uRoadStanding;
         varying vec3 vRoadWorld;
         varying float vRoadSlope;
