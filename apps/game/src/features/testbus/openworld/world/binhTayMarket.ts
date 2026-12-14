@@ -1,4 +1,5 @@
 import * as T from "three";
+import { HALL_FIELD_FILE, lightBinhTayHall } from "./binhTayHallLight";
 import { CURB_HEIGHT, rect, type Solid } from "../simulation/boarding";
 import { batch, box, label, material, plane, polygon, rod } from "../simulation/scene-kit";
 import { createWorldFacadePBR, injectTropicalWeathering } from "./pbrTextures";
@@ -315,7 +316,8 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = fal
     buildBinhTayHipRoof(group, -23.86, cz, 2.46, length - 0.36, 6.88, 0.72, 0.25, roofCladding, tileEdge, ridge);
   }
   buildBinhTayHipRoof(group, -26.04, entry, 5.82, 2 * gateHalf + 0.22, 4.83, 1.92, 0.25, roofCladding, tileEdge, ridge);
-  buildBinhTayHipRoof(group, x0 + 1.99, roofZ, 4.82, d, 4.70, 1.31, 0.25, roofCladding, tileEdge, ridge);
+  const westRidge = x0 + 1.99;
+  buildBinhTayHipRoof(group, westRidge, roofZ, 4.82, d, 4.70, 1.31, 0.25, roofCladding, tileEdge, ridge);
   const courtMidX = (court.x0 + court.x1) / 2;
   const endWingWidth = court.x1 - court.x0 + .45;
   buildBinhTayHipRoof(group, courtMidX, (z0 + court.z0) / 2, endWingWidth, court.z0 - z0 + 0.12, 4.73, 1.43, 0.24, roofCladding, tileEdge, ridge);
@@ -331,8 +333,9 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = fal
   const seam = material(0x626760, .88, .10);
   const frame = material(0xaaa596, .94);
   const lo = z0 + .55, hi = z1 - .55, center = (lo + hi) / 2, length = hi - lo;
+  // Match the hip roof centre after the approved westward extension.
   for (const side of [-1, 1]) {
-    const x = -36.33 + side * 1.01;
+    const x = westRidge + side * 1.01;
     const angle = -side * .345;
     const slab = box(soffit, [x, 4.96, center], [2.17, .043, length], sheet, false);
     slab.rotation.z = angle;
@@ -345,7 +348,7 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = fal
       tie.rotation.z = angle;
     }
   }
-  box(soffit, [-36.33, 5.24, center], [.09, .14, length], frame, false);
+  box(soffit, [westRidge, 5.24, center], [.09, .14, length], frame, false);
   batch(soffit);
 
   // The lower tiled visor marks wholesale shop bays at the street edge, as at the real main gate.
@@ -547,6 +550,7 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = fal
     }
   }
   batch(lighting);
+  const setLightField = lightBinhTayHall(group, roofCladding);
   return {
     group,
     groundContacts,
@@ -555,13 +559,15 @@ export function buildBinhTayHall(root: T.Group, solids: Solid[], sideAnnex = fal
     interiorFloorMaterial: terrazzo,
     setHour: (hour: number) => updateBinhTayTrading(group, hour),
     async applyRoof(signal: AbortSignal) {
-      const [roof, normals] = await Promise.allSettled([
+      const [roof, normals, field] = await Promise.allSettled([
         fileTexture("roof.webp", true), fileTexture("roof-normal.webp", false),
+        fileTexture(HALL_FIELD_FILE, false),
       ]);
       if(signal.aborted){
-        for(const result of [roof,normals])if(result.status==="fulfilled")result.value.dispose();
+        for(const result of [roof,normals,field])if(result.status==="fulfilled")result.value.dispose();
         return;
       }
+      if (field.status === "fulfilled") setLightField(field.value);
       if (roof.status === "fulfilled") {
         roofCladding.map = roof.value;
         roofCladding.color.set(0xd4ac97);

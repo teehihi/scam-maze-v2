@@ -2,7 +2,7 @@
 // The test supplies production geometry before batching. No network or WebGL.
 import { Box3, Matrix3, Vector3, Mesh, type Group, type MeshStandardMaterial } from "three";
 import { createHash } from "node:crypto";
-import { crc32, deflateSync } from "node:zlib";
+import { writeLightAtlas } from "./writeLightAtlas";
 import { writeFileSync } from "node:fs";
 
 export const texturePath = "public/assets/saigon/residences/courtyard-visibility.png";
@@ -19,29 +19,6 @@ type Lamp = {x:number; y:number; z:number; distance:number; intensity:number};
 type Ray = { x:number; y:number; z:number; X:number; Y:number; Z:number };
 type Node = Ray & { leaf:boolean; emits:boolean; next:number; local?:OrientedBounds };
 type Model = { faces: Face[]; boxes:Box[]; sheet:Sheet };
-
-function chunk(name:string, data:Buffer) {
-  const body = Buffer.concat([Buffer.from(name),data]);
-  const size = Buffer.alloc(4), checksum = Buffer.alloc(4);
-  size.writeUInt32BE(data.length);
-  checksum.writeUInt32BE(crc32(body));
-  return Buffer.concat([size,body,checksum]);
-}
-
-// One-pixel gutter plus texel-centre sampling. A single linear RGB PNG
-// stores local openness, sky visibility and the window view factor.
-function writeAtlas(pixels:Buffer, size:number, fingerprint:string) {
-  const stride = size*3;
-  const rows = Buffer.alloc((stride+1)*size);
-  for (let j=0;j<size;j++) pixels.copy(rows,j*(stride+1)+1,j*stride,(j+1)*stride);
-  const header = Buffer.from([0,0,0,0,0,0,0,0,8,2,0,0,0]);
-  header.writeUInt32BE(size);
-  header.writeUInt32BE(size,4);
-  writeFileSync(texturePath, Buffer.concat([
-    Buffer.from([137,80,78,71,13,10,26,10]),chunk("IHDR",header),
-    chunk("IDAT",deflateSync(rows,{level:9})),chunk("tEXt",Buffer.from("scene\0"+fingerprint)),chunk("IEND",Buffer.alloc(0)),
-  ]));
-}
 
 export function collectCourtyard(root:Group, materials:MeshStandardMaterial[], getKey:(mesh:Mesh)=>string|undefined): Model {
   const faces:Face[] = [], boxes:Box[] = [];
@@ -246,7 +223,7 @@ export function bake(courtyard:Model, size:number, lamps:Lamp[]) {
       pixels.copy(pixels,3*((f.y+j)*size+f.x+i),3*from,3*from+3);
     }
   }
-  writeAtlas(pixels,size,sceneKey(courtyard,lamps));
+  writeLightAtlas(texturePath, pixels, size, sceneKey(courtyard, lamps));
   const lines=Object.entries(layout).map(([key,chart])=>"  "+JSON.stringify(key)+": "+JSON.stringify(chart));
   writeFileSync(layoutPath,"{\n"+lines.join(",\n")+"\n}\n");
   console.log({surfaces:faces.length,texels,scale,blockers:boxes.length,rays:texels*count});

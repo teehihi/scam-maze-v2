@@ -222,7 +222,8 @@ export function buildChoLon(
   const chairLeg = material(0x455153, 0.61, 0.39);
   for (const [i, slot] of BINH_TAY_STALLS.entries()) {
     solids.push(rect(slot.x, slot.z, slot.depth, slot.width));
-    hall.groundContacts.push(rect(slot.x,slot.z,slot.depth,slot.width));
+    // A slot is collision clearance. The streamed models own their individual
+    // contact shadows, including when a display case fails to load.
     const facing = Math.sign(slot.yaw);
     // Tuck the clerk's seat centrally behind the counter, between the stock crates.
     const seatX = slot.x - facing * 0.94, seatZ = slot.z + (i % 2 ? 0.20 : -0.20);
