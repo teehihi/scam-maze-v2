@@ -145,3 +145,20 @@ Neither face was crossed. Holding S for five ticks after the first stop moved th
 ```sh
 pnpm --filter @scammaze/game exec vitest run src/features/citymap/saigonCentre/ src/features/citymap/saigonApprovedMap.test.ts src/features/citymap/saigonRenderBudget.test.ts --maxWorkers=1 --testTimeout=120000
 ```
+
+## B2 bakery and dining walk
+
+The B2 pass was built on `b99340b7fa37d6d56e8ddc7f55f1d55f9803ec0a`. Only the B2 food counters, kitchens, tables and booths opt into the new display cases, serving trays, kitchen equipment, chairs and place settings. The owner map, commercial footprints, collision data, L1 displays and L4 assemblies remain on their existing paths. Products and menus are fictional. The B2 handoff supplied the starting models. Shared decoration and washroom changes were excluded.
+
+- `pnpm build` and `pnpm typecheck` passed. The 11-file Saigon Centre suite passed all 90 tests including the existing L1 display tests. The approved map and render budget suites passed another eight tests. The B2 test checks 101 samples on each of six segments at 310 mm clearance. It verifies that fixture centres at BƠ, LA MIE and BẾN are occupied and the new kit selects no fixtures on the six other floors.
+- The [continuous capture record](evidence/b2-trace.json) covers one production /saigon page at 864 × 486, 13h and clear weather. Starting outside lift A on B2, the driver used keyboard events and mouse drags to reach the BƠ counter and the seating aisle inside LA MIE. The only initial position was in the URL. No floor changes, collision overrides or pose cuts were used. This visit does not test riding the lift, sitting, or service interactions.
+- 356 ordered samples across 17.8 simulated seconds covered 34.02 m. Feet remained at −9.08 m. The maximum displacement between consecutive samples was 0.210 m. The renderer counter advanced by more than one on some ticks (14 additional render IDs total). The trace measures the motion clock independently of render IDs.
+- Chromium 158.0.8127.0 used ANGLE SwiftShader. The first and last samples were 282.59 s apart in wall time. The largest wall interval was 10.56 s during capture. The silent H.264 file presents the frames in sequence at 20 fps on the simulation clock and labels the software renderer below the image. This is not a hardware frame-rate benchmark. The Google Fonts stylesheet request failed. The clip SHA-256 is `d4a82cc4eeacbd3767fc1aa3aafd02d27538f501074a8e65008be847528e827f`.
+
+| Stop | Sample | Simulated seconds | Local x, z in metres |
+| --- | ---: | ---: | --- |
+| Lift A | 5 | 0.3 | -26.850, 11.850 |
+| BƠ pastry case | 231 | 11.6 | -15.342, -2.680 |
+| LA MIE seating | 345 | 17.3 | -13.338, 4.727 |
+
+Reproduce after building and starting the Vite game preview on port 4173. Set CHROME_PATH and PLAYWRIGHT_MODULE as in the gallery test, then run `node apps/game/scripts/qa-saigon-centre.mjs --mode=b2 --software --film --width=864 --height=486 --out=/tmp/sc-b2-new`. The harness writes the original JPEG sequence, three PNG samples from the same walk, JSONL input and pose trace, and browser report. At close range the pastry types repeat along the shelves. The game still needs visitors, local sound and lighting refinement for visual acceptance.

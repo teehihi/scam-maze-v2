@@ -2,6 +2,7 @@ import * as T from 'three';
 import { browserFrameWork } from '../../../game/world/streaming/frameWorkQueue';
 import { Atelier, discardBatch } from './atelier';
 import type { Library } from './assemblies';
+import { b2Dining, b2FoodItem } from './b2Dining';
 import { casework, proxyCase } from './casework';
 import { floorPlan, type Item, type Room } from './fit';
 import { borderDistance, project, type Bay } from './geometry';
@@ -88,7 +89,9 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
         continue;
       }
       a.shade(item.b, 0, d.y + 0.016, 0, item.b.width + 0.84, item.depth + 0.76, 0.38);
-      casework({ a, y: d.y, soffit: d.soffit, s, st, put: batch.put, mill }, room, item);
+      const ctx = { a, y: d.y, soffit: d.soffit, s, st, put: batch.put, mill };
+      if (b2FoodItem(d, item)) b2Dining(ctx, item);
+      else casework(ctx, room, item);
     }
     const g = a.emit(parent, studio, d.label + ' ' + (close ? 'fit-out ' : 'concourse ') + t.id);
     batch.emit(g);

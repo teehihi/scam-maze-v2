@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { cpus, platform, release } from 'node:os';
 import { parseArgs } from 'node:util';
+import { walkB2 } from './qa-saigon-b2.mjs';
 import { walkL1 } from './qa-saigon-l1.mjs';
 
 const { values: opt } = parseArgs({
@@ -31,7 +32,7 @@ const mode = opt.mode,
   base = new URL(process.env.BASE || 'http://127.0.0.1:4173').origin;
 const width = Number(opt.width),
   height = Number(opt.height);
-if (!['benchmark', 'route', 'ride', 'survey', 'l1'].includes(mode)) throw Error('Unknown mode');
+if (!['benchmark', 'route', 'ride', 'survey', 'l1', 'b2'].includes(mode)) throw Error('Unknown mode');
 if (opt.probe && (mode !== 'l1' || opt.film)) throw Error('Run L1 collision probes separately from the film');
 if (![width, height].every((x) => Number.isInteger(x) && x >= 180 && x <= 3840)) throw Error('Invalid viewport');
 const destination = path.resolve(opt.out);
@@ -43,7 +44,7 @@ const out = path.join(destination, mode),
 const log = (...a) => console.log(((Date.now() - stamp) * 0.001).toFixed(2), ...a);
 const playback = mode === 'ride' || mode === 'route';
 const entry = '/saigon?debug=1&hud=0&perf=1&perfTrace=1&perfHud=0';
-const query =
+const query = mode === 'b2' ? '&t=482.65,-21.15&ty=-9.08&yaw=1.57&pitch=.025' :
   mode === 'ride'
     ? '&t=489.5,-22.27&ty=.72&yaw=-1.57&pitch=.18'
     : mode === 'l1'
@@ -220,6 +221,7 @@ try {
 
   if (mode === 'l1')
     report.walk = await walkL1(page, destination, { film: opt.film, probe: opt.probe, viewport: report.viewport, log });
+  else if (mode === 'b2') report.walk = await walkB2(page, destination, { film: opt.film, viewport: report.viewport, log });
   else if (playback) await route(page, collect);
   else {
     const poses =
