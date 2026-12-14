@@ -130,3 +130,16 @@ it("elongates an oblique shadow only along the beam and keeps the planting conta
   expect(pixel(sky, 10, 10).contact).toBeGreaterThan(100);
   expect(pixel(sky, 2, 2).shade).toBe(0);
 });
+
+it("keeps bright openings and darker leaf clusters in the same projected crown", () => {
+  const sky = new StreetIrradiance([], []);
+  sky.crowns.push({ x: 12, z: 9, height: 5, rx: 3, rz: 3 });
+  const sun = new Vector3(0, 1, 0);
+  sky.update(12, 9, sun, 0, false);
+  const samples = Array.from({ length: 15 }, (_, i) => pixel(sky, 10 + i / 4, 10).shade);
+  expect(Math.min(...samples)).toBeLessThan(45);
+  expect(Math.max(...samples)).toBeGreaterThan(145);
+  sky.update(20, 9, sun, 0, false);
+  expect(Array.from({ length: 15 }, (_, i) => pixel(sky, 10 + i / 4, 10).shade)).toEqual(samples);
+  sky.texture.dispose();
+});

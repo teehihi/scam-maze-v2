@@ -10,6 +10,21 @@ const CELL = 8;
 const quantize = (v: number) => Math.round(v / CELL) * CELL - SPAN / 2;
 const start = (u: number) => Math.max(0, Math.ceil(u * SCALE - .5));
 const end = (u: number) => Math.min(SIDE - 1, Math.floor(u * SCALE - .5));
+
+const LEAF_PATCH_CELLS = 3; // 75 cm clusters, sampled by the existing 25 cm field.
+const leafCluster = (x: number, z: number) => {
+  const hash = Math.imul(x, 73856093) ^ Math.imul(z, 19349663);
+  return (Math.imul(hash ^ (hash >>> 13), 1274126177) >>> 24) / 255;
+};
+
+function leafCover(wx: number, wz: number) {
+  const x = wx / LEAF_PATCH_CELLS, z = wz / LEAF_PATCH_CELLS;
+  const ix = Math.floor(x), iz = Math.floor(z);
+  const u = MathUtils.smoothstep(x - ix, 0, 1), v = MathUtils.smoothstep(z - iz, 0, 1);
+  const a = MathUtils.lerp(leafCluster(ix, iz), leafCluster(ix + 1, iz), u);
+  const b = MathUtils.lerp(leafCluster(ix, iz + 1), leafCluster(ix + 1, iz + 1), u);
+  return 18 + 206 * MathUtils.smoothstep(MathUtils.lerp(a, b, v), .22, .78);
+}
 type Block = CityRect & { heightM: number; walkable?: boolean };
 type Fixture = CityRect & { heightM?: number };
 export type CrownVolume = { x: number; z: number; height: number; rx: number; rz: number };
@@ -179,12 +194,11 @@ export class StreetIrradiance {
         const projected = u * sx + v * sz;
         const r2 = u * u + v * v - projected * projected * inv;
         if (r2 >= 1) continue;
-        // Keep gaps anchored in world cells across field recentres.
+        // Interpolate world-locked clusters instead of single-texel peppering.
+        // Openings send direct light to paving without a new shadow pass.
         const wx = i + left * SCALE, wz = j + top * SCALE;
-        let hash = Math.imul(wx, 73856093) ^ Math.imul(wz, 19349663);
-        hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
         const k = 4 * (j * SIDE + i);
-        const opacity = (63 + (hash >>> 24) * .56) * Math.min(1, (1 - r2) * 2.5);
+        const opacity = leafCover(wx, wz) * Math.min(1, (1 - r2) * 2.5);
         // Transmittances multiply through overlapping sprays. A fully
         // shaded building or trunk is already opaque in the same channel.
         const previous = this.pixels[k];

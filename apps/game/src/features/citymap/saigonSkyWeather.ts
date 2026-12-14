@@ -5,7 +5,10 @@ import * as T from "three";
  * far bank much sooner, without washing out the foreground when humidity alone rises. */
 export function saigonExtinction(humidity: number, rain: number, night: number) {
   const haze = T.MathUtils.smoothstep(humidity, .52, .96);
-  return .00112 + .00062 * haze + .00023 * night + .0031 * rain;
+  // Additional aerosol scattering near saturation in daylight. Fade the
+  // increment under rain, where the existing rain curtain dominates.
+  const humidAir = T.MathUtils.smoothstep(humidity, .66, .96) * (1 - .78 * rain) * (1 - .8 * night);
+  return .00112 + .00062 * haze + .0013 * humidAir + .00023 * night + .0031 * rain;
 }
 
 /** Bake a small, repeating cloud thickness field once per world. The coarser
