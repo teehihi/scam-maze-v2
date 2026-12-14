@@ -109,7 +109,7 @@ function tableHost(canvas: HTMLCanvasElement, output: HTMLElement, walking: () =
     view=nextView;
   }});
   const world = {
-    outdoorRoot, atmosphere: { state: climate,setRiceRainCover:(cover?:VendorCanopyRainCover)=>rain?.setRiceRainCover(cover) }, street: { solids: [] }, storyNpcs: { getActiveDialogue: () => null },
+    outdoorRoot, renderer, scene, camera, atmosphere: { state: climate,setRiceRainCover:(cover?:VendorCanopyRainCover)=>rain?.setRiceRainCover(cover) }, street: { solids: [] }, storyNpcs: { getActiveDialogue: () => null },
     feet: new T.Vector3(tradingReview ? x+4.7 : approach ? startX : nearX, ground, z + .14),
     addStreetFixtureCollider: () => () => {},
     attachTableView(read: ViewSource) {
@@ -151,6 +151,12 @@ function tableHost(canvas: HTMLCanvasElement, output: HTMLElement, walking: () =
         camera.position.set(lookX+Math.cos(yaw)*.53,ground+.99,lookZ+Math.sin(yaw)*.53);
         camera.lookAt(lookX,ground+.817,lookZ);
       }
+    }else if(detail==='spill'){
+      camera.position.set(x+1.13,ground+1.22,z-.82);
+      camera.lookAt(x+.24,ground+.47,z-.34);
+    }else if(detail==='caddySide'){
+      camera.position.set(x+.62,ground+1.03,z-.06);
+      camera.lookAt(x+.168,ground+.84,z-.312);
     }else if(detail==='cleanup'){
       camera.position.set(x+2.48,ground+1.48,z+.22);
       camera.lookAt(x+.12,ground+.89,z+1.02);

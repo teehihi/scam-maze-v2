@@ -6,7 +6,6 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mouthfuls, type RiceDish } from '../../../../game/narrative/chapter1/riceMeal';
 import { disposeScene } from './scene-kit';
-import { smallTableReflection } from './riceTableware';
 
 export const RICE_MODELS = '/assets/chapter1/rice/';
 const tableware = ['porcelain', 'tray', 'soup', 'nuocMam', 'traDa', 'chopsticks'] as const;
@@ -96,8 +95,8 @@ export function makeRiceDish(dish: RiceDish, fetchModel = load) {
             const glass = material.name === 'Glass';
             const ice = material.name === 'Ice';
             const tea = material.name === 'Tea';
-            material.envMap = smallTableReflection();
-            material.envMapIntensity = glass ? .44 : ice ? .34 : tea ? .10 : .29;
+            // Null envMap lets MeshStandardMaterial follow the changing native sky.
+            material.envMap = null;
             material.onBeforeCompile=shader=>{
               shader.vertexShader='varying vec3 vDrinkLocal;\n'+shader.vertexShader.replace('#include <begin_vertex>',
                 '#include <begin_vertex>\nvDrinkLocal=(modelMatrix*vec4(position,1.)).xyz-modelMatrix[3].xyz;');

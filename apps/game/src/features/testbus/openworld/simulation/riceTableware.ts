@@ -46,18 +46,27 @@ function bambooStick(length:number,material:T.Material){
   return shadow(new T.Mesh(g,material));
 }
 const shadow=(m:T.Mesh)=>{m.castShadow=true;m.receiveShadow=true;return m;};
-const mat=(color:number,roughness=.48,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
 export function brushedSteel(color=0x9faaa8,roughness=.44){
-  const steel=mat(color,roughness,.72);
+  const steel=new T.MeshPhysicalMaterial({
+    name:'satin-inox-directional',color,roughness,metalness:.94,anisotropy:.34,
+  });
   steel.onBeforeCompile=s=>{
     s.vertexShader='varying vec3 vBrushedSteel;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBrushedSteel=position;');
     s.fragmentShader='varying vec3 vBrushedSteel;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-      float grain=sin(vBrushedSteel.z*4970.+sin(vBrushedSteel.x*31.)*.5);
-      float scoring=sin(vBrushedSteel.z*2010.+sin(vBrushedSteel.x*13.)*.35);
-      roughnessFactor=clamp(roughnessFactor+.085*grain+.037*scoring,.30,.68);
-      diffuseColor.rgb*=.97+.035*scoring;`);
+      vec2 detail=vec2(atan(vBrushedSteel.x,vBrushedSteel.z)*.048,vBrushedSteel.y);
+      float footprint=max(fwidth(detail.x),fwidth(detail.y));
+      float filterGrain=1.-smoothstep(.00020,.0012,footprint);
+      float grind=sin(detail.x*7150.+1.8*sin(detail.x*1930.))*filterGrain;
+      float fineScuffs=pow(.5+.5*sin(detail.x*1720.+2.*sin(detail.y*65.)),8.)*filterGrain;
+      vec2 printCoord=(detail-vec2(-.035,.076))*vec2(138.,184.);
+      float ridges=.5+.5*sin(42.*length(printCoord+vec2(.28*sin(printCoord.y*2.),0.)));
+      float prints=(1.-smoothstep(.65,1.30,length(printCoord)))*ridges*filterGrain;
+      vec2 stain = (detail-vec2(.065,.043))*vec2(111.,202.);
+      float waterMark=(smoothstep(.57,.76,length(stain))-smoothstep(.93,1.13,length(stain)))*.58;
+      roughnessFactor=clamp(roughnessFactor+.038*grind+.044*fineScuffs+.082*prints+.086*waterMark,.26,.64);
+      diffuseColor.rgb*=.972+.025*grind-.046*waterMark-.019*prints;`);
   };
-  steel.customProgramCacheKey=()=> 'rice-stainless-v1';
+  steel.customProgramCacheKey=()=> 'rice-satin-inox-physical-v2';
   return steel;
 }
 function ring(r:number,width:number,y:number,material:T.Material){
@@ -69,10 +78,10 @@ function ring(r:number,width:number,y:number,material:T.Material){
 // return faces along each opening. The mouths and rims remain hollow.
 export function perforatedCaddy(){
   const r=.048,h=.119,thick=.0009,w=2*Math.PI*r;
-  const pos:number[]=[], indices:number[]=[], normals:number[]=[];
+  const pos:number[]=[], indices:number[]=[], normals:number[]=[], uv:number[]=[];
   const point=(x:number,y:number,rr:number,facing:number)=>{
     const a=x/r,i=pos.length/3;
-    pos.push(Math.sin(a)*rr,y,Math.cos(a)*rr);normals.push(Math.sin(a)*facing,0,Math.cos(a)*facing);
+    pos.push(Math.sin(a)*rr,y,Math.cos(a)*rr);normals.push(Math.sin(a)*facing,0,Math.cos(a)*facing);uv.push(x/w,y/h);
     return i;
   };
   const width=w/18,cell=.0166,lower=.008,pr=.00325,n=18*5;
@@ -120,10 +129,10 @@ export function perforatedCaddy(){
   const mesh=new T.BufferGeometry();
   mesh.setAttribute('position',new T.Float32BufferAttribute(pos,3));mesh.setIndex(indices);
   mesh.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
-  const steel=brushedSteel(0xb2bcbd,.49),dark=brushedSteel(0x899495,.53);
-  steel.metalness=.56;
+  mesh.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  const steel=brushedSteel(0xc1c5c4,.38),dark=brushedSteel(0x929998,.47);
   steel.side=T.DoubleSide;
-  steel.envMap=smallTableReflection();steel.envMapIntensity=.65;
+  steel.envMapIntensity=.86;
   const caddy=new T.Group();caddy.name='Ống đũa inox · lỗ xuyên';
   caddy.add(shadow(new T.Mesh(mesh,steel)),ring(r-.0004,.0021,h,steel),ring(r-.001,.0021,.003,steel));
   // Stamped bottom insert with an elevated seating ring and rounded seam.
@@ -132,6 +141,9 @@ export function perforatedCaddy(){
     [.0468,.006],[.0464,.0071],[.043,.0073],[.041,.0075],[0,.0075],
   ].map(([rr,y])=>new T.Vector2(rr,y));
   caddy.add(shadow(new T.Mesh(new T.LatheGeometry(baseProfile,72),dark)));
+  const divider=new T.Mesh(new T.BoxGeometry(.0836,.065,.0016),steel);
+  divider.position.set(0,.040,-.004);divider.name='Low satin inner separator';
+  caddy.add(shadow(divider));
   const wood=bambooMaterials();
   // Two separate compartments in the packing layout, not geometry through
   // geometry. Negative Z holds staggered pairs; positive Z has three thin
@@ -197,7 +209,7 @@ export function smallTableReflection() {
 function caddyCutlery(){
   const material=new T.MeshStandardMaterial({
     name:'inox-caddy-spoons',color:0xd9dfe1,metalness:.85,roughness:.24,
-    envMap:smallTableReflection(),envMapIntensity:.95,
+    envMapIntensity:.94,
   });
   // Pressed oval bowl: open basin, curved outside and a rolled lip, not a
   // solid ellipsoid. The head points up and its length is about 5 cm.
@@ -235,7 +247,7 @@ function batchStatic(group:T.Group){
   const inverse=group.matrixWorld.clone().invert();
   const slots=new Map<T.Material,T.Mesh[]>();
   group.traverse(part=>{
-    if(!(part instanceof T.Mesh)||Array.isArray(part.material))return;
+    if(!(part instanceof T.Mesh)||Array.isArray(part.material)||/^caddy-(chopstick|spoon)-/.test(part.name)||/^caddy-spoon-/.test(part.parent?.name??''))return;
     const bucket=slots.get(part.material)??[];bucket.push(part);slots.set(part.material,bucket);
   });
   for(const [material,parts] of slots){

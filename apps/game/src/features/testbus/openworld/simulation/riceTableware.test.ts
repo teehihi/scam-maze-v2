@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect,it } from 'vitest';
 import {readFileSync} from 'node:fs';
-import {Box3,DataTexture,Mesh,MeshStandardMaterial,Raycaster,Vector3} from 'three';
+import {Box3,Mesh,MeshStandardMaterial,Raycaster,Vector3} from 'three';
 import {perforatedCaddy,riceTableware} from './riceTableware';
 import {disposeScene} from './scene-kit';
 
@@ -40,7 +40,7 @@ it('gives all three caddy spoons pressed steel bowls and a distinct reflective m
   expect(new Set(parts.map(part=>part.material)).size).toBe(1);
   const steel=parts[0].material as MeshStandardMaterial;
   expect(steel.metalness).toBeGreaterThan(.8);
-  expect(steel.envMap).toBeInstanceOf(DataTexture);
+  expect(steel.envMap).toBeNull(); // use the native atmospheric scene probe
   const head=parts[1].geometry;
   head.computeBoundingBox();
   const size=head.boundingBox!.getSize(new Vector3());

@@ -102,3 +102,30 @@ python scripts/asset-build/rice_table_labels.py /tmp/s06-props
 blender -b -t 2 --python scripts/asset-build/rice_table_assets.py -- /tmp/s06-props/table-accessories.glb
 node scripts/asset-build/rice_table_pack.mjs /tmp/s06-props/table-accessories.glb apps/game/public/assets/chapter1/rice/table-accessories.glb
 ```
+
+## Living cutlery
+
+- Local lazy-loaded [Rapier](https://www.rapier.rs/docs/user_guides/javascript/rigid_bodies/)
+  world, centimetre units for thin shapes, 180 Hz fixed substeps, multi-step CCD.
+  One compound holder, ten independent bamboo capsules, and three independent
+  two-shape spoons. The holder's bottom, inner separator and segmented metal
+  wall collide; its mouth does not. The tabletop has a finite edge and the
+  pavement catches spilled items. The compound approximates the tiny drainage
+  apertures as continuous material so a slim item can't tunnel through a hole.
+- The pointer gesture is not part of the food state machine. Left click a
+  visible holder within 1.25 m for a small bump. Shift-click leverages the rim
+  briefly toward the clear table edge with a kinematic hand guide, then releases the cup as a dynamic
+  body. Utensils remain collision-driven throughout. One contact sound wins
+  per short window, and the simulation schedules no frames once asleep.
+- The stainless finish references the user's two-level counter caddies,
+  [Atrih's perforated drainer](https://www.atrihexports.com/Stainless-Steel-Perforated-Utensil-Drainer-pd581281058.html),
+  and [INOX TINTA's hairline finishing examples](https://giaconginox.info/en/stainless-steel-hairline-brushing).
+  Inox now takes the game's real PMREM rather than the old per-object
+  grayscale gradient, with directional micrograin, fine scuffs, a broken
+  fingerprint and faint water residue. The glass uses the same scene
+  lighting; the existing PET meshes now have denser reflection/opacity
+  around the silhouette without a new screen pass.
+- Scene 06's local photo harness can be opened with `?photo=1&caddyQA=1&shade=1`.
+  Its QA nudge calls the same physics method as the production pointer gesture.
+  `caddyStatic=1` skips the Rapier controller in development for a controlled
+  comparison at the same resolution and view. These flags do not deploy.

@@ -19,6 +19,7 @@ import { disposeScene } from '../../testbus/openworld/simulation/scene-kit';
 import { RICE_MODELS } from '../../testbus/openworld/simulation/riceDish';
 import { mountRiceService, type RiceStatus, type RiceVoice } from '../../testbus/openworld/simulation/riceService';
 import { riceTableware } from '../../testbus/openworld/simulation/riceTableware';
+import { mountCaddyInteraction } from '../../testbus/openworld/simulation/riceCaddyInteraction';
 import { setLunchTable } from '../../testbus/openworld/simulation/riceTable';
 import { mountRiceKitchen } from '../../testbus/openworld/world/riceKitchen';
 import { fitsApprovedSidewalk } from '../../testbus/openworld/world/saigonNeighborhoodProps';
@@ -44,7 +45,7 @@ interface Props {
   sfxGain: number;
 }
 
-function mountCounter(world: OpenWorldEngine, source: T.Group) {
+function mountCounter(world: OpenWorldEngine, source: T.Group, canTouch:()=>boolean, gain:()=>number) {
   if (!fitsApprovedSidewalk(site)) return;
   const root = fitRouteProp(source, site);
   if (!root) return;
@@ -77,13 +78,25 @@ function mountCounter(world: OpenWorldEngine, source: T.Group) {
       node.castShadow=!node.material.transparent;
       if(node.material.transparent){node.material.depthWrite=false;node.renderOrder=2;}
       if(node.material.map)node.material.map.anisotropy=4;
+      if(node.material instanceof T.MeshStandardMaterial&&node.material.name.startsWith('PET wall')){
+        const pet=node.material;
+        pet.onBeforeCompile=shader=>{
+          shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+            float edge=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+            diffuseColor.a=clamp(diffuseColor.a*.71+edge*.38,0.,.72);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.83,.86),edge*.26);`);
+        };
+        pet.customProgramCacheKey=()=> 'table-pet-edge';
+      }
     });
     dinnerProps.add(scene);
   },undefined,error=>console.warn('S06 tabletop accessories unavailable:',error));
+  const caddy = mountCaddyInteraction(world,dinnerProps,canTouch,gain);
   const kitchen = mountRiceKitchen(world, surface, site.y);
   kitchen.enableLiving();
-  return { surface, kitchen, dinnerProps, dispose() {
+  return { surface, kitchen, dinnerProps, caddy, dispose() {
     disposed=true;
+    caddy?.dispose();
     kitchen.dispose();
     release();
     root.removeFromParent();
@@ -179,7 +192,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     let current: ReturnType<typeof mountCounter>;
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     loader.load(ROUTE_PROP_URL + 'lunch-table.glb', ({scene}) => {
-      if (!unmounted) current = mountCounter(world, scene);
+      if (!unmounted) current = mountCounter(world,scene,()=>!isPaused.current&&within(4.1)&&!blocked(),()=>local.current.sfxGain);
       if (current) setSiteView(current);
       else disposeScene(scene);
     }, undefined, () => console.warn('Rice counter unavailable: lunch table did not load.'));
@@ -191,6 +204,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     const refresh = () => {
       if (isPaused.current) return;
       siteView.dinnerProps.visible=within(16);
+      if(within(4.1))siteView.caddy?.prime();
       const state=store.getState();
       const story=state.story?.phase==='waiting'||atRiceConversation(state.story);
       const catering=!!state.riceMeal?.order&&(!state.riceMeal.order.paid||!!state.riceMeal.order.clearing);
