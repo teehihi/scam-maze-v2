@@ -19,20 +19,28 @@ const dyes = [0xd65530, 0x88b8aa, 0x344663, 0xf7efd8];
 // A moulded shop dummy in a zip-front warm-up top and tapered track
 // pants. The two soles share the plinth datum even on the leading leg.
 export function trackLook(a: Atelier, n: number, podium = false) {
-  const top = fabric(podium ? [0xf3f5ef, 0x78c7d9, 0xf5f4ee][n] : dyes[n]);
+  const top = fabric(podium ? [0xf3f5ef, 0x78c7d9, 0xe2ecee][n] : dyes[n]);
   const shell = podium ? paint(0x73787d, Finish.enamel, 0.57) : porcelain;
-  const leggings = podium && n === 1 ? fabric(0xdbcac8) : night;
+  const sprint = podium && n === 0;
+  const studio = podium && n === 2;
+  const trainerUpper = sprint ? fabric(0x222a35) : top;
+  const shoelace = sprint ? fabric(0x8b969c) : n % 2 ? night : fabric(0xf3e5c9);
+  const sprinterBlue = fabric(0x185574);
+  const leggings = podium ? (sprint ? shell : n === 1 ? fabric(0xe4d7d0) : fabric(0x222630)) : night;
   const trim = n % 2 ? night : fabric(0xf3e5c9);
   const shift = [-0.038, 0.021, 0.043, -0.016][n];
-  const lead = n % 2 ? 1 : -1;
+  const lead = n % 2 || sprint ? 1 : -1;
   const x = shift * -0.32;
   for (const k of [-1, 1]) {
     const front = k === lead;
-    const ax = k * (front ? 0.113 : 0.149);
-    const az = front ? -0.052 : 0.074;
-    const knee = k * 0.093 + shift * 0.45;
-    const bend = front ? -0.058 : 0.013;
-    const shoe = axis(ax, az, -0.15 * k);
+    // The front foot crosses towards the opposite ankle in the two
+    // outside poses. The weight-bearing knee remains above the back shoe.
+    const crossed = podium && n !== 1;
+    const ax = crossed ? k * (front ? 0.008 : 0.141) + shift * 0.92 : k * (front ? 0.113 : 0.149);
+    const az = front ? (crossed ? -0.077 : -0.052) : crossed ? 0.108 : 0.074;
+    const knee = k * (crossed && front ? 0.053 : 0.093) + shift * 0.45;
+    const bend = front ? (crossed ? -0.097 : -0.058) : crossed ? 0.063 : 0.013;
+    const shoe = axis(ax, az, -0.15 * k + (sprint && front ? 0.19 : 0));
     form(
       a,
       shoe,
@@ -58,11 +66,11 @@ export function trackLook(a: Atelier, n: number, podium = false) {
         [0.07, 0.05, 0.128, 0, -0.05],
         [0.112, 0.042, 0.076, 0, -0.003],
       ],
-      top,
+      trainerUpper,
       10,
       0.68,
     );
-    for (let j = 0; j < 3; j++) a.block(shoe, 0, 0.078 + j * 0.009, -0.138 + 0.021 * j, 0.065, 0.006, 0.008, trim);
+    for (let j = 0; j < 3; j++) a.block(shoe, 0, 0.078 + j * 0.009, -0.138 + 0.021 * j, 0.065, 0.006, 0.008, shoelace);
     form(
       a,
       b,
@@ -82,6 +90,41 @@ export function trackLook(a: Atelier, n: number, podium = false) {
       leggings,
       12,
     );
+    if (sprint) {
+      form(
+        a,
+        b,
+        0,
+        0,
+        0,
+        [
+          [0.075, 0.044, 0.055, ax, az],
+          [0.126, 0.045, 0.056, ax, az],
+          [0.185, 0.051, 0.062, ax, az],
+        ],
+        porcelain,
+        10,
+      );
+      const dx = k * 0.088 + shift;
+      form(
+        a,
+        b,
+        0,
+        0,
+        0,
+        [
+          [0.68, 0.101, 0.115, dx, bend * 0.62],
+          [0.706, 0.105, 0.122, dx, bend * 0.51],
+          [0.826, 0.105, 0.132, k * 0.082 + shift],
+          [0.949, 0.09, 0.122, k * 0.075 + shift],
+        ],
+        sprinterBlue,
+        14,
+        0.887,
+      );
+      a.tube([dx + k * 0.101, 0.696, bend * 0.62], [k * 0.175 + shift, 0.854, 0], 0.006, porcelain, 5);
+      continue;
+    }
     const tape: V3[] = [
       [ax + k * 0.052, 0.166, az],
       [0.5 * (ax + knee) + k * 0.062, 0.341, (az + bend) * 0.5 + 0.016],
@@ -91,6 +134,20 @@ export function trackLook(a: Atelier, n: number, podium = false) {
     ];
     for (let j = 1; j < tape.length; j++) a.tube(tape[j - 1], tape[j], 0.004, top, 4, 0.004, false);
   }
+  if (sprint) {
+    // Sleeveless speed kit rather than a second white warm-up tee. The
+    // moulded waist connects the crop to the shorts beneath the tied layer.
+    form(
+      a, b, 0, 0, 0,
+      [
+        [0.932, 0.165, 0.126, shift * 0.78],
+        [1.038, 0.151, 0.114, shift * 0.54],
+        [1.133, 0.15, 0.101, shift * 0.28],
+        [1.161, 0.15, 0.103, shift * 0.21],
+      ],
+      shell, 16, 0.94,
+    );
+  }
   form(
     a,
     b,
@@ -98,11 +155,11 @@ export function trackLook(a: Atelier, n: number, podium = false) {
     0,
     0,
     [
-      [0.865, 0.185, 0.13, shift],
-      [0.906, 0.19, 0.132, shift],
-      [1.095, 0.154, 0.108, shift * 0.38],
+      ...(sprint
+        ? [[1.123, 0.156, 0.106, shift * 0.24], [1.148, 0.16, 0.108, shift * 0.23]] as const
+        : [[0.865, 0.185, 0.13, shift], [0.906, 0.19, 0.132, shift], [1.095, 0.154, 0.108, shift * 0.38]] as const),
       [1.291, 0.189, 0.13, x, -0.006],
-      [1.405, 0.214, 0.105, x],
+      [1.405, sprint ? 0.173 : 0.214, 0.105, x],
       [1.47, 0.091, 0.079, x],
       [1.51, 0.077, 0.066, x],
     ],
@@ -110,6 +167,56 @@ export function trackLook(a: Atelier, n: number, podium = false) {
     16,
     0.92,
   );
+  if (sprint) {
+    for (const k of [-1, 1]) {
+      a.tube([x + k * 0.152, 1.389, -0.059], [x + k * 0.09, 1.463, -0.068], 0.005, night, 6);
+    }
+  }
+  if (podium && n !== 1) {
+    const belt = sprint ? fabric(0x1b222a) : night;
+    const y = sprint ? 1.028 : 1.006;
+    // A sleeved layer tied around the waist, with the loose cuffs
+    // falling over the outer thigh. The second look has a ribbed waistband.
+    form(
+      a,
+      b,
+      shift * 0.65,
+      y,
+      -0.005,
+      [
+        [sprint ? -0.174 : -0.157, 0.19, 0.142],
+        [sprint ? -0.071 : -0.12, 0.198, 0.146],
+        [-0.049, 0.185, 0.142],
+        [-0.016, 0.183, 0.138],
+        [0.008, 0.175, 0.129],
+      ],
+      belt,
+      18,
+    );
+    if (sprint) {
+      for (const k of [-1, 1]) {
+        const high: V3 = [shift * 0.6 + k * 0.163, y - 0.032, -0.066],
+          knot: V3 = [shift - 0.037, y - 0.067, -0.159];
+        a.tube(high, knot, 0.041, belt, 10, 0.031);
+        const end: V3 = [-0.084 + k * 0.067, y - (k === 1 ? 0.283 : 0.362), -0.178 + k * 0.019];
+        a.tube(knot, end, 0.043, belt, 10, 0.067);
+        a.tube(end, [end[0], end[1] - 0.04, end[2] + 0.004], 0.059, belt, 10, 0.046);
+      }
+      a.oval(shift - 0.037, y - 0.065, -0.16, 0.063, 0.057, 0.041, belt, 12, 6);
+    } else {
+      // Original two-colour running mark on the tee and waistband.
+      for (const k of [0, 0.018, 0.036]) {
+        a.beam(
+          [x - 0.11 + k, 1.264, -0.122],
+          [x - 0.037 + k, 1.329, -0.142],
+          0.008,
+          0.011,
+          k > 0 ? fabric(0x387482) : night,
+        );
+      }
+      a.box(shift * 0.6, 0.949, -0.148, 0.098, 0.024, 0.012, porcelain);
+    }
+  }
   const zip: V3[] = [
     [shift, 0.891, -0.133],
     [shift * 0.38, 1.095, -0.108],
@@ -118,16 +225,21 @@ export function trackLook(a: Atelier, n: number, podium = false) {
     [x, 1.47, -0.079],
     [x, 1.509, -0.066],
   ];
-  for (let j = 1; j < zip.length; j++) a.tube(zip[j - 1], zip[j], 0.004, trim, 5);
+  if (!podium || n === 1) for (let j = 1; j < zip.length; j++) a.tube(zip[j - 1], zip[j], 0.004, trim, 5);
   a.box(x + 0.083, 1.318, -0.119, 0.043, 0.016, 0.009, trim, 0.4);
   for (const k of [-1, 1]) {
-    const bent = k === lead && n < 3;
-    const shoulder: V3 = [x + k * 0.198, 1.387, -0.003];
-    const elbow: V3 = [k * (bent ? 0.304 : 0.247), 1.119, bent ? 0.04 : 0.012];
-    const wrist: V3 = [bent ? shift + k * 0.17 : k * 0.235, bent ? 0.962 : 0.871, bent ? -0.104 : -0.043];
+    const bent = !sprint && k === lead && n < 3;
+    const pocket = studio && bent;
+    const shoulder: V3 = [x + k * (sprint ? 0.185 : 0.198), 1.387, -0.003];
+    const elbow: V3 = [k * (pocket ? 0.26 : bent ? 0.304 : sprint ? 0.223 : 0.247), 1.119, bent ? 0.04 : 0.012];
+    const wrist: V3 = [
+      pocket ? shift + k * 0.183 : bent ? shift + k * 0.17 : k * (sprint ? 0.214 : 0.235),
+      pocket ? 1.063 : bent ? 0.962 : 0.871,
+      pocket ? -0.104 : bent ? -0.104 : -0.043,
+    ];
     const sleeve = podium && n !== 1 ? shell : top;
-    a.oval(...shoulder, 0.068, 0.07, 0.081, top, 10, 6);
-    if (sleeve !== top)
+    a.oval(...shoulder, 0.068, 0.07, 0.081, sprint ? shell : top, 10, 6);
+    if (sleeve !== top && !sprint)
       a.tube(
         shoulder,
         [(shoulder[0] + elbow[0]) * 0.5, (shoulder[1] + elbow[1]) * 0.5, (shoulder[2] + elbow[2]) * 0.5],
@@ -143,7 +255,7 @@ export function trackLook(a: Atelier, n: number, podium = false) {
     a.tube(wrist, hand, 0.03, shell, 8, 0.028);
     a.oval(...hand, 0.027, 0.064, 0.042, shell, 8, 5);
     a.oval(hand[0] - k * 0.023, hand[1] + 0.009, hand[2] - 0.024, 0.014, 0.038, 0.015, shell, 7, 4);
-    a.oval(...wrist, 0.039, 0.031, 0.039, trim, 9, 4);
+    if (!sprint) a.oval(...wrist, 0.039, 0.031, 0.039, trim, 9, 4);
   }
   form(
     a,
@@ -317,7 +429,7 @@ export function sportsTable(c: Joinery, i: Item) {
   }
 }
 
-// The lowered hexagonal platform fits in the same 2.97 by 1.14 m
+// The chamfered platform fits in the same 2.97 by 1.14 m
 // fixture as the rail, leaving both longitudinal aisles untouched.
 function trainingPodium(c: Joinery, i: Item) {
   const { a, y } = c,
@@ -361,41 +473,88 @@ function trainingPodium(c: Joinery, i: Item) {
     a.shade(b, u, base - 0.008, z, 0.533, 0.521, 0.67);
     a.shade(b, u, y + 0.273, z, 0.923, 0.823, 0.57);
   }
+  // Folded sleeves and a dark neckline remain legible from eye level.
   for (const k of [-1, 1]) {
-    const q = rotated(b, 0.156 * k, -0.358, 0.29, 0.115 * k);
-    const shirt = fabric(k === 1 ? 0x9ec4d3 : 0xeff1ee);
+    const q = rotated(b, 0.194 * k, -0.354, 0.372, -0.076 * k);
+    const shirt = fabric(k === 1 ? 0xf2f3ee : 0x83cde3);
+    const ink = k === 1 ? fabric(0x196379) : porcelain;
+    const h = y + 0.282;
+    const outline: [number, number][] = [
+      [-0.092, 0.136],
+      [-0.166, 0.089],
+      [-0.188, 0.026],
+      [-0.123, -0.016],
+      [-0.12, -0.139],
+      [-0.047, -0.146],
+      [0.068, -0.141],
+      [0.121, -0.133],
+      [0.126, -0.011],
+      [0.184, 0.018],
+      [0.162, 0.094],
+      [0.086, 0.135],
+    ];
+    const border = outline.map(([x, z]): [number, number] => {
+      const v = locate(q, x, 0, z);
+      return [v[0], v[2]];
+    });
     form(
       a,
       q,
       0,
-      y + 0.281,
-      0,
+      h,
+      -0.009,
       [
-        [0, 0.122, 0.136],
-        [0.017, 0.137, 0.146],
-        [0.038, 0.127, 0.142],
+        [0, 0.102, 0.129],
+        [0.022, 0.123, 0.137],
+        [0.033, 0.119, 0.131],
       ],
       shirt,
-      12,
-      0.54,
+      14,
+      0.31,
+    );
+    a.plane(border, h + 0.041, shirt);
+    for (let i = 0; i < outline.length; i++) {
+      const [x, z] = outline[i],
+        [u, v] = outline[(i + 1) % outline.length];
+      a.quad(
+        locate(q, x, h + 0.025, z),
+        locate(q, u, h + 0.025, v),
+        locate(q, u, h + 0.041, v),
+        locate(q, x, h + 0.041, z),
+        shirt,
+      );
+    }
+    form(
+      a,
+      q,
+      0,
+      h + 0.041,
+      0.094,
+      [
+        [0, 0.051, 0.034],
+        [0.006, 0.048, 0.031],
+      ],
+      ink,
+      16,
     );
     form(
       a,
       q,
       0,
-      y + 0.319,
-      0.065,
+      h + 0.047,
+      0.094,
       [
-        [0, 0.066, 0.046],
-        [0.015, 0.055, 0.038],
-        [0.016, 0.046, 0.031],
+        [0, 0.043, 0.026],
+        [0.002, 0.039, 0.024],
       ],
-      shirt,
-      12,
-      0.87,
-      false,
+      night,
+      16,
     );
-    a.block(q, -0.079, y + 0.321, -0.05, 0.023, 0.004, 0.009, night);
+    for (const t of [0, 0.015, 0.03])
+      a.beam(locate(q, -0.063 + t, h + 0.043, 0.019), locate(q, 0.013 + t, h + 0.043, -0.045), 0.011, 0.002, ink);
+    for (const off of [-0.127, 0.128])
+      a.beam(locate(q, off, h + 0.043, 0.016), locate(q, 0.84 * off, h + 0.043, 0.101), 0.003, 0.003, ink);
+    a.shade(q, 0, y + 0.274, 0, 0.418, 0.336, 0.43);
   }
 }
 
