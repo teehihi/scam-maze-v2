@@ -96,3 +96,25 @@ it('settles at the fitted real table and stools after the production spill direc
     for(const {mesh} of sim.bodies)expect(new Box3().setFromObject(mesh,true).min.y).toBeGreaterThan(riceCounterSite.y-.007);
   }finally{sim.dispose();disposeScene(props);disposeScene(top);}
 });
+
+it('hands over each dirty body and reinstates the clean sleeping group, without nested duplicates',()=>{
+  const p=load();
+  try{
+    const {sim,props}=p;
+    sim.nudge(new Vector3(.96,0,-.28),'push');
+    step(sim,510);
+    const dirty=sim.dirtySet();
+    expect(dirty.length).toBeGreaterThan(2);
+    for(const object of dirty){expect(sim.pickup(object)).toBe(true);expect(sim.pickup(object)).toBe(false);object.visible=false;}
+    expect(sim.dirtySet()).toHaveLength(0);
+    sim.returnStock(new Vector3(.71,.95,-.9));
+    expect(p.cup.position.distanceTo(sim.home)).toBeGreaterThan(.30);
+    sim.returnStock();
+    expect(p.cup.position.distanceTo(sim.home)).toBeLessThan(.004);
+    expect(sim.dirtySet()).toHaveLength(0);
+    expect(sim.stats().sleeping).toBe(14);
+    const calls=sim.stats().calls;step(sim,120);
+    expect(sim.stats().calls).toBe(calls);
+    expect(new Set(props.children).size).toBe(14);
+  }finally{p.dispose();}
+});

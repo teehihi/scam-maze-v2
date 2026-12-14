@@ -122,7 +122,7 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
   const q = new Quaternion();
   const gaze = new Quaternion(), turnAxis=new Vector3(), toFocus=new Vector3(), headWorld=new Vector3();
   let walk = 0, strideDistance=0, heading=0, reach=0;
-  const arm = (end:Bone, goal:Vector3, side:number) => {
+  const arm = (end:Bone, goal:Vector3, side:number, jointPole?:Vector3) => {
     const fore=end.parent as Bone, upper=fore.parent as Bone;
     const shoulder=upper.getWorldPosition(new Vector3()), elbow=fore.getWorldPosition(new Vector3());
     const wrist=end.getWorldPosition(new Vector3()), a=shoulder.distanceTo(elbow), b=elbow.distanceTo(wrist);
@@ -132,7 +132,7 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
     const d=Math.max(Math.abs(a-b)+.001,Math.min(a+b-.002,raw));
     axis.multiplyScalar(1/raw);
     const mid=(a*a-b*b+d*d)/(2*d);
-    const pole=new Vector3(.24,-.86,side*.66).applyQuaternion(actor.quaternion);
+    const pole=(jointPole??new Vector3(.24,-.86,side*.66)).applyQuaternion(actor.quaternion);
     pole.addScaledVector(axis,-pole.dot(axis)).normalize();
     const hinge=shoulder.clone().addScaledVector(axis,mid).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-mid*mid)));
     aim(upper,q.setFromUnitVectors(elbow.clone().sub(shoulder).normalize(),hinge.clone().sub(shoulder).normalize()));
@@ -247,6 +247,28 @@ export function bindHanhVendor(station: Pick<RiceVendorStation,"surface"|"table"
       actor.position.z=anchor.z;
       actor.rotation.y=yaw;
       actor.updateWorldMatrix(true,true);
+      if(closing?.action==='pick-cutlery'&&closing.crouch){
+        const bend=closing.crouch;
+        const feet=['.L','.R'].map((side,index)=>{
+          const end=joints[bones.indexOf('foot'+side)];
+          return end&&{end,index,pos:end.getWorldPosition(new Vector3()),
+            rotation:end.getWorldQuaternion(new Quaternion())};
+        });
+        // Lower the pelvis, lean forward and solve both knees toward the
+        // anatomical forward while retaining the two planted foot sockets.
+        joints[0].position.y-=.39*bend;
+        actor.updateWorldMatrix(true,true);
+        for(const f of feet)if(f&&f.end.parent?.parent){
+          arm(f.end,f.pos,f.index===0?1:-1,new Vector3(.95,.10,f.index===0?.12:-.12));
+          f.end.quaternion.copy(f.end.parent.getWorldQuaternion(new Quaternion()).invert().multiply(f.rotation));
+        }
+        if(chest){
+          const forward=new Vector3(1,0,0).applyQuaternion(actor.quaternion);
+          turnAxis.crossVectors(Y,forward).normalize();
+          aim(chest,q.setFromAxisAngle(turnAxis,.43*bend));
+        }
+        actor.updateWorldMatrix(true,true);
+      }
       if(braced&&chest&&closing){
         turnAxis.crossVectors(Y,aimedForward);
         if(turnAxis.lengthSq()>.001)aim(chest,q.setFromAxisAngle(turnAxis.normalize(),.13*closing.contact));

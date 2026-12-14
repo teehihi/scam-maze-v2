@@ -19,7 +19,7 @@ const contact = (minute:number, start:number, grab:number, release:number, end:n
 
 export type RiceClosingCue = {
   x:number; z:number; facing:number; travelling:boolean; distance:number;
-  action:'idle'|'wipe'|'fold'|'push'|'tarp'; contact:number;
+  action:'idle'|'wipe'|'fold'|'push'|'tarp'|'pick-cutlery'; contact:number; crouch?:number;
 };
 
 export function riceClosingCue(minute:number,park:number):RiceClosingCue {

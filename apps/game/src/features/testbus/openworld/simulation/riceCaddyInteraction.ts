@@ -10,6 +10,7 @@ export function mountCaddyInteraction(world:OpenWorldEngine,props:T.Group,furnit
   const found=props.children.find(node=>node.name.startsWith('Ống đũa'));
   if(!(found instanceof T.Group))return;
   const caddy=found;
+  const dev=import.meta.env.DEV&&new URLSearchParams(location.search).has('caddyQA');
   let solver:Physics|undefined, pending=false, disposed=false, raf=0, last=0;
   const canvas=world.renderer?.domElement;
   const controller=new AbortController(),ray=new T.Raycaster(),p=new T.Vector3(),dir=new T.Vector3();
@@ -60,11 +61,13 @@ export function mountCaddyInteraction(world:OpenWorldEngine,props:T.Group,furnit
     dir.copy(p).sub(ray.ray.origin);dir.y=0;
     // A modified mouse click is QA only; release builds never expose
     // the scripted rim-roll. An ordinary bump is still real physics.
-    if(ev.shiftKey)return;
+    if(ev.shiftKey){
+      if(dev){solver.nudge(dir.set(.96,0,-.28),'push');wake();}
+      return;
+    }
     solver.nudge(dir,'brush');wake();
   }
   canvas?.addEventListener('pointerdown',engage,{signal:controller.signal});
-  const dev=import.meta.env.DEV&&new URLSearchParams(location.search).has('caddyQA');
   const debug={
     shove:(mode:CaddyTuning)=>{if(!solver)return false;solver.nudge(dir.set(.96,0,-.28),mode);wake();return true;},
     stats:()=>solver&&{...solver.stats(),active:solver.active,sceneProbe:!!world.scene?.environment,

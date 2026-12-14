@@ -31,7 +31,7 @@ const bridge = { overlayOpen: () => false } as RoomStoryBridge;
 function start() {
   const store = createChapterStore(createInitialState());
   store.dispatch({ type: 'START_CHAPTER' });
-  if (!tradingReview && !approach && params.get('start') !== 'order') {
+  if (!tradingReview && !approach && params.get('start') !== 'order' && !params.has('caddyOnly')) {
     store.dispatch({ type: 'RICE_MEAL', step: 'order', id: 1, dish });
     store.dispatch({ type: 'RICE_MEAL', step: 'sit', id: 1, seat });
     if (params.get('start') !== 'serve') {

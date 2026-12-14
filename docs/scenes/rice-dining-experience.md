@@ -113,8 +113,8 @@ node scripts/asset-build/rice_table_pack.mjs /tmp/s06-props/table-accessories.gl
   pavement catches spilled items. The compound approximates the tiny drainage
   apertures as continuous material so a slim item can't tunnel through a hole.
 - The pointer gesture is not part of the food state machine. Left click a
-  visible holder within 1.25 m for a small bump. Shift-click leverages the rim
-  briefly toward the clear table edge with a kinematic hand guide, then releases the cup as a dynamic
+  visible holder within 1.25 m for a small bump. Shift-click exists only in the development harness with `caddyQA=1`; it leverages the rim
+  toward the clear table edge with a temporary kinematic hand guide, then releases the cup as a dynamic
   body. Utensils remain collision-driven throughout. One contact sound wins
   per short window, and the simulation schedules no frames once asleep.
 - The stainless finish references the user's two-level counter caddies,
@@ -135,3 +135,18 @@ Z −0.510…0.497 m, relative to the fixture anchor). A local two-sided
 triangle collider covers the lower geometry from the actual fitted stool
 and table mesh, so utensils also bounce off the occupied seat and leg
 surfaces rather than treating the entire bench area as empty.
+
+## Service recovery and street placement
+
+- The live A6 placement now sits 25 cm out from its former anchor to clear
+  the native parked cyclo footprint that prevented the entire stall from
+  mounting. The cyclo and the A3–A5 approach are unchanged.
+- A resting spill queues one clean-up for the existing vendor. Her route and
+  hand targets collect the dropped props while the meal controller is free,
+  then the same station presents a clean set from the operator side. Detached
+  physics bodies are disabled when taken, and all clean bodies are reset to
+  their warmed poses and sleep at set-down. No new quest or debit is emitted.
+- Opening a blocking screen, moving beyond local reach or hiding the page
+  suspends the cutlery physics. The world and listener are disposed with
+  the streamed stall. Returning while still in the loaded stall resumes
+  the pending cleanup; rest and distance contribute zero extra substeps.

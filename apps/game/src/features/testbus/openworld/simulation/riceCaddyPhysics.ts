@@ -120,6 +120,9 @@ export function makeCaddyPhysics(props:T.Group,cup:T.Group,
   const speed=new T.Vector3();
   const angular=new T.Vector3(), axis=new T.Vector3(), rotation=new T.Quaternion();
   let quiet=0, warmSteps=0;
+  const cleanPose=new Map<RigidBody,{p:{x:number;y:number;z:number};q:{x:number;y:number;z:number;w:number}}>();
+  const handled=new Set<T.Object3D>();
+
   // A deliberate push is a brief hand-guided rim roll, not a keyframed
   // spill. The body uses continuous kinematic contact while held, then
   // takes its last velocity back into Rapier as a free rigid body.
@@ -197,11 +200,16 @@ export function makeCaddyPhysics(props:T.Group,cup:T.Group,
     if(warmSteps>=420||quiet>=.40){
       holder.setBodyType(RAPIER.RigidBodyType.Dynamic,false);
       for(const {body} of bodies)body.sleep();
+      for(const {body} of bodies){
+        const {x,y,z}=body.translation(),q=body.rotation();
+        cleanPose.set(body,{p:{x,y,z},q:{x:q.x,y:q.y,z:q.z,w:q.w}});
+      }
       warmed=true;running=false;present();
     }
     return warmed;
   }
   function nudge(direction:T.Vector3,mode:CaddyTuning){
+    if(handled.size)return;
     if(!warmed||(direction.x===0&&direction.z===0))return;
     const dir=new T.Vector3(direction.x,0,direction.z).normalize();
     if(grip)return;
@@ -226,7 +234,37 @@ export function makeCaddyPhysics(props:T.Group,cup:T.Group,
     for(let i=0;accumulator>=stepSize&&i<12&&running;i++,accumulator-=stepSize)run();
     present();simulated+=performance.now()-start;
   }
-  return {nudge,tick,warm,position(b:RigidBody){const p=b.translation();return V(p.x/cm,p.y/cm,p.z/cm);},get active(){return running;},holder,bodies,
+  function dirtySet(){
+    if(!warmed||running||handled.size)return [];
+    const p=holder.translation(),q=holder.rotation();
+    const fell=p.y<-5 || 1-2*(q.x*q.x+q.z*q.z)<.52;
+    const dirt=bodies.filter((o,i)=>i===0?fell:o.body.translation().y<-4.8);
+    return dirt.map(o=>o.mesh);
+  }
+  function pickup(mesh:T.Object3D){
+    const o=bodies.find(o=>o.mesh===mesh);
+    if(!o||handled.has(mesh))return false;
+    handled.add(mesh);o.body.setEnabled(false);return true;
+  }
+  function returnStock(worldPoint?:T.Vector3){
+    if(cleanPose.size!==bodies.length)return;
+    const offset=worldPoint?props.worldToLocal(worldPoint.clone()).sub(home):undefined;
+    for(const {body,mesh} of bodies){
+      const t=cleanPose.get(body)!;
+      // The carried bundle is visual only; dirty bodies cannot collide with
+      // Hạnh or the new set. Reinstate the clean collision shapes at setdown.
+      if(offset){
+        mesh.position.set(t.p.x/cm+offset.x,t.p.y/cm+height+offset.y,t.p.z/cm+offset.z);
+        mesh.quaternion.set(t.q.x,t.q.y,t.q.z,t.q.w);mesh.visible=true;
+      }else{
+        body.setTranslation(t.p,false);body.setRotation(t.q,false);
+        body.setLinvel(V(0,0,0),false);body.setAngvel(V(0,0,0),false);
+        body.setEnabled(true);body.sleep();mesh.visible=true;
+      }
+    }
+    if(!offset){handled.clear();contactEnvelope.clear();present();quiet=.62;running=false;accumulator=0;}
+  }
+  return {nudge,tick,warm,dirtySet,pickup,returnStock,home,position(b:RigidBody){const p=b.translation();return V(p.x/cm,p.y/cm,p.z/cm);},get active(){return running;},holder,bodies,
     stats(){return {calls,physicsMs:simulated,contacts,sleeping:bodies.filter(o=>o.body.isSleeping()).length,bodies:bodies.length};},
     dispose(){events.free();world.free();}};
 }

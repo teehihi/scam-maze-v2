@@ -20,8 +20,9 @@ import { RICE_MODELS } from '../../testbus/openworld/simulation/riceDish';
 import { mountRiceService, type RiceStatus, type RiceVoice } from '../../testbus/openworld/simulation/riceService';
 import { riceTableware } from '../../testbus/openworld/simulation/riceTableware';
 import { mountCaddyInteraction } from '../../testbus/openworld/simulation/riceCaddyInteraction';
+import { caddyCleanup } from '../../testbus/openworld/simulation/riceCaddyCleanup';
 import { setLunchTable } from '../../testbus/openworld/simulation/riceTable';
-import { mountRiceKitchen } from '../../testbus/openworld/world/riceKitchen';
+import { kitchenAt, mountRiceKitchen } from '../../testbus/openworld/world/riceKitchen';
 import { fitsApprovedSidewalk } from '../../testbus/openworld/world/saigonNeighborhoodProps';
 import { fitRouteProp, ROUTE_PROP_URL } from '../../testbus/openworld/world/saigonRouteProps';
 import type { OpenWorldEngine } from '../../testbus/openworld/world/OpenWorldEngine';
@@ -46,19 +47,25 @@ interface Props {
 }
 
 function mountCounter(world: OpenWorldEngine, source: T.Group, canTouch:()=>boolean, gain:()=>number) {
-  if (!fitsApprovedSidewalk(site)) return;
+  const qa=import.meta.env.DEV&&new URLSearchParams(location.search).has('caddyQA');
+  const trace=(reason:string,details?:unknown)=>{
+    if(qa)console.info('[S06 site]',reason,details);
+  };
+  if (!fitsApprovedSidewalk(site)) {trace('sidewalk rejected');return;}
   const root = fitRouteProp(source, site);
-  if (!root) return;
+  if (!root){trace('model rejected');return;}
   setLunchTable(root, site);
   // Probe the actual tabletop instead of anchoring the dish to the highest condiment bottle.
   const point = new T.Vector3(site.x, 2, site.z);
   root.updateMatrixWorld(true);
   const top = new T.Raycaster(point, new T.Vector3(0,-1,0)).intersectObject(root)[0]?.point.y;
-  if (!top || top < site.y+.6 || top > site.y+.8) return;
+  if (!top || top < site.y+.6 || top > site.y+.8){trace('tabletop rejected',top);return;}
   const bounds = new T.Box3().setFromObject(root, true);
   const rect = { x0:bounds.min.x, x1:bounds.max.x, z0:bounds.min.z, z1:bounds.max.z };
-  if ([...world.street.solids,...(world.districts?.solids ?? [])].some(s =>
-      s.x1 > rect.x0 && s.x0 < rect.x1 && s.z1 > rect.z0 && s.z0 < rect.z1)) return;
+  const intersects=[...world.street.solids,...(world.districts?.solids ?? [])].filter(s =>
+    s.x1 > rect.x0 && s.x0 < rect.x1 && s.z1 > rect.z0 && s.z0 < rect.z1);
+  if(intersects.length){trace('solid overlaps table',JSON.stringify({rect,intersects:intersects.slice(0,5)}));return;}
+  trace('mounted',JSON.stringify(rect));
   const release = world.addStreetFixtureCollider(rect);
   const surface = new T.Group();
   surface.position.set(site.x, top + .001, site.z);
@@ -93,9 +100,22 @@ function mountCounter(world: OpenWorldEngine, source: T.Group, canTouch:()=>bool
   },undefined,error=>console.warn('S06 tabletop accessories unavailable:',error));
   const caddy = mountCaddyInteraction(world,dinnerProps,root,canTouch,gain);
   const kitchen = mountRiceKitchen(world, surface, site.y);
+  const cleanup=caddyCleanup(surface);
   kitchen.enableLiving();
-  return { surface, kitchen, dinnerProps, caddy, dispose() {
+  const debug={state:()=>({
+    cleanup:cleanup.stage,
+    stage:!!world.scene?.environment,
+    hour:world.atmosphere?.state.timeOfDay,rain:world.atmosphere?.state.rainIntensity,
+    feet:world.feet.toArray(),
+    staff:!!kitchenAt(surface)?.ambient
+  }),
+  weather:(kind:'clear'|'monsoon')=>{if(world.atmosphere?.setWeather){world.atmosphere.autoWeather=false;world.atmosphere.setWeather(kind,{immediate:true});}},
+  away:(distance:number)=>world.feet.set(site.x+distance,site.y,site.z),
+  light:(hour:number)=>{if(world.scene)world.scene.userData.s06LabHour=hour;world.atmosphere?.setTimeOfDay?.(hour);}};
+  if(qa)Object.assign(window,{reviewRiceNative:debug});
+  return { surface, kitchen, dinnerProps, caddy, cleanup, dispose() {
     disposed=true;
+    if(qa&&Reflect.get(window,'reviewRiceNative')===debug)Reflect.deleteProperty(window,'reviewRiceNative');
     caddy?.dispose();
     kitchen.dispose();
     release();
@@ -214,7 +234,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
       const working=sampleRiceTrading(hour).phase!=='closed'||story||catering;
       setStaffNearby(previous => working&&within(previous ? 16 : 14));
       const clear = open && within(4.3) && !blocked();
-      const busy = !catering && !story && siteView.kitchen.merchantBusy();
+      const busy = siteView.cleanup.active || !catering && !story && siteView.kitchen.merchantBusy();
       const available = clear && inReach() && !busy;
       setEarshot(clear && !busy);
       setNear(available);
@@ -226,13 +246,16 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     refresh();
     const timer = window.setInterval(refresh, 150);
     let raf = 0;
-    const speak = () => {
+    const speak = (now:number) => {
       const { line, time, lang } = speaker();
       const current=store.getState(), order=current.riceMeal?.order;
       const waiting=current.story?.phase==='waiting'||atRiceConversation(current.story);
       const serving=!!order?.seat&&(!order.paid||clearingActive.current);
       const reserve=clearingActive.current||!!line||menuRef.current||!!order&&!order.paid||waiting&&inReach();
-      siteView.kitchen.work(simulatedClock(current.resources.timeMinutes).isoWeekday,reserve,serving,isPaused.current||document.hidden);
+      const pausedNow=isPaused.current||document.hidden;
+      const cleaning=siteView.cleanup.tick(now,siteView.caddy?.solver,
+        !serving&&!reserve&&!line&&within(11.5),pausedNow||!within(13));
+      siteView.kitchen.work(simulatedClock(current.resources.timeMinutes).isoWeekday,reserve||cleaning,serving||cleaning,pausedNow);
       siteView.kitchen.setSpeech(line, time, lang, isPaused.current || document.hidden ? 0 : local.current.sfxGain);
       raf = requestAnimationFrame(speak);
     };
@@ -268,7 +291,7 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
       surface: siteView.surface, world, store, order: current,
       paused: () => isPaused.current, blocked, inReach, speaker, sfx: () => local.current.sfxGain,
       onStatus: setStatus,
-      canClear: () => within(13) && !siteView.kitchen.merchantBusy(),
+      canClear: () => within(13) && !siteView.cleanup.active && !siteView.kitchen.merchantBusy(),
       onClearing: active => { clearingActive.current=active; },
       onPlace: () => {
         // Older saved orders did not carry a durable serving cue.
