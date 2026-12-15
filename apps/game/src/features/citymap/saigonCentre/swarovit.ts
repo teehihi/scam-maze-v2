@@ -6,7 +6,7 @@ import type { Bay } from './geometry';
 import type { Mill } from './studio';
 
 export const swarovitUnit = 'L1-34';
-export const swarovitName = 'SWAROVỊT';
+export const quackovskiName = 'QUACKOVSKI';
 export const crystalInk = paint(0x252c36, Finish.enamel, .48);
 export const crystalSilver = steel(0xb9c3ce, .34);
 export const crystalPad = paint(0xdfded8, Finish.fabric, .77);
@@ -26,7 +26,7 @@ export function swarovitStand(a:Atelier, b:Bay, floor:number, mill:Mill) {
   }
   a.block(b,0,floor+1.63,v,w,h,.042,crystalInk);
   a.block(b,0,floor+1.454,v-.014,w-.03,.018,.026,crystalSilver);
-  mill.print.swarovit(a,b,0,floor+1.642,v-.024,.345);
+  mill.print.quackovski(a,b,0,floor+1.642,v-.024,.345);
 }
 
 function jewel(a:Atelier, x:number,y:number,z:number, r:number, kind:number) {

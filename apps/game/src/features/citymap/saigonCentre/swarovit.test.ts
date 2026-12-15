@@ -4,12 +4,13 @@ import { Atelier } from './atelier';
 import { furnish } from './fit';
 import { LEVELS } from './plan';
 import { programme } from './programme';
-import { swarovitName, swarovitTray, swarovitUnit } from './swarovit';
+import { quackovskiName, swarovitTray, swarovitUnit } from './swarovit';
 
 it('keeps the L1-34 route and case layout while fitting four new crystal trays',()=>{
   const floor=(label:string)=>programme(LEVELS.find(d=>d.label===label)!);
   const island=floor('L1').find(s=>s.id===swarovitUnit)!;
-  expect(island.name).toBe(swarovitName);
+  expect(quackovskiName).toBe('QUACKOVSKI');
+  expect(island.name).toBe(quackovskiName);
   expect(island.form).toBe('island');
   expect(island.depth).toBeCloseTo(.86);
   expect(island.width).toBeCloseTo(9.4);
