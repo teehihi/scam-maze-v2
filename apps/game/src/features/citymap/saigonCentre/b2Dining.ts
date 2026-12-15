@@ -1,4 +1,4 @@
-import { anNhaCafeUnit, anNhaCounter, anNhaCup, anNhaMenu } from './annha';
+import { annomCafeUnit, annomCounter, annomCup, annomMenu } from './annom';
 import { lowlandsBarTrim, lowlandsBarWood, lowlandsChair, lowlandsCounter, lowlandsCup, lowlandsMenu, lowlandsUnit } from './lowlands';
 import { starducksMenu, starducksUnit } from './starducks';
 import {
@@ -223,10 +223,10 @@ function plates(c: Joinery, i: Item) {
     }
   }
   const service = round || s.use === 'bakery' ? 2 : s.use === 'noodles' ? 0 : s.use === 'sushi' ? 1 : dark ? 3 : 4;
-  if (s.id === anNhaCafeUnit) {
+  if (s.id === annomCafeUnit) {
     const ht=y+.789;
-    anNhaCup(c,table,-.149,ht,.083);
-    anNhaCup(c,table,.134,ht,-.067);
+    annomCup(c,table,-.149,ht,.083);
+    annomCup(c,table,.134,ht,-.067);
   } else if (s.id === lowlandsUnit) {
     const ht = y + .789;
     lowlandsCup(c,table,-.168,ht,.088,i.number % 2 === 0);
@@ -438,9 +438,9 @@ function displayFood(c: Joinery, i: Item) {
   } else if (rabbits) {
     a.block(b,0,y+h*.535,edge-.037,mark,.398,.051,ceramic);
     c.mill.print.baskinRabbits(a,b,0,y+h*.535,edge-.068,.36);
-  } else if (s.id === anNhaCafeUnit) {
-    anNhaCounter(c,b,y+h*.535,edge);
-    for (let j=0;j<3;j++) anNhaCup(c,b,w*.5-.85+j*.17,height,.19);
+  } else if (s.id === annomCafeUnit) {
+    annomCounter(c,b,y+h*.535,edge);
+    for (let j=0;j<3;j++) annomCup(c,b,w*.5-.85+j*.17,height,.19);
   } else if (s.id === lowlandsUnit) {
     lowlandsCounter(c,b,y+h*.535,edge);
     for (let j=0;j<3;j++) lowlandsCup(c,b,w*.5-1.68+j*.18,height,-.165,j!==0);
@@ -731,8 +731,8 @@ function barKit(c: Joinery, i: Item) {
         0.84,
       );
     }
-  } else if (s.id === anNhaCafeUnit) {
-    anNhaMenu(c,i);
+  } else if (s.id === annomCafeUnit) {
+    annomMenu(c,i);
   } else if (s.id === lowlandsUnit) {
     lowlandsMenu(a,b,y,d,i.number,c.mill);
   } else if (s.id === starducksUnit) {

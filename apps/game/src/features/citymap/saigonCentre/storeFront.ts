@@ -1,5 +1,5 @@
 import { xyzUnit } from './xyzStage';
-import { anNhaCafeUnit, anNhaHeader, anNhaMarketUnit } from './annha';
+import { annomCafeUnit, annomHeader, annomMarketUnit } from './annom';
 import {
   Atelier,
   black,
@@ -278,8 +278,8 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
     const cy=y+lh+cap*.5,h=Math.min(.83,cap*.81);
     a.block(b,0,cy,-.038,h*3+.15,h+.08,.071,head);
     mill.print.xyzGrandstep(a,b,0,cy,-.081,h);
-  } else if (s.id===anNhaMarketUnit || s.id===anNhaCafeUnit) {
-    anNhaHeader(a,b,y+lh+cap*.5,cap,mill,s.id===anNhaCafeUnit);
+  } else if (s.id===annomMarketUnit || s.id===annomCafeUnit) {
+    annomHeader(a,b,y+lh+cap*.5,cap,mill,s.id===annomCafeUnit);
   } else if (rabbits) {
     mill.print.baskinRabbits(a,b,0,y+lh+cap*.50,-.041,Math.min(.97,cap*.78));
   } else if (beard) {

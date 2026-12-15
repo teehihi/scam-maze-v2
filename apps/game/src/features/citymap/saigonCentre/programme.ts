@@ -1,5 +1,5 @@
 import { xyzName } from './xyzStage';
-import { anNhaMarketName, anNhaCafeName } from './annha';
+import { annomMarketName, annomCafeName } from './annom';
 import { tenantDisplayName } from './tenantIdentity';
 import { lowlandsName } from './lowlands';
 import { quackovskiName } from './swarovit';
@@ -123,8 +123,8 @@ type Drawing = ReturnType<typeof draft>;
 
 function foodHall({ bay, core, wc, along, island }: Drawing) {
   // Supermarket and the return around the back of the lower lift core.
-  bay('market', anNhaMarketName, -14.0, -44.08, 34.5, -25.94, 'S', 'shop', 'VƯỜN NAM');
-  bay('cafe', anNhaCafeName, -31.8, -44.08, -14.08, -29.65, 'S', 'shop', 'VƯỜN CAFÉ');
+  bay('market', annomMarketName, -14.0, -44.08, 34.5, -25.94, 'S', 'shop', 'VƯỜN NAM');
+  bay('cafe', annomCafeName, -31.8, -44.08, -14.08, -29.65, 'S', 'shop', 'VƯỜN CAFÉ');
   core(-22.19, -21.8, 5.96, -7.92);
   wc(6.04, -21.8, 14.47, -14.52, 'E');
   bay('dessert', 'DỪA', 6.04, -14.44, 14.47, -7.92, 'E', 'food');

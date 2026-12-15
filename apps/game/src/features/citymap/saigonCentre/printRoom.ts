@@ -26,7 +26,7 @@ import adistrideArt from './art/adistride-approved.png';
 import nykeArt from './art/nyke-approved.png';
 import lowlandsArt from './art/lowlands-approved.png';
 import xyzGrandstepArt from './art/xyz-grandstep-approved.png';
-import anNhaArt from './art/an-nha-approved.png';
+import annomArt from './art/annom-approved.png';
 import quackovskiArt from './art/quackovski-approved.webp';
 
 /** Moving strips occupy eight columns of the 2048 px sheet.
@@ -226,7 +226,7 @@ export function makePrintRoom(){
   const nyke=logo(nykeArt,'NYKE',[1110,2728,438,85],[12,12,1024,198]);
   const lowlandsBadge=logo(lowlandsArt,'',[1220,2222,142,142],[10,19,1214,1214],'none',.77,true);
   const xyzGrandstep=logo(xyzGrandstepArt,'',[828,2232,360,120],[0,0,2172,724],'none',.72);
-  const anNha=logo(anNhaArt,'',[653,2222,142,142],[0,0,1254,1254],'none',.58);
+  const annom=logo(annomArt,'',[653,2222,142,142],[0,0,1254,1254],'none',.58);
   const quackovski=logo(quackovskiArt,'QUACKOVSKI',[1570,2728,448,84],[0,0,1024,193],'none',.68);
   // An original campaign illustration; the real storefront photograph is only a reference.
   const bossyScreenUV=uv(1200,2056,96,158);
@@ -267,6 +267,6 @@ export function makePrintRoom(){
   function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
     a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
   }
-  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,starducks,starducksMark,adistride,nyke,quackovski,anNha,xyzGrandstep,lowlandsBadge,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
+  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,starducks,starducksMark,adistride,nyke,quackovski,annom,xyzGrandstep,lowlandsBadge,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;
