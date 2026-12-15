@@ -182,28 +182,7 @@ function tinyCars(a: Atelier, v: number) {
       a.tube([x + 0.073 * k, 0.037, -0.163], [x + 0.073 * k, 0.037, -0.048], 0.031, black, 8);
   }
 }
-/** Mixed instant and compact camera stock for the dedicated photo kiosk. */
-export function cameraKioskStock(a: Atelier, variant: number) {
-  const graphite = paint(0x23282b, Finish.enamel, .38);
-  const lens = paint(0x243f50, Finish.enamel, .18, .24);
-  const shells = [0xcdd6cb, 0xe2b6b2, 0xb0cbd0, 0xe7d7b7, 0x434b51];
-  for (let j=0;j<3;j++) {
-    const seed=(variant+j*2)%shells.length, instant=seed<3, x=(j-1)*.32;
-    const skin=paint(shells[seed],Finish.enamel,.39);
-    const centre=instant?.112:.094, height=instant?.207:.17;
-    a.box(x,centre,0,instant?.242:.255,height,.111,skin);
-    a.box(x,centre-.013,-.048,instant?.226:.238,height*.52,.027,graphite);
-    a.tube([x,centre,-.058],[x,centre,-.118],instant?.058:.065,graphite,16);
-    a.tube([x,centre,-.118],[x,centre,-.124],instant?.038:.046,lens,16);
-    a.box(x+.071,centre+.052,-.058,.043,.025,.016,0xe9eee8);
-    a.box(x-.071,centre+.051,-.059,.022,.017,.014,0x455c62);
-    a.box(x+.053,centre+height*.5,0,.042,.016,.027,graphite);
-    if(instant) {
-      a.box(x,centre-height*.5+.035,-.059,.135,.015,.014,0x343c3d);
-      a.box(x-.086,.012,-.076,.061,.014,.088,porcelain);
-    }
-  }
-}
+export { detailedCameraKioskStock as cameraKioskStock } from './retailDetail';
 
 export function retailStock(a: Atelier, use: Use, v: number) {
   switch (use) {
