@@ -166,3 +166,10 @@ it('exports batch 05 meal, chocolate-counter and beauty-island identities withou
   ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
   expect(rooms.find(s=>s.id==='B1-35')?.displayName).toBe('XYZ GRANDSTEP');
 });
+
+it('keeps the bookstore and shallow toy kiosk while rebranding the enclosed L4 toy tenant',()=>{
+  const rooms=LEVELS.flatMap(level=>programme(level));
+  expect(rooms.find(s=>s.id==='L4-13')).toMatchObject({id:'L4-13',name:'HỘP',displayName:'PLOP MART',use:'toys'});
+  expect(rooms.find(s=>s.id==='L4-14')?.displayName).toBe('SAHARA');
+  expect(rooms.find(s=>s.id==='L4-17')?.displayName).toBe('BÔNG');
+});

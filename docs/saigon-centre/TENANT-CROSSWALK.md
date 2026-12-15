@@ -137,3 +137,8 @@ At the Pasteur-side return, the wider grilling venue comes before the smaller gr
 | B1-12 | LAVANDE → YVES ROCHEUX | [Yves Rocher (Takashimaya B1)](https://yvesrocher.vn/vn/dia-chi-cua-hang) | Game counterpart matched by use and approach, not assumed from unit number. |
 
 MAROO STATION is a counter-face treatment; it receives no new hanging fascia. Yves Rocheux reuses the two-sided island fascia. XYZ GRANDSTEP predates the sprint and is untouched.
+
+
+### Approved art batch 06 / L4
+
+Game HỘP L4-13 → PLOP MART on the existing enclosed toy-shop fascia next to SAHARA. [POP MART Saigon Centre L4-19A](https://www.popmart.com/vi-VN/store-list), verified against the [opening notice](https://shopping.saigoncentre.com.vn/en/happening/pop-mart-new-open-at-saigon-centre-from-12102024) and neighboring [Phương Nam bookstore L4-20](https://shopping.saigoncentre.com.vn/en/store-directory/phuong-nam-bookstore). Function and adjacency align; the surveyed lease is not claimed. The shallower BÔNG L4-17 kiosk is unchanged.
