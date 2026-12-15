@@ -33,6 +33,7 @@ import { hasVanity, vanityFront } from './vanity';
 import type { Mill } from './studio';
 import { starducksFront, starducksUnit } from './starducks';
 import { stylo } from './stylo';
+import { cnjLockup, cnjNavy, cnjUnit } from './cnj';
 
 const warm = light(0xffe5ac, 1.88);
 const sill = steel(0x736e66, 0.28);
@@ -236,6 +237,11 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
       a.block(b,k*w*.326,cy,-.044,w*.195,.017,.018,coutureBronze);
       a.block(b,k*w*.398,cy,-.046,.068,.068,.023,coutureBronze);
     }
+  } else if (s.id === cnjUnit) {
+    const cy = y+lh+cap*.47;
+    const mark = Math.min(.41,cap*.43);
+    a.block(b,0,cy,-.048,2.13,cap*.85,.061,cnjNavy);
+    cnjLockup(a,b,0,cy,-.083,mark,mill);
   } else if (nyke) {
     // The photographed flagship is glazed and dark-framed; keep this bay's opening.
     const cy = y+lh+cap*.54, logoHeight = Math.min(.64,cap*.70);
@@ -617,6 +623,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
       for (const k of [-1, 1]) {
         const sign = rotated(b, u, -0.37, 0.76, (k * Math.PI) / 2);
         if (beard) mill.print.beardMamas(a,sign,0,y+2.665,-0.048,0.55);
+        else if (s.id === cnjUnit) cnjLockup(a,sign,0,y+2.60,-.048,.224,mill);
         else if (s.id === 'L1-03') mill.print.vuituoiMark(a,sign,0,y+2.665,-0.048,.47);
         else if (s.id === 'L3-40') mill.print.nyke(a,sign,0,y+2.665,-0.048,.134);
         else if (s.id === 'L3-39') mill.print.adistride(a,sign,0,y+2.665,-0.048,.095);

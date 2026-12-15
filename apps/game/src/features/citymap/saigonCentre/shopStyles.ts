@@ -3,6 +3,7 @@ import { bodyCare, catering, garments, valuables } from './fit';
 import type { Space, Use } from './programme';
 import { starducksScheme, starducksUnit } from './starducks';
 import { stylo, styloScheme } from './stylo';
+import { cnjScheme, cnjUnit } from './cnj';
 
 export type Scheme = {
   fascia: Skin;
@@ -79,6 +80,7 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
   };
   if (id === starducksUnit) return starducksScheme(s);
   if (id === stylo.unit) return styloScheme(s);
+  if (id === cnjUnit) return cnjScheme(s);
   if (id === 'L3-40') return {
     ...s, fascia: charcoal, trim: black, lining: paint(0x3b3c42,Finish.stone,.56),
     end: lacquer, floor: veneer(0xbf8d5e), cabinetry: lacquer, top: charcoal,

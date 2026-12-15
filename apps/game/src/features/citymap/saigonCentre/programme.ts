@@ -297,7 +297,7 @@ function apparel({ bay, core, wc, along, island }: Drawing) {
   // The identity changes, not the existing café's deterministic fit-out seed.
   bay('cafe', 'STARDUCKS', -80.5, 38.07, -67.99, 47.08, 'N', 'open', 'HẺM');
   bay('jewels', 'DIỆP', -60.55, 8.4, -51.46, 15.63, 'W');
-  bay('jewels', 'SAO', -51.38, 8.4, -44.44, 15.63, 'N');
+  bay('jewels', 'CNJ', -51.38, 8.4, -44.44, 15.63, 'N', 'shop', 'SAO');
   bay('denim', 'XANH', -44.36, 8.4, -33.24, 15.63, 'N');
   core(-66.74, 25.95, -59.86, 34.53);
   wc(-59.78, 25.95, -53.82, 34.53, 'S');

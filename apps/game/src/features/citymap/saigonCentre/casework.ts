@@ -1,3 +1,4 @@
+import { cnjCaseFace, cnjStock, cnjUnit, cnjWallSign } from './cnj';
 import { stylo, styloCasePlaque, styloStock } from './stylo';
 import { Atelier, black, Finish, glass, light, locate, paint, porcelain, steel } from './atelier';
 import { arcadeShelf, entryReturn, lobbyStock } from './arcade';
@@ -147,7 +148,11 @@ function propsWall(c: Joinery, item: Item) {
       p = rotated(b, x, 0, pitch - 0.08);
     const pattern = i + col + s.variant;
     const poster = pattern % 5 === 1 && use !== 'market' && use !== 'books' && w > 2.3;
-    if (poster) {
+    if (s.id === cnjUnit && i === 0 && col === 0) {
+      cnjWallSign(a,p,y,p.width,d,c.mill);
+      continue;
+    }
+    if (poster && s.id !== cnjUnit) {
       const pw = Math.min(pitch - 0.19, 1.27);
       a.block(p, 0, y + h * 0.55, 0.148, pw, h - 0.69, 0.073, black);
       if (s.id === 'L1-14') {
@@ -352,7 +357,8 @@ function displayIsland(c: Joinery, item: Item) {
         a.block(b, k * (w / 2 - 0.019), boxBase + 0.199, m * (d / 2 - 0.029), 0.025, 0.429, 0.035, st.trim);
       a.block(b, k * (w / 2 - 0.021), boxBase + 0.207, 0, 0.021, 0.405, d, displayGlass);
     }
-    if (s.id === stylo.unit) styloStock(c, item, boxBase);
+    if (s.id === cnjUnit) cnjStock(c,item,boxBase+.003);
+    else if (s.id === stylo.unit) styloStock(c, item, boxBase);
     else stock(c, use, b, 0, boxBase + 0.003, -0.105, w - 0.18, s.variant + i);
     if (use !== 'jewels' && d > 0.821) stock(c, use, b, 0, boxBase + 0.003, 0.18, w - 0.18, s.variant + i + 1);
   } else if (beauty && s.form === 'island' && w > 1.86 && (i + s.variant) % 4 !== 1) {
@@ -380,7 +386,8 @@ function displayIsland(c: Joinery, item: Item) {
       for (const k of [-1, 1]) a.block(b, u + k * 0.335, y + h + 0.669, d * 0.25, 0.032, 1.01, 0.107, st.lamp);
     }
   }
-  if (s.id === stylo.unit) styloCasePlaque(c, item, h);
+  if (s.id === cnjUnit) cnjCaseFace(c,item,h);
+  else if (s.id === stylo.unit) styloCasePlaque(c, item, h);
   else if (w > 1 && s.form === 'island') {
     c.mill.print.sign(a, b, 0, y + h * 0.5, -d / 2 + 0.031, w * 0.78, 0.198, s.name, 0xfff5df, st.style, 0.75);
   }
