@@ -6,7 +6,8 @@ import { mountDraftProps } from "./mountDraftProps";
 import { draftPropEdits } from "./draftGameProps";
 import { boardingAlleyLayout } from "../testbus/openworld/world/boardingAlleyLayout";
 import { makeAlexSun } from './draftAlexSun';
-import { activeSaigonMap, editDraftNativeHouses, findDraftNativePlot, mountDraftDetails, rectMatches } from './draftCityView';
+import { editedRoofs } from "./streetRoofs";
+import { activeSaigonMap, previewStreetHouseVariants, editDraftNativeHouses, findDraftNativePlot, mountDraftDetails, rectMatches } from './draftCityView';
 import { maskDraftNativePaving } from './draftNativePaving';
 import { footprintBounds, withDraftCity } from './draftCityPlan';
 import { benSongConnectorFloor, hasBenSongConnector } from "./cityBenSongConnector";
@@ -251,6 +252,9 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     const review=options.city===false ? undefined : activeSaigonMap();
     const layout=review&&withDraftCity(originalCity,review);
     const city=layout?.city??originalCity;
+    const isBridge=!!review && hasThiNgheGrade(city);
+    const houseGround=(x:number,z:number)=>isBridge?thiNgheGradeAt(x,z):0;
+    const houseRoofs=review?editedRoofs(review,houseGround,previewStreetHouseVariants()):[];
     const nativeRoots=[engine.street.environment,engine.districts.root];
     const native=review&&editDraftNativeHouses(nativeRoots,review);
     const nativePaving=review&&maskDraftNativePaving(nativeRoots,review);
@@ -306,7 +310,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
             ...engine.districts.choLon.rainRoofs.map(r => ({...r, roofY: r.eave})),
           ],
           nativeShade: {
-            buildings: [...engine.street.streetBuildings, ...engine.boardingHouse.shadeWalls],
+            buildings: [...engine.street.streetBuildings, ...engine.boardingHouse.shadeWalls, ...houseRoofs],
             eaves: engine.street.eaves,
             crowns: engine.street.streetCrowns, leafTexture: engine.street.leafTexture, receivers, facadeReceivers: engine.street.facadeReceivers,
             streetSources: [
@@ -395,6 +399,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     engine.atmosphere.setCityRainCovers([
       ...layer.pedestrianAwnings,
       ...nearbyRoofs,
+      ...houseRoofs.map(({heightM,...rect})=>({...rect,roofY:heightM})),
     ]);
     engine.atmosphere.setStreetLighting(layer.streetLighting);
     const market = engine.districts.choLon;
@@ -435,11 +440,10 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       engine.indexCityBuildingSolids(buildingSolids.length);
     }
     if(review && layer.surface){
-      const isBridge=hasThiNgheGrade(city);
       if(new URLSearchParams(location.search).get("alexSun")!=="0"){
         alexSun=makeAlexSun(engine.renderer,()=>engine.atmosphere.sunDir,()=>engine.atmosphere.skyMat.uniforms.uCloudCover.value);
       }
-      draftDetails=mountDraftDetails(root,review,(x,z)=>isBridge?thiNgheGradeAt(x,z):0,{city,night:()=>engine.atmosphere.state.nightFactor,sun:alexSun,street:layer.streetLighting},layer.crossingPaint);
+      draftDetails=mountDraftDetails(root,review,houseGround,{city,night:()=>engine.atmosphere.state.nightFactor,sun:alexSun,street:layer.streetLighting},layer.crossingPaint);
       const ground=(x:number,z:number)=>(isBridge?thiNgheGradeAt(x,z):0)+
         (layer.surface?.onSurface(x,z,"sidewalk") || (!layer.surface?.onSurface(x,z) && x>=0 && x<5) ? CURB_HEIGHT : 0);
       draftProps=mountDraftProps(root,review,ground,software,layer.draftMovedTrees,layer.surface,

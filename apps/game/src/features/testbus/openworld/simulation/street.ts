@@ -1,3 +1,4 @@
+import { nativeSurveyShift } from "../../../citymap/streetRoofs";
 import { plantStreetTree } from "./treeBed";
 import { growAvenueBough, growLeader, leafSpray, openCorner } from "./avenueBough";
 import { leafCard, type TreeShape } from "../../../citymap/canopyProjection";
@@ -787,9 +788,11 @@ export function buildStreet(
     const slot = opts.missionHouses && parent.parent && nativeMissionLots.length < 1 && sign !== 0 && sign !== 1 && sign !== 4
       ? planNativeMarketHouse(z, side, footprint, height) : undefined;
     const draftPlot=opts.useApprovedSaigonMap ? findDraftNativePlot(footprint) : undefined;
-    if (parent.parent && !draftPlot) {
-      streetBuildings.push({ ...footprint, heightM: height });
-      if (sign % 4 !== 1) streetSources.push({ x: face(.68), z, height: 2.85, output: sign % 3 ? .42 : -.57 });
+    const survey=nativeSurveyShift(draftPlot);
+    if (parent.parent && survey) {
+      streetBuildings.push({ x0:footprint.x0+survey.x, x1:footprint.x1+survey.x,
+        z0:footprint.z0+survey.z, z1:footprint.z1+survey.z, heightM:height });
+      if (sign % 4 !== 1) streetSources.push({ x: face(.68)+survey.x, z:z+survey.z, height: 2.85, output: sign % 3 ? .42 : -.57 });
     }
     if (slot||draftPlot) {
       const near = new T.Group(), far = new T.Group();

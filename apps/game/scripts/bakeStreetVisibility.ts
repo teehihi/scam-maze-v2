@@ -11,7 +11,7 @@ export const texturePath = "public/assets/saigon/residences/street-visibility.pn
 export const layoutPath = "src/features/citymap/streetVisibility.json";
 export const SIZE=1024;
 const WIDTH=SIZE/4, HEIGHT=SIZE/2, RES=768, SAMPLES=96;
-type House = typeof houses[number];
+type House = typeof houses[number] | "garden";
 type Point = [number,number,number];
 interface DataViewInfo { bufferView:number; byteOffset?:number; componentType:number; count:number }
 interface Template {
@@ -159,4 +159,13 @@ export function bakeStreetVisibility() {
   const tiles=Object.fromEntries(houses.map((key,index)=>[key,bakeTile(key,index,pixels)]));
   writeLightAtlas(texturePath,pixels,SIZE,sources);
   writeFileSync(layoutPath,JSON.stringify({sources,size:SIZE,width:WIDTH,height:HEIGHT,tiles},null,2)+"\n");
+}
+
+/** Top-down opaque elevations in local metres. Row zero is the back wall. */
+export function roofRaster(key:House,w:number,h:number) {
+  const {geometry,span}=load(key);
+  const heights=new Float32Array(w*h);
+  project(geometry,[w/span[0],0,0, 0,0,h/span[2], 0,1,0],heights,w,h);
+  for(let i=0;i<heights.length;i++) heights[i]=Math.max(0,heights[i]+span[1]*.5);
+  return heights;
 }

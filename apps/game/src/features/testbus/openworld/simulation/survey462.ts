@@ -1,4 +1,5 @@
 import type { StreetEave } from "../../../citymap/streetEaves";
+import { nativeSurveyShift } from "../../../citymap/streetRoofs";
 import { resolveDraftProp } from "../../../citymap/draftGameProps";
 import { ALEX_ALLEY_WALL, alexAlleyWallSpan, boardingAlleyLayout } from "../world/boardingAlleyLayout";
 import { activeSaigonMap, findDraftNativePlot, flagDraftNativePlot } from '../../../citymap/draftCityView';
@@ -176,11 +177,11 @@ export function makeSurveyKit(
         width: number,
         m: T.Material,
       ) => {
-        if (g === detail && y > 2.25 && height <= .45 && depth >= .44 && width >= 1.2) {
+        if (survey && g === detail && y > 2.25 && height <= .45 && depth >= .44 && width >= 1.2) {
           // Pick up the real lips, ledges and balconies before batching. The
           // lower edge of a pitched awning is the limiting sky angle.
           const drop = (m === awning || m === finishes.cloth) ? .5 * depth * Math.sin(.11) : 0;
-          slabs.push({ ...rect(face(d), z + off, depth, width), soffit: y - height*.5 - drop });
+          slabs.push({ ...rect(face(d)+survey.x, z+off+survey.z, depth, width), soffit: y - height*.5 - drop });
         }
         return box(g, [face(d), y, z + off], [depth, height, width], m);
       };
@@ -207,6 +208,7 @@ export function makeSurveyKit(
                 : fog;
       const surveyPlot=rect(front + side * 5.3, z, 7.8, w);
       const draftPlot=useApprovedSaigonMap && k!=="hem" ? findDraftNativePlot(surveyPlot) : undefined;
+      const survey=nativeSurveyShift(draftPlot);
       const detail=draftPlot?new T.Group():near,lod=draftPlot?new T.Group():far;
       if(draftPlot){
         flagDraftNativePlot(detail,draftPlot.id);flagDraftNativePlot(lod,draftPlot.id);
@@ -266,7 +268,10 @@ export function makeSurveyKit(
         // Keep Block 8 East rear wall cleanly flush behind Dãy Trọ 462/14's west wall (x = 13.25) so ZERO geometry pokes into the courtyard!
         const massDepth = index === 8 && side === 1 ? Math.max(4.5, 13.1 - (front + 1.4)) : 7.8;
         const massOffset = -(1.4 + massDepth * 0.5);
-        if (!low) shadeWalls.push({ ...rect(face(massOffset), z, massDepth, w - .055), heightM: h });
+        if (!low && survey) {
+          const mass={ ...rect(face(massOffset)+survey.x, z+survey.z, massDepth, w - .055), heightM:h };
+          shadeWalls.push(mass);
+        }
         bx(g, massOffset, h / 2, 0, massDepth, h, w - 0.055, wallMat);
         const recessed = k === "loggia";
         if (recessed) {
