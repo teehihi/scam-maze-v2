@@ -1,3 +1,4 @@
+import { curbsideContacts } from "./curbsideContacts";
 import { poolSpanAt } from "./cityResidencePoolShape";
 import { applyDraftCrossings, nativeLttCrossings } from "./draftCrossings";
 import { crossingGeometry } from "../map-editor/crosswalk";
@@ -398,6 +399,8 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     engine.atmosphere.setStreetLighting(layer.streetLighting);
     const market = engine.districts.choLon;
     layer.streetLighting?.addFixtures(market.groundContacts);
+    const updateParking = layer.streetLighting && curbsideContacts(engine.street.parkedBays,layer.streetLighting);
+    updateParking?.();
     let umbrellaShade = false;
     if ("disposeBuildingAssets" in layer) stopBuildingAssets = layer.disposeBuildingAssets;
     if ("disposeMetroAsset" in layer) stopMetroAsset = layer.disposeMetroAsset;
@@ -884,6 +887,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
         }
         if(alexAssetsReady)alexSun?.update(x,z,elapsedSeconds);
         const { nightFactor, wetness, timeOfDay, rainIntensity } = engine.atmosphere.state;
+        updateParking?.();
         layer.update(x, z, nightFactor, wetness, elapsedSeconds, rainIntensity, engine.atmosphere.sunDir);
         draftProps?.update(elapsedSeconds,nightFactor);
         thiNgheBridge?.update(x,z);

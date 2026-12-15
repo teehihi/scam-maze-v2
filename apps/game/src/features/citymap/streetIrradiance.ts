@@ -30,7 +30,7 @@ function leafCover(wx: number, wz: number) {
   return 18 + 206 * MathUtils.smoothstep(MathUtils.lerp(a, b, v), .22, .78);
 }
 type Block = CityRect & { heightM: number; walkable?: boolean };
-type Fixture = CityRect & { heightM?: number };
+type Fixture = CityRect & { heightM?: number; shadowMapped?: boolean };
 export type CrownVolume = { x: number; z: number; height: number; rx: number; rz: number };
 export type StreetCrown = CrownVolume & {
   shadowMapped?: boolean;
@@ -132,7 +132,7 @@ export class StreetIrradiance {
       if (x1 >= -1 && z1 >= -1 && x0 <= SPAN + 1 && z0 <= SPAN + 1) {
         this.contact(x0, x1, z0, z1, .44, .8);
       }
-      if (b.heightM && !useMap && sun.y > .04) {
+      if (b.heightM && (!useMap || b.shadowMapped === false) && sun.y > .04) {
         const ax = b.heightM*dx, az = b.heightM*dz;
         if (x1+Math.max(0,ax) >= 0 && z1+Math.max(0,az) >= 0 &&
             x0+Math.min(0,ax) <= SPAN && z0+Math.min(0,az) <= SPAN) {
@@ -154,9 +154,10 @@ export class StreetIrradiance {
     for (const tree of this.crowns) {
       const x = tree.x - left, z = tree.z - top;
       const base = Math.min(.22, .047 * tree.height, tree.rx * .2, tree.rz * .2);
-      // Authored trees already include a local contact under the planting bed.
-      if (!tree.sprays && x > -1 && z > -1 && x < SPAN + 1 && z < SPAN + 1) {
-        this.contact(x - base, x + base, z - base, z + base, .62, .74);
+      // Fill the sidewalk contact without a separate transparent plane per tree.
+      if (x > -1 && z > -1 && x < SPAN + 1 && z < SPAN + 1) {
+        const bed = !!tree.sprays;
+        this.contact(x - base, x + base, z - base, z + base, bed ? 1.1 : .62, bed ? .62 : .74);
       }
       if (sun.y <= .04) continue;
       // On hardware the shadow map owns surface lighting. The CPU alpha

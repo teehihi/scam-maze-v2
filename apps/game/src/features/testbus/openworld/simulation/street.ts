@@ -1,3 +1,4 @@
+import { plantStreetTree } from "./treeBed";
 import { growAvenueBough, growLeader, leafSpray, openCorner } from "./avenueBough";
 import { leafCard, type TreeShape } from "../../../citymap/canopyProjection";
 import type { CrownVolume, StreetCrown } from "../../../citymap/streetIrradiance";
@@ -285,7 +286,7 @@ export function buildStreet(
   const darkMetal = material(0x333a37, 0.58, 0.46);
   const wire = material(0x24282a, 0.86);
   const bark=driveSurface(loader,'trunk',!software,2,2);
-  const earth = material(0x46483a, 0.99);
+  const earth = new T.MeshStandardMaterial({ map: wallMap, vertexColors: true, roughness: .99 });
   const shade = contactMaterial(0.66);
   const leafTexture = loader.load(asset('canopy.png'));
   leafTexture.colorSpace = T.SRGBColorSpace;
@@ -358,7 +359,7 @@ export function buildStreet(
   if (opts.useApprovedSaigonMap) {
     for (const paint of [zebra, busBay, white]) installRoadPaint(paint, SAIGON_SHADER_UNIFORMS);
   }
-  for (const m of [asphalt, finishes.apron, zebra, busBay, white, tactile, concrete, pale])
+  for (const m of [asphalt, finishes.apron, zebra, busBay, white, tactile, concrete, pale, earth])
     m.userData.saigonGround = true;
   plane(environment, [-WIDTH / 2, -0.001, CENTRE], [WIDTH + 0.02, ROAD_LENGTH], asphalt, 0, X_ANGLE);
   // Keep both continuous sidewalks, but cut out the registered midblock
@@ -712,7 +713,7 @@ export function buildStreet(
     const sprays: CrownVolume[] = [];
     const shape: TreeShape = { cards: [], limbs: [] };
     if (g.parent) streetCrowns.push({ x, z, height: 4.65*s, rx: 3.25*s, rz: 3.25*s, sprays, shape });
-    box(g, [x, 0.165, z], [1.12, 0.02, 1.15], earth, false).receiveShadow = true;
+    plantStreetTree(g,x,z,s,earth,bark);
     const split=broadleafMarketPilot && g.parent===environment && isMarketBroadleaf(x,z) && nativeBroadleaf.length<HOA_HUNG_TREE_LIMIT;
     const visual=split ? (g.userData.broadleafFallback ??= new T.Group()) as T.Group : g;
     if (split) {
@@ -753,7 +754,7 @@ export function buildStreet(
       const corner = openCorner(x,z,WIDTH,landingClearances);
       if (corner) growAvenueBough(visual,x,z,s,corner,leaves,bark,shape,sprays);
     }
-    contact(g, x, 0.174, z, 2.8, 3.5, shade);
+    if (!opts.useApprovedSaigonMap) contact(g,x,.162,z,2.8,3.5,shade);
     solids.push(rect(x, z, 0.45 * s, 0.46 * s));
   }
 
@@ -1281,6 +1282,7 @@ export function buildStreet(
   const leafLighting = bakeStreetCanopy(environment, leaves, bark, streetSources);
   const nightAsphalt = new T.Color(0x8a9aa8);
   return {
+    parkedBays: [parkedMPV, van],
     streetCrowns, leafTexture, eaves: kit.eaves, streetBuildings: [...streetBuildings, ...kit.shadeWalls], streetSources,
     facadeReceivers: [...pales, corrugated, ...kit.facadeReceivers],
     draftSignIds, draftSignsReady,
@@ -1307,6 +1309,8 @@ export function buildStreet(
       leafLighting.value = level;
       lightbox.emissiveIntensity = 0.12 + level * 0.72;
       for (const m of skyline) m.emissiveIntensity = 0.02 + level * 0.95;
+      earth.color.setScalar(1 - .38 * wetness);
+      earth.roughness = .99 - .33 * wetness;
       paving.roughness = slab.roughness = 0.91 - wetness * 0.44;
       for (const m of [...shopNames, ...choLonSigns, ...shopfronts, periodFacade]) {
         if (m instanceof T.MeshStandardMaterial) {

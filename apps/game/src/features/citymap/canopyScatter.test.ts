@@ -28,6 +28,8 @@ describe("transmitted sunlight in street air", () => {
     expect(shaftStrength(.55,.15,.9,0)).toBeGreaterThan(clear);
     expect(shaftStrength(.55,.6,.67,0)).toBeLessThan(clear);
     expect(shaftStrength(.55,.15,.67,.18)).toBeLessThan(clear);
+    // The existing overcast preset sets cloudCover to .72.
+    expect(shaftStrength(.55,.72,.74,0)).toBe(0);
     expect(shaftStrength(.55,.95,.93,0)).toBe(0);
     expect(shaftStrength(-.3,0,.93,0)).toBe(0);
     expect(shaftStrength(.99,0,.93,0)).toBe(0);
@@ -63,7 +65,7 @@ describe("transmitted sunlight in street air", () => {
     expect(geometry.instanceCount).toBe(8);
     scatter.update(.5,day);
     expect(scatter.mesh.visible).toBe(true);
-    scatter.update(.5,{ ...day, cloudCover: 1 });
+    scatter.update(.5,{ ...day, cloudCover: .72 });
     expect(scatter.mesh.visible).toBe(false);
     scatter.update(.5,{ ...day, rainIntensity: .75 });
     expect(scatter.mesh.visible).toBe(false);

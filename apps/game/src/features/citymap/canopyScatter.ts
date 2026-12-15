@@ -47,7 +47,7 @@ export function shaftStrength(y: number, cloud: number, humidity: number, rain: 
   const {smoothstep} = MathUtils;
   const air = .137 + .159 * smoothstep(humidity, .42, .94);
   return air * smoothstep(y,.095,.37) * (1 - smoothstep(y,.7,.965))
-    * (1 - smoothstep(cloud,.22,.75)) * (1 - smoothstep(rain,0,.32));
+    * (1 - smoothstep(cloud,.22,.72)) * (1 - smoothstep(rain,0,.32));
 }
 
 const LIMIT = 512;

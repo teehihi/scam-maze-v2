@@ -199,6 +199,7 @@ export function batch(group: T.Group) {
     const item = new T.Mesh(geometry, surface);
     item.castShadow = cast;
     item.receiveShadow = receive;
+    if (sources.every(source => source.userData.keepDraftNative)) item.userData.keepDraftNative = true;
     replacements.push(item);
   }
   if (replacements.length) group.add(...replacements);
