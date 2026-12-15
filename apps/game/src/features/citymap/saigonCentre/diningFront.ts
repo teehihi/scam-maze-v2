@@ -28,7 +28,9 @@ export function restaurantHead(a: Atelier, d: Deck, s: Space, mill: Mill, st: Sc
   a.block(b, 0, y + (diningCeiling + h) / 2, 0.098, w, h - diningCeiling, 0.222, grill ? ebon : chalk);
   a.block(b, 0, y + height + cap / 2, 0.031, w, cap, 0.384, fascia);
   a.block(b, 0, y + height + 0.019, -0.033, w, 0.044, 0.528, st.trim);
-  mill.print.sign(
+  const signY=y+height+cap*.538;
+  if(!mill.print.suppliedSign(s.id,a,b,0,signY,-.168,Math.min(cap*.83,w*.216,.57)))
+    mill.print.sign(
     a,
     b,
     0,

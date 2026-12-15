@@ -454,7 +454,7 @@ function displayFood(c: Joinery, i: Item) {
     c.mill.print.catinat(a,b,0,y+h*.535,edge-.068,.369);
   } else {
     a.block(b, 0, y + h * 0.535, edge - 0.037, mark, 0.364, 0.051, st.fascia);
-    c.mill.print.sign(a, b, 0, y + h * 0.537, edge - 0.068, mark - 0.131, 0.247, s.name, st.logo, st.style, 0.92);
+    c.mill.print.sign(a, b, 0, y + h * 0.537, edge - 0.068, mark - 0.131, 0.247, (s.id==='B2-29' ? s.displayName ?? s.name : s.name), st.logo, st.style, 0.92);
   }
   const caseSize = Math.min(w - 1.35, 6.4);
   if (caseSize < 0.59) return;
@@ -725,7 +725,7 @@ function barKit(c: Joinery, i: Item) {
         v - 0.095,
         pitch * 0.184,
         0.104,
-        s.id === 'B2-06' ? 'BEARD MAMA’S' : s.id === 'B2-05' ? 'BASKIN RABBITS' : s.name,
+        s.id === 'B2-06' ? 'BEARD MAMA’S' : s.id === 'B2-05' ? 'BASKIN RABBITS' : (s.id==='B2-29' ? s.displayName ?? s.name : s.name),
         0xffe3aa,
         1,
         0.84,
@@ -803,7 +803,8 @@ export function bakeryReturn(
     mill.print.sign(a, b, u, center + h, -0.094, w, size, text, 0xffedc4, style, 1.32);
   a.block(b, 0, center, -0.041, 3.31, 1.45, 0.068, gilt);
   a.block(b, 0, center, -0.079, 3.263, 1.403, 0.022, enamel);
-  label(0, 0.095, 2.52, 0.485, 'LA MIE', 1);
+  if(!mill.print.suppliedSign(room.s.id,a,b,0,center+.105,-.095,.793))
+    label(0, 0.095, 2.52, 0.485, 'LA MIE', 1);
   label(0, -0.36, 2.03, 0.131, 'BOULANGERIE   •   CAFÉ', 3);
   for (const k of [-1, 1]) {
     a.block(b, k * 1.129, center + 0.46, -0.093, 0.718, 0.015, 0.005, gilt);

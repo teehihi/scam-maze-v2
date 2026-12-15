@@ -54,7 +54,7 @@ function wall(c: Joinery, i: Item) {
   a.block(b, 0, y + 2.716, 0, w, 0.283, d, crown);
   a.block(b, 0, y + 2.566, -d / 2 + 0.077, w, 0.016, 0.046, ribbon);
   // Interrupt long runs of product with a signed alcove on alternate bays.
-  mill.print.sign(a, b, 0, y + 2.714, -d / 2 - 0.005, w - 0.142, 0.216, s.name, 0xffeed3, st.style);
+  mill.print.sign(a, b, 0, y + 2.714, -d / 2 - 0.005, w - 0.142, 0.216, (s.id==='L3-41' ? s.displayName ?? s.name : s.name), 0xffeed3, st.style);
   for (let j = 0; j <= count; j++) {
     const x = (j - count / 2) * step;
     a.block(b, x, y + 1.419, 0, 0.062, 2.32, d, toys ? porcelain : oak);
@@ -106,7 +106,7 @@ function cabinet(c: Joinery, i: Item) {
   }
   a.block(b, 0, y + upper - 0.022, 0, w, 0.044, d, st.top);
   if (counter) {
-    c.mill.print.sign(a, b, 0, y + 0.437, -d / 2 + 0.036, w - 0.39, 0.25, s.name, st.logo, st.style);
+    c.mill.print.sign(a, b, 0, y + 0.437, -d / 2 + 0.036, w - 0.39, 0.25, (s.id==='L3-41' ? s.displayName ?? s.name : s.name), st.logo, st.style);
     // A train crosses the front of the window on a shallow beech riser.
     a.block(b, 0, y + upper + 0.049, 0.097, w - 0.159, 0.098, 0.422, oak);
     row(c, b, y + upper + 0.098, w - 0.293, 0.084, 4, i.number);
@@ -386,7 +386,7 @@ function lounge(c: Joinery, i: Item) {
   a.block(b, 0, y + 0.116, 0, 0.417, 0.115, 0.33, black);
   a.block(b, 0, y + 0.59, 0, 0.041, 0.87, 0.064, brass);
   a.block(b, 0, y + 1.123, 0, 0.434, 0.561, 0.062, pine);
-  c.mill.print.sign(a, b, 0, y + 1.277, -0.036, 0.381, 0.124, c.s.name, 0xf8ecd7, 1);
+  c.mill.print.sign(a, b, 0, y + 1.277, -0.036, 0.381, 0.124, (c.s.id==='L3-41' ? c.s.displayName ?? c.s.name : c.s.name), 0xf8ecd7, 1);
   for (let j = 0; j < 3; j++)
     a.block(b, 0, y + 1.135 - j * 0.057, -0.035, 0.317 - j * 0.051, 0.009, 0.012, 0xe9dcd0);
 }

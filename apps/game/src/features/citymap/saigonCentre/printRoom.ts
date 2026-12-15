@@ -1,4 +1,8 @@
 import * as T from 'three';
+import breadbarkArt from './art/breadbark-approved.png';
+import miyumiArt from './art/miyumi-approved.png';
+import poulolArt from './art/poulol-approved.png';
+import lusinetteArt from './art/lusinette-approved.png';
 import { type Atelier, Finish, paint, type RectUV } from './atelier';
 import type { Bay } from './geometry';
 import saharaArt from './art/sahara-v3.png';
@@ -32,7 +36,7 @@ import quackovskiArt from './art/quackovski-approved.webp';
 /** Moving strips occupy eight columns of the 2048 px sheet.
  * Extra storefront artwork occupies the separate bottom margin. */
 export function makePrintRoom(){
-  const size=2048,sheetHeight=2840,canvas=document.createElement('canvas');
+  const size=2048,sheetHeight=2984,canvas=document.createElement('canvas');
   canvas.width=size;canvas.height=sheetHeight;
   const c=canvas.getContext('2d')!;
   const sheet=new T.CanvasTexture(canvas);
@@ -228,6 +232,20 @@ export function makePrintRoom(){
   const xyzGrandstep=logo(xyzGrandstepArt,'',[828,2232,360,120],[0,0,2172,724],'none',.72);
   const annom=logo(annomArt,'',[653,2222,142,142],[0,0,1254,1254],'none',.58);
   const quackovski=logo(quackovskiArt,'QUACKOVSKI',[1570,2728,448,84],[0,0,1024,193],'none',.68);
+  // Approved 3:1 panels share a padded band. Their source pixels are not redrawn.
+  const suppliedSignArt:Partial<Record<string,ReturnType<typeof logo>>>={
+    'B2-29':logo(breadbarkArt,'',[16,2852,360,120],[0,0,2172,724],'none',.66),
+    'L3-41':logo(miyumiArt,'',[416,2852,360,120],[0,0,2172,724],'none',.76),
+    'L5-03':logo(poulolArt,'',[816,2852,360,120],[0,0,2172,724],'none',.62),
+    'L5-04':logo(lusinetteArt,'',[1216,2852,360,120],[0,0,2172,724],'none',.62),
+  };
+  function suppliedSign(id:string,a:Atelier,b:Bay,u:number,y:number,v:number,h:number,inside=false){
+    const draw=suppliedSignArt[id];
+    if(!draw)return false;
+    draw(a,b,u,y,v,h,inside);
+    return true;
+  }
+  function hasSuppliedSign(id:string){return !!suppliedSignArt[id];}
   // An original campaign illustration; the real storefront photograph is only a reference.
   const bossyScreenUV=uv(1200,2056,96,158);
   c.save();c.translate(1200,2056);
@@ -267,6 +285,6 @@ export function makePrintRoom(){
   function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
     a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
   }
-  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,starducks,starducksMark,adistride,nyke,quackovski,annom,xyzGrandstep,lowlandsBadge,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
+  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,starducks,starducksMark,adistride,nyke,quackovski,annom,xyzGrandstep,lowlandsBadge,suppliedSign,hasSuppliedSign,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;

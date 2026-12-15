@@ -558,3 +558,6 @@ NYKE was reviewed separately. [Nike](https://www.nike.com/vn/retail/s/nike-saigo
 
 ### L2-08 TRÀ VÀNG tea salon
 - Based on the [TWG Level 2 branch photo and description](https://twgtea.com/en/locations/vietnam/twg-tea-at-takashimaya-vietnam-level-2), rather than the separate B2 takeaway boutique. Bronze-trimmed dark cabinet bays have original tea tins in six colours; the existing counter now has pastry glass and macaron trays. Existing tables carry small porcelain tea settings. The TRÀ VÀNG sign, opening, table placements, nearby aisles and both CNJ shops retain their previous positions and identities.
+
+### Approved storefront batch 01: B2, L3 and the L5 dining pair
+- Installed the four supplied 3:1 PNGs from [the approved Slack package](https://app.slack.com/archives/C0CRTBFTXMM/p1797348731717389) without redrawing or changing the original files. The shared sign atlas keeps their aspect ratio; the existing fascia, side blade where spawned, and BreadBark's bakery return have no new posts. Runtime directory and exported plan names agree. The original internal names, fitting seeds, doors, aisle positions and adjoining shops are unchanged. The real units are function/approach reference points, not one-to-one leases.

@@ -186,7 +186,11 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
     return lh;
   }
   const height = Math.min(0.665, cap * 0.57);
-  if (s.form === 'portal') {
+  if (mill.print.hasSuppliedSign(s.id)) {
+    const centre = y+lh+cap*.51, artH = Math.min(.72,cap*.82,w*.22);
+    a.block(b,0,centre,-.039,artH*3+.091,artH+.047,.052,head);
+    mill.print.suppliedSign(s.id,a,b,0,centre,-.069,artH);
+  } else if (s.form === 'portal') {
     if (unicoolEntrance) {
       // Suspend both tiles just inside and below the lintel, above head height.
       const signY = y + lh - 0.30;
@@ -636,6 +640,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
         const sign = rotated(b, u, -0.37, 0.76, (k * Math.PI) / 2);
         if (beard) mill.print.beardMamas(a,sign,0,y+2.665,-0.048,0.55);
         else if (s.id === xyzUnit) mill.print.xyzGrandstep(a,sign,0,y+2.665,-.048,.218);
+        else if (mill.print.hasSuppliedSign(s.id)) mill.print.suppliedSign(s.id,a,sign,0,y+2.665,-.048,.218);
         else if (s.id === cnjUnit) cnjLockup(a,sign,0,y+2.60,-.048,.224,mill);
         else if (s.id === 'L1-03') mill.print.vuituoiMark(a,sign,0,y+2.665,-0.048,.47);
         else if (s.id === 'L3-40') mill.print.nyke(a,sign,0,y+2.665,-0.048,.134);

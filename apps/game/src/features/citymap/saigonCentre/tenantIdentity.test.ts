@@ -85,3 +85,13 @@ it('keeps the open L2 tea salon and the CNJ shops unchanged in the programme',()
   expect(rooms.find(r=>r.id==='L2-34')?.displayName).toBe('CNJ');
   expect(programme(LEVELS[1]).find(r=>r.id==='B1-11')?.displayName).toBe('Style by CNJ');
 });
+
+it('publishes the first approved signage batch without renaming fixture seeds',()=>{
+  const rooms=LEVELS.flatMap(level=>programme(level));
+  for(const [id,name,displayName,use] of [
+    ['B2-29','LA MIE','BreadBark','bakery'],
+    ['L3-41','ĐỒI','MIYUMI','cafe'],
+    ['L5-03','GÀ','POULOL','grill'],
+    ['L5-04','XƯỞNG',"L'USINETTE",'cafe'],
+  ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName,use});
+});

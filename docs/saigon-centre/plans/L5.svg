@@ -50,7 +50,7 @@
 <circle cx="427.6" cy="535.5" r="11.2" fill="#236458"/>
 <text x="427.6" y="539.6" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">02</text>
 </g>
-<g><title>L5-03  GÀ  ·  grill</title>
+<g><title>L5-03  POULOL  ·  grill</title>
 <polygon points="547,417.4 496.3,510.3 396.8,456 447.5,363.1" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="456.2,371.6 432.5,415 424.4,410.6 448.1,367.2" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="432.4,415.3 408.7,458.7 400.6,454.3 424.3,410.8" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -63,7 +63,7 @@
 <circle cx="471.9" cy="436.7" r="11.2" fill="#236458"/>
 <text x="471.9" y="440.8" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">03</text>
 </g>
-<g><title>L5-04  XƯỞNG  ·  cafe</title>
+<g><title>L5-04  L'USINETTE  ·  cafe</title>
 <polygon points="583.2,312 530.9,407.7 447.9,362.4 500.2,266.6" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="508.9,275.1 484.4,320 476.3,315.6 500.8,270.7" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="484.2,320.2 459.7,365.1 451.7,360.7 476.2,315.8" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -515,9 +515,9 @@
 <text x="1482" y="426" fill="#236458" font-size="11" font-weight="700" text-anchor="start">02</text>
 <text x="1504" y="426" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">LÁ CHANH</text>
 <text x="1482" y="451" fill="#236458" font-size="11" font-weight="700" text-anchor="start">03</text>
-<text x="1504" y="451" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">GÀ</text>
+<text x="1504" y="451" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">POULOL</text>
 <text x="1482" y="476" fill="#236458" font-size="11" font-weight="700" text-anchor="start">04</text>
-<text x="1504" y="476" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">XƯỞNG</text>
+<text x="1504" y="476" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">L'USINETTE</text>
 <text x="1482" y="501" fill="#236458" font-size="11" font-weight="700" text-anchor="start">05</text>
 <text x="1504" y="501" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">MÌ SỢI</text>
 <text x="1482" y="526" fill="#236458" font-size="11" font-weight="700" text-anchor="start">06</text>
