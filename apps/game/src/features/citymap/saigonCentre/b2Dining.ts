@@ -1,3 +1,4 @@
+import { lowlandsCounter, lowlandsCup, lowlandsMenu, lowlandsUnit } from './lowlands';
 import { starducksMenu, starducksUnit } from './starducks';
 import {
   Atelier,
@@ -221,7 +222,11 @@ function plates(c: Joinery, i: Item) {
     }
   }
   const service = round || s.use === 'bakery' ? 2 : s.use === 'noodles' ? 0 : s.use === 'sushi' ? 1 : dark ? 3 : 4;
-  if (s.id === starducksUnit && i.number % 3 !== 1) {
+  if (s.id === lowlandsUnit) {
+    const ht = y + .789;
+    lowlandsCup(c,table,-.168,ht,.088,i.number % 2 === 0);
+    lowlandsCup(c,table,.135,ht,-.081,i.number % 2 !== 0);
+  } else if (s.id === starducksUnit && i.number % 3 !== 1) {
     const ht = y + .789;
     const u = i.number % 2 === 0 ? -.18 : .13;
     const v = i.number % 2 === 0 ? .052 : -.11;
@@ -427,6 +432,9 @@ function displayFood(c: Joinery, i: Item) {
   } else if (rabbits) {
     a.block(b,0,y+h*.535,edge-.037,mark,.398,.051,ceramic);
     c.mill.print.baskinRabbits(a,b,0,y+h*.535,edge-.068,.36);
+  } else if (s.id === lowlandsUnit) {
+    lowlandsCounter(c,b,y+h*.535,edge);
+    for (let j=0;j<3;j++) lowlandsCup(c,b,w*.5-1.68+j*.18,height,-.165,j!==0);
   } else if (s.id === starducksUnit) {
     a.block(b,0,y+h*.535,edge-.037,1.82,.36,.051,black);
     c.mill.print.starducks(a,b,0,y+h*.535,edge-.068,.30);
@@ -714,6 +722,8 @@ function barKit(c: Joinery, i: Item) {
         0.84,
       );
     }
+  } else if (s.id === lowlandsUnit) {
+    lowlandsMenu(a,b,y,d,i.number,c.mill);
   } else if (s.id === starducksUnit) {
     if ((i.number % 2) === 0) starducksMenu(a,b,y,d,c.mill);
   } else if (w > 3.23) {

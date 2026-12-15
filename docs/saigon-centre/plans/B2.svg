@@ -191,7 +191,7 @@
 <circle cx="1142.6" cy="438.4" r="11.2" fill="#906f44"/>
 <text x="1142.6" y="442.5" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">04</text>
 </g>
-<g><title>B2-05  DỪA  ·  dessert</title>
+<g><title>B2-05  BASKIN RABBITS  ·  dessert</title>
 <polygon points="1184.7,475.6 1184.7,540.8 1100.4,540.8 1100.4,475.6" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="1111,478.8 1111,537.6 1102.4,537.6 1102.4,478.8" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="1174.8,480.1 1174.8,536.3 1164.9,536.3 1164.9,480.1" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -199,7 +199,7 @@
 <circle cx="1142.6" cy="508.2" r="11.2" fill="#236458"/>
 <text x="1142.6" y="512.3" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">05</text>
 </g>
-<g><title>B2-06  BƠ  ·  bakery</title>
+<g><title>B2-06  BEARD MAMA’S  ·  bakery</title>
 <polygon points="943.2,586.9 830,586.9 830,541.7 943.2,541.7" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="940,552.3 833.2,552.3 833.2,543.7 940,543.7" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="938.7,577.8 834.5,577.8 834.5,567.9 938.7,567.9" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -351,7 +351,7 @@
 <circle cx="677.4" cy="430" r="11.2" fill="#236458"/>
 <text x="677.4" y="434.1" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">22</text>
 </g>
-<g><title>B2-23  HẠT  ·  cafe</title>
+<g><title>B2-23  CATINAT  ·  cafe</title>
 <polygon points="524.9,419.1 524.9,332.5 573.7,332.5 573.7,419.1" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="526.7,418 526.7,376.9 537.3,376.9 537.3,418" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="571.9,376.9 571.9,418 561.3,418 561.3,376.9" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -432,7 +432,7 @@
 <circle cx="906.7" cy="682.1" r="11.2" fill="#236458"/>
 <text x="906.7" y="686.2" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">29</text>
 </g>
-<g><title>B2-30  ĐÁ  ·  cafe</title>
+<g><title>B2-30  LOWLANDS COFFEE  ·  cafe</title>
 <polygon points="840.5,801.9 840.5,728.5 972.8,728.5 972.8,801.9" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="961.1,798.6 961.1,731.8 970.3,731.8 970.3,798.6" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="944.4,792.1 944.4,738.3 953.6,738.3 953.6,792.1" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -677,9 +677,9 @@
 <text x="1482" y="451" fill="#906f44" font-size="11" font-weight="700" text-anchor="start">04</text>
 <text x="1504" y="451" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">WC</text>
 <text x="1482" y="476" fill="#236458" font-size="11" font-weight="700" text-anchor="start">05</text>
-<text x="1504" y="476" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">DỪA</text>
+<text x="1504" y="476" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">BASKIN RABBITS</text>
 <text x="1482" y="501" fill="#236458" font-size="11" font-weight="700" text-anchor="start">06</text>
-<text x="1504" y="501" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">BƠ</text>
+<text x="1504" y="501" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">BEARD MAMA’S</text>
 <text x="1482" y="526" fill="#236458" font-size="11" font-weight="700" text-anchor="start">07</text>
 <text x="1504" y="526" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">SƯƠNG</text>
 <text x="1482" y="551" fill="#236458" font-size="11" font-weight="700" text-anchor="start">08</text>
@@ -713,7 +713,7 @@
 <text x="1482" y="901" fill="#236458" font-size="11" font-weight="700" text-anchor="start">22</text>
 <text x="1504" y="901" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">GẤC</text>
 <text x="1482" y="926" fill="#236458" font-size="11" font-weight="700" text-anchor="start">23</text>
-<text x="1504" y="926" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">HẠT</text>
+<text x="1504" y="926" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CATINAT</text>
 <text x="1482" y="951" fill="#236458" font-size="11" font-weight="700" text-anchor="start">24</text>
 <text x="1504" y="951" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">MƠ</text>
 <text x="1482" y="976" fill="#236458" font-size="11" font-weight="700" text-anchor="start">25</text>
@@ -727,7 +727,7 @@
 <text x="1482" y="1076" fill="#236458" font-size="11" font-weight="700" text-anchor="start">29</text>
 <text x="1504" y="1076" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">LA MIE</text>
 <text x="1482" y="1101" fill="#236458" font-size="11" font-weight="700" text-anchor="start">30</text>
-<text x="1504" y="1101" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">ĐÁ</text>
+<text x="1504" y="1101" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">LOWLANDS COFFEE</text>
 <text x="1482" y="1126" fill="#236458" font-size="11" font-weight="700" text-anchor="start">31</text>
 <text x="1504" y="1126" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CHẢ</text>
 <text x="1629" y="401" fill="#236458" font-size="11" font-weight="700" text-anchor="start">32</text>

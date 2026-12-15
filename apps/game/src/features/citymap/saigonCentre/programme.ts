@@ -1,3 +1,5 @@
+import { tenantDisplayName } from './tenantIdentity';
+import { lowlandsName } from './lowlands';
 import { quackovskiName } from './swarovit';
 import { panel, point, rect, side, type Bay, type Ring } from './geometry';
 import { waveEntry, waveUnit } from './sushiPlan';
@@ -44,6 +46,8 @@ export type Form = 'shop' | 'island' | 'department' | 'food' | 'open' | 'portal'
 export type Space = {
   id: string;
   name: string;
+  /** Public storefront label, shared by runtime space data and published plans. */
+  displayName?: string;
   use: Use;
   form: Form;
   front: Bay;
@@ -92,7 +96,7 @@ function draft(d: Deck) {
                 ),
               ),
             );
-    out.push({ id, name, use, form, front, depth, plan, width, centre, entry: id===waveUnit ? waveEntry : entry, variant });
+    out.push({ id, name, displayName:tenantDisplayName(id,name), use, form, front, depth, plan, width, centre, entry: id===waveUnit ? waveEntry : entry, variant });
   }
   function bay(use: Use, name: string, x: number, z: number, r: number, b: number, at: Side, form: Form = 'shop', variantName = name) {
     add(use, name, entrance(x, z, r, b, at), at === 'W' || at === 'E' ? r - x : b - z, form, variantName);
@@ -148,7 +152,7 @@ function foodHall({ bay, core, wc, along, island }: Drawing) {
   bay('court', 'BẾN', -59.22, -5.95, -45.67, 6.92, 'W', 'open');
   // B2 shops form a return just before the public stair to B1.
   bay('bakery', 'LA MIE', -19.95, 1.64, -6.72, 10.77, 'N');
-  bay('cafe', 'ĐÁ', -19.95, 10.85, -6.72, 18.19, 'W', 'open');
+  bay('cafe', lowlandsName, -19.95, 10.85, -6.72, 18.19, 'W', 'open', 'ĐÁ');
   bay('dining', 'CHẢ', -6.64, 1.64, 5.5, 18.19, 'E');
   bay('bakery', 'BÁNH', 11.06, 1.52, 18.11, 10.96, 'W');
   bay('dessert', 'KEM', 11.06, 11.04, 18.11, 18.5, 'W', 'food');

@@ -22,9 +22,9 @@ it('fits the waiting line, server and both directions of the lift aisle walk', (
     motion.dispose();
   }
 });
-it('uses existing seats within the LA MIE and ĐÁ solids with patrons facing the table', () => {
+it('uses existing seats within the LA MIE and LOWLANDS solids with patrons facing the table', () => {
   const tables = floorPlan(d)
-    .rooms.filter((r) => ['LA MIE', 'ĐÁ'].includes(r.s.name))
+    .rooms.filter((r) => ['B2-29', 'B2-30'].includes(r.s.id))
     .flatMap((r) => r.items)
     .filter((i) => i.kind === 'table');
   const seated = places.filter((p) => p.role === 'seat');

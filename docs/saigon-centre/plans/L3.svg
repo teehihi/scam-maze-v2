@@ -547,7 +547,7 @@
 <circle cx="1052.8" cy="942.5" r="11.2" fill="#ba7646"/>
 <text x="1052.8" y="946.6" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">37</text>
 </g>
-<g><title>L3-38  ĐƯỜNG CHẠY  ·  sport</title>
+<g><title>L3-38  BASICS  ·  sport</title>
 <polygon points="761.5,1015.2 1083.9,1015.2 1083.9,1091.5 761.5,1091.5" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
 <polygon points="764.1,1082.6 816.6,1082.6 816.6,1089.7 764.1,1089.7" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="817,1082.6 869.6,1082.6 869.6,1089.7 817,1089.7" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -658,7 +658,7 @@
 <circle cx="486" cy="918.5" r="11.2" fill="#906f44"/>
 <text x="486" y="922.6" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">43</text>
 </g>
-<g><title>L3-44  XANH ĐẬM  ·  denim</title>
+<g><title>L3-44  LEAFY’S  ·  denim</title>
 <polygon points="591,967.3 515.9,967.3 515.9,821.8 591,821.8" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
 <polygon points="588.4,830.7 553.6,830.7 553.6,823.6 588.4,823.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="553.3,830.7 518.5,830.7 518.5,823.6 553.3,823.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -770,7 +770,7 @@
 <circle cx="645.8" cy="748.8" r="11.2" fill="#ba7646"/>
 <text x="645.8" y="752.9" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">49</text>
 </g>
-<g><title>L3-50  KÍNH  ·  tech</title>
+<g><title>L3-50  FUJIFRAME  ·  tech</title>
 <polygon points="819.2,706.8 778.5,706.8 778.5,686.8 819.2,686.8" fill="#586fb1" fill-opacity="0.21" stroke="#586fb1" stroke-width="1.6"/>
 <polygon points="818.1,704.5 779.6,704.5 779.6,689.1 818.1,689.1" fill="#586fb1" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <circle cx="798.9" cy="696.8" r="11.2" fill="#586fb1"/>
@@ -887,7 +887,7 @@
 <text x="1629" y="501" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">37</text>
 <text x="1651" y="501" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">SỌC</text>
 <text x="1629" y="526" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">38</text>
-<text x="1651" y="526" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">ĐƯỜNG CHẠY</text>
+<text x="1651" y="526" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">BASICS</text>
 <text x="1629" y="551" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">39</text>
 <text x="1651" y="551" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">ADISTRIDE</text>
 <text x="1629" y="576" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">40</text>
@@ -899,7 +899,7 @@
 <text x="1629" y="651" fill="#906f44" font-size="11" font-weight="700" text-anchor="start">43</text>
 <text x="1651" y="651" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">WC</text>
 <text x="1629" y="676" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">44</text>
-<text x="1651" y="676" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">XANH ĐẬM</text>
+<text x="1651" y="676" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">LEAFY’S</text>
 <text x="1629" y="701" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">45</text>
 <text x="1651" y="701" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">GÓ</text>
 <text x="1629" y="726" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">46</text>
@@ -911,7 +911,7 @@
 <text x="1629" y="801" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">49</text>
 <text x="1651" y="801" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">PHẤN</text>
 <text x="1629" y="826" fill="#586fb1" font-size="11" font-weight="700" text-anchor="start">50</text>
-<text x="1651" y="826" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">KÍNH</text>
+<text x="1651" y="826" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">FUJIFRAME</text>
 <text x="1629" y="851" fill="#586fb1" font-size="11" font-weight="700" text-anchor="start">51</text>
 <text x="1651" y="851" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">LÁ NƯỚC</text>
 <path d="M79 1177v7h100v-7m-50 0v7" fill="none" stroke="#153540" stroke-width="2"/>

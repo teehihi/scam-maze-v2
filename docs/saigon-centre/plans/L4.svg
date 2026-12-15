@@ -268,7 +268,7 @@
 <circle cx="795.6" cy="592.2" r="11.2" fill="#ba7646"/>
 <text x="795.6" y="596.3000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">09</text>
 </g>
-<g><title>L4-10  NẾP  ·  fashion</title>
+<g><title>L4-10  NẾP (UNICOOL)  ·  fashion</title>
 <polygon points="1071.6,673.8 883.7,673.8 883.7,510.6 1071.6,510.6" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
 <polygon points="1014,662.7 988.3,662.7 988.3,651.3 1014,651.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="1041.2,662.7 1015.5,662.7 1015.5,651.3 1041.2,651.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -385,7 +385,7 @@
 <circle cx="447.1" cy="586.8" r="11.2" fill="#586fb1"/>
 <text x="447.1" y="590.9" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">13</text>
 </g>
-<g><title>L4-14  TRANG  ·  books</title>
+<g><title>L4-14  SAHARA  ·  books</title>
 <polygon points="535.3,613.8 535.3,694.3 312.5,694.3 312.5,613.8" fill="#586fb1" fill-opacity="0.21" stroke="#586fb1" stroke-width="1.6"/>
 <polygon points="321.4,616.4 321.4,653.9 314.3,653.9 314.3,616.4" fill="#586fb1" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="321.4,654.2 321.4,691.7 314.3,691.7 314.3,654.2" fill="#586fb1" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -419,7 +419,7 @@
 <circle cx="423.9" cy="654.1" r="11.2" fill="#586fb1"/>
 <text x="423.9" y="658.2" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">14</text>
 </g>
-<g><title>L4-15  TRÀ MỘC  ·  cafe</title>
+<g><title>L4-15  PHÚC LƯỜI  ·  cafe</title>
 <polygon points="588.3,609.6 588.3,508.3 665,508.3 665,609.6" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="598.9,593.2 598.9,524.8 619.3,524.8 619.3,593.2" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="639.8,606.7 639.8,567.5 663.2,567.5 663.2,606.7" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -429,7 +429,7 @@
 <circle cx="626.7" cy="559" r="11.2" fill="#236458"/>
 <text x="626.7" y="563.1" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">15</text>
 </g>
-<g><title>L4-16  TRÀ MỘC  ·  tea</title>
+<g><title>L4-16  PHÚC LƯỜI  ·  tea</title>
 <polygon points="588.3,641.2 677.4,641.2 701.4,699.4 701.4,713.3 588.3,713.3" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="591.6,701.6 644.7,701.6 644.7,710.8 591.6,710.8" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="645,701.6 698.1,701.6 698.1,710.8 645,710.8" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -624,7 +624,7 @@
 <text x="1482" y="576" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">09</text>
 <text x="1504" y="576" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">NẾP</text>
 <text x="1482" y="601" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">10</text>
-<text x="1504" y="601" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">NẾP</text>
+<text x="1504" y="601" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">NẾP (UNICOOL)</text>
 <text x="1482" y="626" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">11</text>
 <text x="1504" y="626" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">NẾP</text>
 <text x="1482" y="651" fill="#586fb1" font-size="11" font-weight="700" text-anchor="start">12</text>
@@ -632,11 +632,11 @@
 <text x="1482" y="676" fill="#586fb1" font-size="11" font-weight="700" text-anchor="start">13</text>
 <text x="1504" y="676" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">HỘP</text>
 <text x="1482" y="701" fill="#586fb1" font-size="11" font-weight="700" text-anchor="start">14</text>
-<text x="1504" y="701" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">TRANG</text>
+<text x="1504" y="701" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">SAHARA</text>
 <text x="1482" y="726" fill="#236458" font-size="11" font-weight="700" text-anchor="start">15</text>
-<text x="1504" y="726" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">TRÀ MỘC</text>
+<text x="1504" y="726" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">PHÚC LƯỜI</text>
 <text x="1482" y="751" fill="#236458" font-size="11" font-weight="700" text-anchor="start">16</text>
-<text x="1504" y="751" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">TRÀ MỘC</text>
+<text x="1504" y="751" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">PHÚC LƯỜI</text>
 <text x="1482" y="776" fill="#586fb1" font-size="11" font-weight="700" text-anchor="start">17</text>
 <text x="1504" y="776" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">BÔNG</text>
 <text x="1482" y="801" fill="#586fb1" font-size="11" font-weight="700" text-anchor="start">18</text>

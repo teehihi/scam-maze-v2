@@ -31,6 +31,7 @@ import type { Space } from './programme';
 import { interiorScheme, type Scheme } from './shopStyles';
 import { hasVanity, vanityFront } from './vanity';
 import type { Mill } from './studio';
+import { lowlandsFront, lowlandsUnit } from './lowlands';
 import { starducksFront, starducksUnit } from './starducks';
 import { stylo } from './stylo';
 import { swarovitStand, swarovitUnit } from './swarovit';
@@ -569,6 +570,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
         : s.id === 'B1-27'
           ? opticFront(a, s, y, d.soffit, mill.print, fine)
           : frontSign(a, s, st, y, h, mill, fine);
+  if (s.id === lowlandsUnit) lowlandsFront(a,d,s,mill);
   if (s.id === starducksUnit) starducksFront(a,d,s,mill,fine);
   for (const { b: f, kind, depth: t } of walls) {
     if (kind === 'window') {

@@ -8,6 +8,7 @@ import { GALLERY_LAYER, locate, type Studio } from './atelier';
 import { galleryPlaces, type Place } from './galleryPeople';
 import { stoneRise } from './chairPlan';
 import { humanRig, standingPose } from './guestPose';
+import { lowlandsUnit } from './lowlands';
 import { facesVoid, floorPlan } from './fit';
 import { entryReturn } from './arcade';
 import type { Bay } from './geometry';
@@ -23,7 +24,7 @@ export function diningPlaces(d: Deck): Place[] {
   ];
   const rooms = floorPlan(d).rooms;
   function seat(asset: string, id: number, side: number, column: number, height: number) {
-    const tables = rooms.find((r) => r.s.name === (column === 0 ? 'ĐÁ' : 'LA MIE'))!.items;
+    const tables = rooms.find((r) => r.s.id === (column === 0 ? lowlandsUnit : 'B2-29'))!.items;
     const t = tables.find((i) => i.kind === 'table' && i.number === id)!;
     const [x, , z] = locate(t.b, column * 0.3495, 0, side * Math.min(0.765, t.depth / 2 - 0.242));
     places.push({ asset, role: 'seat', x, z, yaw: Math.atan2(t.b.dz * side, -t.b.dx * side), height });

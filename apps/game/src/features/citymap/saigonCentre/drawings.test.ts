@@ -152,7 +152,7 @@ function plan(d: Deck) {
   for (const { s, items, walls } of rooms) {
     const h = colour[category(s)];
     out.push(
-      '<g><title>' + escape(s.id + '  ' + s.name + '  ·  ' + s.use) + '</title>',
+      '<g><title>' + escape(s.id + '  ' + (s.displayName ?? s.name) + '  ·  ' + s.use) + '</title>',
       ring(s.id === 'L4-16' ? teaFloor : s.plan, h, h, 1.6, 0.21),
     );
     if (s.use !== 'core') {
@@ -205,7 +205,7 @@ function plan(d: Deck) {
   publicRooms.forEach(({ s }, i) => {
     const x = 1482 + (i >= 30 ? 147 : 0),
       y = 401 + (i % 30) * 25;
-    out.push(label(x, y, s.id.slice(3), 11, 'start', colour[category(s)], 700), label(x + 22, y, s.name, 11.7));
+    out.push(label(x, y, s.id.slice(3), 11, 'start', colour[category(s)], 700), label(x + 22, y, s.displayName ?? s.name, 11.7));
   });
   out.push(
     '<path d="M79 1177v7h100v-7m-50 0v7" fill="none" stroke="' + ink + '" stroke-width="2"/>',
