@@ -598,3 +598,5 @@ NYKE was reviewed separately. [Nike](https://www.nike.com/vn/retail/s/nike-saigo
 - Signage batch 10: majou L2-02, SANDRAW L2-03, LABEL LAG L2-05, GEOZ L2-22 and SJG L2-33 use the five approved PNGs and their existing fronts. The two short SVG title lines for each affected space follow the same runtime identity. Keep CNJ, BỘT MÌ, all showcases and routes unchanged.
 
 - Signage batch 11: CONVERSTAR B1-29 (including existing counter labels and display panels), LUSSH L2-38, WEEKEND MAX MIRA L2-40, J!NX L3-02 and GASP L3-03. All names follow the approved signage and are synchronized to the public plan. ANN, OWNDAZE, BÙI and adjacent shops retain their approved designs. No layout changes.
+
+- Signage batch 12: THE HOUR GLANCE L1-04, TEA WORTH GOLD L2-08, LONG GRIN L5-01, GENKYO SUSHI L5-23, BAIKO KEN B2-11, TSUKOJI SUSHI B2-12 and TSUKOJI GRILL B2-14 use seven original approved PNGs. GENKYO SUSHI uses an existing counter plate with a neutral SUSHI fascia; the grilled-fish and sushi counters have separate artwork. Keep the existing furniture, counters, food, TSUKI, and walkable routes; TEMI was not installed.

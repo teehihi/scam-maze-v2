@@ -80,7 +80,7 @@ it('preserves the L1 travel bay and nearby approved signs',()=>{
 it('keeps the open L2 tea salon and the CNJ shops unchanged in the programme',()=>{
   const rooms=programme(LEVELS[3]);
   const tea=rooms.find(r=>r.id==='L2-08')!;
-  expect(tea).toMatchObject({displayName:'TRÀ VÀNG',form:'open',use:'tea'});
+  expect(tea).toMatchObject({name:'TRÀ VÀNG',form:'open',use:'tea'});
   expect(furnish(tea).items.map(i=>i.kind)).toEqual(expect.arrayContaining(['kitchen','counter','table']));
   expect(rooms.find(r=>r.id==='L2-34')?.displayName).toBe('CNJ');
   expect(programme(LEVELS[1]).find(r=>r.id==='B1-11')?.displayName).toBe('Style by CNJ');
@@ -121,7 +121,7 @@ it('exports the four next approved identities without relabelling unresolved bay
     ["L5-02","LÁ CHANH","RẮC THÁI"],
   ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
   expect(rooms.find(s=>s.id==='L2-40')?.name).toBe('LỐI');
-  expect(rooms.find(s=>s.id==='L5-01')?.displayName).toBe('LỤC');
+  expect(rooms.find(s=>s.id==='L5-01')?.name).toBe('LỤC');
 });
 
 it('exports the two approved B2 units from batch 04 without moving or reseeding either',()=>{
@@ -248,5 +248,18 @@ it('keeps the furnishing seeds while exporting lot 11 approved public identities
     ["L3-03", "CHÀM", "GASP"],
     ["L2-38", "LỤC BẢO", "LUSSH"],
     ["L2-40", "LỐI", "WEEKEND MAX MIRA"],
+  ]) expect(spaces.find(s=>s.id===id)).toMatchObject({id,name,displayName});
+});
+
+it('keeps the furnishing seeds while exporting lot 12 approved public identities',()=>{
+  const spaces=LEVELS.flatMap(level=>programme(level));
+  for(const [id,name,displayName] of [
+    ["L2-08", "TRÀ VÀNG", "TEA WORTH GOLD"],
+    ["L1-04", "MÉRIDIEN", "THE HOUR GLANCE"],
+    ["L5-01", "LỤC", "LONG GRIN"],
+    ["L5-23", "MÂM", "GENKYO SUSHI"],
+    ["B2-11", "SỢI", "BAIKO KEN"],
+    ["B2-14", "BẾP THAN", "TSUKOJI GRILL"],
+    ["B2-12", "SASA", "TSUKOJI SUSHI"],
   ]) expect(spaces.find(s=>s.id===id)).toMatchObject({id,name,displayName});
 });

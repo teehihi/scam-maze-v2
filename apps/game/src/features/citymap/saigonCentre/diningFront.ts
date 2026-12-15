@@ -29,7 +29,7 @@ export function restaurantHead(a: Atelier, d: Deck, s: Space, mill: Mill, st: Sc
   a.block(b, 0, y + height + cap / 2, 0.031, w, cap, 0.384, fascia);
   a.block(b, 0, y + height + 0.019, -0.033, w, 0.044, 0.528, st.trim);
   const signY=y+height+cap*.538;
-  if(!mill.print.suppliedSign(s.id,a,b,0,signY,-.168,Math.min(cap*.83,w*.216,.57)))
+  if(s.id==='L5-23'||!mill.print.suppliedSign(s.id,a,b,0,signY,-.168,Math.min(cap*.83,w*.216,.57)))
     mill.print.sign(
     a,
     b,
@@ -38,7 +38,7 @@ export function restaurantHead(a: Atelier, d: Deck, s: Space, mill: Mill, st: Sc
     -0.168,
     Math.min(w * 0.616, 5.37),
     Math.min(cap * 0.73, 0.512),
-    s.name,
+    s.id==='L5-23' && mill.print.hasSuppliedSign(s.id) ? 'SUSHI' : s.name,
     0xffefcb,
     st.style,
     1.474,

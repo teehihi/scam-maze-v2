@@ -1,6 +1,13 @@
 // Public directory identities actually visible in the game. The internal
 // programme name and legacy variant seed still drive the original fit-out.
 export const storefrontAliases: Readonly<Record<string, string>> = {
+  'L2-08': "TEA WORTH GOLD",
+  'L1-04': "THE HOUR GLANCE",
+  'L5-01': "LONG GRIN",
+  'L5-23': "GENKYO SUSHI",
+  'B2-11': "BAIKO KEN",
+  'B2-14': "TSUKOJI GRILL",
+  'B2-12': "TSUKOJI SUSHI",
   'B1-29': "CONVERSTAR",
   'L3-02': "J!NX",
   'L3-03': "GASP",

@@ -370,6 +370,7 @@ export function hotPass(c: Joinery, i: Item) {
     right = -left;
   for (const x of [left, right]) {
     a.block(b, x, y + 0.591, edge - 0.027, 1.416, 0.378, 0.058, card);
+    if(s.id==='L5-23' && x<0 && mill.print.suppliedSign(s.id,a,b,x,y+.594,edge-.062,.301)) continue;
     mill.print.sign(
       a,
       b,

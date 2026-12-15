@@ -189,3 +189,18 @@ The display identity does not change the shop dimensions, fixture seed or circul
 | L2-40 | LỐI | WEEKEND MAX MIRA | [Weekend Max Mara (L2-24)](https://shopping.saigoncentre.com.vn/en/store-directory/weekend-max-mara) |
 
 The display identity does not change the shop dimensions, fixture seed or circulation. These are matched analogues, not the real lease identifiers.
+
+
+### Approved art batch 12
+
+| Game bay | Original internal name | Public identity | Real reference |
+| --- | --- | --- | --- |
+| L2-08 | TRÀ VÀNG | TEA WORTH GOLD | [TWG Tea Salon (L2)](https://twgtea.com/en/locations/vietnam/twg-tea-at-takashimaya-vietnam-level-2) |
+| L1-04 | MÉRIDIEN | THE HOUR GLANCE | [The Hour Glass (L1-10)](https://shopping.saigoncentre.com.vn/vi/thuong-hieu/the-hour-glass) |
+| L5-01 | LỤC | LONG GRIN | [Longjing (L5-13)](https://shopping.saigoncentre.com.vn/en/store-directory/longjing-restaurant) |
+| L5-23 | MÂM | GENKYO SUSHI | [Genki Sushi (L5-15)](https://shopping.saigoncentre.com.vn/vi/thuong-hieu/genki-sushi) |
+| B2-11 | SỢI | BAIKO KEN | [Baikohken (B2)](https://takashimaya-vn.com/en/exclusive-offer-for-takashimaya-members-additional-10-off-2/) |
+| B2-14 | BẾP THAN | TSUKOJI GRILL | [Tsukiji Nakajima Suisan Grilled Fish (B212)](https://takashimaya-vn.com/wp-content/uploads/2026/11/B2-100.jpg) |
+| B2-12 | SASA | TSUKOJI SUSHI | [Tsukiji Nakajima Suisan Sushi (B211)](https://takashimaya-vn.com/wp-content/uploads/2026/11/B2-100.jpg) |
+
+The display identity does not change the shop dimensions, fixture seed or circulation. These are matched analogues, not the real lease identifiers.
