@@ -111,3 +111,15 @@ it('keeps nine original furnishing seeds while installing the second artwork bat
   ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
   expect(rooms.find(s=>s.id==='L4-20')?.displayName).toBe('NHỊP');
 });
+
+it('exports the four next approved identities without relabelling unresolved bays',()=>{
+  const rooms=LEVELS.flatMap(level=>programme(level));
+  for(const [id,name,displayName] of [
+    ["B1-27","MẮT","OWNDAZE"],
+    ["L2-39","MÙA","CHARLES & NEAT"],
+    ["L2-41","RUBAN","LYNX"],
+    ["L5-02","LÁ CHANH","RẮC THÁI"],
+  ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
+  expect(rooms.find(s=>s.id==='L2-40')?.displayName).toBe('LỐI');
+  expect(rooms.find(s=>s.id==='L5-01')?.displayName).toBe('LỤC');
+});

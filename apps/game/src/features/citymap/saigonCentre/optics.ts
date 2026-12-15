@@ -88,7 +88,8 @@ function opticReturn(a: Atelier, s: Space, y: number, head: number, print: Print
   const end = rotated(s.front, s.width / 2, s.depth / 2, length, Math.PI / 2);
   a.block(end, 0, y + head + 0.41, -0.012, length, 0.82, 0.06, ink);
   a.block(end, 0, y + head - 0.008, -0.029, length, 0.031, 0.05, milk);
-  print.sign(a, end, 0, y + head + 0.396, -0.05, 1.941, 0.447, 'M Ắ T', 0xfff4df, 3, 1.55);
+  if(!print.suppliedSign(s.id,a,end,0,y+head+.396,-.051,.58))
+    print.sign(a, end, 0, y + head + 0.396, -0.05, 1.941, 0.447, 'M Ắ T', 0xfff4df, 3, 1.55);
   if (!close) return;
   const centre = -length * 0.5 + 2.723;
   a.block(end, centre, y + head * 0.5, -0.019, 5.27, head, 0.032, pale);
@@ -97,11 +98,19 @@ function opticReturn(a: Atelier, s: Space, y: number, head: number, print: Print
     if (Math.abs(x - centre) > 0.947 || Math.abs(x - centre) < 0.77)
       a.block(end, x, y + head * 0.5, -0.046, 0.035, head, 0.022, i % 8 === 3 ? satin : oak);
   }
-  for (const k of [-1, 1])
-    lightBox(a, end, centre + k * 1.628, y + 1.594, -0.082, 1.283, 1.973, k === 1 ? 'NẮNG' : 'MẮT', ink);
+  for (const k of [-1, 1]) {
+    const x=centre+k*1.628;
+    if(k<0 && print.hasSuppliedSign(s.id)){
+      a.block(end,x,y+1.594,-.082,1.283,1.973,.081,ink);
+      a.face(end,x,y+1.594,-.124,1.215,1.906,pale);
+      print.suppliedSign(s.id,a,end,x,y+1.594,-.128,.39);
+    }else lightBox(a,end,x,y+1.594,-.082,1.283,1.973,k===1?'NẮNG':'MẮT',ink);
+  }
   a.block(end, centre, y + 1.588, -0.073, 1.619, 1.256, 0.033, ink);
-  emblem(a, end, centre, y + 1.766, -0.115, 1.157, ice);
-  print.sign(a, end, centre, y + 1.301, -0.095, 1.072, 0.262, 'M Ắ T', 0xfff4df, 3, 1.38);
+  if(!print.suppliedSign(s.id,a,end,centre,y+1.614,-.101,.472)){
+    emblem(a, end, centre, y + 1.766, -0.115, 1.157, ice);
+    print.sign(a, end, centre, y + 1.301, -0.095, 1.072, 0.262, 'M Ắ T', 0xfff4df, 3, 1.38);
+  }
   a.block(end, centre, y + 0.119, -0.059, 5.288, 0.212, 0.078, graphite);
   a.block(end, centre, y + 0.251, -0.058, 5.28, 0.035, 0.046, satin);
 }
@@ -115,8 +124,10 @@ export function opticFront(a: Atelier, s: Space, y: number, top: number, print: 
   // glass. A blade turned towards arriving passengers marks the corner.
   a.block(b, 0, y + head + 0.41, 0.069, w, 0.82, 0.34, ink);
   a.block(b, 0, y + head - 0.016, 0.094, w, 0.042, 0.4, milk);
-  print.sign(a, b, -0.54, y + head + 0.394, -0.109, 2.37, 0.6, 'M Ắ T', 0xfff4df, 3, 1.64);
-  emblem(a, b, 0.976, y + head + 0.386, -0.135, 1.165, milk);
+  if(!print.suppliedSign(s.id,a,b,0,y+head+.394,-.112,.69)){
+    print.sign(a, b, -0.54, y + head + 0.394, -0.109, 2.37, 0.6, 'M Ắ T', 0xfff4df, 3, 1.64);
+    emblem(a, b, 0.976, y + head + 0.386, -0.135, 1.165, milk);
+  }
   for (const k of [-1, 1]) {
     const x = k * (w / 2 - 0.306);
     a.block(b, x, y + head * 0.5, 0.089, 0.615, head, 0.35, graphite);
@@ -132,7 +143,10 @@ export function opticFront(a: Atelier, s: Space, y: number, top: number, print: 
   }
   const blade = rotated(b, w / 2 - 0.31, -0.384, 0.714, Math.PI / 2);
   a.block(blade, 0, y + 2.68, 0, 0.716, 0.615, 0.11, ink);
-  for (const k of [-1, 1]) emblem(a, blade, 0, y + 2.68, k * 0.078, 0.588, ice);
+  for (const k of [-1, 1]){
+    if(!print.suppliedSign(s.id,a,blade,0,y+2.68,k*.078,.216,k>0))
+      emblem(a, blade, 0, y + 2.68, k * 0.078, 0.588, ice);
+  }
   if (close) {
     a.rug(b, 0, y + 0.019, 0.113, entry, 0.249, graphite);
     for (const k of [-1, 1]) a.rug(b, 0, y + 0.02, 0.113 + k * 0.089, entry, 0.012, satin);
@@ -232,8 +246,13 @@ function streetDisplay(c: Joinery, i: Item) {
   }
   const x = side * -0.73;
   a.block(b, x, y + 1.989, 0, 1.374, 0.461, 0.179, ink);
-  emblem(a, b, x, y + 1.989, -0.123, 0.782, milk);
-  c.mill.print.sign(a, b, x, y + 1.989, 0.097, 1.154, 0.301, 'M Ắ T', 0xffecd3, 3, 1.24, true);
+  if(c.mill.print.hasSuppliedSign(c.s.id)){
+    c.mill.print.suppliedSign(c.s.id,a,b,x,y+1.989,-.102,.37);
+    c.mill.print.suppliedSign(c.s.id,a,b,x,y+1.989,.097,.37,true);
+  } else {
+    emblem(a, b, x, y + 1.989, -0.123, 0.782, milk);
+    c.mill.print.sign(a, b, x, y + 1.989, 0.097, 1.154, 0.301, 'M Ắ T', 0xffecd3, 3, 1.24, true);
+  }
 }
 
 export function optics(c: Joinery, i: Item) {
@@ -248,7 +267,8 @@ export function optics(c: Joinery, i: Item) {
   if (kind === 'cash') {
     counter(a, b, y, d, ink, stone, satin, 1.015, 0);
     terminal(a, b, 0.31, y + 1.015, 0);
-    print.sign(a, b, 0, y + 0.613, -d / 2 - 0.003, 1.165, 0.269, 'M Ắ T', 0xfff2dc, 3);
+    if(!print.suppliedSign(c.s.id,a,b,0,y+.613,-d*.5-.006,.298))
+      print.sign(a, b, 0, y + 0.613, -d / 2 - 0.003, 1.165, 0.269, 'M Ắ T', 0xfff2dc, 3);
     a.block(b, -0.615, y + 1.158, -0.168, 0.237, 0.286, 0.022, ink);
     a.block(b, -0.615, y + 1.033, -0.168, 0.268, 0.035, 0.142, satin);
     return;
@@ -263,7 +283,8 @@ export function optics(c: Joinery, i: Item) {
       if (open && u * k === nw && k === -1) {
         handMirror(a, side, u * 0.737, y + ht, -0.153, 0.161, graphite);
         a.block(side, u * 0.341, y + ht + 0.119, -0.151, 0.154, 0.238, 0.028, ink);
-        print.sign(a, side, u * 0.341, y + ht + 0.126, -0.167, 0.136, 0.068, 'MẮT', 0xfff5ed, 3);
+        if(!print.suppliedSign(c.s.id,a,side,u*.341,y+ht+.126,-.169,.043))
+          print.sign(a, side, u * 0.341, y + ht + 0.126, -0.167, 0.136, 0.068, 'MẮT', 0xfff5ed, 3);
         continue;
       }
       const off = (n + u + 1) % 3;
@@ -272,7 +293,8 @@ export function optics(c: Joinery, i: Item) {
       trays(c, side, u * 0.576, y + ht + 0.078, -0.126, n + u + k + 2);
     }
     if (n === 10 || n === 14)
-      print.sign(a, side, 0, y + 0.476, -d / 2 - 0.002, 1.185, 0.197, 'M Ắ T', 0x392728, 3, 0.036);
+      if(!print.suppliedSign(c.s.id,a,side,0,y+.476,-d*.5-.006,.232))
+        print.sign(a, side, 0, y + 0.476, -d / 2 - 0.002, 1.185, 0.197, 'M Ắ T', 0x392728, 3, 0.036);
   }
   if (open) {
     a.block(b, 0, y + ht + 0.062, 0, b.width - 0.136, 0.116, 0.054, graphite);

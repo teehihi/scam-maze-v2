@@ -1,6 +1,10 @@
 // Public directory identities actually visible in the game. The internal
 // programme name and legacy variant seed still drive the original fit-out.
 export const storefrontAliases: Readonly<Record<string, string>> = {
+  'B1-27': "OWNDAZE",
+  'L2-39': "CHARLES & NEAT",
+  'L2-41': "LYNX",
+  'L5-02': "RẮC THÁI",
   'L2-31': "CALVIN CLYNE",
   'L2-30': "ARMANNO EXCHANGE",
   'L2-29': "PEDRÉ",

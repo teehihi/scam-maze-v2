@@ -564,3 +564,6 @@ NYKE was reviewed separately. [Nike](https://www.nike.com/vn/retail/s/nike-saigo
 
 ### Approved storefront batch 02: L1, L2 and L4
 - Nine supplied 3:1 PNGs on the existing fascia and optional existing side blade, with one high suspended board inside the open L1 café. No new floor obstructions, no doorway relocation and no redesign. The public aliases and L1/L2/L4 SVGs use the same names, while internal fit-out seeds are unchanged. See the [batch crosswalk](TENANT-CROSSWALK.md#verified-locations-for-approved-storefront-batch-02).
+
+### Approved storefront batch 03: B1, L2 and L5
+- Updated the existing OWNDAZE corner/return/blade and internal logos, two retail entrances on the L2 turn, and the RẮC THÁI restaurant fascia using the four original approved PNGs. Door and fitting footprints and naming seeds remain unchanged. The public aliases and B1/L2/L5 SVG labels were regenerated. Did not change LỤC or LỐI.

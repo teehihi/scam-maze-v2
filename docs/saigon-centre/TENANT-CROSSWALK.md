@@ -82,3 +82,14 @@ The first five form the Pasteur-side L2 fashion and footwear sequence from the e
 | L1-23 NẮNG | RuNằm | [RuNam Boutique, L1-7B (archived)](https://caferunam.com/vi/he-thong) |
 
 Nine original PNGs from [the approved Slack package](https://app.slack.com/archives/C0CRTBFTXMM/p1797349174991199). NHỊP and previous signs remain untouched.
+
+## Verified locations for approved storefront batch 03
+
+| Game bay | Approved name | Real reference and game anchor |
+| --- | --- | --- |
+| B1-27 MẮT | OWNDAZE | [OWNDAYS, B1-07](https://shopping.saigoncentre.com.vn/en/store-directory/owndays); Real B1-07 eyewear and the B1 service approach; reuse the glass corner and return wall. |
+| L2-39 MÙA | CHARLES & NEAT | [Charles & Keith, L2-23](https://shopping.saigoncentre.com.vn/vi/thuong-hieu/charles-keith); Opposite the fashion/shoes row in the same passage; same shoe use. |
+| L2-41 RUBAN | LYNX | [LYN, L2-25](https://shopping.saigoncentre.com.vn/en/store-directory/lyn); The return toward Zone A beside the distinct fashion bay; preserve bag-shop use. |
+| L5-02 LÁ CHANH | RẮC THÁI | [RAK Thai, L5-12](https://shopping.saigoncentre.com.vn/en/store-directory/rak-thai); The existing dining room next to the chicken restaurant on the slanted arcade; analogue to the adjacent real Thai venue. |
+
+All four source rasters from [the approved project package](https://app.slack.com/archives/C0CRTBFTXMM/p1797349773907279). LỤC L5-01 stays unchanged: the directory lists [Crystal Jade](https://shopping.saigoncentre.com.vn/en/store-directory/crystal-jade) and [Long Jing](https://shopping.saigoncentre.com.vn/en/store-directory/longjing-restaurant) at the same L5-13, and their historical/current occupancy differs. LỐI L2-40 also remains unchanged.
