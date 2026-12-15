@@ -408,6 +408,7 @@ function displayIsland(c: Joinery, item: Item) {
   else if (s.id === cnjUnit) cnjCaseFace(c,item,h);
   else if (s.id === stylo.unit) styloCasePlaque(c, item, h);
   else if (w > 1 && s.form === 'island') {
+    if (!(s.id==='B1-12' && c.mill.print.suppliedSign(s.id,a,b,0,y+h*.5,-d/2+.031,Math.min(.218,w*.23))))
     c.mill.print.sign(a, b, 0, y + h * 0.5, -d / 2 + 0.031, w * 0.78, 0.198, s.name, 0xfff5df, st.style, 0.75);
   }
 }

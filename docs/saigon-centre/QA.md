@@ -576,3 +576,5 @@ NYKE was reviewed separately. [Nike](https://www.nike.com/vn/retail/s/nike-saigo
 
 ### Approved batch 04 — L5
 - Installed the two original supplied PNGs for L5, updated public names and regenerated the plan. No doors, room polygons, props or fixture seed changes. See [evidence and held candidates](TENANT-CROSSWALK.md).
+
+- Signage batch 05: exact approved artwork at B2-17, the B2-27 counter plates, and B1-12 existing island header/counter. Keep all three counter placements and public routes; keep XYZ GRANDSTEP unchanged.

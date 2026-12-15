@@ -126,3 +126,14 @@ At the Pasteur-side return, the wider grilling venue comes before the smaller gr
 | L5-26 TIÊU | PEPPER PUNCH | [Pepper Lunch, L5-04](https://shopping.saigoncentre.com.vn/en/store-directory/pepper-lunch-vietnam) |
 
 [Approved source PNGs](https://app.slack.com/archives/C0CRTBFTXMM/p1797350206625669). Function and approach were compared; real lease numbers are not game codes.
+
+
+### Approved art batch 05 / B1 and B2
+
+| Game bay | Game identity | Branch reference | Fit basis |
+| --- | --- | --- | --- |
+| B2-17 | GẠO → CƠM TẤM MỘT DĨA | [Cơm Tấm Mộc (Takashimaya B2/B215)](https://takashimaya-vn.com/ngay-hoi-thanh-vien-giam-them-10-tren-tong-hoa-don-2/) | Game counterpart matched by use and approach, not assumed from unit number. |
+| B2-27 | CA CAO → MAROO STATION | [Marou Station (Takashimaya Food Maison B2)](https://maisonmarou.com/vi/pages/stores) | Game counterpart matched by use and approach, not assumed from unit number. |
+| B1-12 | LAVANDE → YVES ROCHEUX | [Yves Rocher (Takashimaya B1)](https://yvesrocher.vn/vn/dia-chi-cua-hang) | Game counterpart matched by use and approach, not assumed from unit number. |
+
+MAROO STATION is a counter-face treatment; it receives no new hanging fascia. Yves Rocheux reuses the two-sided island fascia. XYZ GRANDSTEP predates the sprint and is untouched.

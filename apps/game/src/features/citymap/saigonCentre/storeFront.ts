@@ -465,6 +465,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       }
       continue;
     }
+    if (s.id === 'B1-12' && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.365,sign>0)) continue;
     mill.print.sign(
       a,
       b,

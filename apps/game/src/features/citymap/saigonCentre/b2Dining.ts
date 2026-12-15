@@ -454,7 +454,8 @@ function displayFood(c: Joinery, i: Item) {
     c.mill.print.catinat(a,b,0,y+h*.535,edge-.068,.369);
   } else {
     a.block(b, 0, y + h * 0.535, edge - 0.037, mark, 0.364, 0.051, st.fascia);
-    c.mill.print.sign(a, b, 0, y + h * 0.537, edge - 0.068, mark - 0.131, 0.247, (s.id==='B2-29' || s.id==='B2-18' || s.id==='B2-36' ? s.displayName ?? s.name : s.name), st.logo, st.style, 0.92);
+    if (!(s.id==='B2-27' && c.mill.print.suppliedSign(s.id,a,b,0,y+h*.537,edge-.068,Math.min(.32,(mark-.12)/3))))
+    c.mill.print.sign(a, b, 0, y + h * 0.537, edge - 0.068, mark - 0.131, 0.247, (s.id==='B2-29' || s.id==='B2-18' || s.id==='B2-36' || s.id==='B2-17' ? s.displayName ?? s.name : s.name), st.logo, st.style, 0.92);
   }
   const caseSize = Math.min(w - 1.35, 6.4);
   if (caseSize < 0.59) return;
@@ -725,7 +726,7 @@ function barKit(c: Joinery, i: Item) {
         v - 0.095,
         pitch * 0.184,
         0.104,
-        s.id === 'B2-06' ? 'BEARD MAMA’S' : s.id === 'B2-05' ? 'BASKIN RABBITS' : (s.id==='B2-29' || s.id==='B2-18' || s.id==='B2-36' ? s.displayName ?? s.name : s.name),
+        s.id === 'B2-06' ? 'BEARD MAMA’S' : s.id === 'B2-05' ? 'BASKIN RABBITS' : (s.id==='B2-29' || s.id==='B2-18' || s.id==='B2-36' || s.id==='B2-17' || s.id==='B2-27' ? s.displayName ?? s.name : s.name),
         0xffe3aa,
         1,
         0.84,
@@ -747,7 +748,7 @@ function barKit(c: Joinery, i: Item) {
       -d * 0.47 - 0.07,
       Math.min(3.38, w - 0.317),
       0.452,
-      (s.id==='B2-18' || s.id==='B2-36') ? s.displayName ?? s.name : s.name,
+      (s.id==='B2-18' || s.id==='B2-36' || s.id==='B2-17') ? s.displayName ?? s.name : s.name,
       st.logo,
       st.style,
       1.13,
