@@ -344,14 +344,7 @@ export function bookHead(a: Atelier, d: Deck, s: Space, print: PrintRoom, detail
       a.block(b, k * (s.entry / 2 + 0.054), y + 1.542, -0.032, 0.061, 3.082, 0.028, gold);
     }
   }
-  const letters = 'TRANG',
-    colours = [0xef5e37, 0xffc630, 0x9dd64c, 0x48c9f4, 0x9287ec];
-  // +u points away from the reader's right when viewed from the corridor.
-  print.sign(a, b, 1.43, y + 3.54, -0.08, 1.991, 0.298, 'NHÀ SÁCH', 0xf9f3df, 3, 1.24);
-  for (let i = 0; i < letters.length; i++) {
-    const u = 0.179 - i * 0.507;
-    print.sign(a, b, u + 0.016, y + 3.578, -0.074, 0.461, 0.609, letters[i], 0x362720, 3, 0.01);
-    print.sign(a, b, u, y + 3.596, -0.084, 0.461, 0.609, letters[i], colours[i], 3, 1.47);
-  }
+  // Only the L4-14 facade artwork changes; the bay and directory keep their existing identity.
+  print.sahara(a, b, 0, y + 3.603, -0.084, 3.02 * 78 / 286);
   return 3.11;
 }

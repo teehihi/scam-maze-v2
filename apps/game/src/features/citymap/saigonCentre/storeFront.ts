@@ -112,19 +112,7 @@ function teaLintel(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
     a.block(f, 0, y + height + 0.037, margin - 0.068, w + 0.05, 0.076, 0.371, st.trim);
     a.block(f, 0, y + height - 0.016, margin - 0.073, w - 0.02, 0.025, 0.288, st.lamp);
     a.block(f, 0, y + h - 0.11, margin - 0.144, w - 0.048, 0.026, 0.078, brass);
-    mill.print.sign(
-      a,
-      f,
-      0,
-      y + height + cap * 0.52,
-      margin - 0.144,
-      Math.min(w * 0.727, 5.52),
-      0.499,
-      s.name,
-      0xfff3d9,
-      1,
-      1.39,
-    );
+    mill.print.phucLuoi(a, f, 0, y + height + cap * 0.52, margin - 0.144, Math.min(w * 0.43, cap - 0.22, 0.77));
     if (fine) {
       const n = Math.floor(w / 0.169);
       for (let j = 0; j < n; j++)

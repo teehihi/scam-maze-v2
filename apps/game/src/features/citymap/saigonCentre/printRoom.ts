@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { type Atelier, Finish, paint, type RectUV } from './atelier';
 import type { Bay } from './geometry';
+import saharaArt from './art/sahara-v3.png';
+import phucLuoiArt from './art/phuc-luoi-v3.png';
 
 /** A single 2048-square sheet of original letterforms and illustrations.
  * The 8 first columns share a baseline for the moving advertising strips. */
@@ -25,7 +27,9 @@ export function makePrintRoom(){
     let box=labels.get(key);
     if(!box){
       const i=labels.size,late=i>=288,n=late?i-288:i,cols=late?10:12;
-      const x=n%cols*170,y=(late?1584:672)+Math.floor(n/cols)*38;
+      // The bottom seven late rows reserve their first two cells for rendered logos.
+      const cell=late&&n>=50?52+(n-50)+2*Math.floor((n-50)/8):n;
+      const x=cell%cols*170,y=(late?1584:672)+Math.floor(cell/cols)*38;
       if(y+38>size)throw Error('Saigon Centre lettering sheet capacity exceeded');
       c.fillStyle='#fff';type(text,x+85,y+20,164,28,style);
       const width=Math.min(164,Math.ceil(c.measureText(text).width)+6);
@@ -131,6 +135,31 @@ export function makePrintRoom(){
   c.quadraticCurveTo(119,372,246,349);c.lineTo(340,436);c.lineTo(340,452);c.lineTo(0,452);c.fill();
   c.fillStyle='#fff3d5';type('É T É',170,397,212,48,1);
   c.restore();
+  const logoImages: HTMLImageElement[]=[];
+  function logo(src:string,legend:string,rect:readonly [number,number,number,number],crop:readonly [number,number,number,number]){
+    const [x,top,width,height]=rect;
+    const box=uv(...rect);
+    let image: HTMLImageElement|undefined;
+    return (a:Atelier,b:Bay,u:number,y:number,v:number,h:number)=>{
+      if(!image){
+        c.fillStyle='#fff3d5';
+        type(legend,x+width*.5,top+height*.5,width-12,Math.min(height*.7,45),3);
+        sheet.needsUpdate=true;
+        const pending=image=new Image();
+        logoImages.push(pending);
+        pending.onload=()=>{
+          // Crop only transparent padding from the approved V3 artwork.
+          c.clearRect(...rect);
+          c.drawImage(pending,...crop,...rect);
+          sheet.needsUpdate=true;
+        };
+        pending.src=src;
+      }
+      a.face(b,u,y,v,h*width/height,h,paint(0xffffff,Finish.sign,.34,.04,1.38),box);
+    };
+  }
+  const sahara=logo(saharaArt,'SAHARA',[12,1966,286,78],[72,128,1392,380]);
+  const phucLuoi=logo(phucLuoiArt,'PHÚC LƯỜI',[12,1780,275,171],[66,132,1020,632]);
   function portrait(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number){
     a.face(b,u,y,v,w,h,paint(0xffffff,Finish.sign,.38,.03,.42),portraitUV);
   }
@@ -143,6 +172,6 @@ export function makePrintRoom(){
   function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
     a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
   }
-  return {sheet,label,sign,poster,portrait,prints,get used(){return labels.size;},dispose(){sheet.dispose();canvas.width=canvas.height=1;}};
+  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;

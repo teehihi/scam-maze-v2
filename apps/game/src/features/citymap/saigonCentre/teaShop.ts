@@ -682,7 +682,7 @@ function counter(c: Joinery, i: Item) {
   terminal(a, b, w * 0.296, h, -0.045);
   const glassCase = w * 0.31;
   a.block(b, 0, y + 0.561, -0.483, w * 0.27, 0.511, 0.063, celadon);
-  mill.print.sign(a, b, 0, y + 0.561, -0.521, w * 0.231, 0.282, 'TRÀ MỘC', 0xffebbd, 1, 1.11);
+  mill.print.phucLuoi(a, b, 0, y + 0.561, -0.521, Math.min(w * 0.145, 0.405));
   const base = -w * 0.291;
   for (const k of [-1, 1]) {
     a.block(b, base + k * glassCase * 0.5, h + 0.409, 0, 0.034, 0.812, 0.728, brass);
@@ -848,7 +848,7 @@ export function teaCeiling(a: Atelier, d: Deck, s: Space, print: PrintRoom) {
     const center = y + fasciaBottom + 0.36;
     a.block(b, 0, center, face + 0.185, w - 0.323, 0.72, 0.37, celadon);
     a.block(b, 0, y + fasciaBottom - 0.013, face + 0.069, w - 0.44, 0.026, 0.052, amber);
-    print.sign(a, b, 0, center, face - 0.008, 4.304, 0.53, 'TRÀ MỘC', 0xffe9bb, 1, 1.33);
+    print.phucLuoi(a, b, 0, center, face - 0.008, 0.58);
     for (const k of [-1, 1]) a.block(b, k * 3.957, center, face - 0.009, 0.462, 0.016, 0.012, brass);
   }
 }
