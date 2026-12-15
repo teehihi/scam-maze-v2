@@ -67,10 +67,23 @@ export function sampleDraftStreetReflection(buildings:readonly CityBuilding[],pr
  }
  return bytes;
 }
-export function makeDraftStreetFinish(buildings:readonly CityBuilding[],props:readonly CityProp[],night:()=>number, light?:AlexSun, useStreetZones=true, street?:Pick<StreetIrradiance,"receiveFacade">) {
+export function makeDraftStreetFinish(buildings:readonly CityBuilding[],props:readonly CityProp[],night:()=>number, light?:AlexSun, useStreetZones=true) {
  const section=new StreetVisibility();
  const releases:(()=>void)[]=[];
- const materials=new Set<T.Material>();
+ const materials=new Set<T.MeshStandardMaterial>();
+ // The map, street layer and GLB uploads may become ready in any order.
+ // Rebinding the street must not replace the local visibility and probe hooks.
+ let street: Pick<StreetIrradiance,"receiveFacade"> | undefined;
+ const receive=(m:T.MeshStandardMaterial)=>{
+  if(street && !m.transparent)releases.push(street.receiveFacade(m,false));
+ };
+ const bindStreet=(next:typeof street)=>{
+  if(next===street)return;
+  for(const release of releases)release();
+  releases.length=0;
+  street=next;
+  if(street)for(const m of materials)receive(m);
+ };
  const probes=new Map<number,T.DataTexture>();
  const getProbe=(z:number)=>{
   const key=useStreetZones?alexReflectionZone(z):ORIGIN.z;
@@ -88,7 +101,7 @@ export function makeDraftStreetFinish(buildings:readonly CityBuilding[],props:re
   // borrow tree projection from the surrounding street, never old lot eaves.
   const illuminate=(m:T.MeshStandardMaterial)=>{
    section.apply(m,house);
-   if(street && !m.transparent)releases.push(street.receiveFacade(m,false));
+   receive(m);
    return m;
   };
   let localProbe:T.DataTexture|undefined;
@@ -133,5 +146,5 @@ export function makeDraftStreetFinish(buildings:readonly CityBuilding[],props:re
   if((Array.isArray(patched)?patched:[patched]).some(m=>m instanceof T.MeshStandardMaterial&&m.envMap&&m.envMap===localProbe))
    mesh.onBeforeRender=(_r,_s,_c,_g,m)=>{update(m);};
  };
- return {apply,dispose:()=>{for(const release of releases)release();releases.length=0;section.dispose();for(const m of materials)m.dispose();materials.clear();for(const probe of probes.values())probe.dispose();probes.clear();}};
+ return {apply,bindStreet,dispose:()=>{bindStreet(undefined);section.dispose();for(const m of materials)m.dispose();materials.clear();for(const probe of probes.values())probe.dispose();probes.clear();}};
 }

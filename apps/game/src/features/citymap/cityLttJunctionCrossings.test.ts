@@ -241,7 +241,8 @@ it("renders the saved zebra only, preserving the next junction's native paint an
     const mask=maskDraftNativePaving([street.environment,district.root],plan);
     const edits=plan.edits.filter(e=>e.after?.kind==="crosswalk");
     const streetPaint=new THREE.MeshStandardMaterial();
-    const details=mountDraftDetails(scene,{...plan,edits},()=>0,undefined,streetPaint);
+    const details=mountDraftDetails(scene,{...plan,edits},()=>0);
+    details.bindStreet({crossingPaint:streetPaint});
     scene.updateMatrixWorld(true);
     const paint=scene.getObjectByName("saigon-draft-review-details")!;
     const total=edits.reduce((n,e)=>n+crosswalkStripes(e.after!.points).length,0);
@@ -399,7 +400,23 @@ it("uses the approved outer pavers once in front of Bình Tây and leaves native
     expect(lips.children.length).toBeGreaterThan(0);
     const eastSide=(z:number)=>new THREE.Raycaster(new THREE.Vector3(-.4,.115,z),new THREE.Vector3(1,0,0),0,1.5);
     expect(eastSide(-84).intersectObject(lips,true)).toHaveLength(0);
-    expect([-88,-89,-90,-91].some(z=>eastSide(z).intersectObject(lips,true).length>0)).toBe(true);
+    // The surveyed export has an east walk starting near x=.35. The
+    // centre layout extends asphalt across the same probes. A curb belongs
+    // at a road/walk boundary and must never cross a continuous road.
+    const probes=[-88,-89,-90,-91];
+    const footpath=probes.filter(z=>surface.onSurface(.8,z,"sidewalk"));
+    const hits=probes.flatMap(z=>eastSide(z).intersectObject(lips,true));
+    if(footpath.length){
+      expect(footpath).toEqual(probes);
+      expect(hits.length).toBeGreaterThan(0);
+      for(const {point:{x,z}} of hits) {
+        expect(surface.onSurface(x-.135,z,"asphalt")).toBe(true);
+        expect(surface.onSurface(x+.135,z,"sidewalk")).toBe(true);
+      }
+    }else{
+      for(const z of probes)for(const x of [-.3,.35,.8])expect(surface.onSurface(x,z,"asphalt")).toBe(true);
+      expect(hits).toHaveLength(0);
+    }
     // Unrelated editor changes may move east-side props; the market/roadside
     // collision strips are still identical across native and approved paving.
     const marketSolids=(xs:typeof live.solids)=>xs.filter(p=>p.x1<-14 && p.z0<BINH_TAY_KEEP_CLEAR.z1 && p.z1>BINH_TAY_KEEP_CLEAR.z0);

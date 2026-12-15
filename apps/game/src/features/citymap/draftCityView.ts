@@ -107,7 +107,7 @@ export function editDraftNativeHouses(roots:T.Object3D[],plan:DraftCityPlan){
 
 const markMaterial=()=>new T.MeshStandardMaterial({color:'#dccda5',roughness:.86,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 
-export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:((x:number,z:number)=>number), localLight?: {city:Pick<City,"buildings"|"props">;night:()=>number;sun?:AlexSun;street?:Pick<import("./streetIrradiance").StreetIrradiance,"receiveFacade">}, crossingPaint?:T.MeshStandardMaterial){
+export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:((x:number,z:number)=>number), localLight?: {city:Pick<City,"buildings"|"props">;night:()=>number;sun?:AlexSun}){
  const group=new T.Group();group.name='saigon-draft-review-details';root.add(group);
  const walls=draftWallImages();
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(walls.register);
@@ -122,10 +122,10 @@ export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:(
   return pending;
  };
  let disposed=false;
- const finish=localLight&&makeDraftStreetFinish(localLight.city.buildings,localLight.city.props,localLight.night,localLight.sun, new URLSearchParams(window.location.search).get('alexReflection')!=='single',localLight.street);
+ const finish=localLight&&makeDraftStreetFinish(localLight.city.buildings,localLight.city.props,localLight.night,localLight.sun, new URLSearchParams(window.location.search).get('alexReflection')!=='single');
  // Group the original stripe transforms by block. Keep the surveyed height
  // and width of each landing, including grades on the canal approaches.
- const paint=crossingPaint ?? markMaterial();
+ const crossings:T.InstancedMesh<T.PlaneGeometry,T.MeshStandardMaterial>[]=[];
  const stripeTiles=new Map<string,T.Matrix4[]>();
  const stripe=new T.Object3D();
  stripe.rotation.order='YXZ';
@@ -194,16 +194,31 @@ export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:(
  }
  const releaseTemplates=()=>{walls.release();templates.clear();};
  if(stripeTiles.size){
-  const geometry=new T.PlaneGeometry();
+  const geometry=new T.PlaneGeometry(), paint=markMaterial();
   for(const [tile,transforms] of stripeTiles){
    const batch=new T.InstancedMesh(geometry,paint,transforms.length);
    batch.name="approved-crosswalk:"+tile;
    transforms.forEach((matrix,index)=>batch.setMatrixAt(index,matrix));
    batch.receiveShadow=true;
    batch.computeBoundingSphere();
+   crossings.push(batch);
    group.add(batch);
   }
  }
+ // The editor can render these meshes without the city. In gameplay the
+ // street layer lends its paint and shadow field to the loaded details.
+ let ownPaint:T.MeshStandardMaterial|undefined=crossings[0]?.material;
+ const bindStreet=(layer:{
+  streetLighting?: Pick<import("./streetIrradiance").StreetIrradiance,"receiveFacade">;
+  crossingPaint?: T.MeshStandardMaterial;
+ })=>{
+  if(disposed)return;
+  finish?.bindStreet(layer.streetLighting);
+  if(!layer.crossingPaint)return;
+  for(const stripe of crossings)stripe.material=layer.crossingPaint;
+  ownPaint?.dispose();
+  ownPaint=undefined;
+ };
  const ready=Promise.all(pending).finally(releaseTemplates);
- return {solids,loaded,failed,visualModels,ready,stop:()=>{disposed=true;releaseTemplates();finish?.dispose();}};
+ return {solids,loaded,failed,visualModels,ready,bindStreet,stop:()=>{disposed=true;releaseTemplates();finish?.dispose();}};
 }

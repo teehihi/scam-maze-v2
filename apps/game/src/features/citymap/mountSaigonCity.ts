@@ -256,8 +256,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     const layout=review&&withDraftCity(originalCity,review);
     const city=layout?.city??originalCity;
     const isBridge=!!review && hasThiNgheGrade(city);
-    const houseGround=(x:number,z:number)=>isBridge?thiNgheGradeAt(x,z):0;
-    const houseRoofs=review?editedRoofs(review,houseGround,previewStreetHouseVariants()):[];
+    const houseRoofs=review?editedRoofs(review,isBridge?thiNgheGradeAt:()=>0,previewStreetHouseVariants()):[];
     const nativeRoots=[engine.street.environment,engine.districts.root];
     const native=review&&editDraftNativeHouses(nativeRoots,review);
     const nativePaving=review&&maskDraftNativePaving(nativeRoots,review);
@@ -446,9 +445,10 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       if(new URLSearchParams(location.search).get("alexSun")!=="0"){
         alexSun=makeAlexSun(engine.renderer,()=>engine.atmosphere.sunDir,()=>engine.atmosphere.skyMat.uniforms.uCloudCover.value);
       }
-      draftDetails=mountDraftDetails(root,review,houseGround,{city,night:()=>engine.atmosphere.state.nightFactor,sun:alexSun,street:layer.streetLighting},layer.crossingPaint);
+      draftDetails=mountDraftDetails(root,review,(x,z)=>isBridge?thiNgheGradeAt(x,z):0,{city,night:()=>engine.atmosphere.state.nightFactor,sun:alexSun});
       const ground=(x:number,z:number)=>(isBridge?thiNgheGradeAt(x,z):0)+
         (layer.surface?.onSurface(x,z,"sidewalk") || (!layer.surface?.onSurface(x,z) && x>=0 && x<5) ? CURB_HEIGHT : 0);
+      draftDetails.bindStreet(layer);
       draftProps=mountDraftProps(root,review,ground,software,layer.draftMovedTrees,layer.surface,
         [...city.buildings.filter(b=>!b.walkable),...protectedSolidRects,...draftDetails.solids]);
       engine.citySolids.push(...draftDetails.solids,...draftProps.solids);
@@ -895,9 +895,9 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           engine.traffic.audio.setRainOnGlass(showroomGlassRain(x,earY,z,
             air.windX * air.windStrength, air.windZ * air.windStrength));
         }
+        updateParking?.();
         if(alexAssetsReady)alexSun?.update(x,z,elapsedSeconds);
         const { nightFactor, wetness, timeOfDay, rainIntensity } = engine.atmosphere.state;
-        updateParking?.();
         layer.update(x, z, nightFactor, wetness, elapsedSeconds, rainIntensity, engine.atmosphere.sunDir);
         draftProps?.update(elapsedSeconds,nightFactor);
         thiNgheBridge?.update(x,z);

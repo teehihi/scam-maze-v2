@@ -6,10 +6,10 @@ import { roofRaster } from "../../../scripts/bakeStreetVisibility.ts";
 import { CityRainShelterField } from "../testbus/openworld/world/cityRainShelterField";
 import { HOUSES } from "../map-editor/houses";
 import { editedRoofs, nativeSurveyShift } from "./streetRoofs";
-import type { DraftCityPlan } from "./draftCityPlan";
+import { activeSaigonMap } from "./draftCityView";
 import { reachesSun } from "./canopyScatter";
 
-const plan=JSON.parse(readFileSync("src/features/citymap/saigonMap741.json","utf8")) as DraftCityPlan;
+const plan=activeSaigonMap("")!;
 const house=(type:string)=>plan.edits.find(e=>!e.before&&e.after?.houseType===type)!;
 
 describe("the roofs of the edited street",()=>{

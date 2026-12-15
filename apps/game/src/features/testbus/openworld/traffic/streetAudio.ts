@@ -446,7 +446,7 @@ export class SaigonStreetAudio {
   /** Update continuous tire spray / Doppler pass-by hiss from nearby moving traffic. */
   updateFrame(
     dt: number,
-    wetness: number,
+    surfaceWetness: number,
     listenerX: number,
     listenerZ: number,
     vehicles: readonly VehicleAgent[],
@@ -454,6 +454,9 @@ export class SaigonStreetAudio {
   ) {
     this.simTime += dt;
     if (!this.ctx || !this.wetNoiseGain || !this.wetNoiseFilter || this.ctx.state !== "running") return;
+    // Tire spray follows the free water on the road. Listener shelter is
+    // applied at the filter, after the street and indoor transmission gains.
+    const wetness = this.film ?? surfaceWetness;
     this.ambientGain?.gain.setTargetAtTime(this.ambientLevel * 0.5, this.ctx.currentTime, 0.6);
     // Out on the street somebody honks every few seconds, as on any Saigon street (one random nearby vehicle).
     if (this.ambientLevel > 0.5) {
@@ -482,14 +485,13 @@ export class SaigonStreetAudio {
     }
 
     const dryWhoosh = Math.min(0.055, energy * 0.022);
-    const film = this.film ?? wetness;
-    const wetSpray = film * Math.min(0.16, energy * 0.075);
-    const targetGain = (dryWhoosh + wetSpray) * (1 - .49 * this.shelter);
-    const targetFreq = (850 + film * 1100 + fastestSpeed * 45) * (1 - .36 * this.shelter);
+    const wetSpray = wetness * Math.min(0.16, energy * 0.075);
+    const targetGain = dryWhoosh + wetSpray;
+    const targetFreq = 850 + wetness * 1100 + fastestSpeed * 45;
 
     const now = this.ctx.currentTime;
-    this.wetNoiseGain.gain.setTargetAtTime(targetGain, now, 0.12);
-    this.wetNoiseFilter.frequency.setTargetAtTime(targetFreq, now, 0.15);
+    this.wetNoiseGain.gain.setTargetAtTime(targetGain * (1 - .49 * this.shelter), now, 0.12);
+    this.wetNoiseFilter.frequency.setTargetAtTime(targetFreq * (1 - .36 * this.shelter), now, 0.15);
   }
 
   private computeStereoPan(
