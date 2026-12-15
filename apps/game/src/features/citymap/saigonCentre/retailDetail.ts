@@ -4,9 +4,12 @@ import camera1 from './cameraArt/mirrorless.json';
 import camera2 from './cameraArt/pocket.json';
 import camera3 from './cameraArt/instant-mini.json';
 import camera4 from './cameraArt/instant-square.json';
+import camera5 from './cameraArt/medium-format.json';
+import camera6 from './cameraArt/wide-film.json';
+import camera7 from './cameraArt/half-format.json';
 // Authored V3 camera meshes at 0.1 mm positional precision. The optional tray is not included.
 type EncodedPart = [rgb: number, finish: number, rough: number, metal: number, verts: string, faces: string];
-const cameraMeshes = [camera0, camera1, camera2, camera3, camera4] as EncodedPart[][];
+const cameraMeshes = [camera0, camera1, camera2, camera3, camera4, camera5, camera6, camera7] as EncodedPart[][];
 
 type Ready = { skin: ReturnType<typeof paint>; vertices: V3[]; normals: V3[]; indices: number[] };
 const meshes = new Map<number, Ready[]>();
@@ -25,14 +28,27 @@ function addCamera(a:Atelier,n:number,x:number,y:number,z:number,yaw:number) {
   if(!parts){ parts=cameraMeshes[n].map(decode);meshes.set(n,parts); }
   for(const part of parts) a.retailMesh(part.vertices,part.normals,part.indices,part.skin,[x,y,z],yaw);
 }
-export function detailedCameraKioskStock(a: Atelier, variant:number) {
-  const base=paint(0x313a36,Finish.enamel,.48);
-  const card=paint(0xdcccb0,Finish.enamel,.61);
-  for(let j=0;j<5;j++){
-    const index=(j+variant)%5, x=(j-2)*.174;
-    const z=j%2 ? .016 : -.025;
-    a.box(x,.012,z,.147,.024,.169,base);
-    a.box(x,.007,z-.100,.107,.013,.029,card);
-    addCamera(a,index,x,.024,z,[.11,-.09,0,.14,-.12][j]);
+// Five stands per run, with eight camera types across the kiosk.
+export const cameraShelfAssortments = [
+  [0, 5, 2, 6, 3],
+  [4, 0, 7, 1, 5],
+  [3, 6, 1, 7, 4],
+  [2, 4, 5, 3, 6],
+  [7, 2, 6, 1, 0],
+] as const;
+
+export function detailedCameraKioskStock(a: Atelier, variant: number) {
+  const base = paint(0x313a36, Finish.enamel, .48);
+  const card = paint(0xdcccb0, Finish.enamel, .61);
+  const count = cameraShelfAssortments.length;
+  const assortment = cameraShelfAssortments[((variant % count) + count) % count];
+  for (let j = 0; j < assortment.length; j++) {
+    const index = assortment[j], x = (j - 2) * .174;
+    const z = j % 2 ? .016 : -.025;
+    const width = index === 6 ? .167 : index === 5 ? .158 : .147;
+    a.box(x, .012, z, width, .024, .169, base);
+    a.box(x, .007, z - .100, .107, .013, .029, card);
+    const yaw = [.11, -.09, 0, .14, -.12][j];
+    addCamera(a, index, x, .024, z, index === 5 || index === 6 ? yaw * .35 : yaw);
   }
 }

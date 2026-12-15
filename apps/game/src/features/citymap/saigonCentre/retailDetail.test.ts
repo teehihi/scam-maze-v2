@@ -1,12 +1,12 @@
 import { Group, Mesh, ShaderMaterial } from 'three';
 import { expect, it } from 'vitest';
 import { Atelier } from './atelier';
-import { detailedCameraKioskStock } from './retailDetail';
+import { cameraShelfAssortments, detailedCameraKioskStock } from './retailDetail';
 
 it('keeps the five FUJIFRAME camera arrangements on the existing shelf', () => {
   const material = new ShaderMaterial();
   try {
-    for (let arrangement = 0; arrangement < 5; arrangement++) {
+    for (let arrangement = 0; arrangement < cameraShelfAssortments.length; arrangement++) {
       const stock = new Atelier();
       detailedCameraKioskStock(stock, arrangement);
       const parent = new Group();
@@ -30,4 +30,10 @@ it('keeps the five FUJIFRAME camera arrangements on the existing shelf', () => {
   } finally {
     material.dispose();
   }
+});
+
+it('rotates eight distinct designs without adding stands to any shelf', () => {
+  expect(cameraShelfAssortments.map(shelf => shelf.length)).toEqual([5, 5, 5, 5, 5]);
+  expect(cameraShelfAssortments.every(shelf => new Set(shelf).size === 5)).toBe(true);
+  expect([...new Set(cameraShelfAssortments.flat())].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
 });
