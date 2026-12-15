@@ -369,7 +369,10 @@ export function trainingWall(c: Joinery, i: Item) {
   a.block(b, 0, y + 0.198, 0, w, 0.39, d, st.cabinetry);
   a.block(b, 0, y + 2.677, 0, w, 0.263, d, feature ? black : st.fascia);
   a.block(b, 0, y + 2.54, -d / 2 + 0.077, w - 0.081, 0.017, 0.047, stripe);
-  mill.print.sign(a, b, 0, y + 2.68, -d / 2 - 0.004, w - 0.14, 0.191, s.name, 0xfff6e7, st.style);
+  const label = s.id === 'L3-38'
+    ? ['GIÀY CHẠY', 'ĐỆM ÊM', 'TẬP LUYỆN'][i.number % 3]
+    : s.name;
+  mill.print.sign(a, b, 0, y + 2.68, -d / 2 - 0.004, w - 0.14, 0.191, label, 0xfff6e7, st.style);
   for (let j = 0; j <= bays; j++) {
     const x = (j - bays / 2) * step;
     a.block(b, x, y + 1.46, 0, 0.041, 2.181, d - 0.037, border);
@@ -425,7 +428,11 @@ export function sportsTable(c: Joinery, i: Item) {
   runningSelection(c, b, low, y + 0.682, -0.096, w * 0.349, s.variant + 2);
   for (const k of [-1, 1]) {
     const side = rotated(b, 0, k * (d / 2 - 0.022), w, k === 1 ? Math.PI : 0);
-    c.mill.print.sign(a, side, 0, y + 0.398, 0.007, w - 0.22, 0.235, s.name, st.logo, st.style);
+    if (s.id === 'L3-38') {
+      const logoHeight = Math.min(.184,(w-.31)*47/192);
+      a.block(side,0,y+.398,.005,logoHeight*192/47+.11,logoHeight+.067,.021,warm);
+      c.mill.print.basics(a,side,0,y+.398,-.008,logoHeight);
+    } else c.mill.print.sign(a, side, 0, y + 0.398, 0.007, w - 0.22, 0.235, s.name, st.logo, st.style);
   }
 }
 

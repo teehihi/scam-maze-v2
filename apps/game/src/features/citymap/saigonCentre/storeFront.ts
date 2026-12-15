@@ -54,6 +54,7 @@ const hermooseCopper = paint(0x9f4c31, Finish.enamel, .43);
 const bearberryIndigo = paint(0x192c53, Finish.enamel, .46);
 const rabbitsPink = paint(0xbc416d, Finish.enamel, .40);
 const coutureBronze = steel(0xa48047, .43);
+const runningNavy = paint(0x172c54, Finish.enamel, .43);
 const glassEdge = glass(0x407578, 0.48);
 
 function service(a: Atelier, b: Bay, y: number, h: number, depth: number) {
@@ -163,8 +164,9 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   const leafys = s.id === 'L3-44', joMelon = s.id === 'L1-14';
   const longjump = s.id === 'L1-11', caratier = s.id === 'L1-10', chanelle = s.id === 'L1-20';
   const versnake = s.id === 'L2-18', rabbits = s.id === 'B2-05';
-  const rail = rabbits ? rabbitsPink : versnake ? coutureBronze : bossy || chanelle ? blackOut : lacrocs ? lacrocsGreen : joMelon ? perfumeInk : longjump ? longjumpGreen : st.trim;
-  const head = bossy || chanelle || versnake ? blackOut : leafys ? denimWalnut : (beard || unicoolEntrance || lacrocs || joMelon || longjump || caratier || rabbits) ? plaster : st.fascia;
+  const basics = s.id === 'L3-38';
+  const rail = basics ? runningNavy : rabbits ? rabbitsPink : versnake ? coutureBronze : bossy || chanelle ? blackOut : lacrocs ? lacrocsGreen : joMelon ? perfumeInk : longjump ? longjumpGreen : st.trim;
+  const head = bossy || chanelle || versnake ? blackOut : leafys ? denimWalnut : (beard || unicoolEntrance || lacrocs || joMelon || longjump || caratier || rabbits || basics) ? plaster : st.fascia;
   a.block(b, 0, y + lh + cap * 0.5, 0.099, w, cap, 0.268, head);
   a.block(b, 0, y + lh + 0.015, 0.057, w, 0.062, 0.461, rail);
   if (s.use === 'wc') {
@@ -228,6 +230,16 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
       a.block(b,k*w*.326,cy,-.044,w*.195,.017,.018,coutureBronze);
       a.block(b,k*w*.398,cy,-.046,.068,.068,.023,coutureBronze);
     }
+  } else if (basics) {
+    const cy = y + lh + cap * .53;
+    const height = Math.min(.74,cap*.69);
+    const plate = height * 192 / 47 + .36;
+    a.block(b,0,cy,-.057,plate,height+.20,.061,plaster);
+    mill.print.basics(a,b,0,cy,-.094,height);
+    // Recessed-looking enamel rails carry the running-store accent, not LED strips.
+    for (const k of [-1,1]) {
+      a.block(b,k*(plate*.5+.73),cy,-.044,1.02,.025,.021,runningNavy);
+    }
   } else if (rabbits) {
     mill.print.baskinRabbits(a,b,0,y+lh+cap*.50,-.041,Math.min(.97,cap*.78));
   } else if (beard) {
@@ -256,7 +268,7 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   }
   if (!fine) return lh;
   const entrance = s.entry * 0.5;
-  const quietFrame = bossy || lacrocs || leafys || joMelon || longjump || chanelle || versnake || s.id === 'L3-28';
+  const quietFrame = bossy || lacrocs || leafys || joMelon || longjump || chanelle || versnake || basics || s.id === 'L3-28';
   if (bossy) {
     // Keep the screen behind the glazing and clear of the door and mannequins.
     const screenU = -(w * .5 - .62);
@@ -272,7 +284,7 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   }
   a.block(b, 0, y + h - 0.116, -0.046, w - 0.051, 0.033, 0.027, rail);
   for (const k of [-1, 1]) {
-    a.block(b, k * (w * 0.5 - 0.083), y + lh * 0.5, 0.121, 0.158, lh, 0.342, bossy || chanelle || versnake ? blackOut : longjump ? longjumpGreen : lacrocs || joMelon ? plaster : leafys ? denimWalnut : st.fascia);
+    a.block(b, k * (w * 0.5 - 0.083), y + lh * 0.5, 0.121, 0.158, lh, 0.342, bossy || chanelle || versnake ? blackOut : longjump ? longjumpGreen : lacrocs || joMelon || basics ? plaster : leafys ? denimWalnut : st.fascia);
     a.block(b, k * (entrance + 0.042), y + lh * 0.5, 0.117, 0.088, lh, 0.304, rail);
     if (!food && !quietFrame) {
       a.block(b, k * (w * 0.5 - 0.193), y + lh * 0.5, 0.033, 0.027, lh, 0.04, st.lamp);
@@ -576,11 +588,12 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
     if (s.variant % 3 === 0 && use !== 'wc' && form !== 'portal') {
       const u = w * 0.5 - 0.053;
       const beard = s.id === 'B2-06';
-      a.block(b, u, y + 2.665, -0.37, 0.082, 0.819, 0.828, beard ? bakeryHoney : s.id === 'L1-10' ? caratierRed : s.id === 'L1-20' ? blackOut : s.id === 'L2-18' || s.id === 'B2-05' ? plaster : st.fascia);
+      a.block(b, u, y + 2.665, -0.37, 0.082, 0.819, 0.828, beard ? bakeryHoney : s.id === 'L1-10' ? caratierRed : s.id === 'L1-20' ? blackOut : s.id === 'L2-18' || s.id === 'B2-05' || s.id === 'L3-38' ? plaster : st.fascia);
       for (const k of [-1, 1]) {
         const sign = rotated(b, u, -0.37, 0.76, (k * Math.PI) / 2);
         if (beard) mill.print.beardMamas(a,sign,0,y+2.665,-0.048,0.55);
         else if (s.id === 'L1-03') mill.print.vuituoiMark(a,sign,0,y+2.665,-0.048,.47);
+        else if (s.id === 'L3-38') mill.print.basics(a,sign,0,y+2.665,-0.048,.151);
         else if (s.id === 'L2-18') mill.print.versnake(a,sign,0,y+2.665,-0.048,.54);
         else if (s.id === 'B2-05') mill.print.baskinRabbits(a,sign,0,y+2.665,-0.048,.46);
         else if (s.id === 'L1-20') mill.print.chanelleMark(a,sign,0,y+2.665,-0.048,.34);
