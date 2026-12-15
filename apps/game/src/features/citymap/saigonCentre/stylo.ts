@@ -2,9 +2,10 @@ import { type Atelier, axis, Finish, light, nickel, paint, porcelain, steel } fr
 import type { Joinery } from './casework';
 import type { Item } from './fit';
 import { arc, form } from './forms';
+import { styleByCnjName } from './programme';
 import type { Scheme } from './shopStyles';
 
-export const stylo = { unit: 'B1-11', name: 'STYLO' } as const;
+export const stylo = { unit: 'B1-11', name: styleByCnjName } as const;
 const gold = steel(0xaa7e4e, .43);
 const charcoal = paint(0x29272b, Finish.enamel, .47);
 const oyster = paint(0xf0e2cd, Finish.stone, .43);
@@ -49,7 +50,7 @@ export function styloStock(c: Joinery, i: Item, boxBase: number) {
   const step = (b.width-.18)/count;
   for (let j = 0; j < count; j++) {
     const variant = (i.number+j)%3;
-    c.put('STYLO tray '+variant,a=>styloTray(a,variant),b,((j+.5)/count-.5)*(b.width-.18),
+    c.put('B1-11 jewelry tray '+variant,a=>styloTray(a,variant),b,((j+.5)/count-.5)*(b.width-.18),
       boxBase+.003,0,Math.min(1,step/.68),1,Math.min(1,(depth-.13)/.40));
   }
 }
@@ -58,7 +59,7 @@ export function styloCasePlaque(c: Joinery, i: Item, h: number) {
   const { a, y, mill } = c;
   const { b, depth } = i;
   const front = -depth*.5 + .014;
-  const badge = Math.min(1.17,b.width*.63);
+  const badge = Math.min(1.59,b.width*.63);
   a.block(b,0,y+h*.44,front+.018,badge,.24,.028,charcoal);
   mill.print.sign(a,b,0,y+h*.443,front-.002,badge-.14,.159,stylo.name,0xffefd9,1,.42);
   if (b.width < 2) return;

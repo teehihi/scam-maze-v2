@@ -163,6 +163,8 @@ function foodHall({ bay, core, wc, along, island }: Drawing) {
   island('pantry', 'MUỐI', -10.21, 25.84, -2.55, 27.2);
 }
 
+export const styleByCnjName = 'Style by CNJ';
+
 function accessories({ bay, wc, core, along, island }: Drawing) {
   // Lower department store. Eyewear and shoe boxes ring the eastern arcade.
   core(-22.25, -43.98, 19.83, -10.88);
@@ -175,7 +177,7 @@ function accessories({ bay, wc, core, along, island }: Drawing) {
   along('fashion', 'SỒI', 30.81, 38.39, 8.9, 'department');
   along('denim', 'TRIỀU', 38.47, 47.46, 8.9, 'department');
   along('fashion', 'MƯA', 47.54, 58.1, 7.74, 'department');
-  island('jewels', 'STYLO', -50.78, -29.94, -46.76, -19.44, 'W', 'BẠC');
+  island('jewels', styleByCnjName, -50.78, -29.94, -46.76, -19.44, 'W', 'BẠC');
   island('cosmetics', 'LAVANDE', -38.87, -29.68, -33.81, -22.82, 'E');
   island('perfume', 'ÉAU', -38.87, -21.31, -33.81, -15.22, 'E');
   island('bags', 'NEIGE', -31.16, -15.29, -26.88, -9.62, 'E');

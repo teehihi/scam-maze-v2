@@ -6,11 +6,12 @@ import { LEVELS } from './plan';
 import { programme } from './programme';
 import { stylo, styloTray } from './stylo';
 
-it('fits every STYLO display into the existing B1 jewelry cases', () => {
+it('fits every Style by CNJ display into the existing B1 jewelry cases', () => {
   const level = LEVELS.find(d => d.label === 'B1')!;
   const room = furnish(programme(level).find(s => s.id === stylo.unit)!);
   const cases = room.items.filter(i => i.kind === 'sales');
-  expect(room.s.name).toBe(stylo.name);
+  expect(room.s.name).toBe('Style by CNJ');
+  expect(stylo.name).toBe(room.s.name);
   expect(room.s.use).toBe('jewels');
   expect(cases).toHaveLength(6);
   const mat = new ShaderMaterial();
