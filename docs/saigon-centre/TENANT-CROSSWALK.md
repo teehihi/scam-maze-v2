@@ -104,3 +104,14 @@ MẠCH is the bakery on the Food Maison run before Zone A, not an island. BÒ Đ
 | B2-18 MẠCH | YUMAZAKI | [Yamazaki, Takashimaya B2](https://takashimaya-vn.com/en/happy-takashimaya-10th-anniversary/) |
 
 [Approved source PNGs](https://app.slack.com/archives/C0CRTBFTXMM/p1797350206625669). Function and approach were compared; real lease numbers are not game codes.
+
+## Verified batch 04 storefronts on L3
+
+In the inner-atrium row opposite the adidas-side frontage, a wider fashion shop precedes a smaller sports store before the restroom bend in the archived layout. Keep the adjacent already approved ADISTRIDE and other sports shops unchanged.
+
+| Game bay | Approved public name | Official branch reference |
+| --- | --- | --- |
+| L3-36 MỊN | GIORDANOVA LADIES | [Giordano Ladies, L3-33/34/35](https://shopping.saigoncentre.com.vn/vi/thuong-hieu) |
+| L3-37 SỌC | FIVA | [FILA, L3-36](https://shopping.saigoncentre.com.vn/en/store-directory/fila) |
+
+[Approved source PNGs](https://app.slack.com/archives/C0CRTBFTXMM/p1797350206625669). Function and approach were compared; real lease numbers are not game codes.
