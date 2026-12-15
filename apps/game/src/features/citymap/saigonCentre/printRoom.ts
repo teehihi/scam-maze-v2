@@ -3,19 +3,20 @@ import { type Atelier, Finish, paint, type RectUV } from './atelier';
 import type { Bay } from './geometry';
 import saharaArt from './art/sahara-v3.png';
 import phucLuoiArt from './art/phuc-luoi-v3.png';
+import unicoolArt from './art/unicool-v3.png';
 
-/** A single 2048-square sheet of original letterforms and illustrations.
- * The 8 first columns share a baseline for the moving advertising strips. */
+/** Moving strips occupy eight columns of the 2048 px sheet.
+ * The paired L4 pictograms occupy a separate bottom margin. */
 export function makePrintRoom(){
-  const size=2048,canvas=document.createElement('canvas');
-  canvas.width=canvas.height=size;
+  const size=2048,sheetHeight=2224,canvas=document.createElement('canvas');
+  canvas.width=size;canvas.height=sheetHeight;
   const c=canvas.getContext('2d')!;
   const sheet=new T.CanvasTexture(canvas);
   sheet.name='Saigon Centre • lettering';
   sheet.anisotropy=4;
   const labels=new Map<string,RectUV>(),prints:RectUV[]=[];
   const uv=(x:number,y:number,w:number,h:number):RectUV=>
-    [(x+1)/size,1-(y+h-1)/size,(x+w-1)/size,1-(y+1)/size];
+    [(x+1)/size,1-(y+h-1)/sheetHeight,(x+w-1)/size,1-(y+1)/sheetHeight];
   function type(text:string,x:number,y:number,width:number,px:number,style=0){
     c.textAlign='center';c.textBaseline='middle';
     c.font=style===1?'500 '+px+'px Georgia, serif':style===2?'italic 600 '+px+'px Georgia, serif':
@@ -160,18 +161,31 @@ export function makePrintRoom(){
   }
   const sahara=logo(saharaArt,'SAHARA',[12,1966,286,78],[72,128,1392,380]);
   const phucLuoi=logo(phucLuoiArt,'PHÚC LƯỜI',[12,1780,275,171],[66,132,1020,632]);
+  const unicool=logo(unicoolArt,'UNICOOL',[12,2056,161,158],[287,52,578,568]);
+  // Original folded garment on the left-hand square.
+  const garmentUV=uv(190,2056,158,158);
+  c.save();c.translate(190,2056);c.fillStyle='#d60a13';c.fillRect(0,0,158,158);
+  c.fillStyle='#fff7ef';c.beginPath();c.moveTo(30,101);c.lineTo(73,40);
+  c.lineTo(124,59);c.lineTo(83,120);c.closePath();c.fill();
+  c.strokeStyle='#d60a13';c.lineWidth=6;c.beginPath();c.moveTo(54,68);
+  c.lineTo(95,83);c.lineTo(113,60);c.stroke();c.restore();
+  function unicoolGarment(a:Atelier,b:Bay,u:number,y:number,v:number,h:number){
+    a.face(b,u,y,v,h,h,paint(0xffffff,Finish.sign,.34,.04,1.38),garmentUV);
+  }
+
   function portrait(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number){
     a.face(b,u,y,v,w,h,paint(0xffffff,Finish.sign,.38,.03,.42),portraitUV);
   }
   function sign(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,text:string,
     rgb=0xfff8e6,style=0,glow=1.27,inside=false){
     const uv=label(text,style);
-    const aspect=(uv[2]-uv[0])/(uv[3]-uv[1]);
+    // Preserve the original text dimensions when extra artwork extends the atlas vertically.
+    const aspect=((uv[2]-uv[0])*size)/((uv[3]-uv[1])*sheetHeight);
     a.face(b,u,y,v,Math.min(w,h*aspect*1.35),h,paint(rgb,Finish.sign,.34,.04,glow),uv,inside);
   }
   function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
     a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
   }
-  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
+  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;

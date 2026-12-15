@@ -8,7 +8,8 @@ import { interiorScheme } from './shopStyles';
 import { teaCeiling, teaItem } from './teaShop';
 import { campaignLibrary } from './campaigns';
 import { floorPlan, furnishingAt, rotated } from './fit';
-import { bindings, botanical, drinkCard, jacket, volumes } from './folio';
+import { bindings, botanical, drinkCard, jacket, phucCupBadge, printFolio, volumes } from './folio';
+import { storeFront } from './storeFront';
 import { bookItem, distantBooks } from './bookShop';
 import { makeShoe } from './footwear';
 import { brackets, galleryPlants } from './galleryPlants';
@@ -98,6 +99,91 @@ it('keeps L4 book runs inside the atlas and clear of the shelf or rail above', (
   }
 });
 
+it('keeps the L4 cup fallback and retires late badge uploads with their own atlas', () => {
+  const pending: { onload?: (() => void) | null }[] = [];
+  vi.stubGlobal('Image', class {
+    onload: (() => void) | null = null;
+    constructor() { pending.push(this); }
+  });
+  const fillText = vi.fn(), drawImage = vi.fn();
+  const canvas = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+    (function (this: HTMLCanvasElement) {
+      return new Proxy({
+        canvas: this, fillText, drawImage, createLinearGradient: () => ({ addColorStop: () => {} }),
+      }, { get: (t, key) => Reflect.get(t, key) ?? (() => {}) });
+    }) as unknown as typeof HTMLCanvasElement.prototype.getContext,
+  );
+  const library = campaignLibrary(printFolio);
+  try {
+    const release = library.acquire(), last = library.acquire();
+    const map = library.sampler.value!, oldVersion = map.version;
+    const words = fillText.mock.calls.map(([s]) => s);
+    for (const word of ['PHÚC', 'LƯỜI', 'P H Ú C   L Ư Ờ I']) expect(words.filter((s) => s === word)).toHaveLength(4);
+    for (const drink of ['Trà sen', 'Trà đào', 'Bạc xỉu', 'Trà xanh']) expect(words).toContain(drink);
+    expect(words).not.toContain('MỘC');
+    expect(drawImage).not.toHaveBeenCalled();
+    const late = pending[0].onload!;
+    release();
+    expect(pending[0].onload).toBe(late);
+    last();
+    expect(pending[0].onload).toBeNull();
+    const leave = library.acquire(), current = library.sampler.value!, initial = current.version;
+    late();
+    expect(drawImage).not.toHaveBeenCalled();
+    expect(map.version).toBe(oldVersion);
+    expect(current.version).toBe(initial);
+    pending[1].onload!();
+    expect(current.version).toBe(initial + 1);
+    expect(drawImage).toHaveBeenCalledTimes(4);
+    for (const [i, call] of drawImage.mock.calls.entries()) {
+      const [, , , , , x, y, w, h] = call;
+      const [l, bottom, r, top] = drinkCard(i);
+      expect(x >= l * 1024 && x + w <= r * 1024).toBe(true);
+      expect(y >= (1 - top) * 1024 && y + h <= (1 - bottom) * 1024).toBe(true);
+      if (i === 0) {
+        const [u, v, endU, endV] = phucCupBadge;
+        expect(x >= u * 1024 && x + w <= endU * 1024).toBe(true);
+        expect(y >= (1 - endV) * 1024 && y + h <= (1 - v) * 1024).toBe(true);
+      }
+    }
+    leave();
+  } finally {
+    library.dispose();
+    canvas.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('hangs the approved pair over the middle L4 opening only', () => {
+  const stub = canvasStub(), mill = makeStudio(), d = LEVELS[5];
+  const garment = vi.spyOn(mill.print, 'unicoolGarment'), mark = vi.spyOn(mill.print, 'unicool');
+  try {
+    // The mock font measures three glyphs as 42 pixels. The old 2048-square
+    // sheet added six pixels of padding and inset each UV edge by one pixel.
+    const sign = new Atelier(), face = vi.spyOn(sign, 'face');
+    mill.print.sign(sign, floorPlan(d).rooms[0].s.front, 0, 1, 0, 4, 0.5, 'NẾP');
+    expect(face.mock.calls[0][4]).toBeCloseTo(0.5 * 1.35 * (46 / 36), 6);
+
+    const portals = floorPlan(d).rooms.filter(({ s }) => s.form === 'portal');
+    expect(portals.map(({ s }) => s.id)).toEqual(['L4-09', 'L4-10', 'L4-11']);
+    for (const close of [false, true]) {
+      for (const room of portals) storeFront(new Atelier(), d, room, mill, close);
+      for (const method of [garment, mark]) {
+        expect(method).toHaveBeenCalledTimes(1);
+        const [, b, u, y, v, h] = method.mock.calls[0];
+        expect(b).toBe(portals[1].s.front);
+        expect(u).toBe(method === garment ? 0.27 : -0.27);
+        expect(y - h / 2 - d.y).toBeGreaterThan(3.15);
+        expect(v).toBeLessThan(-0.235);
+        method.mockClear();
+      }
+    }
+  } finally {
+    mill.dispose();
+    stub.mockRestore();
+  }
+});
+
 it('fits the sealed L4 pastry trays below the next glass shelf', () => {
   const stub = canvasStub(), mill = makeStudio(), d = LEVELS[5];
   const { s, items } = floorPlan(d).rooms.find((r) => r.s.id === 'L4-16')!;
@@ -121,6 +207,27 @@ it('fits the sealed L4 pastry trays below the next glass shelf', () => {
     teaItem({ a, s, y: d.y, soffit: d.soffit, mill, st: interiorScheme(s), put }, counter);
     expect(n).toBe(10);
     expect(heights.size).toBe(2);
+    const group = a.emit(new T.Group(), mill.floor(d), 'drink badges');
+    const mesh = group.children.find((o) => o instanceof T.Mesh && o.material === mill.floor(d).solid) as T.Mesh;
+    const { position, traits, uv } = mesh.geometry.attributes;
+    const counts = [0, 0, 0, 0];
+    for (let j = 0; j < position.count; j++) {
+      const y = position.getY(j) - d.y - 1.058;
+      if (traits.getX(j) !== Finish.insert || y < 0.06 || y > 0.094) continue;
+      const [u, v] = project(counter.b, position.getX(j), position.getZ(j));
+      const k = Math.round((u + 0.696) / 0.193);
+      const x = u + 0.696 - k * 0.193, z = v + 0.168 - 0.096 * (k % 2);
+      const angle = 2 * Math.PI / 11;
+      const normal = (Math.floor(Math.atan2(z, x) / angle) + 0.5) * angle;
+      const radial = (0.041 + ((y - 0.046) * 0.006) / 0.065) * Math.cos(angle / 2);
+      const clearance = x * Math.cos(normal) + z * Math.sin(normal) - radial;
+      expect(clearance > 0.0004 && clearance < 0.001).toBe(true);
+      expect(uv.getX(j)).toBeGreaterThanOrEqual(phucCupBadge[0]);
+      expect(uv.getX(j)).toBeLessThanOrEqual(phucCupBadge[2]);
+      counts[k]++;
+    }
+    expect(counts).toEqual([12, 12, 12, 12]);
+    discardBatch(group);
   } finally {
     mill.dispose();
     stub.mockRestore();

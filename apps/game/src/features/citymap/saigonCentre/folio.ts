@@ -1,6 +1,7 @@
 import { Finish, paint, type Atelier, type RectUV } from './atelier';
 import type { Bay } from './geometry';
 import { random } from './forms';
+import phucLuoiArt from './art/phuc-luoi-v3.png';
 
 // An original L4 print run. Each physical volume uses a cropped jacket.
 // The space below is reserved for the aligned spines on the long shelves.
@@ -51,6 +52,10 @@ export function bindings(n: number) {
 }
 export const botanical = (n: number) => uv(752 + n * 136, 752, 136, 272);
 export const drinkCard = (n: number) => uv(768, n * 188, 256, 188);
+// The 3D sleeve reuses the first illustrated cup, including its text
+// fallback while the approved badge is loading.
+const labelX = 152, labelY = 79, labelW = 60, labelH = 39;
+export const phucCupBadge = uv(768 + labelX, labelY, labelW, labelH);
 export function folio(
   a: Atelier,
   b: Bay,
@@ -66,7 +71,7 @@ export function folio(
   a.face(b, u, h, v, w, d, lit ? menu : paper, crop, inside);
 }
 
-export function printFolio(c: CanvasRenderingContext2D) {
+export function printFolio(c: CanvasRenderingContext2D, invalidate: () => void = () => {}) {
   const r = random(733);
   const rect = (x: number, y: number, w: number, h: number, t: string) => {
     c.fillStyle = t;
@@ -245,11 +250,29 @@ export function printFolio(c: CanvasRenderingContext2D) {
     rect(150, 56, 63, 87, tone);
     ellipse(181.5, 143, 31.5, 7, tone);
     ellipse(181.5, 55, 32, 8, '#fff9ea');
-    rect(162, 79, 40, 39, '#184436');
-    print('MỘC', 182, 100, 34, 14, cream, true);
+    rect(labelX, labelY, labelW, labelH, '#184436');
+    print('PHÚC', 182, 92, 48, 12, '#fff8e7', true);
+    print('LƯỜI', 182, 106, 48, 12, '#fff8e7', true);
     print(name, 70, 72, 124, 30, ink, true);
     print(note, 70, 100, 120, 10, ink);
-    print('T R À   M Ộ C', 70, 128, 119, 11, ink);
+    print('P H Ú C   L Ư Ờ I', 70, 128, 119, 11, ink);
     c.restore();
   });
+  // Use the same approved badge as the counter sign. Keep readable text
+  // if the asset is not ready yet or if this atlas was retired meanwhile.
+  if (typeof Image !== 'undefined') {
+    const badge = new Image();
+    badge.onload = () => {
+      if (c.canvas.width !== 1024 || c.canvas.height !== 1024) return;
+      for (let i = 0; i < flavours.length; i++) {
+        const x = 768 + labelX, y = 188 * i + labelY;
+        const w = labelW - 4, h = w * 632 / 1020;
+        rect(x, y, labelW, labelH, '#184436');
+        c.drawImage(badge, 66, 132, 1020, 632, x + 2, y + (labelH - h) / 2, w, h);
+      }
+      invalidate();
+    };
+    badge.src = phucLuoiArt;
+    return () => { badge.onload = null; };
+  }
 }

@@ -141,7 +141,8 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
     lh = Math.min(h - 0.71, s.form === 'food' ? 2.56 : food ? 2.87 : 3.24);
   const cap = h - lh;
   const bright = s.use === 'cosmetics' || s.use === 'tech' || s.use === 'sport';
-  a.block(b, 0, y + lh + cap * 0.5, 0.099, w, cap, 0.268, st.fascia);
+  const unicoolEntrance = s.id === 'L4-10' && s.form === 'portal';
+  a.block(b, 0, y + lh + cap * 0.5, 0.099, w, cap, 0.268, unicoolEntrance ? plaster : st.fascia);
   a.block(b, 0, y + lh + 0.015, 0.057, w, 0.062, 0.461, st.trim);
   if (s.use === 'wc') {
     mill.print.sign(a, b, 0, y + lh + 0.37, -0.055, 1.57, 0.52, 'WC', 0xfffded, 3);
@@ -150,8 +151,22 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   }
   const height = Math.min(0.665, cap * 0.57);
   if (s.form === 'portal') {
-    a.block(b, 0, y + lh + cap * 0.5, -0.083, 1.53, 1.42, 0.2, red);
-    mill.print.sign(a, b, 0, y + lh + cap * 0.5, -0.192, 1.39, 0.531, s.name, 0xfffef2, 3, 1.9);
+    if (unicoolEntrance) {
+      // The two shallow illuminated tiles hang flat against this portal.
+      const signY = y + lh + 0.17;
+      const v = -0.19;
+      for (const u of [-0.27, 0.27]) {
+        a.block(b,u,signY,v,0.49,0.49,0.09,red);
+        a.block(b,u,signY+0.30,v,0.024,0.16,0.026,plaster);
+        a.block(b,u,signY+0.375,-0.10,0.04,0.017,0.23,plaster);
+      }
+      mill.print.unicoolGarment(a,b,0.27,signY,v-0.05,0.468);
+      mill.print.unicool(a,b,-0.27,signY,v-0.05,0.468);
+      a.block(b, 0, y + h - 0.15, -0.043, w - 0.07, 0.026, 0.042, warm);
+    } else {
+      a.block(b, 0, y + lh + cap * 0.5, -0.083, 1.53, 1.42, 0.2, red);
+      mill.print.sign(a, b, 0, y + lh + cap * 0.5, -0.192, 1.39, 0.531, s.name, 0xfffef2, 3, 1.9);
+    }
   } else {
     mill.print.sign(
       a,

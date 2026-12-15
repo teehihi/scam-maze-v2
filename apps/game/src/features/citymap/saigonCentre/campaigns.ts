@@ -337,15 +337,21 @@ function illustrate(c: CanvasRenderingContext2D) {
 
 /** Multiple floors can be in memory on a vertical trip. Keep a single
  * upload until the last participating storey has been retired. */
-export function campaignLibrary(draw = illustrate, label = 'Saigon Centre • gallery light boxes') {
+export function campaignLibrary(
+  draw: (context: CanvasRenderingContext2D, invalidate: () => void) => void | (() => void) = illustrate,
+  label = 'Saigon Centre • gallery light boxes',
+) {
   const sampler: { value: T.CanvasTexture | null } = { value: null };
   let users = 0;
+  let releaseArt: void | (() => void);
   function acquire() {
     if (!sampler.value) {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = size;
-      draw(canvas.getContext('2d')!);
       const map = new T.CanvasTexture(canvas);
+      releaseArt = draw(canvas.getContext('2d')!, () => {
+        if (sampler.value === map) map.needsUpdate = true;
+      });
       map.name = label;
       map.anisotropy = 4;
       sampler.value = map;
@@ -360,6 +366,8 @@ export function campaignLibrary(draw = illustrate, label = 'Saigon Centre • ga
   }
   function dispose() {
     if (sampler.value) {
+      releaseArt?.();
+      releaseArt = undefined;
       sampler.value.dispose();
       const canvas = sampler.value.image as HTMLCanvasElement;
       canvas.width = canvas.height = 1;

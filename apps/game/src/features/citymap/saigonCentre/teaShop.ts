@@ -15,7 +15,7 @@ import {
 } from './atelier';
 import { terminal, type Joinery } from './casework';
 import type { Item } from './fit';
-import { botanical, drinkCard, folio } from './folio';
+import { botanical, drinkCard, folio, phucCupBadge } from './folio';
 import { form, leaf, random } from './forms';
 import type { Bay } from './geometry';
 import { teaFloor } from './gardenPlan';
@@ -103,6 +103,32 @@ function chair(a: Atelier, green: boolean) {
   }
 }
 
+const sleeve = [[0.046, 0.041, 0.041], [0.111, 0.047, 0.047]] as const;
+const cupSides = 11;
+const badgeInk = paint(0xfffdf6, Finish.insert, 0.55, 0.01, 0.1);
+
+// Follow two facets around the front (-v). A flat rectangle floats off
+// this tapered sleeve when the player looks sideways along the counter.
+function cupBadge(a: Atelier, b: Bay, u: number, h: number, v: number) {
+  const [left, bottom, right, top] = phucCupBadge;
+  const facing = cupSides * 0.75;
+  const cuts = [facing + 1, Math.ceil(facing), Math.floor(facing), facing - 1];
+  const edge = (j: number, y: number) => {
+    const f = (y - sleeve[0][0]) / (sleeve[1][0] - sleeve[0][0]);
+    const r = sleeve[0][1] + f * (sleeve[1][1] - sleeve[0][1]) + 0.00065;
+    const k = Math.floor(j), t = j - k, angle = Math.PI * 2 / cupSides;
+    const x = (1 - t) * Math.cos(k * angle) + t * Math.cos((k + 1) * angle);
+    const z = (1 - t) * Math.sin(k * angle) + t * Math.sin((k + 1) * angle);
+    return locate(b, u + r * x, h + y, v + r * z);
+  };
+  const along = (j: number) => left + (right - left) * (facing + 1 - j) / 2;
+  for (let i = 1; i < cuts.length; i++) {
+    const l = cuts[i - 1], r = cuts[i];
+    a.quad(edge(l, 0.061), edge(r, 0.061), edge(r, 0.093), edge(l, 0.093),
+      badgeInk, [along(l), bottom, along(r), top]);
+  }
+}
+
 function drink(a: Atelier, b: Bay, u: number, h: number, v: number, k: number, sealed = false) {
   const colour = paint(tea[k % 4], Finish.ceramic, 0.23);
   form(
@@ -119,21 +145,7 @@ function drink(a: Atelier, b: Bay, u: number, h: number, v: number, k: number, s
     colour,
     11,
   );
-  form(
-    a,
-    b,
-    u,
-    h,
-    v,
-    [
-      [0.046, 0.041, 0.041],
-      [0.111, 0.047, 0.047],
-    ],
-    celadon,
-    11,
-    1,
-    false,
-  );
+  form(a, b, u, h, v, sleeve, celadon, cupSides, 1, false);
   form(
     a,
     b,
@@ -151,7 +163,7 @@ function drink(a: Atelier, b: Bay, u: number, h: number, v: number, k: number, s
   // The pastry case has 220 mm between shelves. Insert a straw only
   // when the drink is served at the counter or carried to a table.
   if (!sealed) a.tube(locate(b, u, h + 0.161, v), locate(b, u + 0.014, h + 0.236, v + 0.009), 0.006, 0xf3dab0, 6);
-  a.face(b, u, h + 0.077, v - 0.046, 0.032, 0.025, brass);
+  cupBadge(a, b, u, h, v);
 }
 function tray(a: Atelier, blackTea: boolean, sealed = false) {
   form(
@@ -787,7 +799,7 @@ function brewing(c: Joinery, i: Item) {
   a.block(b, w * 0.31, h + 0.324, 0.015, 0.69, 0.61, 0.543, nickel);
   a.block(b, w * 0.31, h + 0.362, -0.263, 0.621, 0.518, 0.032, black);
   for (const k of [-1, 1]) a.block(b, w * 0.31 + k * 0.168, h + 0.411, -0.302, 0.126, 0.046, 0.064, cream);
-  mill.print.sign(a, b, w * 0.31, h + 0.525, -0.282, 0.382, 0.086, 'MỘC', 0xffd790, 3, 0.83);
+  mill.print.phucLuoi(a, b, w * 0.31, h + 0.531, -0.282, 0.131);
 }
 
 export function teaItem(c: Joinery, i: Item) {
