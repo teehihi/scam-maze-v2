@@ -1,4 +1,5 @@
 import lot12L208 from './art/lot12-l2-08-approved.png';
+import cnjWordmarkArt from './art/cnj-l2-34-wordmark.png';
 import lot12L104 from './art/lot12-l1-04-approved.png';
 import lot12L501 from './art/lot12-l5-01-approved.png';
 import lot12L523 from './art/lot12-l5-23-approved.png';
@@ -280,6 +281,8 @@ export function makePrintRoom(){
   const annom=logo(annomArt,'',[653,2222,142,142],[0,0,1254,1254],'none',.58);
   const quackovski=logo(quackovskiArt,'QUACKOVSKI',[1570,2728,448,84],[0,0,1024,193],'none',.68);
   // Approved 3:1 panels share a padded band. Their source pixels are not redrawn.
+  const cnjWordmark = logo(cnjWordmarkArt,'CNJ',[1296,4022,216,72],[290,95,1584,564],'none',.22);
+  const cnjIvoryWordmark = logo(cnjWordmarkArt,'CNJ',[1552,4022,216,72],[290,95,1584,564],'brightness(0) invert(.94)',.46);
   const suppliedSignArt:Partial<Record<string,ReturnType<typeof logo>>>={
     'L2-08':logo(lot12L208,'',[1552,3940,216,72],[0,0,2172,724],'none',.67),
     'L1-04':logo(lot12L104,'',[1808,3940,216,72],[0,0,2172,724],'none',.67),
@@ -379,6 +382,6 @@ export function makePrintRoom(){
   function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
     a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
   }
-  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,starducks,starducksMark,adistride,nyke,quackovski,annom,xyzGrandstep,lowlandsBadge,suppliedSign,hasSuppliedSign,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
+  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,starducks,starducksMark,adistride,nyke,quackovski,annom,xyzGrandstep,lowlandsBadge,cnjWordmark,cnjIvoryWordmark,suppliedSign,hasSuppliedSign,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;

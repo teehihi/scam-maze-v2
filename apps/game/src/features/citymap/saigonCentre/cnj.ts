@@ -11,8 +11,6 @@ export const cnjNavy = paint(0x182944, Finish.enamel, .49);
 const ink = paint(0x1b202b, Finish.enamel, .44);
 const pale = paint(0xe6decf, Finish.fabric, .68);
 const gold = steel(0xc69545, .36);
-const goldenLight = paint(0xf4cd76, Finish.enamel, .4, .2, .4);
-const goldenShade = paint(0xb27c31, Finish.enamel, .44, .2, .25);
 const root = axis(0,0);
 
 export function cnjScheme(s: Scheme): Scheme {
@@ -23,27 +21,13 @@ export function cnjScheme(s: Scheme): Scheme {
   };
 }
 
-function gem(a: Atelier,b: Bay,u: number,y: number,v: number,size: number) {
-  // Original offset facets, not a copy of the reference brand's flame/ribbon.
-  const at=(x:number,h:number)=>locate(b,u+x*size,y+h*size,v);
-  const left=at(-.52,.06), top=at(-.08,.50), right=at(.53,.15), bottom=at(.09,-.51), inner=at(.13,.155);
-  a.quad(left,top,inner,inner,goldenLight);
-  a.quad(top,right,inner,inner,gold);
-  a.quad(right,bottom,inner,inner,goldenShade);
-  a.quad(bottom,left,inner,inner,gold);
+export function cnjLockup(a: Atelier, b: Bay, u: number, y: number, v: number, size: number, mill: Mill) {
+  mill.print.cnjIvoryWordmark(a, b, u, y, v, size * .83);
 }
 
-export function cnjLockup(a: Atelier,b: Bay,u: number,y: number,v: number,size: number,mill: Mill) {
-  gem(a,b,u,y+size*.72,v,size*.59);
-  mill.print.sign(a,b,u,y-size*.06,v,size*2.65,size*.78,'CNJ',0xfffbef,3,.63);
-}
-
-/** Low-profile entrance lettering on the existing stone lintel; not a hanging sign. */
+/** Flat PNG artwork on the existing stone lintel, with no protruding icon. */
 export function cnjEntranceSign(a: Atelier, b: Bay, y: number, cap: number, mill: Mill) {
-  const h = Math.min(.53, cap * .65);
-  const v = -.041;
-  gem(a, b, -h * 1.46, y, v, h * .86);
-  mill.print.sign(a, b, h * .40, y, v, h * 2.53, h, 'CNJ', 0x21314a, 3, .08);
+  mill.print.cnjWordmark(a, b, 0, y, -.041, Math.min(.64, cap * .76));
 }
 
 export function cnjWallSign(a: Atelier,b: Bay,y: number,w: number,depth: number,mill: Mill) {
