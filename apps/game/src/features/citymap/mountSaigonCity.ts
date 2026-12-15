@@ -6,6 +6,7 @@ import { mountDraftProps } from "./mountDraftProps";
 import { draftPropEdits } from "./draftGameProps";
 import { boardingAlleyLayout } from "../testbus/openworld/world/boardingAlleyLayout";
 import { makeAlexSun } from './draftAlexSun';
+import { installCoreOcclusion } from "./coreOcclusion";
 import { editedRoofs } from "./streetRoofs";
 import { activeSaigonMap, previewStreetHouseVariants, editDraftNativeHouses, findDraftNativePlot, mountDraftDetails, rectMatches } from './draftCityView';
 import { maskDraftNativePaving } from './draftNativePaving';
@@ -182,6 +183,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     else task();
   };
 
+  let stopOcclusion: (() => void) | undefined;
   let stopBuildingAssets: (() => void) | undefined;
   let stopBroadleaf: (() => void) | undefined;
   let disposeCanalReflection: (() => void) | undefined;
@@ -225,6 +227,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     restoreMotoTurnGuard?.();
     restoreBridgeVehicleFloor?.();
     cityPopulation?.dispose();
+    stopOcclusion?.();
     coreAttachment.dispose();
     root.removeFromParent();
     disposeScene(root);
@@ -624,6 +627,9 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
             return;
           }
           attachment.attachWorld(world);
+          if (engine.street.opaqueMasses?.length) {
+            stopOcclusion = installCoreOcclusion(engine.scene,engine.camera,world.root,engine.street.opaqueMasses);
+          }
           if (engine) engine.renderer.shadowMap.needsUpdate = true;
           console.info(
             "[saigon] khu phố gốc dựng trong",

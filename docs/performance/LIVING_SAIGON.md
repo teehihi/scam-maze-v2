@@ -1,6 +1,6 @@
 # Living Saigon
 
-The owner selected `main`. Work now lives on `feat/saigon-environment-main` at base `8cf2b8c7c67115a3d9dabc6fbdc82c290c91b261` (#25). The earlier branch `feat/saigon-environment-overhaul` remains at `026ea18` based on `fbc99a9` (#24). Only the current branch includes the new rice vendor.
+The owner selected `main`. Work now lives on `feat/saigon-environment-main` at base `8cf2b8c7c67115a3d9dabc6fbdc82c290c91b261` (#25). The superseded #24 prototype was retired after verifying the seven corresponding commits through `2c2d7d7`, including the #25 canopy changes.
 
 ## Integration record
 
@@ -40,6 +40,7 @@ The owner selected `main`. Work now lives on `feat/saigon-environment-main` at b
 - #45 · One continuous, indexed stem replaces the lower and upper cylinders plus ten exposed rods. Irregular root profiles also control how much light reaches the soil. The street and native fallback use one albedo and one optional relief map from `node --experimental-strip-types scripts/bakeAvenueBark.ts` in apps/game. Close views at noon and 09:31 exposed repeated green bands in the previous map. Geometry, coverage and camera-facing grazing light are included in the focused checks.
 - #46 · The 09:36 crossing now evaluates the warm, forward-scattered lobe at five depths within the same instanced airlight draw. A 256 KiB chart encodes roof exit and area-filtered foliage height, including in hardware-shadow mode. No screen copy. Night, rain and 72% cloud disable the draw. 43 tests, workspace typecheck and build passed. Checking the new ray field against the edited houses revealed old building heights on the east sidewalk.
 - #47 · Removed deleted survey casters and moved surviving walls and lights with their original plots. Fit the opaque upper profiles of eight GLBs for all 13 approved new buildings. At 09:36, pavement previously under the old 12–15 m walls is lit again. The villa has a 6.522 m top with an open forecourt. Lighting, rain and wind use this field, while collision retains the original editor footprint. Regenerate using `SCAMMAZE_BAKE_ROOFS=1 pnpm exec vitest run streetRoofs.test.ts` in apps/game. 30 focused tests plus typecheck and build passed.
+- #48 · Skip the original neighbourhood only when closed, visible survey walls cover all rays to its expanded bounds. The same-frame 960×540 trial at 09:36 dropped from 5,444 to 1,999 calls and saved 1,013,319 triangles at the crossing. The direct colour buffers agreed in all 15 views, including the rooftop and original district. Nested views restore visibility. Added checks for transforms, camera clipping and oblique gaps. Workspace typecheck and build passed.
 
 ## Reference notes
 

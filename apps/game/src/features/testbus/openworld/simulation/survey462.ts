@@ -1,3 +1,4 @@
+import type { StreetMass } from "../../../citymap/coreOcclusion";
 import type { StreetEave } from "../../../citymap/streetEaves";
 import { nativeSurveyShift } from "../../../citymap/streetRoofs";
 import { resolveDraftProp } from "../../../citymap/draftGameProps";
@@ -91,6 +92,7 @@ export function makeSurveyKit(
   const entrance = boardingAlleyLayout(map);
   const shadeWalls: (Solid & { heightM: number })[] = [];
   const slabs: StreetEave[] = [];
+  const opaqueMasses: StreetMass[] = [];
   const wall = (col: number) =>
     new T.MeshStandardMaterial({ color: col, map: stucco, normalMap, normalScale:new T.Vector2(.38,.38), roughness: 0.86 });
   const cream = wall(0xf4eade),
@@ -271,6 +273,8 @@ export function makeSurveyKit(
         if (!low && survey) {
           const mass={ ...rect(face(massOffset)+survey.x, z+survey.z, massDepth, w - .055), heightM:h };
           shadeWalls.push(mass);
+          // The unedited frontages keep this closed box in both LODs.
+          if(!draftPlot)opaqueMasses.push({...mass,near,far,material:wallMat});
         }
         bx(g, massOffset, h / 2, 0, massDepth, h, w - 0.055, wallMat);
         const recessed = k === "loggia";
@@ -522,7 +526,7 @@ export function makeSurveyKit(
   const lit=[phone,kitchen,phoneBlade,kitchenBlade,display,finishes.phones,finishes.interior];
   for(const m of lit)if(m instanceof T.MeshStandardMaterial){m.emissiveMap=m.map;m.emissive.set(0xffe3be);}
   return {
-    block, lampPost, warmLens, shadeWalls, eaves: { roadWidth: SURVEY.width, slabs },
+    block, lampPost, warmLens, shadeWalls, opaqueMasses, eaves: { roadWidth: SURVEY.width, slabs },
     facadeReceivers: [
       cream, fog, terracotta, brick, mint, butter, door, awning, steel, glazing, dark,
       finishes.loggia, finishes.lattice, finishes.phones, finishes.interior,

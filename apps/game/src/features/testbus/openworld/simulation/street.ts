@@ -1292,7 +1292,7 @@ export function buildStreet(
   const nightAsphalt = new T.Color(0x8a9aa8);
   return {
     parkedBays: [parkedMPV, van],
-    streetCrowns, leafTexture, eaves: kit.eaves, streetBuildings: [...streetBuildings, ...kit.shadeWalls], streetSources,
+    streetCrowns, leafTexture, opaqueMasses: kit.opaqueMasses, eaves: kit.eaves, streetBuildings: [...streetBuildings, ...kit.shadeWalls], streetSources,
     facadeReceivers: [...pales, corrugated, ...kit.facadeReceivers],
     draftSignIds, draftSignsReady,
     solids,
