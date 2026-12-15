@@ -107,7 +107,7 @@ export function editDraftNativeHouses(roots:T.Object3D[],plan:DraftCityPlan){
 
 const markMaterial=()=>new T.MeshStandardMaterial({color:'#dccda5',roughness:.86,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 
-export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:((x:number,z:number)=>number), localLight?: {city:Pick<City,"buildings"|"props">;night:()=>number;sun?:AlexSun}, crossingPaint?:T.MeshStandardMaterial){
+export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:((x:number,z:number)=>number), localLight?: {city:Pick<City,"buildings"|"props">;night:()=>number;sun?:AlexSun;street?:Pick<import("./streetIrradiance").StreetIrradiance,"receiveFacade">}, crossingPaint?:T.MeshStandardMaterial){
  const group=new T.Group();group.name='saigon-draft-review-details';root.add(group);
  const walls=draftWallImages();
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(walls.register);
@@ -122,7 +122,7 @@ export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:(
   return pending;
  };
  let disposed=false;
- const finish=localLight&&makeDraftStreetFinish(localLight.city.buildings,localLight.city.props,localLight.night,localLight.sun, new URLSearchParams(window.location.search).get('alexReflection')!=='single');
+ const finish=localLight&&makeDraftStreetFinish(localLight.city.buildings,localLight.city.props,localLight.night,localLight.sun, new URLSearchParams(window.location.search).get('alexReflection')!=='single',localLight.street);
  // Group the original stripe transforms by block. Keep the surveyed height
  // and width of each landing, including grades on the canal approaches.
  const paint=crossingPaint ?? markMaterial();
@@ -186,7 +186,7 @@ export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:(
    if(Math.min(size.x,size.y,size.z)<.01)throw new Error('empty building');
    model.position.sub(new T.Vector3(center.x,a.min.y,center.z));
    const scale=new T.Group();scale.scale.set(spec.w/size.x,height/size.y,spec.d/size.z);scale.add(model);
-   model.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;if(isAlexDraftStreetFrontage(centerX,centerZ))finish?.apply(o,place.position.y,centerZ);}});
+   model.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;if(isAlexDraftStreetFrontage(centerX,centerZ))finish?.apply(o,place.position.y,centerZ,key);}});
    fill.removeFromParent();fill.geometry.dispose();(fill.material as T.Material).dispose();place.add(scale);
    loaded.push(f.id);
    if(key)visualModels[f.id]=key;

@@ -159,7 +159,7 @@ export interface CityLayer {
   root: THREE.Group;
   surface: CitySurface;
   vinfastSiteReady: boolean;
-  streetLighting: Pick<StreetIrradiance, "texture" | "bounds" | "addFixtures">;
+  streetLighting: Pick<StreetIrradiance, "texture" | "bounds" | "addFixtures" | "receiveFacade">;
   /** One receiver for both the approved map edits and the live graph. */
   crossingPaint: THREE.MeshStandardMaterial;
   foliageAt(x: number, z: number): number;

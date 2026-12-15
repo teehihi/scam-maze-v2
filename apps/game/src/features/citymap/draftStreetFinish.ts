@@ -1,5 +1,8 @@
 import * as T from 'three';
 import type { CityBuilding, CityProp, CityRect } from './cityGen';
+import { StreetVisibility } from "./streetVisibility";
+import { injectTropicalWeathering } from "../testbus/openworld/world/pbrTextures";
+import type { StreetIrradiance } from "./streetIrradiance";
 import type { AlexSun } from './draftAlexSun';
 
 // Local, baked directional probe for the edited row. Approximate nearby
@@ -64,7 +67,9 @@ export function sampleDraftStreetReflection(buildings:readonly CityBuilding[],pr
  }
  return bytes;
 }
-export function makeDraftStreetFinish(buildings:readonly CityBuilding[],props:readonly CityProp[],night:()=>number, light?:AlexSun, useStreetZones=true) {
+export function makeDraftStreetFinish(buildings:readonly CityBuilding[],props:readonly CityProp[],night:()=>number, light?:AlexSun, useStreetZones=true, street?:Pick<StreetIrradiance,"receiveFacade">) {
+ const section=new StreetVisibility();
+ const releases:(()=>void)[]=[];
  const materials=new Set<T.Material>();
  const probes=new Map<number,T.DataTexture>();
  const getProbe=(z:number)=>{
@@ -78,7 +83,14 @@ export function makeDraftStreetFinish(buildings:readonly CityBuilding[],props:re
   probes.set(key,probe);
   return probe;
  };
- const apply=(mesh:T.Mesh,ground:number,z=ORIGIN.z)=>{
+ const apply=(mesh:T.Mesh,ground:number,z=ORIGIN.z,house?:string)=>{
+  // The authored section and its depth pass own the architecture. Only
+  // borrow tree projection from the surrounding street, never old lot eaves.
+  const illuminate=(m:T.MeshStandardMaterial)=>{
+   section.apply(m,house);
+   if(street && !m.transparent)releases.push(street.receiveFacade(m,false));
+   return m;
+  };
   let localProbe:T.DataTexture|undefined;
   light?.register(mesh);
   const clone=(source:T.Material)=>{
@@ -92,11 +104,15 @@ export function makeDraftStreetFinish(buildings:readonly CityBuilding[],props:re
     m.color.lerp(new T.Color('#829397'),.22).multiplyScalar(.77);
     m.envMap=localProbe??=getProbe(z);m.envMapIntensity=1.06;
     if(light){m.onBeforeCompile=light.install;m.customProgramCacheKey=()=> 'alex-draft-glass-sun-v2';}
-    return m;
+    return illuminate(m);
    }
    // Mild contact darkening driven by actual ground height; no overlay planes.
    // Keep the scanned base texture, UVs and original material roughness maps.
-   m.onBeforeCompile=s=>{
+   const exposed=/cement|plaster|shutter|sectional garage|mineral render|worn concrete|powder coat/i.test(m.name);
+   if(exposed)injectTropicalWeathering(m,"wall",.61);
+   const weather=m.onBeforeCompile;
+   m.onBeforeCompile=(s,r)=>{
+    if(exposed)weather.call(m,s,r);
     s.uniforms.draftFacadeGround={value:ground};
     s.vertexShader='varying float vDraftFacadeY;\n'+s.vertexShader.replace(
      '#include <project_vertex>','vDraftFacadeY = (modelMatrix * vec4(transformed, 1.0)).y;\n#include <project_vertex>');
@@ -104,8 +120,8 @@ export function makeDraftStreetFinish(buildings:readonly CityBuilding[],props:re
      '#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb *= 0.80 + 0.20 * smoothstep(0.02, 0.62, vDraftFacadeY-draftFacadeGround);');
     light?.install(s);
    };
-   m.customProgramCacheKey=()=>light?'alex-draft-contact-sun-v2':'alex-draft-contact-v1';
-   return m;
+   m.customProgramCacheKey=()=>(light?'alex-draft-contact-sun-v2':'alex-draft-contact-v1')+(exposed?'-weather':'');
+   return illuminate(m);
   };
   const src=mesh.material;
   mesh.material=Array.isArray(src)?src.map(clone):clone(src);
@@ -117,5 +133,5 @@ export function makeDraftStreetFinish(buildings:readonly CityBuilding[],props:re
   if((Array.isArray(patched)?patched:[patched]).some(m=>m instanceof T.MeshStandardMaterial&&m.envMap&&m.envMap===localProbe))
    mesh.onBeforeRender=(_r,_s,_c,_g,m)=>{update(m);};
  };
- return {apply,dispose:()=>{for(const m of materials)m.dispose();materials.clear();for(const probe of probes.values())probe.dispose();probes.clear();}};
+ return {apply,dispose:()=>{for(const release of releases)release();releases.length=0;section.dispose();for(const m of materials)m.dispose();materials.clear();for(const probe of probes.values())probe.dispose();probes.clear();}};
 }

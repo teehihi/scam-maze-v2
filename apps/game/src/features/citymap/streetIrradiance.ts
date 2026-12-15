@@ -278,7 +278,7 @@ export class StreetIrradiance {
   /** Reuse the light-ray projection at wall height. Keep this on selected
    * opaque exterior materials only; actual shadow-map casters are excluded
    * from the field when the renderer can represent their shadows directly. */
-  receiveFacade(material: Material) {
+  receiveFacade(material: Material, surveyed = true) {
     if (!this.facade) {
       const pixels = new Uint8Array(SIDE * SIDE * 2);
       const texture = new DataTexture(pixels, SIDE, SIDE, RGFormat);
@@ -293,7 +293,7 @@ export class StreetIrradiance {
     const previousKey = material.customProgramCacheKey;
     const key = previousKey.call(material);
     const detail = this.branches;
-    const eaves = this.eaves;
+    const eaves = surveyed ? this.eaves : undefined;
     material.customProgramCacheKey = () => key + (detail ? "-facade-branches-v1" : "-facade-leaf-v1")
       + (eaves ? "-eaves-v1" : "");
     material.onBeforeCompile = (shader, renderer) => {
