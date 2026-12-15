@@ -20,14 +20,14 @@ export function streetAirDensity(humidity: number, rain: number, night: number, 
   const sunrise = T.MathUtils.smoothstep(sunY, .015, .21);
   const path = 1 - T.MathUtils.smoothstep(sunY, .32, .96);
   const moisture = T.MathUtils.smoothstep(humidity, .5, .95);
-  const air = (.00285 + .00135 * path + .00062 * moisture)
+  const air = (.00338 + .00161 * path + .00071 * moisture)
     * sunrise * (1 - night);
   // As precipitation increases, transition to the heavier rain field
   // without a brief increase in visibility at the start of the shower.
   const clear = saigonExtinction(humidity, 0, night);
   const lit = Math.hypot(clear, air);
   const curtain = saigonExtinction(humidity, 1, night);
-  const excess = Math.min(lit - clear, .85 * (curtain - clear));
+  const excess = Math.min(lit - clear, .95 * (curtain - clear));
   return baseline + excess * (1 - rain);
 }
 

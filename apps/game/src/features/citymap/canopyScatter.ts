@@ -2,6 +2,7 @@ import {
   CustomBlending, OneFactor, OneMinusDstColorFactor, ZeroFactor, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute,
   InstancedBufferGeometry, MathUtils, Mesh, ShaderMaterial, Vector4,
 } from "three";
+import { AIR_FRAGMENT, AIR_SAMPLES, AIR_VERTEX, type StreetAir } from "./streetAir";
 import type { CanopyProjection } from "./canopyProjection";
 import type { StreetCrown } from "./streetIrradiance";
 import type { CityRect } from "./cityGen";
@@ -65,14 +66,20 @@ export class CanopyScatter {
   private readonly geometry = new InstancedBufferGeometry();
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
 
-  constructor() {
+  readonly air?: StreetAir;
+  constructor(air?: StreetAir) {
+    this.air=air;
     this.geometry.setAttribute("position", new Float32BufferAttribute([-1,0,0, 1,0,0, -1,1,0, 1,1,0],3));
     this.geometry.setIndex([0,1,2, 1,3,2]);
     this.geometry.setAttribute("opening", this.root);
     this.geometry.setAttribute("transmitted", this.flux);
     this.geometry.instanceCount = 0;
     const material = new ShaderMaterial({
-      uniforms: { uBeam: { value: this.sky } },
+      uniforms: {
+        uBeam: { value: this.sky },
+        uAirGrid: { value: air?.texture ?? null },
+        uAirBounds: { value: air?.bounds ?? new Vector4() },
+      },
       name: "street-airlight",
       transparent: true, depthWrite: false, depthTest: true,
       // Attenuate radiance already in the air along overlapping paths.
@@ -85,16 +92,22 @@ export class CanopyScatter {
         attribute vec4 opening;
         attribute float transmitted;
         uniform vec4 uBeam;
-        varying vec3 profile;
+        uniform vec4 uAirBounds;
+        varying vec3 profile, airPoint;
         void main() {
+          vec3 axis = vec3(-uBeam.x, 1., -uBeam.y);
+          vec3 sun = normalize(axis);
+          if (opening.z < 0.) {
+            ${AIR_VERTEX}
+            return;
+          }
+          airPoint = vec3(0.);
           float t = position.y;
           vec3 foot = vec3(opening.x, .045, opening.y);
-          vec3 axis = vec3(-uBeam.x, 1., -uBeam.y);
           vec3 middle = foot + axis * opening.z * .5;
           vec3 eyeRay = middle - cameraPosition;
           float distanceM = max(.001, length(eyeRay));
           vec3 view = eyeRay / distanceM;
-          vec3 sun = normalize(axis);
           vec3 across = cross(sun, view);
           float sine = max(length(across), .001);
           across /= sine;
@@ -109,14 +122,21 @@ export class CanopyScatter {
       `,
       fragmentShader: /* glsl */ `
         uniform vec4 uBeam;
-        varying vec3 profile;
+        uniform sampler2D uAirGrid;
+        varying vec3 profile, airPoint;
         void main() {
-          float section = max(0., exp2(-6.1 * profile.x * profile.x) - .014);
-          float fade = smoothstep(.035,.51,profile.y) * (1.-smoothstep(.81,1.,profile.y));
+          float amount;
+          if (profile.z < 0.) {
+            ${AIR_FRAGMENT}
+          } else {
+            float section = max(0., exp2(-6.1 * profile.x * profile.x) - .014);
+            float fade = smoothstep(.035,.51,profile.y) * (1.-smoothstep(.81,1.,profile.y));
+            amount = profile.z * section * fade;
+          }
           vec3 tint = mix(vec3(1.,.485,.125), vec3(1.,.724,.336), uBeam.w);
           gl_FragColor = vec4(tint, 0.);
           #include <colorspace_fragment>
-          gl_FragColor.rgb *= profile.z * section * fade;
+          gl_FragColor.rgb *= amount;
         }
       `,
     });
@@ -139,6 +159,13 @@ export class CanopyScatter {
     this.sky.x = dx;
     this.sky.y = dz;
     let count = 0;
+    if (this.air?.active) {
+      this.air.finish(atlas);
+      for (const [depth,weight] of AIR_SAMPLES) {
+        this.root.setXYZW(count,0,0,-depth,0);
+        this.flux.setX(count++,weight);
+      }
+    }
     for (const tree of trees) {
       if (!tree.shape?.cards.length || !tree.sprays) continue;
       for (const tip of tree.sprays) {

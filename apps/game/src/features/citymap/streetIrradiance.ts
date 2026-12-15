@@ -1,4 +1,5 @@
 import { buildEaveSection, EAVE_GLSL, EAVE_LIGHT, type EaveSurvey } from "./streetEaves";
+import { StreetAir } from "./streetAir";
 import { CanopyScatter } from "./canopyScatter";
 import { CanopyProjection, type TreeShape } from "./canopyProjection";
 import { StreetNightLights, streetLightFinish, streetLightUniforms } from "./saigonStreetLights";
@@ -69,7 +70,7 @@ export class StreetIrradiance {
     if (survey) this.eaves = buildEaveSection(survey);
     if (source) {
       this.branches = new CanopyProjection(source);
-      this.scatter = new CanopyScatter();
+      this.scatter = new CanopyScatter(new StreetAir(this.bounds,SIDE));
     }
     this.buildings = buildings.filter(b => !b.walkable && b.heightM > 0);
     this.awnings = [...awnings];
@@ -118,14 +119,17 @@ export class StreetIrradiance {
     const dx = -sun.x / Math.max(.13, sun.y), dz = -sun.z / Math.max(.13, sun.y);
     this.facadeProjection.set(dx, dz, CROWN_HEIGHT_RANGE, 0);
     this.branches?.begin(left, top, SPAN, dx, dz);
+    const air = this.scatter?.air;
+    air?.begin(sun.y > .095 && sun.y < .965 && this.crowns.some(tree =>
+      tree.shape && Math.abs(tree.x-left-SPAN/2) < SPAN && Math.abs(tree.z-top-SPAN/2) < SPAN));
     for (const b of this.buildings) {
       const x0 = b.x0 - left, x1 = b.x1 - left, z0 = b.z0 - top, z1 = b.z1 - top;
-      const height = !useMap && sun.y > .04 ? Math.min(b.heightM, 54) : 0;
+      const height = (!useMap || air?.active) && sun.y > .04 ? Math.min(b.heightM, 54) : 0;
       const reachX = height * dx, reachZ = height * dz;
       if (x1 + Math.max(0, reachX) < -3 || x0 + Math.min(0, reachX) > SPAN + 3 ||
           z1 + Math.max(0, reachZ) < -3 || z0 + Math.min(0, reachZ) > SPAN + 3) continue;
       this.contact(x0, x1, z0, z1, 2.8, .42);
-      if (height > 0) this.sweep(x0, x1, z0, z1, reachX, reachZ);
+      if (height > 0) this.sweep(x0, x1, z0, z1, reachX, reachZ, height, !useMap);
     }
     for (const b of this.contacts) {
       const x0 = b.x0 - left, x1 = b.x1 - left, z0 = b.z0 - top, z1 = b.z1 - top;
@@ -148,7 +152,7 @@ export class StreetIrradiance {
         this.contact(x0, x1, z0, z1, .85, .21);
       }
       if (sun.y > .04 && x1 + ax >= 0 && z1 + az >= 0 && x0 + ax <= SPAN && z0 + az <= SPAN) {
-        this.sweep(x0 + ax, x1 + ax, z0 + az, z1 + az, 0, 0);
+        this.sweep(x0 + ax, x1 + ax, z0 + az, z1 + az, 0, 0, b.roofY);
       }
     }
     for (const tree of this.crowns) {
@@ -251,14 +255,24 @@ export class StreetIrradiance {
   }
 
   // Intersect each scanline with the swept footprint, including diagonal solar azimuths.
-  private sweep(x0: number, x1: number, z0: number, z1: number, dx: number, dz: number) {
+  private sweep(x0: number, x1: number, z0: number, z1: number, dx: number, dz: number, height = 0, ground = true) {
+    const air = height && this.scatter?.air?.active ? this.scatter.air.pixels : undefined;
     const last = end(z1 + Math.max(0, dz));
     for (let j = start(z0 + Math.min(0, dz)); j <= last; j++) {
       const z = (j + .5) / SCALE;
       const a = dz === 0 ? 0 : Math.max(0, (z - (dz > 0 ? z1 : z0)) / dz);
       const b = dz === 0 ? 1 : Math.min(1, (z - (dz > 0 ? z0 : z1)) / dz);
       const stop = end(x1 + dx * (dx > 0 ? b : a));
-      for (let i = start(x0 + dx * (dx > 0 ? a : b)); i <= stop; i++) this.pixels[4 * (j * SIDE + i)] = 242;
+      for (let i = start(x0 + dx * (dx > 0 ? a : b)); i <= stop; i++) {
+        const k = 4 * (j * SIDE + i);
+        if (ground) this.pixels[k] = 242;
+        if (air) {
+          // Topmost intersection with the wall or a horizontal sheet.
+          const x = (i + .5) / SCALE;
+          const exit = dx === 0 ? b : Math.min(b,(x - (dx > 0 ? x0 : x1)) / dx);
+          air[k] = Math.max(air[k],Math.min(255,Math.round(height * exit * (255/32))));
+        }
+      }
     }
   }
 
@@ -348,6 +362,7 @@ export class StreetIrradiance {
     this.facade?.texture.dispose();
     this.eaves?.uStreetEaves.value.dispose();
     this.branches?.texture.dispose();
+    this.scatter?.air?.texture.dispose();
     this.texture.dispose();
   }
 
