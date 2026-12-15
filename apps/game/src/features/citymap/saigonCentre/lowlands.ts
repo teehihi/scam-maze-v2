@@ -21,22 +21,6 @@ const paper = paint(0xe9d3ac, Finish.enamel, .67);
 const warm = light(0xffeed0, .94);
 const cream = 0xffebc8;
 
-/** An original rice-field badge, using stepped plots instead of the real cafe's mountain emblem. */
-export function lowlandsMark(a:Atelier,b:Bay,u:number,y:number,v:number,size:number) {
-  a.face(b,u,y,v,size,size,maroon);
-  const profile=(x:number,h:number)=>locate(b,u+size*x,y+size*h,v-.001);
-  for (let j=0;j<3;j++) {
-    const bottom=-.29+j*.18, x=-.35+.047*j;
-    const p=profile(x,bottom),q=profile(.34,bottom+.08),r=profile(.34,bottom+.146),s=profile(x,bottom+.068);
-    a.quad(p,q,r,s,warm);
-  }
-  a.quad(profile(.085,.254),profile(.17,.166),profile(.255,.254),profile(.17,.341),warm);
-}
-function lockup(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,mill:Mill){
-  lowlandsMark(a,b,u-w*.375,y,v-.002,h*.73);
-  mill.print.sign(a,b,u+w*.088,y+.009,v-.004,w*.77,h*.61,lowlandsName,cream,3,.71);
-}
-
 /** The two fascia runs meet over the in-bay seating, not over the public landing. */
 export function lowlandsFront(a:Atelier,d:Deck,s:Space,mill:Mill){
   const {front:b,width,depth}=s;
@@ -63,10 +47,8 @@ export function lowlandsFront(a:Atelier,d:Deck,s:Space,mill:Mill){
   for(const k of [-1,1])a.tube(locate(b,discU+k*.212,discY+.366,discV),locate(b,discU+k*.212,top-.46,discV),.012,rail,7);
   for (const [r,z,tone] of [[.374,discV,rail],[.352,discV-.020,warm],[.335,discV-.029,maroon]] as const)
     a.tube(locate(b,discU,discY,z),locate(b,discU,discY,z-.016),r,tone,32);
-  // The round red lightbox carries our stepped river fields, not a real mountain mark.
-  lowlandsMark(a,b,discU,discY+.02,discV-.048,.279);
-  mill.print.sign(a,b,discU,discY+.222,discV-.049,.509,.099,'LOWLANDS',cream,3,.86);
-  mill.print.sign(a,b,discU,discY-.184,discV-.049,.464,.108,'COFFEE',cream,3,.86);
+  // Circular atlas mask retains the existing round rim and the source image aspect ratio.
+  mill.print.lowlandsBadge(a,b,discU,discY,discV-.049,.666);
   for(let j=0;j<6;j++){
     const v=.8+j*1.89;
     a.block(b,0,top-.212,v,width-.26,.089,.092,rail);
@@ -133,7 +115,7 @@ export function lowlandsMenu(a:Atelier,b:Bay,y:number,depth:number,side:number,m
     a.block(b,u,top,v,2.04,.852,.09,wood);
     a.face(b,u,top,v-.049,1.98,.796,paper);
     a.face(b,u,top+.239,v-.052,1.965,.274,maroon);
-    lowlandsMark(a,b,u-.783,top+.245,v-.053,.172);
+    mill.print.lowlandsBadge(a,b,u-.783,top+.245,v-.056,.191);
     mill.print.sign(a,b,u+.083,top+.238,v-.055,1.49,.16,header,cream,3,.65);
     for(const [k,item] of items.entries()){
       mill.print.sign(a,b,u,top+.045-k*.135,v-.054,1.68,.098,item,0x492d25,0,.07);
@@ -149,13 +131,12 @@ export function lowlandsCup(c:Joinery,b:Bay,u:number,y:number,v:number,cold:bool
   a.round(x,y+h*.5,z,r,h,paper,18,r-.012);
   a.round(x,y+h*.47,z,r-.007,h*.48,maroon,18,r-.013);
   a.round(x,y+h+.006,z,r+.002,.012,cold?paper:maroon,18);
-  lowlandsMark(a,b,u,y+h*.49,v-r+.003,.037);
-  mill.print.sign(a,b,u,y+h*.24,v-r+.006,.056,.009,'LOWLANDS',cream,3,.24);
+  mill.print.lowlandsBadge(a,b,u,y+h*.49,v-r-.002,.045);
   if(cold)a.round(x,y+h+.027,z,.0028,.060,border,8);
 }
 
 export function lowlandsCounter(c:Joinery,b:Bay,y:number,edge:number){
   const {a,mill}=c;
   a.block(b,0,y,edge-.019,1.82,.335,.032,maroon);
-  lockup(a,b,0,y,edge-.037,1.72,.293,mill);
+  mill.print.lowlandsBadge(a,b,0,y,edge-.039,.291);
 }

@@ -24,6 +24,7 @@ import basicsArt from './art/basics-v3.png';
 import starducksArt from './art/starducks-approved.png';
 import adistrideArt from './art/adistride-approved.png';
 import nykeArt from './art/nyke-approved.png';
+import lowlandsArt from './art/lowlands-approved.png';
 import xyzGrandstepArt from './art/xyz-grandstep-approved.png';
 import anNhaArt from './art/an-nha-approved.png';
 import quackovskiArt from './art/quackovski-approved.webp';
@@ -161,7 +162,7 @@ export function makePrintRoom(){
   c.fillStyle='#fff3d5';type('É T É',170,397,212,48,1);
   c.restore();
   const logoImages: HTMLImageElement[]=[];
-  function logo(src:string,legend:string,rect:readonly [number,number,number,number],crop:readonly [number,number,number,number],inkFilter='none',glow=1.38){
+  function logo(src:string,legend:string,rect:readonly [number,number,number,number],crop:readonly [number,number,number,number],inkFilter='none',glow=1.38,circular=false){
     const [x,top,width,height]=rect;
     const box=uv(...rect);
     let image: HTMLImageElement|undefined;
@@ -177,6 +178,11 @@ export function makePrintRoom(){
           c.clearRect(...rect);
           c.save();
           c.filter=inkFilter;
+          if(circular){
+            c.beginPath();
+            c.arc(x+width*.5,top+height*.5,Math.min(width,height)*.5-.25,0,Math.PI*2);
+            c.clip();
+          }
           c.drawImage(pending,...crop,...rect);
           c.restore();
           sheet.needsUpdate=true;
@@ -218,6 +224,7 @@ export function makePrintRoom(){
   const starducksMark=logo(starducksArt,'S',[484,2728,96,96],[12,12,222,222]);
   const adistride=logo(adistrideArt,'ADISTRIDE',[610,2728,480,68],[12,12,1024,145]);
   const nyke=logo(nykeArt,'NYKE',[1110,2728,438,85],[12,12,1024,198]);
+  const lowlandsBadge=logo(lowlandsArt,'',[1220,2222,142,142],[10,19,1214,1214],'none',.77,true);
   const xyzGrandstep=logo(xyzGrandstepArt,'',[828,2232,360,120],[0,0,2172,724],'none',.72);
   const anNha=logo(anNhaArt,'',[653,2222,142,142],[0,0,1254,1254],'none',.58);
   const quackovski=logo(quackovskiArt,'QUACKOVSKI',[1570,2728,448,84],[0,0,1024,193],'none',.68);
@@ -260,6 +267,6 @@ export function makePrintRoom(){
   function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
     a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
   }
-  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,starducks,starducksMark,adistride,nyke,quackovski,anNha,xyzGrandstep,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
+  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,starducks,starducksMark,adistride,nyke,quackovski,anNha,xyzGrandstep,lowlandsBadge,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;
