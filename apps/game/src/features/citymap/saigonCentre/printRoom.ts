@@ -24,6 +24,7 @@ import basicsArt from './art/basics-v3.png';
 import starducksArt from './art/starducks-approved.png';
 import adistrideArt from './art/adistride-approved.png';
 import nykeArt from './art/nyke-approved.png';
+import swarovitArt from './art/swarovit-approved.webp';
 
 /** Moving strips occupy eight columns of the 2048 px sheet.
  * Extra storefront artwork occupies the separate bottom margin. */
@@ -158,7 +159,7 @@ export function makePrintRoom(){
   c.fillStyle='#fff3d5';type('É T É',170,397,212,48,1);
   c.restore();
   const logoImages: HTMLImageElement[]=[];
-  function logo(src:string,legend:string,rect:readonly [number,number,number,number],crop:readonly [number,number,number,number],inkFilter='none'){
+  function logo(src:string,legend:string,rect:readonly [number,number,number,number],crop:readonly [number,number,number,number],inkFilter='none',glow=1.38){
     const [x,top,width,height]=rect;
     const box=uv(...rect);
     let image: HTMLImageElement|undefined;
@@ -170,7 +171,7 @@ export function makePrintRoom(){
         const pending=image=new Image();
         logoImages.push(pending);
         pending.onload=()=>{
-          // Crop only transparent padding from the approved V3 artwork.
+          // Use the source crop supplied for each approved artwork.
           c.clearRect(...rect);
           c.save();
           c.filter=inkFilter;
@@ -180,7 +181,7 @@ export function makePrintRoom(){
         };
         pending.src=src;
       }
-      a.face(b,u,y,v,h*width/height,h,paint(0xffffff,Finish.sign,.34,.04,1.38),box,inside);
+      a.face(b,u,y,v,h*width/height,h,paint(0xffffff,Finish.sign,.34,.04,glow),box,inside);
     };
   }
   const sahara=logo(saharaArt,'SAHARA',[12,1966,286,78],[72,128,1392,380]);
@@ -215,6 +216,7 @@ export function makePrintRoom(){
   const starducksMark=logo(starducksArt,'S',[484,2728,96,96],[12,12,222,222]);
   const adistride=logo(adistrideArt,'ADISTRIDE',[610,2728,480,68],[12,12,1024,145]);
   const nyke=logo(nykeArt,'NYKE',[1110,2728,438,85],[12,12,1024,198]);
+  const swarovit=logo(swarovitArt,'SWAROVỊT',[1570,2728,448,80],[0,0,1010,179],'none',.68);
   // An original campaign illustration; the real storefront photograph is only a reference.
   const bossyScreenUV=uv(1200,2056,96,158);
   c.save();c.translate(1200,2056);
@@ -254,6 +256,6 @@ export function makePrintRoom(){
   function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
     a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
   }
-  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,starducks,starducksMark,adistride,nyke,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
+  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,starducks,starducksMark,adistride,nyke,swarovit,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;

@@ -1,3 +1,4 @@
+import { swarovitName } from './swarovit';
 import { panel, point, rect, side, type Bay, type Ring } from './geometry';
 import { waveEntry, waveUnit } from './sushiPlan';
 import { LEVELS, PODIUM, type Deck } from './plan';
@@ -245,7 +246,7 @@ function ground({ bay, along, island, wc, core }: Drawing) {
   island('watch', 'MINUIT', -49.49, -29.79, -45.06, -21.88, 'W');
   island('cosmetics', 'DƯƠNG', -53.12, -20.55, -45.8, -15.19);
   island('perfume', 'N° 8', -52.86, -12.9, -44.76, -9.76);
-  island('jewels', 'ÉCLAT', -38.42, -27.54, -37.56, -18.14, 'E');
+  island('jewels', swarovitName, -38.42, -27.54, -37.56, -18.14, 'E', 'ÉCLAT');
   island('cosmetics', 'BLOOM', -41.19, -11.8, -37.41, 1.38, 'E');
   island('perfume', 'NOIR', -34.68, -9.84, -30.05, -1.29, 'E');
   island('cosmetics', 'TÚ', -26.1, -12.28, -18.13, -9.25);

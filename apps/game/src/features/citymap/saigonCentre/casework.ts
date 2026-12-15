@@ -1,3 +1,7 @@
+import {
+  crystalEdge, crystalGlass, crystalInk, crystalLamp, crystalPad, crystalSilver,
+  swarovitCaseFace, swarovitStock, swarovitUnit,
+} from './swarovit';
 import { cnjCaseFace, cnjStock, cnjUnit, cnjWallSign } from './cnj';
 import { stylo, styloCasePlaque, styloStock } from './stylo';
 import { Atelier, black, Finish, glass, light, locate, paint, porcelain, steel } from './atelier';
@@ -337,27 +341,34 @@ function displayIsland(c: Joinery, item: Item) {
     { b, depth: d, use, number: i } = item,
     w = b.width;
   if (beautyIsland(s) && w >= 2.7) return beautyCounter(c, item);
+  const isCrystal = s.id === swarovitUnit;
+  const cabinet = isCrystal ? crystalInk : st.cabinetry;
+  const trim = isCrystal ? crystalSilver : st.trim;
+  const caseGlass = isCrystal ? crystalGlass : displayGlass;
+  const caseEdge = isCrystal ? crystalEdge : edge;
+  const caseLamp = isCrystal ? crystalLamp : lamp;
   const jewelry = valuables(use),
     beauty = bodyCare(use);
   const h = jewelry ? 0.784 : beauty ? 0.904 : 0.814;
-  a.block(b, 0, y + h * 0.5, 0, w - 0.062, h, d - 0.075, st.cabinetry);
-  a.block(b, 0, y + 0.074, 0, w - 0.086, 0.105, d - 0.033, st.trim);
-  a.block(b, 0, y + h + 0.028, 0, w, 0.062, d, st.top);
-  a.block(b, 0, y + h - 0.06, -d * 0.5 + 0.031, w - 0.104, 0.02, 0.033, st.lamp);
+  a.block(b, 0, y + h * 0.5, 0, w - 0.062, h, d - 0.075, cabinet);
+  a.block(b, 0, y + 0.074, 0, w - 0.086, 0.105, d - 0.033, trim);
+  a.block(b, 0, y + h + 0.028, 0, w, 0.062, d, isCrystal ? neutral : st.top);
+  a.block(b, 0, y + h - 0.06, -d * 0.5 + 0.031, w - 0.104, 0.02, 0.033, isCrystal ? crystalSilver : st.lamp);
   if (jewelry) {
     const boxBase = y + h + 0.06;
-    const bottom = velvet;
+    const bottom = isCrystal ? crystalPad : velvet;
     a.rug(b, 0, boxBase + 0.002, 0, w - 0.11, d - 0.11, bottom);
-    a.rug(b, 0, boxBase + 0.413, 0, w, d, displayGlass);
+    a.rug(b, 0, boxBase + 0.413, 0, w, d, caseGlass);
     for (const k of [-1, 1]) {
-      a.face(b, 0, boxBase + 0.202, k * (d / 2 - 0.012), w, 0.419, displayGlass);
-      a.block(b, 0, boxBase + 0.416, k * (d / 2 - 0.024), w, 0.027, 0.038, edge);
-      a.block(b, 0, boxBase + 0.383, k * (d / 2 - 0.041), w - 0.03, 0.018, 0.021, lamp);
+      a.face(b, 0, boxBase + 0.202, k * (d / 2 - 0.012), w, 0.419, caseGlass);
+      a.block(b, 0, boxBase + 0.416, k * (d / 2 - 0.024), w, 0.027, 0.038, caseEdge);
+      a.block(b, 0, boxBase + 0.383, k * (d / 2 - 0.041), w - 0.03, 0.018, 0.021, caseLamp);
       for (const m of [-1, 1])
-        a.block(b, k * (w / 2 - 0.019), boxBase + 0.199, m * (d / 2 - 0.029), 0.025, 0.429, 0.035, st.trim);
-      a.block(b, k * (w / 2 - 0.021), boxBase + 0.207, 0, 0.021, 0.405, d, displayGlass);
+        a.block(b, k * (w / 2 - 0.019), boxBase + 0.199, m * (d / 2 - 0.029), 0.025, 0.429, 0.035, trim);
+      a.block(b, k * (w / 2 - 0.021), boxBase + 0.207, 0, 0.021, 0.405, d, caseGlass);
     }
-    if (s.id === cnjUnit) cnjStock(c,item,boxBase+.003);
+    if (isCrystal) swarovitStock(c,item,boxBase+.003);
+    else if (s.id === cnjUnit) cnjStock(c,item,boxBase+.003);
     else if (s.id === stylo.unit) styloStock(c, item, boxBase);
     else stock(c, use, b, 0, boxBase + 0.003, -0.105, w - 0.18, s.variant + i);
     if (use !== 'jewels' && d > 0.821) stock(c, use, b, 0, boxBase + 0.003, 0.18, w - 0.18, s.variant + i + 1);
@@ -386,7 +397,8 @@ function displayIsland(c: Joinery, item: Item) {
       for (const k of [-1, 1]) a.block(b, u + k * 0.335, y + h + 0.669, d * 0.25, 0.032, 1.01, 0.107, st.lamp);
     }
   }
-  if (s.id === cnjUnit) cnjCaseFace(c,item,h);
+  if (isCrystal) swarovitCaseFace(c,item,h);
+  else if (s.id === cnjUnit) cnjCaseFace(c,item,h);
   else if (s.id === stylo.unit) styloCasePlaque(c, item, h);
   else if (w > 1 && s.form === 'island') {
     c.mill.print.sign(a, b, 0, y + h * 0.5, -d / 2 + 0.031, w * 0.78, 0.198, s.name, 0xfff5df, st.style, 0.75);

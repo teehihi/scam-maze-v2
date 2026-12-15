@@ -33,6 +33,7 @@ import { hasVanity, vanityFront } from './vanity';
 import type { Mill } from './studio';
 import { starducksFront, starducksUnit } from './starducks';
 import { stylo } from './stylo';
+import { swarovitStand, swarovitUnit } from './swarovit';
 import { cnjLockup, cnjNavy, cnjUnit } from './cnj';
 
 const warm = light(0xffe5ac, 1.88);
@@ -408,6 +409,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
     depth = s.depth,
     y = d.y;
   if (s.use === 'reception') return;
+  if (s.id === swarovitUnit) return swarovitStand(a, rotated(s.front,0,depth*.5,w),y,mill);
   const long = Math.max(depth, w),
     span = Math.min(long - 0.2, 5.3);
   const b = rotated(s.front, 0, depth * 0.5, span, depth > w ? Math.PI / 2 : 0);
