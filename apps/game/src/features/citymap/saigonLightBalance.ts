@@ -26,14 +26,19 @@ export function saigonIrradiance(elevation: number, cloud: number, night: number
   const moon = smoothstep(-elevation, .035, .2);
   const transmission = Math.exp(-(.16 + .085 * haze) * (1 / Math.max(.04, elevation) - 1));
   const beam = sun * (1 - .81 * cover) * (1 - .58 * rain) * transmission;
+  // The longer low-angle path selectively attenuates blue far beyond
+  // civil twilight. Keep the noon and overcast white points distinct.
+  const clearSun = sun * (1 - cover) * (1 - rain) * (1 - night);
+  const amber = clearSun * (1 - smoothstep(elevation, .36, .94));
   const twilight = smoothstep(elevation, -.19, .28);
   const diffuse = (.78 + .98 * twilight) * (1 - .44 * rain) * balance.sky;
   return {
-    key: 3.85 * beam * balance.key + .48 * moon * (1 - .69 * cover),
+    key: 3.85 * beam * balance.key * (1 + .19 * amber) + .48 * moon * (1 - .69 * cover),
+    amber,
     shadow: balance.shadow,
-    sky: lerp(diffuse, .65 + .16 * cover, night),
+    sky: lerp(diffuse * (1 - .12 * clearSun), .65 + .16 * cover, night),
     bounce: (.29 + .71 * twilight) * (1 - .28 * rain),
-    probe: lerp(.94 - .25 * cover - .23 * rain, .51, night),
+    probe: lerp(.94 - .25 * cover - .23 * rain - .21 * clearSun, .51, night),
     sunset: (1 - smoothstep(elevation, .02, .42)) * (1 - .86 * cover) * (1 - night),
   };
 }

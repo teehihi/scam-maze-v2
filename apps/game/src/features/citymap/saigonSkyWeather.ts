@@ -11,6 +11,26 @@ export function saigonExtinction(humidity: number, rain: number, night: number) 
   return .00112 + .00062 * haze + .0013 * humidAir + .00023 * night + .0031 * rain;
 }
 
+/** A sunlit urban boundary layer is present even in the dry season.
+ * Distances here use the compressed street layout. Combine optical depths
+ * in the same exponential-squared law as Three's built-in and custom fog.
+ * The rain curtain replaces the sunlit layer, never an extra white veil. */
+export function streetAirDensity(humidity: number, rain: number, night: number, sunY: number) {
+  const baseline = saigonExtinction(humidity, rain, night);
+  const sunrise = T.MathUtils.smoothstep(sunY, .015, .21);
+  const path = 1 - T.MathUtils.smoothstep(sunY, .32, .96);
+  const moisture = T.MathUtils.smoothstep(humidity, .5, .95);
+  const air = (.00285 + .00135 * path + .00062 * moisture)
+    * sunrise * (1 - night);
+  // As precipitation increases, transition to the heavier rain field
+  // without a brief increase in visibility at the start of the shower.
+  const clear = saigonExtinction(humidity, 0, night);
+  const lit = Math.hypot(clear, air);
+  const curtain = saigonExtinction(humidity, 1, night);
+  const excess = Math.min(lit - clear, .85 * (curtain - clear));
+  return baseline + excess * (1 - rain);
+}
+
 /** Bake a small, repeating cloud thickness field once per world. The coarser
  * octaves group cells. Fold the finer ones into billows with soft tops and
  * narrow creases. Mips filter the oblique view toward the horizon. */

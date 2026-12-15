@@ -649,6 +649,7 @@ describe("giao thông trên phố thủ tục", () => {
     const zebra = crosswalkVisuals.getObjectByName("city-zebra-stripes") as THREE.InstancedMesh;
     expect(crosswalkParent.children).toContain(crosswalkVisuals);
     expect(zebra).toBeDefined();
+    expect(zebra.receiveShadow).toBe(true);
     expect(zebra.count).toBeGreaterThan(full.crosswalkIds.length * 4);
     const firstStripeMatrix = new THREE.Matrix4();
     const firstStripePosition = new THREE.Vector3();

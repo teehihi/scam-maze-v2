@@ -107,7 +107,7 @@ export function editDraftNativeHouses(roots:T.Object3D[],plan:DraftCityPlan){
 
 const markMaterial=()=>new T.MeshStandardMaterial({color:'#dccda5',roughness:.86,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 
-export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:((x:number,z:number)=>number), localLight?: {city:Pick<City,"buildings"|"props">;night:()=>number;sun?:AlexSun}){
+export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:((x:number,z:number)=>number), localLight?: {city:Pick<City,"buildings"|"props">;night:()=>number;sun?:AlexSun}, crossingPaint?:T.MeshStandardMaterial){
  const group=new T.Group();group.name='saigon-draft-review-details';root.add(group);
  const walls=draftWallImages();
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(walls.register);
@@ -123,7 +123,12 @@ export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:(
  };
  let disposed=false;
  const finish=localLight&&makeDraftStreetFinish(localLight.city.buildings,localLight.city.props,localLight.night,localLight.sun, new URLSearchParams(window.location.search).get('alexReflection')!=='single');
- const paint=markMaterial();
+ // Group the original stripe transforms by block. Keep the surveyed height
+ // and width of each landing, including grades on the canal approaches.
+ const paint=crossingPaint ?? markMaterial();
+ const stripeTiles=new Map<string,T.Matrix4[]>();
+ const stripe=new T.Object3D();
+ stripe.rotation.order='YXZ';
  const pole=new T.MeshStandardMaterial({color:'#77756c',roughness:.73,metalness:.35});
  const housing=new T.MeshStandardMaterial({color:'#272b25',roughness:.82});
  const lit=new T.MeshStandardMaterial({color:'#bd3430',emissive:'#b10907',emissiveIntensity:.37});
@@ -137,9 +142,13 @@ export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:(
   if(f.kind==='crosswalk'&&f.geometry==='line'){
    for(const [a,b] of crosswalkStripes(f.points)){
     const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,dx=b[0]-a[0],dz=b[1]-a[1];
-    const m=new T.Mesh(new T.PlaneGeometry(Math.hypot(dx,dz),f.width??2.8),paint);
-    m.rotation.order='YXZ';m.rotation.set(-Math.PI/2,-Math.atan2(dz,dx),0);m.position.set(x,.025+positions(x,z),z);
-    m.receiveShadow=true;group.add(m);
+    const tile=Math.floor(x/48)+','+Math.floor(z/48);
+    if(!stripeTiles.has(tile))stripeTiles.set(tile,[]);
+    stripe.scale.set(Math.hypot(dx,dz),f.width??2.8,1);
+    stripe.rotation.set(-Math.PI/2,-Math.atan2(dz,dx),0);
+    stripe.position.set(x,.025+positions(x,z),z);
+    stripe.updateMatrix();
+    stripeTiles.get(tile)!.push(stripe.matrix.clone());
    }
   }
   if(f.kind==='signal'&&f.geometry==='point'&&!before){
@@ -184,6 +193,17 @@ export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:(
   }).catch(()=>{failed.push(f.id);}));
  }
  const releaseTemplates=()=>{walls.release();templates.clear();};
+ if(stripeTiles.size){
+  const geometry=new T.PlaneGeometry();
+  for(const [tile,transforms] of stripeTiles){
+   const batch=new T.InstancedMesh(geometry,paint,transforms.length);
+   batch.name="approved-crosswalk:"+tile;
+   transforms.forEach((matrix,index)=>batch.setMatrixAt(index,matrix));
+   batch.receiveShadow=true;
+   batch.computeBoundingSphere();
+   group.add(batch);
+  }
+ }
  const ready=Promise.all(pending).finally(releaseTemplates);
  return {solids,loaded,failed,visualModels,ready,stop:()=>{disposed=true;releaseTemplates();finish?.dispose();}};
 }

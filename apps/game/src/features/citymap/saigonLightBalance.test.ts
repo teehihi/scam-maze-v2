@@ -39,3 +39,13 @@ it("adapts faster on exit and converges equally across different frame steps", (
   expect(shade - leaving).toBeGreaterThan(entering - road);
   expect(adaptExposure(adaptExposure(road, shade, .12), shade, .08)).toBeCloseTo(entering, 9);
 });
+
+it("warms low clear sun without tinting moonlight, storms or overcast noon", () => {
+  const light = (elevation:number, cover:number, rain=0) => saigonIrradiance(elevation,cover,elevation<0?1:0,rain,.72);
+  expect(light(.5,.18).amber).toBeGreaterThan(.8);
+  expect(light(.5,.18).amber).toBeGreaterThan(light(.72,.18).amber);
+  expect(light(.97,.18).amber).toBe(0);
+  expect(light(-.2,.1).amber).toBe(0);
+  expect(light(.5,.98).amber).toBe(0);
+  expect(light(.5,.48,1).amber).toBe(0);
+});

@@ -789,6 +789,7 @@ export function addCityCrosswalkVisuals(
   graph: SaigonRoadGraph,
   crosswalkIds: readonly string[],
   hasAsphalt?: (x: number, z: number) => boolean,
+  paint?: THREE.MeshStandardMaterial,
 ): THREE.Group {
   const group = new THREE.Group();
   group.name = "city-traffic-crosswalks";
@@ -806,12 +807,12 @@ export function addCityCrosswalkVisuals(
 
   const stripes = new THREE.InstancedMesh(
     new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshLambertMaterial({ color: 0xf2f0e8, emissive: 0x111111 }),
+    paint ?? new THREE.MeshLambertMaterial({ color: 0xf2f0e8, emissive: 0x111111 }),
     stripeCount,
   );
   stripes.name = "city-zebra-stripes";
   stripes.castShadow = false;
-  stripes.receiveShadow = false;
+  stripes.receiveShadow = true;
   stripes.frustumCulled = true;
 
   const matrix = new THREE.Matrix4();

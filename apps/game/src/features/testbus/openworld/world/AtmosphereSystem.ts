@@ -2,7 +2,7 @@ import { insideReflection, renderPlanarPass } from "../../../citymap/saigonPlana
 import { ROAD_MIRROR_BOULEVARD_GROUP, SURVEY_ROAD_MIRROR, roadMirrorEnabled, selectRoadMirror, type RoadMirrorRegion } from "./saigonRoadMirrors";
 import { SunShadowFrame, SUN_SHADOW_SETBACK } from "./sunShadowFrame";
 import type { SaigonStreetEffects } from "../../../citymap/saigonRenderBudget";
-import { saigonExtinction } from "../../../citymap/saigonSkyWeather";
+import { streetAirDensity } from "../../../citymap/saigonSkyWeather";
 import { BAKED_AZIMUTH, SaigonSkyProbes } from "../../../citymap/saigonSkyProbes";
 import { saigonIrradiance } from "../../../citymap/saigonLightBalance";
 import * as T from "three";
@@ -151,6 +151,7 @@ export class AtmosphereSystem {
   private readonly _keyDir = new T.Vector3();
   private readonly _moonDir = new T.Vector3(-0.35, 0.62, -0.68).normalize();
   private readonly _sunCol = new T.Color();
+  private readonly _morningCol = new T.Color(0xffcc8d);
   private readonly _sunsetCol = new T.Color(0xff9248);
   private readonly _moonCol = new T.Color(0x7c97cc);
   private readonly _skyDay = new T.Color();
@@ -569,7 +570,7 @@ export class AtmosphereSystem {
 
     const light = saigonIrradiance(sunY, this.cloudCover, s.nightFactor, s.rainIntensity, s.humidity);
     const sunsetFactor = light.sunset;
-    this._sunCol.setHex(0xfff6e9).lerp(this._sunsetCol, sunsetFactor);
+    this._sunCol.setHex(0xfff6e9).lerp(this._morningCol, light.amber).lerp(this._sunsetCol, sunsetFactor);
     this.sunLight.color.copy(isDay ? this._sunCol : this._moonCol);
     this.sunLight.intensity = light.key + s.lightningFlash * 1.5;
     this.sunLight.shadow.intensity = light.shadow;
@@ -577,7 +578,7 @@ export class AtmosphereSystem {
     // Warm reflected paving on the lower hemisphere, cool vault overhead.
     // Let lightning illuminate the vault even inside a cast shadow.
     this._skyDay.setHex(0xb5d9fc).lerp(this._skyRain, s.rainIntensity * .45);
-    this._gndDay.setHex(0x98836b).multiplyScalar(light.bounce);
+    this._gndDay.setHex(0xb39877).multiplyScalar(light.bounce);
     this.hemiLight.color.copy(this._skyDay).lerp(this._skyNight, s.nightFactor);
     this.hemiLight.groundColor.copy(this._gndDay).lerp(this._gndNight, s.nightFactor);
     this.hemiLight.intensity = light.sky + s.lightningFlash * 1.25;
@@ -593,7 +594,7 @@ export class AtmosphereSystem {
     this._fogNight.setHex(0x181d2c).lerp(this._fogNightRain, s.rainIntensity * 0.45);
     this.fog.color.copy(this._fogDay).lerp(this._fogNight, s.nightFactor);
     this.fog.density = this.useSaigonLightBalance
-      ? saigonExtinction(s.humidity, s.rainIntensity, s.nightFactor)
+      ? streetAirDensity(s.humidity, s.rainIntensity, s.nightFactor, sunY)
       : 0.00125 + s.rainIntensity * 0.0024 + s.nightFactor * 0.00045;
 
     // Keep sunLight.visible & castShadow CONSTANT forever (NEVER toggle -> ZERO WebGL shader recompiles when opening door!)

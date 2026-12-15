@@ -240,9 +240,14 @@ it("renders the saved zebra only, preserving the next junction's native paint an
     const plan=activeSaigonMap("")!;
     const mask=maskDraftNativePaving([street.environment,district.root],plan);
     const edits=plan.edits.filter(e=>e.after?.kind==="crosswalk");
-    const details=mountDraftDetails(scene,{...plan,edits},()=>0);
+    const streetPaint=new THREE.MeshStandardMaterial();
+    const details=mountDraftDetails(scene,{...plan,edits},()=>0,undefined,streetPaint);
     scene.updateMatrixWorld(true);
     const paint=scene.getObjectByName("saigon-draft-review-details")!;
+    const total=edits.reduce((n,e)=>n+crosswalkStripes(e.after!.points).length,0);
+    expect(paint.children.length).toBeLessThan(total);
+    expect(paint.children.every(m=>m instanceof THREE.InstancedMesh && m.receiveShadow && m.material===streetPaint)).toBe(true);
+    expect(paint.children.reduce((sum,m)=>sum+(m as THREE.InstancedMesh).count,0)).toBe(total);
     const rail=scene.getObjectByName("ltt-median")!;
     const east=scene.getObjectByName("crosswalk:CW_LTT_DBP_EW")!;
     expect(cast(east,5.6,-147,.02)[0].object.userData.keepDraftNative).toBe(true);

@@ -158,6 +158,8 @@ export interface CityLayer {
   surface: CitySurface;
   vinfastSiteReady: boolean;
   streetLighting: Pick<StreetIrradiance, "texture" | "bounds" | "addFixtures">;
+  /** One receiver for both the approved map edits and the live graph. */
+  crossingPaint: THREE.MeshStandardMaterial;
   foliageAt(x: number, z: number): number;
   streetCrossingClearance: ReturnType<typeof planCrossingLandings> | undefined;
   rejectedUtilitySites: CityMesh["rejectedUtilitySites"];
@@ -1617,6 +1619,11 @@ const addChunked = (
   const streetPaint = new THREE.MeshStandardMaterial({ color: "#ffffff", metalness: 0 });
   installRoadPaint(streetPaint, SAIGON_SHADER_UNIFORMS);
   skyAccess.receive(streetPaint);
+  const crossingPaint = new THREE.MeshStandardMaterial({
+    color: 0xe0ddd0, roughness: .86, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  installRoadPaint(crossingPaint, SAIGON_SHADER_UNIFORMS);
+  skyAccess.receive(crossingPaint);
   addDistanceChunks(streetCube, streetscape.paint, 235, { materials: streetPaint });
   addDistanceChunks(streetCube, streetscape.furniture, 115, { materials: streetDetailsMaterial });
 
@@ -1640,7 +1647,7 @@ const addChunked = (
     root,
     surface,
     houseAssetState: authoredBuildings?.state,
-    streetLighting: skyAccess,
+    streetLighting: skyAccess, crossingPaint,
     foliageAt: (x, z) => skyAccess.foliageAt(x, z),
     disposeBuildingAssets: () => {lockerOwner.abort();streetArt?.stop();authoredBuildings?.stop();cityGarden?.stop();},
     disposeMetroAsset: metroAsset?.stop,

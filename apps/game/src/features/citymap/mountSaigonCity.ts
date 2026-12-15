@@ -372,6 +372,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
           streetCrossingClearance:undefined,
           vinfastSiteReady: false,
           streetLighting: undefined,
+          crossingPaint: undefined,
           foliageAt: () => 0,
           rejectedUtilitySites: [],
           medianSolids: [],
@@ -434,7 +435,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       if(new URLSearchParams(location.search).get("alexSun")!=="0"){
         alexSun=makeAlexSun(engine.renderer,()=>engine.atmosphere.sunDir,()=>engine.atmosphere.skyMat.uniforms.uCloudCover.value);
       }
-      draftDetails=mountDraftDetails(root,review,(x,z)=>isBridge?thiNgheGradeAt(x,z):0,{city,night:()=>engine.atmosphere.state.nightFactor,sun:alexSun});
+      draftDetails=mountDraftDetails(root,review,(x,z)=>isBridge?thiNgheGradeAt(x,z):0,{city,night:()=>engine.atmosphere.state.nightFactor,sun:alexSun},layer.crossingPaint);
       const ground=(x:number,z:number)=>(isBridge?thiNgheGradeAt(x,z):0)+
         (layer.surface?.onSurface(x,z,"sidewalk") || (!layer.surface?.onSurface(x,z) && x>=0 && x<5) ? CURB_HEIGHT : 0);
       draftProps=mountDraftProps(root,review,ground,software,layer.draftMovedTrees,layer.surface,
@@ -719,7 +720,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     updateTrafficStatics();
     trafficStaticsReady = true;
     if (extension.crosswalkIds.length) {
-      cityCrosswalks = addCityCrosswalkVisuals(root, engine.traffic.graph, extension.crosswalkIds.filter(id=>!editedCrosswalks.has(id)), layer.surface?.onSurface);
+      cityCrosswalks = addCityCrosswalkVisuals(root, engine.traffic.graph, extension.crosswalkIds.filter(id=>!editedCrosswalks.has(id)), layer.surface?.onSurface, layer.crossingPaint);
       if(bridgeGrade)applyThiNgheMarkingGrade(cityCrosswalks);
     }
     if (cityEnabled && layer.surface) {

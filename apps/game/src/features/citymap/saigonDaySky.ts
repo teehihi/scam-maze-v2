@@ -219,6 +219,12 @@ const saigonSkyShader = /* glsl */ `
     float mie = .013 / (.022 + max(0.0, 1.0 - cosine) * 6.7);
     col += beam * mie * direct * (.68 + .52 * humidity);
     col += beam * disc * direct * 1.6;
+    // Broad forward scattering around the physical sun direction. No
+    // screen anchor. Opaque surfaces cut this lobe out just like the disc.
+    float amber = 1. - smoothstep(.36, .94, sun.y);
+    float lowBeam = direct * smoothstep(.04, .27, sun.y) * (1. - smoothstep(.36, .91, uCloudCover));
+    float aura = pow(max(0., cosine), 7.) * (.042 + .18 * amber + .075 * humidity);
+    col += mix(vec3(1., .935, .808), vec3(1., .79, .46), amber) * lowBeam * aura;
     float moon = 1.0 - smoothstep(.0045 - footprint, .0045 + footprint, length(d + sun));
     col += vec3(.78,.865,1.0) * (moon + .14 * exp(-230.0 * (1.0 + cosine))) * uNight * visible;
     float district = uSongXanhNightSky * uNight * (1.0 - .78 * uRain);
