@@ -1,3 +1,4 @@
+import { lowlandsUnit } from './lowlands';
 import { clamp, point, side, type Bay, type Point } from './geometry';
 import { type Deck } from './plan';
 import { programme, type Space, type Use } from './programme';
@@ -253,6 +254,12 @@ export function furnish(s: Space): Room {
         if (s.id === 'L4-16' && k === 1) item('table', 2.345, 2.03, 1.84, 2.02);
         else item('table', k * (a - 1.55), 1.71, 1.84, 2.02);
       }
+    }
+    if (s.id === lowlandsUnit) {
+      // Both front rail/planter pieces stop before the wide centre entrance.
+      for(const k of [-1,1])item('screen',k*2.68,.38,1.78,.42,k===1?Math.PI:0);
+      // Entirely inside the south frontage, separated from the escalator aisle.
+      item('screen',-3.45,3.53,3.62,.36,Math.PI/2);
     }
     if (s.id === 'L4-16') item('plant', 3.756, 3.52, 0.77, 0.77);
     else if (w > 7.8 && !open) item('plant', a - 0.76, 0.95, 0.77, 0.77);

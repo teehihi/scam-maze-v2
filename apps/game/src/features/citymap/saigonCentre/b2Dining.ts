@@ -1,4 +1,4 @@
-import { lowlandsCounter, lowlandsCup, lowlandsMenu, lowlandsUnit } from './lowlands';
+import { lowlandsBarTrim, lowlandsBarWood, lowlandsChair, lowlandsCounter, lowlandsCup, lowlandsMenu, lowlandsUnit } from './lowlands';
 import { starducksMenu, starducksUnit } from './starducks';
 import {
   Atelier,
@@ -207,8 +207,8 @@ function plates(c: Joinery, i: Item) {
     for (let j = 0; j < count; j++) {
       const u = count === 1 ? 0 : (j - 0.5) * 0.699;
       c.put(
-        'B2 chair ' + tone,
-        (a) => chair(a, tone),
+        (s.id===lowlandsUnit?'B2 lowlands chair ':'B2 chair ') + tone,
+        (a) => s.id===lowlandsUnit?lowlandsChair(a,tone):chair(a,tone),
         table,
         u,
         y,
@@ -388,7 +388,8 @@ function displayFood(c: Joinery, i: Item) {
   const beard = s.id === 'B2-06';
   const catinat = s.id === 'B2-23';
   const rabbits = s.id === 'B2-05';
-  const face = beard ? paint(0xeab645, Finish.enamel, 0.42) : catinat ? walnut : rabbits ? ceramic : st.cabinetry;
+  const lowlands = s.id === lowlandsUnit;
+  const face = lowlands ? lowlandsBarWood : beard ? paint(0xeab645, Finish.enamel, 0.42) : catinat ? walnut : rabbits ? ceramic : st.cabinetry;
   a.block(b, 0, y + h / 2, 0, w - 0.047, h, d - 0.035, face);
   a.block(b, 0, y + 0.077, 0, w - 0.029, 0.142, d - 0.014, steelPan);
   a.block(b, 0, y + h + 0.036, 0, w, 0.076, d, st.top);
@@ -397,10 +398,10 @@ function displayFood(c: Joinery, i: Item) {
   const slats = Math.min(90, Math.round(w / 0.094));
   if (beard) {
     a.face(b,0,y+h*0.5+0.038,edge,w-0.137,h-0.29,face);
-  } else if (s.variant % 3 !== 1) {
+  } else if (lowlands || s.variant % 3 !== 1) {
     for (let j = 0; j < slats; j++) {
       const u = ((j - (slats - 1) / 2) * (w - 0.08)) / slats;
-      a.block(b, u, y + h * 0.5 + 0.024, edge, 0.034, h - 0.226, 0.037, st.trim);
+      a.block(b, u, y + h * 0.5 + 0.024, edge, 0.034, h - 0.226, 0.037, lowlands ? lowlandsBarTrim : st.trim);
     }
   } else a.face(b, 0, y + h * 0.5 + 0.038, edge, w - 0.137, h - 0.29, st.backing);
   const till = -w / 2 + 0.594;

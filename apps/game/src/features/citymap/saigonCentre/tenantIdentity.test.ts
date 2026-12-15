@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import { diningPlaces } from './b2Life';
-import { furnish } from './fit';
+import { point } from './geometry';
+import { createCentreMotion } from './motion';
+import { furnish, furnishingAt } from './fit';
 import { lowlandsName, lowlandsUnit } from './lowlands';
 import { LEVELS } from './plan';
 import { programme } from './programme';
@@ -19,6 +21,21 @@ it('keeps game unit identifiers, the ĐÁ variant and the QUÊ restaurant after 
   expect(furnish(unit).walls).toEqual(furnish({...unit,name:'ĐÁ'}).walls);
   expect(rooms.find(s=>s.id==='B2-15')).toMatchObject({name:'QUÊ',displayName:'QUÊ',use:'dining'});
   expect(diningPlaces(b2).filter(p=>p.role==='seat')).toHaveLength(5);
+  const rails=furnish(unit).items.filter(i=>i.kind==='screen');
+  expect(rails).toHaveLength(3);
+  const motion=createCentreMotion(furnishingAt);
+  try{
+    for(let v=-1.8;v<=2.4;v+=.20){
+      const [x,z]=point(unit.front,0,v);
+      expect(motion.canStand(b2,x,z,b2.y,.30,true),`entrance at ${v}`).toBe(true);
+    }
+    for(let v=.5;v<=5.1;v+=.20){
+      const [x,z]=point(unit.front,-4.32,v);
+      expect(motion.canStand(b2,x,z,b2.y,.30,true),`escalator-side aisle at ${v}`).toBe(true);
+    }
+    for(const i of rails)expect(motion.canStand(b2,i.b.x,i.b.z,b2.y,.30,true)).toBe(false);
+  }finally{motion.dispose();}
+
 });
 
 it('exports the confirmed storefront names without reassigning tenant uses or sibling entrances',()=>{

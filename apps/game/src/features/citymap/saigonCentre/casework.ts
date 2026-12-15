@@ -1,3 +1,4 @@
+import { lowlandsFence, lowlandsUnit } from './lowlands';
 import {
   crystalEdge, crystalGlass, crystalInk, crystalLamp, crystalPad, crystalSilver,
   swarovitCaseFace, swarovitStock, swarovitUnit,
@@ -451,6 +452,7 @@ function padded(c: Joinery, i: Item) {
  * sector is draining. All tiers share the same fixture centres. */
 export function proxyCase(a: Atelier, i: Item, y: number, st: Scheme, room: Room) {
   const { s } = room;
+  if(s.id===lowlandsUnit && i.kind==='screen')return lowlandsFence(a,i,y,false);
   if (i.kind === 'cubicle' || i.kind === 'wash') return washroom(a, room, i, y);
   const { kind: k, b, depth: d } = i,
     w = b.width;
@@ -564,6 +566,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
     case 'mannequin':
       return runway(c, i);
     case 'screen': {
+      if(c.s.id===lowlandsUnit)return lowlandsFence(a,i,y,true);
       if (beautyIsland(c.s)) return beautyScreen(c, i);
       const { b, depth: d } = i;
       const catinat = c.s.id === 'B2-23';
