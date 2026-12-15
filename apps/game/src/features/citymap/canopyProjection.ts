@@ -110,9 +110,24 @@ export class CanopyProjection {
     return true;
   }
 
-  end() {
-    this.ray.w = this.marked ? 1 : 0;
-    if (this.marked || this.dirty) this.texture.needsUpdate = true;
+  get hasLeaves() { return this.marked; }
+
+  /** Contrast between a three-sample opening and its neighbourhood. Neither
+   * a bare patch of road nor solid foliage emits a column of scattered light. */
+  opening(x: number, z: number) {
+    const i = Math.floor((x - this.ox) * this.scale), j = Math.floor((z - this.oz) * this.scale);
+    if (i < 7 || i >= SIDE-7 || j < 7 || j >= SIDE-7) return 0;
+    const k = 2 * (j * SIDE + i), row = 2 * SIDE;
+    const a = this.pixels;
+    const core = (.5 * a[k] + .125 * (a[k-2]+a[k+2]+a[k-row]+a[k+row])) / 255;
+    const rim = (a[k-10]+a[k+10]+a[k-5*row]+a[k+5*row]+
+      a[k-4*row-8]+a[k-4*row+8]+a[k+4*row-8]+a[k+4*row+8]) / (8*255);
+    return Math.min(1, 2.35 * rim) * (1 - core) ** 2;
+  }
+
+  end(groundEnabled = true) {
+    this.ray.w = this.marked && groundEnabled ? 1 : 0;
+    if (groundEnabled && (this.marked || this.dirty)) this.texture.needsUpdate = true;
   }
 
   private stamp(at: number, opacity: number, height: number) {

@@ -1643,6 +1643,8 @@ const addChunked = (
     return surface.onSidewalkFootprint(boundsAt(x,z,.14));
   });
   root.add(leaves.mesh);
+  // The existing root disposal owns the column geometry and material.
+  if (skyAccess.scatter) root.add(skyAccess.scatter.mesh);
   ground.material.addEventListener("dispose", () => leaves.mesh.dispose());
   return {
     root,
@@ -1680,6 +1682,7 @@ const addChunked = (
       skyAccess.lights.update(cameraX, cameraZ, nightFactor, opts.nativeShade?.film() ?? wetness,
         opts.nativeShade?.vehicles() ?? []);
       if (sun) skyAccess.update(cameraX, cameraZ, sun, weather?.cloudCover ?? rain, !SOFT_GL && (opts.shadowMapsEnabled?.() ?? true));
+      skyAccess.scatter?.update(sun?.y ?? -1, weather);
       authoredBuildings?.update(cameraX, cameraZ);
       cityGarden?.update(cameraX, cameraZ);
       streetArt?.update(cameraX,cameraZ,nightFactor);

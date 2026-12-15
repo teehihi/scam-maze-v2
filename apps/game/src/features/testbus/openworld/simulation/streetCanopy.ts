@@ -69,8 +69,14 @@ export function bakeStreetCanopy(
           ${foliage ? `
           #if NUM_DIR_LIGHTS > 0
             float thin = max(0., dot(-normal, directionalLights[0].direction));
+            // Light transmits through the blade even on the shaded side.
+            // Keep the forward lobe on the leaf silhouette, away from bark.
+            float facingSun = dot(-normalize(vViewPosition), directionalLights[0].direction);
+            float forward = smoothstep(.5,.993,facingSun);
+            vec3 scatter = mix(vec3(.114,.142,.039),vec3(.35,.322,.086),forward);
             reflectedLight.indirectDiffuse += diffuseColor.rgb * directionalLights[0].color *
-              vec3(.128,.150,.039) * thin * mix(.35,1.,vCanopy.b);
+              scatter * (.085 + .915 * thin) * mix(.35,1.,vCanopy.b);
+            reflectedLight.directDiffuse *= mix(.68,1.,vCanopy.b);
           #endif` : ""}
           vec3 lamp = vec3(1.,.58,.31) * vCanopy.r + vec3(.68,.83,1.) * vCanopy.g;
           reflectedLight.indirectDiffuse += diffuseColor.rgb * lamp * uCanopyNight;

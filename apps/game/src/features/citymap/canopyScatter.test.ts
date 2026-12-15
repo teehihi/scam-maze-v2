@@ -1,0 +1,78 @@
+import { Matrix4, Vector4 } from "three";
+import { describe, expect, it } from "vitest";
+import { CanopyProjection, leafCard } from "./canopyProjection";
+import { CanopyScatter, reachesSun, shaftStrength } from "./canopyScatter";
+import type { StreetCrown } from "./streetIrradiance";
+
+const wall = { x0: 4, x1: 6, z0: -1, z1: 1, heightM: 6 };
+const sheet = { x0: 3.96, x1: 4.04, z0: 1.96, z1: 2.04, roofY: 4 };
+const day = { humidity: .7, cloudCover: .2, windX: 1, windZ: 0, windStrength: 0, rainIntensity: 0 };
+
+describe("transmitted sunlight in street air", () => {
+  it("handles axis-aligned rays, oblique rays, roof clearance and objects behind the foot", () => {
+    expect(reachesSun(0,0,-1,0,[wall],[])).toBe(false);
+    expect(reachesSun(0,2,-1,0,[wall],[])).toBe(true);
+    expect(reachesSun(0,0,1,0,[wall],[])).toBe(true);
+    expect(reachesSun(5,-3,0,-1,[wall],[])).toBe(false);
+    expect(reachesSun(2,-3,0,-1,[wall],[])).toBe(true);
+    expect(reachesSun(0,0,-.5,0,[wall],[])).toBe(true);
+    expect(reachesSun(0,-4,-1,-1,[wall],[])).toBe(false);
+    expect(reachesSun(0,-1,-1,-1,[wall],[])).toBe(true);
+    expect(reachesSun(0,0,-1,-.5,[],[sheet])).toBe(false);
+    expect(reachesSun(0,0,-1,-.48,[],[sheet])).toBe(true);
+  });
+
+  it("attenuates smoothly in cloud and rain and fades out at zenith and night", () => {
+    const clear = shaftStrength(.55,.15,.67,0);
+    expect(clear).toBeGreaterThan(0);
+    expect(shaftStrength(.55,.15,.9,0)).toBeGreaterThan(clear);
+    expect(shaftStrength(.55,.6,.67,0)).toBeLessThan(clear);
+    expect(shaftStrength(.55,.15,.67,.18)).toBeLessThan(clear);
+    expect(shaftStrength(.55,.95,.93,0)).toBe(0);
+    expect(shaftStrength(-.3,0,.93,0)).toBe(0);
+    expect(shaftStrength(.99,0,.93,0)).toBe(0);
+  });
+
+  it("requires light at the core and shade at the rim of an opening", () => {
+    const atlas = new CanopyProjection();
+    const leaf = new Matrix4().makeRotationX(-Math.PI/2).setPosition(4,4,0);
+    const shape = { cards: [leafCard(leaf)], limbs: [] };
+    atlas.setAlpha(new Uint8Array(96*96).fill(255));
+    atlas.begin(-32,-32,64,-1,0);
+    atlas.project(shape);
+    atlas.end();
+    expect(atlas.opening(0,0)).toBeLessThan(.05);
+    expect(atlas.opening(.64,.05)).toBeGreaterThan(.12);
+    expect(atlas.opening(4,0)).toBe(0);
+    expect(atlas.opening(-32,0)).toBe(0);
+    atlas.texture.dispose();
+  });
+
+  it("keeps one depth-tested batch and clears blocked or dimmed light", () => {
+    const scatter = new CanopyScatter();
+    const { geometry, material } = scatter.mesh;
+    const atlas = {hasLeaves:true, ray:new Vector4(-1,0,24,1), opening:()=>.7} as unknown as CanopyProjection;
+    const tip = {x:4, height:4, z:0, rx:.5, rz:.5};
+    const trees: StreetCrown[] = [{...tip, sprays:[tip], shape:{cards:[leafCard(new Matrix4())], limbs:[]}}];
+    expect(material.depthTest).toBe(true);
+    expect(material.depthWrite).toBe(false);
+    expect(scatter.mesh.visible).toBe(false);
+    scatter.rebuild(atlas,trees,[],[],.5);
+    expect(geometry.instanceCount).toBe(5);
+    scatter.update(.5,day);
+    expect(scatter.mesh.visible).toBe(true);
+    scatter.update(.5,{ ...day, cloudCover: 1 });
+    expect(scatter.mesh.visible).toBe(false);
+    scatter.update(.5,{ ...day, rainIntensity: .75 });
+    expect(scatter.mesh.visible).toBe(false);
+    scatter.rebuild(atlas,trees,[wall],[],.5);
+    scatter.update(.5,day);
+    expect(geometry.instanceCount).toBe(0);
+    expect(scatter.mesh.visible).toBe(false);
+    scatter.rebuild(atlas,trees,[],[],.5);
+    scatter.rebuild(atlas,trees,[],[],-.15);
+    expect(geometry.instanceCount).toBe(0);
+    material.dispose();
+    geometry.dispose();
+  });
+});

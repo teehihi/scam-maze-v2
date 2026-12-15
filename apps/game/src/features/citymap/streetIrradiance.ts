@@ -1,3 +1,4 @@
+import { CanopyScatter } from "./canopyScatter";
 import { CanopyProjection, type TreeShape } from "./canopyProjection";
 import { StreetNightLights, streetLightFinish, streetLightUniforms } from "./saigonStreetLights";
 import { DataTexture, LinearFilter, MathUtils, RGBAFormat, RGFormat, Vector3, Vector4, type Material, type Texture } from "three";
@@ -51,6 +52,7 @@ export class StreetIrradiance {
   private facade?: { pixels: Uint8Array<ArrayBuffer>; texture: DataTexture };
   private readonly facadeProjection = new Vector4();
   readonly branches?: CanopyProjection;
+  readonly scatter?: CanopyScatter;
   readonly lights = new StreetNightLights();
   readonly bounds = new Vector4(0, 0, 1 / SPAN, 0);
   private readonly direction = new Vector3();
@@ -62,7 +64,10 @@ export class StreetIrradiance {
   readonly contacts: Fixture[] = [];
 
   constructor(buildings: readonly Block[], awnings: readonly FlatRainCover[], source?: Texture) {
-    if (source) this.branches = new CanopyProjection(source);
+    if (source) {
+      this.branches = new CanopyProjection(source);
+      this.scatter = new CanopyScatter();
+    }
     this.buildings = buildings.filter(b => !b.walkable && b.heightM > 0);
     this.awnings = [...awnings];
     this.texture.minFilter = this.texture.magFilter = LinearFilter;
@@ -97,7 +102,7 @@ export class StreetIrradiance {
     const slope = -1 / Math.max(.48, sun.y);
     this.lights.uniforms.uVehicleShadow.value.set(sun.x * slope, sun.z * slope, useMap ? .22 : .91);
     const lampsOn = this.lights.uniforms.uStreetLight.value.x > .001;
-    const ready = !useMap && this.branches?.refresh();
+    const ready = this.branches?.refresh();
     if (!ready && left === this.bounds.x && top === this.bounds.y && useMap === this.useMap && lampsOn === this.lampsOn &&
         (this.direction.dot(sun) > .99997 || (this.direction.y <= .04 && sun.y <= .04))) return false;
 
@@ -150,8 +155,12 @@ export class StreetIrradiance {
       if (!tree.sprays && x > -1 && z > -1 && x < SPAN + 1 && z < SPAN + 1) {
         this.contact(x - base, x + base, z - base, z + base, .62, .74);
       }
-      if (sun.y <= .04 || (useMap && tree.shadowMapped)) continue;
-      if (tree.shape && this.branches?.project(tree.shape)) continue;
+      if (sun.y <= .04) continue;
+      // On hardware the shadow map owns surface lighting. The CPU alpha
+      // chart still tells us which columns of air have a clear path to the sun.
+      if (tree.shape && (!useMap || (sun.y > .095 && sun.y < .965)) &&
+          this.branches?.project(tree.shape)) continue;
+      if (useMap && tree.shadowMapped) continue;
       const h = tree.height * .71, r = base * .73;
       if (x + Math.max(0, dx * h) >= -r && z + Math.max(0, dz * h) >= -r &&
           x + Math.min(0, dx * h) <= SPAN + r && z + Math.min(0, dz * h) <= SPAN + r) {
@@ -187,7 +196,10 @@ export class StreetIrradiance {
     }
     this.texture.needsUpdate = true;
     if (this.facade) this.facade.texture.needsUpdate = true;
-    this.branches?.end();
+    if (this.branches) {
+      this.branches.end(!useMap);
+      this.scatter?.rebuild(this.branches, this.crowns, this.buildings, this.awnings, sun.y);
+    }
     return true;
   }
 
