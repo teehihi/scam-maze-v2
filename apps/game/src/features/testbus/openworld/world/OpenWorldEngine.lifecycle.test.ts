@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { Group, PerspectiveCamera, Vector3 } from "three";
+import { FLOOR2_Y } from "./boardingHouse";
 import { OpenWorldEngine } from "./OpenWorldEngine";
 
 const browser = window as Window & { __saigonWorld?: unknown };
@@ -40,5 +42,68 @@ describe("owned OpenWorldEngine route disposal", () => {
       second.dispose();
       expect(browser.__saigonWorld).toBeUndefined();
     } finally { delete browser.__saigonWorld; }
+  });
+});
+
+function inCourtyard() {
+  const lamps = new Group();
+  lamps.visible = false;
+  const camera = new PerspectiveCamera();
+  camera.position.set(16, 1.78, -10.45);
+  return Object.assign(Object.create(OpenWorldEngine.prototype), {
+    feet: new Vector3(16, 0.16, -10.45), camera, roomLightsGroup: lamps,
+    cityExpansion: true, doorAnim: 0, winAnim: 0, roomFarTimer: 0,
+  }) as {
+    feet: Vector3; camera: PerspectiveCamera; roomLightsGroup: Group;
+    cityExpansion: boolean; doorAnim: number; winAnim: number;
+    updateRoomLightSet(dt: number, indoors: boolean): boolean;
+  };
+}
+
+describe("standalone Room 6.07 lighting", () => {
+  it("keeps the street light set along the alley and under the closed apartment", () => {
+    const e = inCourtyard();
+    for (const x of [16, 20, 24.52]) {
+      e.feet.x = e.camera.position.x = x;
+      expect(e.updateRoomLightSet(0.1, false)).toBe(false);
+      expect(e.roomLightsGroup.visible).toBe(false);
+    }
+  });
+
+  it.each(["doorAnim", "winAnim"] as const)("admits light through %s and holds the set briefly after closure", (portal) => {
+    const e = inCourtyard();
+    e[portal] = 0.02;
+    expect(e.updateRoomLightSet(0.1, false)).toBe(true);
+    expect(e.roomLightsGroup.visible).toBe(true);
+    e[portal] = 0;
+    expect(e.updateRoomLightSet(1, false)).toBe(false);
+    expect(e.roomLightsGroup.visible).toBe(true);
+    e.updateRoomLightSet(0.3, false);
+    expect(e.roomLightsGroup.visible).toBe(false);
+  });
+
+  it("activates on the stairs, resets the delay on re-entry and supports an indoor spawn", () => {
+    const e = inCourtyard();
+    e.camera.position.y = FLOOR2_Y;
+    expect(e.updateRoomLightSet(0, false)).toBe(true);
+    e.feet.x = 3;
+    e.updateRoomLightSet(1, false);
+    e.feet.x = 16;
+    e.updateRoomLightSet(0.1, false);
+    e.feet.x = 3;
+    e.updateRoomLightSet(0.3, false);
+    expect(e.roomLightsGroup.visible).toBe(true);
+    e.updateRoomLightSet(1, false);
+    expect(e.roomLightsGroup.visible).toBe(false);
+    const spawn = inCourtyard();
+    expect(spawn.updateRoomLightSet(0, true)).toBe(true);
+    expect(spawn.roomLightsGroup.visible).toBe(true);
+  });
+
+  it("preserves the legacy non-city proximity rule", () => {
+    const e = inCourtyard();
+    e.cityExpansion = false;
+    expect(e.updateRoomLightSet(0, false)).toBe(true);
+    expect(e.roomLightsGroup.visible).toBe(true);
   });
 });

@@ -724,7 +724,12 @@ export class OpenWorldEngine {
     if (perf) this.streamer.profileHydration((...sample)=>perf.recordHydration(...sample));
 
     // The embedded street uses the story room's renderer and never draws a second apartment.
-    if (!external) this.buildStandaloneApartment();
+    if (!external) {
+      this.buildStandaloneApartment();
+      // Compatibility skips the dual warm-up. Select the actual light set on the
+      // first update before drawing, even when the initial spawn is indoors.
+      if (cityExpansion && this.cityRenderBudget === "compatibility") this.roomLightsGroup.visible = false;
+    }
 
     // 4. VIETNAMESE BOARDING HOUSE COMPLEX (DÃY TRỌ 462/14) WRAPPING THE ROOM
     this.exteriorGroup.name = "SaigonExteriorWorld";
@@ -756,18 +761,21 @@ export class OpenWorldEngine {
           }
         }
       });
-      // Chapter 1 supplies its own room: the standalone room's second
-      // shader variant never draws there. Don't compile either speculatively
-      // for offscreen assets on the compatibility path.
+      // Chapter 1 owns its room. On the compatibility path, do not prepare
+      // every arriving street prop for lights behind a sealed upstairs floor.
       if (external && this.software) return;
-      // Compile both light-set variants (with / without Room 6.07 lights) so walking away from the room never
-      // triggers a lazy program link. compileAsync collects the lights synchronously, so toggling around it is safe.
-      const roomLightsWereOn = this.roomLightsGroup.visible;
-      for (const lightsOn of [true, false]) {
-        this.roomLightsGroup.visible = lightsOn;
-        this.compileToMainTarget(() => void this.renderer.compileAsync(obj, this.camera, this.scene).catch(() => {}));
+      const prepare = () => this.compileToMainTarget(() => void this.renderer.compileAsync(obj, this.camera, this.scene).catch(() => {}));
+      prepare();
+      if (external || (cityExpansion && this.cityRenderBudget === "compatibility")) return;
+      // compileAsync collects lights synchronously. Match the two sets used
+      // during the full standalone warm-up, restoring state on link errors.
+      const active = this.roomLightsGroup.visible;
+      try {
+        this.roomLightsGroup.visible = !active;
+        prepare();
+      } finally {
+        this.roomLightsGroup.visible = active;
       }
-      this.roomLightsGroup.visible = roomLightsWereOn;
     };
     this.onStreetFixtureReady = onAssetLoaded;
     this.unsubPbrWarmup = onPbrTextureLoaded(enqueueTex);
@@ -1131,7 +1139,7 @@ export class OpenWorldEngine {
     pruneLight(apartment.fridge.point);
     pruneLight(apartment.fridge.spot);
 
-    // Hoist remaining 4 essential apartment lights into permanent roomLightsGroup (NEVER hidden -> ZERO door-open recompiles!)
+    // Keep the apartment lamps together when switching between the room and street light sets.
     rRoot.updateMatrixWorld(true);
     const hoistLight = (l: T.Light) => {
       this.roomLightsGroup.attach(l);
@@ -2163,6 +2171,25 @@ export class OpenWorldEngine {
     this.camera.rotation.set(this.pitch, this.yaw, 0);
   }
 
+  private updateRoomLightSet(dt: number, indoors: boolean): boolean {
+    const dx = this.feet.x - ROOM_ANCHOR.x;
+    const dz = this.feet.z - ROOM_ANCHOR.z;
+    const distanceSq = dx * dx + dz * dz;
+    // A walk past the table or parked bikes can be within 9 m in plan view.
+    // The slab blocks the lamps unless a portal opens or we climb the stairs.
+    const belowClosedRoom = this.cityExpansion && this.camera.position.y < FLOOR2_Y
+      && this.doorAnim < 0.02 && this.winAnim < 0.02;
+    const near = indoors || (!belowClosedRoom && distanceSq < 81);
+    if (near) {
+      this.roomFarTimer = 0;
+      this.roomLightsGroup.visible = true;
+    } else if ((belowClosedRoom || distanceSq > 169) && this.roomLightsGroup.visible) {
+      this.roomFarTimer += dt;
+      if (this.roomFarTimer > 1.2) this.roomLightsGroup.visible = false;
+    }
+    return near;
+  }
+
   private updateRoomFidelity(dt: number, atm: AtmosphereState, indoors: boolean, nearRoom: boolean) {
     const a = this.apartment;
     if (!a) return;
@@ -2264,9 +2291,8 @@ export class OpenWorldEngine {
       }
     }
 
-    // ZERO-RECOMPILE Room 6.07 Light Control:
-    // NEVER toggle .visible or .castShadow on any Light (toggling changes Three.js programCacheKey -> multi-second freeze!).
-    // Instead, drive .intensity to 0 when lamps are off or player is outdoors (> 9m away).
+    // Individual lamps fade without changing material programs. Zero their
+    // output even during the grace period before the group is removed.
     if (!nearRoom) {
       a.lights.ceilingSpot.intensity = 0;
       a.lights.ceilingFill.intensity = 0;
@@ -2636,23 +2662,8 @@ export class OpenWorldEngine {
     SAIGON_SHADER_UNIFORMS.uTime.value = this.elapsed;
     SAIGON_SHADER_UNIFORMS.uRain.value = atm.rainIntensity;
 
-    const dxRoom = this.feet.x - ROOM_ANCHOR.x;
-    const dzRoom = this.feet.z - ROOM_ANCHOR.z;
-    const nearRoom = dxRoom * dxRoom + dzRoom * dzRoom < 81;
-    // Street-side perf: 9 of the 14 scene lights belong to Room 6.07 and sit at intensity 0 outdoors, yet every
-    // material still uploads/loops them (~30% of frame CPU). Drop them while far from the room. Both light-set
-    // variants are compiled at boot (see compile below), so the swap costs one cheap program lookup, no recompile.
-    const farFromRoom = dxRoom * dxRoom + dzRoom * dzRoom > 169;
-    if (indoors || nearRoom) {
-      this.roomFarTimer = 0;
-      this.roomLightsGroup.visible = true;
-    } else if (farFromRoom && this.roomLightsGroup.visible) {
-      this.roomFarTimer += dt;
-      if (this.roomFarTimer > 1.2) this.roomLightsGroup.visible = false;
-    }
-
-    // 4. Update Room 6.07 EXACT Fidelity (Heartfelt Rain-on-Glass, Caustics, Dust, Live Screens — ZERO shader recompiles!)
-    if (!this.external) this.updateRoomFidelity(dt, atm, indoors, nearRoom);
+    // 4. The story route owns a separate interior and its lights.
+    if (!this.external) this.updateRoomFidelity(dt, atm, indoors, this.updateRoomLightSet(dt, indoors));
 
     // 5. Propagate Dynamic Weather & Lighting to ALL World Subsystems
     const isNight = atm.nightFactor > 0.45;

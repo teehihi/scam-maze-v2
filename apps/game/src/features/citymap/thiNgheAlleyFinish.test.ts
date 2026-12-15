@@ -18,6 +18,8 @@ describe("Thị Nghè north-bank road finish", () => {
     const mat = new MeshStandardMaterial();
     const wetness = { value: 0.86 };
     installSaigonRoadWeather(mat, { uWetness: wetness, uNight: { value: 0.5 }, uRain: { value: 0.6 }, uTime: { value: 1 } });
+    const baseKey = mat.customProgramCacheKey();
+    expect(baseKey).toMatch(/^saigon-road-weather-v\d+-city-ripples$/);
     const strength = { value: 1 };
     addThiNgheAlleyFinish(mat, "asphalt", strength);
     const shader = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader, uniforms: {} };
@@ -30,6 +32,6 @@ describe("Thị Nghè north-bank road finish", () => {
     expect(shader.fragmentShader).toContain("roadWetRoughness");
     expect(shader.fragmentShader).toContain("rippleSlope");
     expect(shader.uniforms).toMatchObject({ uRoadWet: wetness, uThiNgheFinish: strength });
-    expect(mat.customProgramCacheKey()).toContain("saigon-road-weather-v2-city-ripples:thi-nghe-alley-v2:asphalt");
+    expect(mat.customProgramCacheKey()).toBe(baseKey + ":thi-nghe-alley-v2:asphalt");
   });
 });
