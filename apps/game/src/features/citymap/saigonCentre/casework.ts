@@ -8,7 +8,7 @@ import { windowModel } from './collection';
 import { bodyCare, facesVoid, garments, rotated, valuables, type Item, type Room } from './fit';
 import type { Bay } from './geometry';
 import { shoeArcade } from './footwear';
-import { retailStock } from './products';
+import { cameraKioskStock, retailStock } from './products';
 import type { Space, Use } from './programme';
 import type { Scheme } from './shopStyles';
 import type { Mill } from './studio';
@@ -69,6 +69,11 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
     const scaleX = Math.min(w, 1.34);
     const knit = c.s.id === 'L1-21' && use === 'fashion';
     const x = u + (j - (n - 1) * 0.5) * w;
+    if (c.s.id === 'L3-50' && use === 'tech') {
+      const edition = (r+level+j)%5;
+      c.put('L3 camera kiosk stock '+edition,(a)=>cameraKioskStock(a,edition),b,x,h,v,scaleX,1,1);
+      continue;
+    }
     const travel = c.s.id === 'L1-09' && use === 'luggage';
     if (travel || (use === 'bags' && (c.s.id === 'L1-03' || c.s.id === 'L1-08'))) {
       // The double-faced cabinets under the windows have less headroom
