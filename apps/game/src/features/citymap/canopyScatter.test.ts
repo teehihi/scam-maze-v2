@@ -1,4 +1,4 @@
-import { Matrix4, Vector4 } from "three";
+import { CustomBlending, Matrix4, OneMinusDstColorFactor, Vector4 } from "three";
 import { describe, expect, it } from "vitest";
 import { CanopyProjection, leafCard } from "./canopyProjection";
 import { CanopyScatter, reachesSun, shaftStrength } from "./canopyScatter";
@@ -55,6 +55,8 @@ describe("transmitted sunlight in street air", () => {
     const tip = {x:4, height:4, z:0, rx:.5, rz:.5};
     const trees: StreetCrown[] = [{...tip, sprays:[tip], shape:{cards:[leafCard(new Matrix4())], limbs:[]}}];
     expect(material.depthTest).toBe(true);
+    expect(material.blending).toBe(CustomBlending);
+    expect(material.blendSrc).toBe(OneMinusDstColorFactor);
     expect(material.depthWrite).toBe(false);
     expect(scatter.mesh.visible).toBe(false);
     scatter.rebuild(atlas,trees,[],[],.5);

@@ -125,6 +125,7 @@ export interface CityLayerOptions {
     buildings: readonly (CityRect & { heightM: number })[];
     crowns: StreetIrradiance["crowns"];
     leafTexture?: THREE.Texture;
+    eaves?: import("./streetEaves").EaveSurvey;
     receivers: Set<THREE.Material>;
     facadeReceivers?: readonly THREE.Material[];
     streetSources: StreetSource[];
@@ -244,7 +245,7 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
     ? [...meshData.pedestrianAwnings, VINFAST_ROOF] : meshData.pedestrianAwnings;
   const shadeRoofs = [...pedestrianAwnings, ...(opts.nearbyRoofs ?? [])];
   const roofline = buildCityRoofline(city.frame,shadeWalls);
-  const skyAccess = new StreetIrradiance(shadeWalls, shadeRoofs, opts.nativeShade?.leafTexture);
+  const skyAccess = new StreetIrradiance(shadeWalls, shadeRoofs, opts.nativeShade?.leafTexture, opts.nativeShade?.eaves);
   const windShelter = new WindShelter(shadeWalls, shadeRoofs);
   if (opts.nativeShade) for (const crown of opts.nativeShade.crowns) {
     skyAccess.crowns.push({ ...crown, shadowMapped: true });

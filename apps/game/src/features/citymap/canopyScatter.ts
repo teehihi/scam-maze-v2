@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute,
+  CustomBlending, OneFactor, OneMinusDstColorFactor, ZeroFactor, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute,
   InstancedBufferGeometry, MathUtils, Mesh, ShaderMaterial, Vector4,
 } from "three";
 import type { CanopyProjection } from "./canopyProjection";
@@ -75,7 +75,12 @@ export class CanopyScatter {
       uniforms: { uBeam: { value: this.sky } },
       name: "street-airlight",
       transparent: true, depthWrite: false, depthTest: true,
-      toneMapped: false, side: DoubleSide, blending: AdditiveBlending,
+      // Attenuate radiance already in the air along overlapping paths.
+      // With scattering fraction a the new colour is dst + a * (1 - dst).
+      // Bright sky stays bounded even when several gaps line up in projection.
+      toneMapped: false, side: DoubleSide, blending: CustomBlending,
+      blendSrc: OneMinusDstColorFactor, blendDst: OneFactor,
+      blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
       vertexShader: /* glsl */ `
         attribute vec4 opening;
         attribute float transmitted;
@@ -107,10 +112,11 @@ export class CanopyScatter {
         varying vec3 profile;
         void main() {
           float section = max(0., exp2(-6.1 * profile.x * profile.x) - .014);
-          float fade = smoothstep(.0,.37,profile.y) * (1.-smoothstep(.72,1.,profile.y));
+          float fade = smoothstep(.035,.51,profile.y) * (1.-smoothstep(.81,1.,profile.y));
           vec3 tint = mix(vec3(1.,.485,.125), vec3(1.,.724,.336), uBeam.w);
-          gl_FragColor = vec4(tint, profile.z * section * fade);
+          gl_FragColor = vec4(tint, 0.);
           #include <colorspace_fragment>
+          gl_FragColor.rgb *= profile.z * section * fade;
         }
       `,
     });

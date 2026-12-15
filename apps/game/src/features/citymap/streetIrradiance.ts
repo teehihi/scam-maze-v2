@@ -1,3 +1,4 @@
+import { buildEaveSection, EAVE_GLSL, EAVE_LIGHT, type EaveSurvey } from "./streetEaves";
 import { CanopyScatter } from "./canopyScatter";
 import { CanopyProjection, type TreeShape } from "./canopyProjection";
 import { StreetNightLights, streetLightFinish, streetLightUniforms } from "./saigonStreetLights";
@@ -53,6 +54,7 @@ export class StreetIrradiance {
   private readonly facadeProjection = new Vector4();
   readonly branches?: CanopyProjection;
   readonly scatter?: CanopyScatter;
+  readonly eaves?: ReturnType<typeof buildEaveSection>;
   readonly lights = new StreetNightLights();
   readonly bounds = new Vector4(0, 0, 1 / SPAN, 0);
   private readonly direction = new Vector3();
@@ -63,7 +65,8 @@ export class StreetIrradiance {
   readonly crowns: StreetCrown[] = [];
   readonly contacts: Fixture[] = [];
 
-  constructor(buildings: readonly Block[], awnings: readonly FlatRainCover[], source?: Texture) {
+  constructor(buildings: readonly Block[], awnings: readonly FlatRainCover[], source?: Texture, survey?: EaveSurvey) {
+    if (survey) this.eaves = buildEaveSection(survey);
     if (source) {
       this.branches = new CanopyProjection(source);
       this.scatter = new CanopyScatter();
@@ -289,7 +292,9 @@ export class StreetIrradiance {
     const previousKey = material.customProgramCacheKey;
     const key = previousKey.call(material);
     const detail = this.branches;
-    material.customProgramCacheKey = () => key + (detail ? "-facade-branches-v1" : "-facade-leaf-v1");
+    const eaves = this.eaves;
+    material.customProgramCacheKey = () => key + (detail ? "-facade-branches-v1" : "-facade-leaf-v1")
+      + (eaves ? "-eaves-v1" : "");
     material.onBeforeCompile = (shader, renderer) => {
       previous.call(material, shader, renderer);
       Object.assign(shader.uniforms, {
@@ -298,6 +303,7 @@ export class StreetIrradiance {
         uFacadeProjection: { value: this.facadeProjection },
       });
       if (detail) Object.assign(shader.uniforms, detail.uniforms);
+      if (eaves) Object.assign(shader.uniforms, eaves);
       shader.vertexShader = "varying vec3 vFacadePoint;\n" + shader.vertexShader.replace("#include <project_vertex>", `
         #include <project_vertex>
         vec4 facadePoint = vec4(transformed, 1.);
@@ -309,9 +315,11 @@ export class StreetIrradiance {
       shader.fragmentShader = `varying vec3 vFacadePoint;
         uniform sampler2D uFacadeLeaves;
         uniform vec4 uFacadeDomain, uFacadeProjection;
+        ${eaves ? EAVE_GLSL : ""}
         ${detail?.shader ?? ""}
       ` + shader.fragmentShader.replace("#include <lights_fragment_end>", `
         #include <lights_fragment_end>
+        ${eaves ? EAVE_LIGHT : ""}
         vec2 facadeGroundRay = vFacadePoint.xz + uFacadeProjection.xy * vFacadePoint.y;
         vec2 facadeUV = (facadeGroundRay - uFacadeDomain.xy) * uFacadeDomain.z;
         vec2 facadeDistance = abs(vFacadePoint.xz - cameraPosition.xz);
@@ -337,6 +345,7 @@ export class StreetIrradiance {
 
   dispose() {
     this.facade?.texture.dispose();
+    this.eaves?.uStreetEaves.value.dispose();
     this.branches?.texture.dispose();
     this.texture.dispose();
   }

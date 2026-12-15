@@ -1,3 +1,4 @@
+import type { StreetEave } from "../../../citymap/streetEaves";
 import { resolveDraftProp } from "../../../citymap/draftGameProps";
 import { ALEX_ALLEY_WALL, alexAlleyWallSpan, boardingAlleyLayout } from "../world/boardingAlleyLayout";
 import { activeSaigonMap, findDraftNativePlot, flagDraftNativePlot } from '../../../citymap/draftCityView';
@@ -88,6 +89,7 @@ export function makeSurveyKit(
       (typeof location === "undefined" || new URLSearchParams(location.search).get("city") !== "0") ? activeSaigonMap() : undefined;
   const entrance = boardingAlleyLayout(map);
   const shadeWalls: (Solid & { heightM: number })[] = [];
+  const slabs: StreetEave[] = [];
   const wall = (col: number) =>
     new T.MeshStandardMaterial({ color: col, map: stucco, normalMap, normalScale:new T.Vector2(.38,.38), roughness: 0.86 });
   const cream = wall(0xf4eade),
@@ -173,7 +175,15 @@ export function makeSurveyKit(
         height: number,
         width: number,
         m: T.Material,
-      ) => box(g, [face(d), y, z + off], [depth, height, width], m);
+      ) => {
+        if (g === detail && y > 2.25 && height <= .45 && depth >= .44 && width >= 1.2) {
+          // Pick up the real lips, ledges and balconies before batching. The
+          // lower edge of a pitched awning is the limiting sky angle.
+          const drop = (m === awning || m === finishes.cloth) ? .5 * depth * Math.sin(.11) : 0;
+          slabs.push({ ...rect(face(d), z + off, depth, width), soffit: y - height*.5 - drop });
+        }
+        return box(g, [face(d), y, z + off], [depth, height, width], m);
+      };
       const pl = (
         g: T.Group,
         d: number,
@@ -507,8 +517,11 @@ export function makeSurveyKit(
   const lit=[phone,kitchen,phoneBlade,kitchenBlade,display,finishes.phones,finishes.interior];
   for(const m of lit)if(m instanceof T.MeshStandardMaterial){m.emissiveMap=m.map;m.emissive.set(0xffe3be);}
   return {
-    block, lampPost, warmLens, shadeWalls,
-    facadeReceivers: [cream, fog, terracotta, brick, mint, butter, door, awning, steel],
+    block, lampPost, warmLens, shadeWalls, eaves: { roadWidth: SURVEY.width, slabs },
+    facadeReceivers: [
+      cream, fog, terracotta, brick, mint, butter, door, awning, steel, glazing, dark,
+      finishes.loggia, finishes.lattice, finishes.phones, finishes.interior,
+    ],
     lights(level: number) {
       warmLens.emissiveIntensity = coolLens.emissiveIntensity = 4.8 * level;
       for (const m of lit) if (m instanceof T.MeshStandardMaterial) {

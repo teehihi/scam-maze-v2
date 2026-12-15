@@ -1281,7 +1281,7 @@ export function buildStreet(
   const leafLighting = bakeStreetCanopy(environment, leaves, bark, streetSources);
   const nightAsphalt = new T.Color(0x8a9aa8);
   return {
-    streetCrowns, leafTexture, streetBuildings: [...streetBuildings, ...kit.shadeWalls], streetSources,
+    streetCrowns, leafTexture, eaves: kit.eaves, streetBuildings: [...streetBuildings, ...kit.shadeWalls], streetSources,
     facadeReceivers: [...pales, corrugated, ...kit.facadeReceivers],
     draftSignIds, draftSignsReady,
     solids,
