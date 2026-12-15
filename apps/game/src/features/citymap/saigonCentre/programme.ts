@@ -356,7 +356,7 @@ function family({ bay, core, wc, along, island }: Drawing) {
   bay('fashion', 'MỊN', -17.87, 31.67, -3.74, 35.24, 'S', 'department');
   bay('sport', 'SỌC', -3.66, 29.25, 6.21, 35.24, 'S');
   bay('sport', 'ĐƯỜNG CHẠY', -27.85, 39.52, 4.39, 47.15, 'N');
-  bay('sport', 'LÀN 01', -56.79, 39.52, -27.93, 47.15, 'N');
+  bay('sport', 'ADISTRIDE', -56.79, 39.52, -27.93, 47.15, 'N', 'shop', 'LÀN 01');
   bay('denim', 'CHỈ', -70.29, 39.52, -56.87, 47.15, 'N');
   bay('cafe', 'ĐỒI', -80.62, 39.52, -70.37, 47.15, 'N');
   bay('shoes', 'RỪNG', -64.39, 24.98, -58.39, 34.73, 'W');
