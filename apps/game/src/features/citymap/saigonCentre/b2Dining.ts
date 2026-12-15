@@ -747,7 +747,7 @@ function barKit(c: Joinery, i: Item) {
       -d * 0.47 - 0.07,
       Math.min(3.38, w - 0.317),
       0.452,
-      s.name,
+      (s.id==='B2-18' || s.id==='B2-36') ? s.displayName ?? s.name : s.name,
       st.logo,
       st.style,
       1.13,

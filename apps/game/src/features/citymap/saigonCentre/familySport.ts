@@ -375,7 +375,7 @@ export function trainingWall(c: Joinery, i: Item) {
       ? ['GIÀY CHẠY', 'TẬP LUYỆN', 'THỂ THAO HẰNG NGÀY'][i.number % 3]
       : s.id === 'L3-40'
         ? ['GIÀY CHẠY', 'TẬP LUYỆN', 'PHONG CÁCH THỂ THAO'][i.number % 3]
-        : s.name;
+        : s.id==='L3-37' ? s.displayName ?? s.name : s.name;
   mill.print.sign(a, b, 0, y + 2.68, -d / 2 - 0.004, w - 0.14, 0.191, label, 0xfff6e7, st.style);
   for (let j = 0; j <= bays; j++) {
     const x = (j - bays / 2) * step;
@@ -444,7 +444,7 @@ export function sportsTable(c: Joinery, i: Item) {
       const logoHeight = Math.min(.184,(w-.31)*47/192);
       a.block(side,0,y+.398,.005,logoHeight*192/47+.11,logoHeight+.067,.021,warm);
       c.mill.print.basics(a,side,0,y+.398,-.008,logoHeight);
-    } else c.mill.print.sign(a, side, 0, y + 0.398, 0.007, w - 0.22, 0.235, s.name, st.logo, st.style);
+    } else c.mill.print.sign(a, side, 0, y + 0.398, 0.007, w - 0.22, 0.235, s.id==='L3-37' ? s.displayName ?? s.name : s.name, st.logo, st.style);
   }
 }
 
