@@ -51,6 +51,7 @@ const longjumpGreen = paint(0x315842, Finish.enamel, .39);
 const fujiframeInk = steel(0x2d3437, .42);
 const caratierRed = paint(0x722826, Finish.enamel, .42);
 const hermooseCopper = paint(0x9f4c31, Finish.enamel, .43);
+const bearberryIndigo = paint(0x192c53, Finish.enamel, .46);
 const glassEdge = glass(0x407578, 0.48);
 
 function service(a: Atelier, b: Bay, y: number, h: number, depth: number) {
@@ -158,9 +159,9 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   const bossy = s.id === 'L1-15';
   const lacrocs = s.id === 'L2-17';
   const leafys = s.id === 'L3-44', joMelon = s.id === 'L1-14';
-  const longjump = s.id === 'L1-11', caratier = s.id === 'L1-10';
-  const rail = bossy ? blackOut : lacrocs ? lacrocsGreen : joMelon ? perfumeInk : longjump ? longjumpGreen : st.trim;
-  const head = bossy ? blackOut : leafys ? denimWalnut : (beard || unicoolEntrance || lacrocs || joMelon || longjump || caratier) ? plaster : st.fascia;
+  const longjump = s.id === 'L1-11', caratier = s.id === 'L1-10', chanelle = s.id === 'L1-20';
+  const rail = bossy || chanelle ? blackOut : lacrocs ? lacrocsGreen : joMelon ? perfumeInk : longjump ? longjumpGreen : st.trim;
+  const head = bossy || chanelle ? blackOut : leafys ? denimWalnut : (beard || unicoolEntrance || lacrocs || joMelon || longjump || caratier) ? plaster : st.fascia;
   a.block(b, 0, y + lh + cap * 0.5, 0.099, w, cap, 0.268, head);
   a.block(b, 0, y + lh + 0.015, 0.057, w, 0.062, 0.461, rail);
   if (s.use === 'wc') {
@@ -210,6 +211,10 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
     const height = Math.min(.51,cap*.51);
     a.block(b,0,cy,-.046,Math.min(3.5,w*.73),height+.23,.073,caratierRed);
     mill.print.caratier(a,b,0,cy,-.087,height);
+  } else if (chanelle) {
+    const cy=y+lh+cap*.5;
+    mill.print.chanelleMark(a,b,-1.57,cy,-.041,Math.min(.57,cap*.63));
+    mill.print.chanelleWord(a,b,.43,cy,-.041,Math.min(.39,cap*.51));
   } else if (beard) {
     // Warm yellow pelmet and blue lettering, matched to the B2 bakery reference.
     const centre = y + lh + cap * 0.52;
@@ -236,7 +241,7 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   }
   if (!fine) return lh;
   const entrance = s.entry * 0.5;
-  const quietFrame = bossy || lacrocs || leafys || joMelon || longjump || s.id === 'L3-28';
+  const quietFrame = bossy || lacrocs || leafys || joMelon || longjump || chanelle || s.id === 'L3-28';
   if (bossy) {
     // Keep the screen behind the glazing and clear of the door and mannequins.
     const screenU = -(w * .5 - .62);
@@ -252,7 +257,7 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   }
   a.block(b, 0, y + h - 0.116, -0.046, w - 0.051, 0.033, 0.027, rail);
   for (const k of [-1, 1]) {
-    a.block(b, k * (w * 0.5 - 0.083), y + lh * 0.5, 0.121, 0.158, lh, 0.342, bossy ? blackOut : longjump ? longjumpGreen : lacrocs || joMelon ? plaster : leafys ? denimWalnut : st.fascia);
+    a.block(b, k * (w * 0.5 - 0.083), y + lh * 0.5, 0.121, 0.158, lh, 0.342, bossy || chanelle ? blackOut : longjump ? longjumpGreen : lacrocs || joMelon ? plaster : leafys ? denimWalnut : st.fascia);
     a.block(b, k * (entrance + 0.042), y + lh * 0.5, 0.117, 0.088, lh, 0.304, rail);
     if (!food && !quietFrame) {
       a.block(b, k * (w * 0.5 - 0.193), y + lh * 0.5, 0.033, 0.027, lh, 0.04, st.lamp);
@@ -350,13 +355,20 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
     span = Math.min(long - 0.2, 5.3);
   const b = rotated(s.front, 0, depth * 0.5, span, depth > w ? Math.PI / 2 : 0);
   const hermoose = s.id === 'L1-32';
-  const upper = y + (hermoose ? 2.62 : s.use === 'perfume' || s.use === 'cosmetics' ? 2.45 : 2.75);
+  const bearberry = s.id === 'L1-35';
+  const upper = y + (hermoose || bearberry ? 2.62 : s.use === 'perfume' || s.use === 'cosmetics' ? 2.45 : 2.75);
   if (s.variant % 4 === 1 && s.depth > 3.5 && !bodyCare(s.use)) return;
   const catinat = s.id === 'B2-23';
   const fujiframe = s.id === 'L3-50';
-  const halfHeight = catinat || hermoose ? .302 : fujiframe ? .267 : .214;
+  const halfHeight = catinat || hermoose || bearberry ? .302 : fujiframe ? .267 : .214;
   a.block(b, 0, upper, 0, span, halfHeight * 2, 0.26, catinat ? catinatTeal : fujiframe ? plaster : hermoose ? hermooseCopper : st.fascia);
   for (const sign of [-1, 1]) {
+    if (bearberry) {
+      mill.print.bearberryMark(a,b,-sign*.94,upper,sign*.137,.486,sign>0);
+      mill.print.bearberryWord(a,b,sign*.30,upper,sign*.137,.227,sign>0);
+      a.block(b,0,upper-halfHeight+.044,sign*.134,span-.08,.042,.024,bearberryIndigo);
+      continue;
+    }
     if (hermoose) {
       mill.print.hermoose(a,b,0,upper,sign*.137,.548,sign>0);
       continue;
@@ -549,11 +561,12 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
     if (s.variant % 3 === 0 && use !== 'wc' && form !== 'portal') {
       const u = w * 0.5 - 0.053;
       const beard = s.id === 'B2-06';
-      a.block(b, u, y + 2.665, -0.37, 0.082, 0.819, 0.828, beard ? bakeryHoney : s.id === 'L1-10' ? caratierRed : st.fascia);
+      a.block(b, u, y + 2.665, -0.37, 0.082, 0.819, 0.828, beard ? bakeryHoney : s.id === 'L1-10' ? caratierRed : s.id === 'L1-20' ? blackOut : st.fascia);
       for (const k of [-1, 1]) {
         const sign = rotated(b, u, -0.37, 0.76, (k * Math.PI) / 2);
         if (beard) mill.print.beardMamas(a,sign,0,y+2.665,-0.048,0.55);
         else if (s.id === 'L1-03') mill.print.vuituoiMark(a,sign,0,y+2.665,-0.048,.47);
+        else if (s.id === 'L1-20') mill.print.chanelleMark(a,sign,0,y+2.665,-0.048,.34);
         else if (s.id === 'L1-10') mill.print.caratier(a,sign,0,y+2.665,-0.048,.181);
         else if (s.id === 'L1-11') mill.print.longjump(a,sign,0,y+2.665,-0.048,.28);
         else if (s.id === 'L3-44') mill.print.leafys(a,sign,0,y+2.665,-0.048,.28);

@@ -16,11 +16,13 @@ import fujiframeArt from './art/fujiframe-v3.png';
 import longjumpArt from './art/longjump-v3.png';
 import caratierArt from './art/caratier-v3.png';
 import hermooseArt from './art/hermoose-v3.png';
+import chanelleArt from './art/chanelle-v3.png';
+import bearberryArt from './art/bearberry-v3.png';
 
 /** Moving strips occupy eight columns of the 2048 px sheet.
  * Extra storefront artwork occupies the separate bottom margin. */
 export function makePrintRoom(){
-  const size=2048,sheetHeight=2552,canvas=document.createElement('canvas');
+  const size=2048,sheetHeight=2720,canvas=document.createElement('canvas');
   canvas.width=size;canvas.height=sheetHeight;
   const c=canvas.getContext('2d')!;
   const sheet=new T.CanvasTexture(canvas);
@@ -193,6 +195,11 @@ export function makePrintRoom(){
   const fujiframe=logo(fujiframeArt,'FUJIFRAME',[426,2374,448,68],[52,257,1048,158]);
   const caratier=logo(caratierArt,'CARATIER',[906,2374,386,105],[52,194,1048,284],'brightness(0) invert(1)');
   const hermoose=logo(hermooseArt,'HERMOOSE',[1324,2374,246,163],[147,52,858,568]);
+  // Padded beauty band; all pre-existing UV pixel rectangles stay unchanged.
+  const chanelleWord=logo(chanelleArt,'CHANELLÉ',[16,2568,378,54],[52,471,1048,147],'brightness(0) invert(1)');
+  const chanelleMark=logo(chanelleArt,'C',[426,2568,130,104],[336,53,510,407],'brightness(0) invert(1)');
+  const bearberryMark=logo(bearberryArt,'B',[588,2568,120,100],[308,52,540,448]);
+  const bearberryWord=logo(bearberryArt,'BEARBERRY',[740,2568,340,47],[247,530,658,90]);
   // An original campaign illustration; the real storefront photograph is only a reference.
   const bossyScreenUV=uv(1200,2056,96,158);
   c.save();c.translate(1200,2056);
@@ -232,6 +239,6 @@ export function makePrintRoom(){
   function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
     a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
   }
-  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
+  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;

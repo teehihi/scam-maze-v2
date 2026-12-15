@@ -154,6 +154,12 @@ function propsWall(c: Joinery, item: Item) {
         a.face(p,0,g,.110,pw-.052,h-.765,white);
         c.mill.print.joMelon(a,p,0,g+.20,.107,Math.min(.46,(pw-.09)/2.16));
         c.mill.print.sign(a,p,0,g-.24,.106,pw-.13,.115,'THỬ HƯƠNG',0x2c2928,3,.27);
+      } else if (s.id === 'L1-20') {
+        const g=y+h*.55;
+        a.face(p,0,g,.110,pw-.052,h-.765,black);
+        c.mill.print.chanelleMark(a,p,0,g+.22,.107,Math.min(.59,(pw-.14)/1.25));
+        c.mill.print.chanelleWord(a,p,0,g-.275,.106,Math.min(.151,(pw-.14)/7));
+        c.mill.print.sign(a,p,0,g-.53,.105,pw-.15,.11,'THỬ HƯƠNG',0xe8d9c1,3,.50);
       } else c.mill.print.poster(a, p, 0, y + h * 0.55, 0.109, pw - 0.052, h - 0.765, st.print);
       continue;
     }

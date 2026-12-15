@@ -291,6 +291,19 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
     s.lamp = cool;
     s.floor = veneer(0xc8966d);
   }
+  if (id === 'L1-20') {
+    s.fascia = charcoal;
+    s.cabinetry = lacquer;
+    s.backing = paint(0xefe4d0, Finish.enamel, .46);
+    s.trim = charcoal;
+    s.end = paint(0x691f36, Finish.enamel, .29);
+  }
+  if (id === 'L1-35') {
+    s.fascia = ivory;
+    s.cabinetry = veneer(0xb7986d);
+    s.top = paint(0xf2e6d5, Finish.stone, .37);
+    s.trim = paint(0x263b60, Finish.enamel, .4);
+  }
   if (id === 'L1-32') {
     s.fascia = paint(0x934831, Finish.enamel, .41);
     s.cabinetry = veneer(0xc39263);
