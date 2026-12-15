@@ -1,3 +1,4 @@
+import { anNhaCafeUnit, anNhaMarketUnit } from './annha';
 import { expect, it } from 'vitest';
 import { diningPlaces } from './b2Life';
 import { point } from './geometry';
@@ -47,4 +48,14 @@ it('exports the confirmed storefront names without reassigning tenant uses or si
   expect(all.find(s=>s.id==='L1-34')?.displayName).toBe('QUACKOVSKI');
   expect(all.find(s=>s.id==='B1-11')?.displayName).toBe('Style by CNJ');
   expect(all.find(s=>s.id==='L2-34')?.displayName).toBe('CNJ');
+});
+
+it('retains the two adjacent B2 market and cafe programs as separate game units',()=>{
+  const rooms=programme(LEVELS[0]);
+  const market=rooms.find(r=>r.id===anNhaMarketUnit)!;
+  const café=rooms.find(r=>r.id===anNhaCafeUnit)!;
+  expect(market).toMatchObject({displayName:'AN NHÀ MARKET',use:'market'});
+  expect(café).toMatchObject({displayName:'AN NHÀ CAFÉ',use:'cafe'});
+  expect(furnish(market).items).toEqual(furnish({...market,name:'VƯỜN NAM'}).items);
+  expect(furnish(café).items).toEqual(furnish({...café,name:'VƯỜN CAFÉ'}).items);
 });

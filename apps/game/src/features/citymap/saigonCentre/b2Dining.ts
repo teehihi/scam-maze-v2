@@ -1,3 +1,4 @@
+import { anNhaCafeUnit, anNhaCup, anNhaMenu } from './annha';
 import { lowlandsBarTrim, lowlandsBarWood, lowlandsChair, lowlandsCounter, lowlandsCup, lowlandsMenu, lowlandsUnit } from './lowlands';
 import { starducksMenu, starducksUnit } from './starducks';
 import {
@@ -222,7 +223,11 @@ function plates(c: Joinery, i: Item) {
     }
   }
   const service = round || s.use === 'bakery' ? 2 : s.use === 'noodles' ? 0 : s.use === 'sushi' ? 1 : dark ? 3 : 4;
-  if (s.id === lowlandsUnit) {
+  if (s.id === anNhaCafeUnit) {
+    const ht=y+.789;
+    anNhaCup(c,table,-.149,ht,.083);
+    anNhaCup(c,table,.134,ht,-.067);
+  } else if (s.id === lowlandsUnit) {
     const ht = y + .789;
     lowlandsCup(c,table,-.168,ht,.088,i.number % 2 === 0);
     lowlandsCup(c,table,.135,ht,-.081,i.number % 2 !== 0);
@@ -723,6 +728,8 @@ function barKit(c: Joinery, i: Item) {
         0.84,
       );
     }
+  } else if (s.id === anNhaCafeUnit) {
+    anNhaMenu(c,i);
   } else if (s.id === lowlandsUnit) {
     lowlandsMenu(a,b,y,d,i.number,c.mill);
   } else if (s.id === starducksUnit) {

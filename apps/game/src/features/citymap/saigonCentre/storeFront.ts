@@ -1,3 +1,4 @@
+import { anNhaCafeUnit, anNhaHeader, anNhaMarketUnit } from './annha';
 import {
   Atelier,
   black,
@@ -272,6 +273,8 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
     for (const k of [-1,1]) {
       a.block(b,k*(plate*.5+.73),cy,-.044,1.02,.025,.021,runningNavy);
     }
+  } else if (s.id===anNhaMarketUnit || s.id===anNhaCafeUnit) {
+    anNhaHeader(a,b,y+lh+cap*.5,cap,mill,s.id===anNhaCafeUnit);
   } else if (rabbits) {
     mill.print.baskinRabbits(a,b,0,y+lh+cap*.50,-.041,Math.min(.97,cap*.78));
   } else if (beard) {

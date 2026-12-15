@@ -1,3 +1,4 @@
+import { anNhaMarketUnit, anNhaSectionStock, anNhaShelf } from './annha';
 import { lowlandsFence, lowlandsUnit } from './lowlands';
 import {
   crystalEdge, crystalGlass, crystalInk, crystalLamp, crystalPad, crystalSilver,
@@ -330,11 +331,13 @@ function displayCabinet(c: Joinery, item: Item) {
     a.block(b, 0, h - 0.017, 0, w, 0.033, d, st.top);
     for (const sign of [-1, 1]) {
       const p = rotated(b, 0, sign * d * 0.255, w, sign < 0 ? 0 : Math.PI);
-      stock(c, fashion ? 'fashion' : use, p, 0, h, 0, w - 0.097, s.variant + k + (sign < 0 ? 0 : 1), j);
+      if(s.id===anNhaMarketUnit && k%4===0)anNhaSectionStock(c,p,h,w-.097,d*.49,Math.floor(k/4)%4,j);
+      else stock(c, fashion ? 'fashion' : use, p, 0, h, 0, w - 0.097, s.variant + k + (sign < 0 ? 0 : 1), j);
       if (high) a.block(p, 0, h - 0.02, -d * 0.244, w - 0.127, 0.033, 0.014, white);
     }
   }
   a.block(b, 0, y + shelf, 0, w, 0.055, d, st.cabinetry);
+  if(s.id===anNhaMarketUnit)anNhaShelf(c,item);
 }
 
 function displayIsland(c: Joinery, item: Item) {
