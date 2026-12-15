@@ -38,6 +38,9 @@ void main(){
   vec4 grain=texture2D(uNoise,st*.27);
   vec2 micro=texture2D(uNoise,st*1.51).gb-.5;
   float bump=.017;
+  #ifdef SC_CROWNS
+  float shelter=0.,exposure=uWet;
+  #endif
   if(kind==1||kind==3||kind==6||kind==14||kind==20){
     if(kind==1){
       vec2 s=uv/vec2(1.2,.75);
@@ -93,11 +96,39 @@ void main(){
     }else{
       vec2 s=uv/(kind==14?.19:.85);
       float aggregate=texture2D(uNoise,st*.53).a;
-      rgb*=.94+.09*grain.r+.12*(aggregate-.5)-.31*seam(s,.004);
-      if(kind==20)rgb*=.91+.18*aggregate;
-      #if defined(SC_GROUND) || defined(SC_GALLERY)
-        if(kind==20&&uExterior>.5&&abs(p.y-.16)<.018&&N.y>.97){
-          // The alternating paving bands stop at the authored parcel.
+      bump=.027;
+      #ifdef SC_CROWNS
+      vec2 apron=streetFrame(p);
+      if(kind==20 && p.y<.8 && abs(apron.x)<18.3 && apron.y<.1){
+        // A04, 25:40–25:50. The long courses run into the entrance.
+        // Use one joint grid in metres, independent of mesh triangulation.
+        float depth=-apron.y;
+        bool plaza=abs(p.y-.16)<.018 && N.y>.97;
+        vec2 cut=plaza?vec2(apron.x/.61,(depth-3.1)/1.22)
+          :vec2(apron.x/1.225,(N.y>.97?depth-1.96:p.y-.16)/.98);
+        float tone=rand2(floor(cut));
+        float joint=seam(cut,.0035);
+        if(plaza){
+          // Charcoal borders separate the pale inlay and grey field.
+          float strip=abs(mod(floor(cut.x)+5.,10.)-4.5);
+          vec3 stone=strip<2.?vec3(.32,.43,.61):
+            strip<3.?vec3(.119,.163,.216):vec3(.76,.754,.824);
+          rgb*=stone;
+        }else rgb*=vec3(.52,.577,.66);
+        rgb*=.985+.126*(tone-.5)+.15*(grain.r-.5)+.44*(aggregate-.5)-.45*joint;
+        rough+=.067*(tone-.5)+.092*(grain.r-.5)+joint*.19;
+        bump=plaza?.021:.014;
+        // Wind drives some water under the outer edge. Apply this same
+        // shelter to darkening, specular broadening and reflected radiance.
+        shelter=(1.-smoothstep(4.58,5.29,abs(apron.x)))*(1.-smoothstep(2.36,3.38,depth));
+        exposure*=1.-.86*shelter;
+      }else
+      #endif
+      {
+        rgb*=.94+.09*grain.r+.12*(aggregate-.5)-.31*seam(s,.004);
+        if(kind==20)rgb*=.91+.18*aggregate;
+        #ifdef SC_CROWNS
+        if(kind==20&&abs(p.y-.16)<.018&&N.y>.97){
           vec2 flag=vec2(p.x*.73,p.z*.97);
           float grainTone=.925+.13*rand2(floor(flag));
           float joint=seam(flag,.006);
@@ -106,13 +137,13 @@ void main(){
           float pane=abs(fract(flag.x/9.+.21)-.5);
           rgb*=.68+.32*smoothstep(.031,.035,pane);
         }
-      #endif
-      if(kind==14)rgb*=.86+.22*rand2(floor(s));
-      bump=.027;
+        #endif
+        if(kind==14)rgb*=.86+.22*rand2(floor(s));
+      }
     }
     if(uExterior>.5) {
       #ifdef SC_CROWNS
-      float wet=uWet*(.54+.46*grain.r);
+      float wet=exposure*(.54+.46*grain.r);
       #else
       float wet=uRain*(.6+.4*grain.r);
       #endif
@@ -331,18 +362,17 @@ void main(){
       vec3 door=mix(lightbox,vec3(.034,.041,.056),smoothstep(3.84,4.2,h));
       door+=champagne*(.48*jamb+.86*canopy+.18*aaLine(h-.69,.074,broad));
       vec3 horizon=mix(vec3(.325,.381,.43),vec3(.043,.058,.084),uNight);
-      float under=(1.-smoothstep(4.67,5.34,abs(local.x)))*(1.-smoothstep(2.6,3.51,setback));
-      float wet=uWet*(1.-.84*under);
+      float wet=exposure*(.75+.25*grain.r);
       env=mix(horizon,door,reveal*(.054+.84*wet))*(.52+.71*wet);
-      rough=mix(rough,max(.42,rough),under*(1.-.31*wet));
+      rough=mix(rough,max(.42,rough),shelter*(1.-.31*wet));
       float stepEdge=1.-smoothstep(0.,.27,abs(setback-3.1));
       float attachment=exp(-max(0.,setback)*2.63);
       float cover=1.-smoothstep(4.89,5.11,abs(local.x));
       float nearStep=exp(-max(0.,setback-3.1)*4.8)*step(3.09,setback);
-      ao*=1.-nearApron*(.48*attachment+.21*under+.29*cover*nearStep);
+      ao*=1.-nearApron*(.48*attachment+.21*shelter+.29*cover*nearStep);
       vec2 lamps=vec2(mod(local.x+.735,1.47)-.735,min(abs(setback-.62),abs(setback-2.3)));
       float pool=exp(-dot(lamps,lamps)*1.61);
-      float spill=.093*under*(.48+pool)+.037*cover*stepEdge;
+      float spill=.053*shelter*(.33+pool)+.021*cover*stepEdge;
       rgb+=champagne*spill*(.44+uNight);
       glow+=nearApron*spill*(.21+.74*uNight);
     }

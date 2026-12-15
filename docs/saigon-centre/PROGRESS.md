@@ -100,3 +100,7 @@ Follow-up to the L5 fit-out on PR `287d6b7`. Reviewed the route from B2 to L5. T
 ## 15 December · Lê Lợi envelope
 
 The active PR #26 writer for this pass is Something's Codex. Source checkpoint `ce4c636c29a1a5677fdd162b6095fe930564371d` follows `3de61f5c518f362132b7643b4b26426baa3177c6`. See [the matched entrance observations](QA.md#le-loi-entrance-comparison). No changes to the 858 map operations, level datums, tenant names, collision or L1 cosmetics. Lighting and glass beyond the entrance, physical GPU timing and a calibrated real camera remain open.
+
+## 15 December · Lê Lợi glazing and granite
+
+A second opaque sign casing had hidden the upper glazing. The illuminated nameboard stays on the outer lip, with a narrow carrier at the tie rods. One laminated skin models both interfaces. A single course grid follows the approach to Lê Lợi and the same shelter calculation now governs rain darkening, polish and reflections. See [the three optical pairs and limitations](QA.md#lê-lợi-canopy-and-paving--15-december-2026).

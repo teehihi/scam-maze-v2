@@ -7,7 +7,8 @@ import { arcadeShelf, entryReturn, leLoiWindow } from './arcade';
 import { floorPlan, facesVoid, furnishingAt } from './fit';
 import { hallLightField, makeHallLighting } from './hallLighting';
 import { createCentreMotion } from './motion';
-import { GROUND, LEVELS, ORIGIN_X, ORIGIN_Z, PAVING_Y, STREET, toWorld } from './plan';
+import { pedestal } from './facade';
+import { ENTRANCES, GROUND, LEVELS, ORIGIN_X, ORIGIN_Z, PAVING_Y, STREET, toWorld } from './plan';
 import { point } from './geometry';
 import { slab } from './structure';
 import type { Mill } from './studio';
@@ -33,6 +34,39 @@ function bounds(build: (a: Atelier) => void) {
 }
 
 describe('Lê Lợi walk and L1 shop windows', () => {
+  it('leaves a single laminated canopy and an unobstructed fanlight over the Lê Lợi doors', () => {
+    const { line: b } = ENTRANCES.find((e) => e.id === 'le-loi')!;
+    const a = new Atelier();
+    const print = { sign: () => {}, poster: () => {} };
+    pedestal(a, { print } as unknown as Mill);
+    const pane = new T.ShaderMaterial({ side: T.DoubleSide });
+    const group = a.emit(new T.Group(), { ...studio, solid: pane, clear: pane }, 'gate');
+    const inward = new T.Vector3(-b.dz, 0, b.dx);
+    const up = new T.Vector3(0, 1, 0);
+    try {
+      // Sample all six bays between the tie rods, away from the two lamp tracks.
+      for (const u of [-4.73, -3.45, -1.06, 1.06, 3.45, 4.73]) {
+        const [x, z] = point(b, u, -1.31);
+        const canopy = new T.Raycaster(new T.Vector3(x, GROUND.y + 3, z), up, 0, 1.5).intersectObject(group);
+        expect(canopy).toHaveLength(1);
+        expect(canopy[0].object.name).toBe('gate-clear');
+        expect(canopy[0].point.y).toBeCloseTo(4.706, 4);
+      }
+      for (const u of [-3.13, -2.59, -0.82, 0.82, 2.59, 3.13]) {
+        const [x, z] = point(b, u, -1.31);
+        const eye = new T.Vector3(x, GROUND.y + 4.71, z);
+        const behind = new T.Raycaster(eye, inward, 0, 1.5).intersectObject(group);
+        expect(behind).toHaveLength(1);
+        expect(behind[0].object.name).toBe('gate-clear');
+        const front = new T.Raycaster(eye, inward.clone().negate(), 0, 1.8).intersectObject(group);
+        expect(front[0].object.name).toBe('gate-solid');
+      }
+    } finally {
+      discardBatch(group);
+      pane.dispose();
+    }
+  });
+
   it('keeps the basement wall trim under the Lê Lợi forecourt', () => {
     const lower = LEVELS[STREET - 1];
     const a = new Atelier();

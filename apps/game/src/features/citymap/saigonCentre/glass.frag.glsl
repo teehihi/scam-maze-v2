@@ -8,10 +8,30 @@ bool streetGlass(vec3 N,vec3 V){
     // not the gridded office skyline. Rain beads break up the sky from above.
     vec2 beads=texture2D(uNoise,panel*1.3).gb-.5;
     vec3 ray=reflect(-V,normalize(N+uRain*vec3(beads.x,0.,beads.y)*.12));
-    float rim=pow(1.-sat(dot(N,V)),5.);
-    vec3 paving=mix(vec3(.182,.175,.158),vec3(.058,.041,.022),uNight);
-    vec3 env=N.y<0.?paving:sky(ray);
-    gl_FragColor=vec4(env*.53+vColour*(.21+.07*uRain),.32+.52*rim);
+    // The laminate sees the actual lobby frontage on the inward part of
+    // its reflected hemisphere. Apply weak absorption along the path
+    // through the sheet and leave the clerestory and braces visible.
+    float mu=sat(dot(N,V));
+    float interfaceF=.0426+.9574*pow(1.-mu,5.);
+    float reflectance=2.*interfaceF/(1.+interfaceF);
+    float light=(1.-uNight)*(1.-.47*uCloud);
+    vec3 env;
+    if(N.y<0.) {
+      float inward=dot(ray.xz,vec2(-uStreetLine.w,uStreetLine.z));
+      float t=-panel.y/max(inward,.02);
+      vec2 hit=vec2(panel.x+t*dot(ray.xz,uStreetLine.zw),vPos.y+t*ray.y);
+      float inside=smoothstep(.04,.12,inward)*smoothstep(.68,1.06,hit.y);
+      vec3 paving=mix(vec3(.074,.059,.037),vec3(.61,.625,.648),light);
+      float jamb=min(abs(abs(hit.x)-2.2),abs(abs(hit.x)-4.72));
+      float frame=1.-smoothstep(.025,.111,jamb);
+      float led=exp(-5.9*abs(hit.y-4.24));
+      vec3 lobby=mix(vec3(.418,.385,.333),vec3(.074,.083,.09),frame);
+      env=mix(paving,lobby+champagne*(.024+led*1.36),inside);
+    }else env=sky(ray);
+    float absorption=.049+.043*(1.-mu)+.041*uRain;
+    vec3 tint=vColour*mix(.11,.64,light);
+    float alpha=reflectance+(1.-reflectance)*absorption;
+    gl_FragColor=vec4(mix(tint,env,reflectance/alpha),alpha);
     return true;
   }
   if(onFront(vPos)<=.001 || uStreetPlanes.z<=0.) return false;

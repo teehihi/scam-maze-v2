@@ -163,7 +163,7 @@ function gate(a:Atelier,e:Entrance,mill:Mill){
   for(let j=1;j<=e.steps;j++){
     const d=e.apron-(j-1)*(1.52/e.steps),h=(y-PAVING_Y)*j/e.steps;
     a.block(b,0,PAVING_Y+h/2,-d/2,w,h,d,granite);
-    a.block(b,0,PAVING_Y+h-.04,-d-.008,w-.16,.034,.018,light(0xffe3ba,cube?2.45:1.12));
+    a.block(b,0,PAVING_Y+h-.04,-d-.008,w-.16,e.id==='le-loi'?.018:.034,.018,light(0xffe3ba,cube?2.45:1.12));
     a.block(b,0,PAVING_Y+h+.004,-d+.045,w,.011,.042,0x363332);
   }
   const main=e.id==='le-loi',finish=main?brass:dept?bronze:silver;
@@ -220,7 +220,10 @@ function gate(a:Atelier,e:Entrance,mill:Mill){
     }
     a.block(b,0,y+4,-canopy-.12,w+.65,.25,.19,finish);
     a.block(b,0,y+3.912,-canopy-.219,w+.53,.032,.032,light(0xffedd0));
-    a.block(b,0,y+4.75,-.19,w,1.22,.23,dept?bronze:anodized);
+    // At Lê Lợi the nameboard sits on the OUTER lip. A second solid
+    // sign box at the tie rods used to black out the glazed fanlight.
+    if(main)a.block(b,0,y+5.41,-.137,w,.092,.153,nickel);
+    else a.block(b,0,y+4.75,-.19,w,1.22,.23,dept?bronze:anodized);
     if(main){
       a.block(b,0,y+4.65,-canopy-.096,7.08,1.076,.145,paint(0x17232a,Finish.enamel,.29,.16));
       a.block(b,0,y+5.191,-canopy-.092,7.12,.043,.162,brass);

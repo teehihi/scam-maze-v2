@@ -392,3 +392,26 @@ node apps/game/scripts/qa-saigon-centre.mjs --software --mode=entranceprofile --
 ```
 
 The focused checks cover site, mount, movement, L1 displays and the street probe. The 49 existing checks passed. The added probe suite passed all four cases after providing a gradient in its canvas double and narrowing the byte-array type. The full pnpm build then passed, including the production lab exclusion check. No editor export, Chapter 1 or tenant migration was involved.
+
+## Lê Lợi canopy and paving · 15 December 2026
+
+The [matched camera record](evidence/le-loi-canopy.json) compares the production build at `f45311b0ff36842c48df6eb1ce24790f179d0cdb` with the code tree `05e2784d69e80bd5fb2cd9701f08579208602338`. The three stops use the same `/saigon` approach at world feet (429.6, 0.16, −34.6), yaw −1.6852, pitch 0.042 and vertical FOV 64°. Each before/after pair matches eye, view matrix, projection, exposure, light and weather. Camera placement is limited to this diagnostic. The independent lift return tests movement.
+
+Both builds rendered 1600 × 900 canvas PNGs in Chromium 149.0.7827.0 with SwiftShader on the same Xeon Platinum 8573C. The driver sets a 1.0 pixel ratio before warm-up and checks the drawing buffer. The runtime's automatic 1280 × 720 cap invalidated an earlier capture attempt. Neither build could fetch the Google Fonts stylesheet. Both ran with the available fonts.
+
+| Light | Visual check | Draws before / after | Triangles before / after | Median sync readback, ms |
+| --- | --- | ---: | ---: | ---: |
+| 13:00 clear | Tie rods, upper glazing and cool stone courses are visible | 399 / 399 | 725,649 / 725,649 | 6,501.1 / 6,504.3 |
+| 21:00 clear | The bright fanlight replaces the dark rectangle | 398 / 398 | 725,617 / 725,617 | 6,105.1 / 6,043.8 |
+| 13:00 monsoon | The exposed plaza picks up more light than the sheltered landing | 403 / 403 | 726,293 / 726,293 | 6,083.2 / 6,085.4 |
+
+The upper hall reads through the clerestory. The panel tint is subtle with the bright soffit behind it. The four nosings and Lê Lợi legend remain distinct at 21:00, though the underside of each step is dark. The rain view shows sky on the exposed bands and less sheen near the mat. Thin metal edges still alias at grazing angles. The reflection is a lighting approximation. These checks cover one near approach. Camera calibration to the real building and hardware GPU timing remain open.
+
+The game package build passed TypeScript, Vite and the production lab exclusion check. The focused site, approved map, motion, mount, street probe and L1 display suites passed 57 checks, including upward rays through all six glazed bays and horizontal rays to both the fanlight and retained exterior nameboard. The earlier test double had the wrong material type and was corrected before the build passed.
+
+With the respective production previews running on `BASE` and Playwright configured as above, use the same version of the driver for both runs.
+
+```sh
+node apps/game/scripts/qa-saigon-centre.mjs --software --mode=entranceprofile --views=day,night,rain --width=1600 --height=900 --out=before
+node apps/game/scripts/qa-saigon-centre.mjs --software --mode=entranceprofile --views=day,night,rain --width=1600 --height=900 --match=before/report.json --out=after
+```

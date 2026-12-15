@@ -1,0 +1,171 @@
+{
+  "baseCommit": "f45311b0ff36842c48df6eb1ce24790f179d0cdb",
+  "candidateCodeTree": "05e2784d69e80bd5fb2cd9701f08579208602338",
+  "scope": "Lê Lợi entrance. Same production approach in daylight, at night and under monsoon.",
+  "route": "/saigon",
+  "kind": "Fixed independent camera diagnostics. Each pair lists the base followed by the candidate. The five readbacks are synchronous software-renderer wall times, including scheduling. They do not measure player GPU frame rates.",
+  "camera": "Lens, eye and view matrix tolerance 1e-7. Exposure and weather uniforms agree exactly between paired images. Traffic and moving guests continue to run.",
+  "mode": "entranceprofile",
+  "views": [
+    "day",
+    "night",
+    "rain"
+  ],
+  "viewport": [
+    1600,
+    900
+  ],
+  "browser": "149.0.7827.0",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "renderer": {
+    "vendor": "Google Inc. (Google)",
+    "name": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "timerQueries": true
+  },
+  "os": "6.18.64",
+  "errors": [
+    [
+      "net::ERR_EMPTY_RESPONSE https://fonts.googleapis.com/css2",
+      "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+    ],
+    [
+      "net::ERR_EMPTY_RESPONSE https://fonts.googleapis.com/css2",
+      "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+    ]
+  ],
+  "readyMs": [
+    17611,
+    15984
+  ],
+  "samples": {
+    "day": {
+      "feet": {
+        "x": 429.6,
+        "y": 0.16,
+        "z": -34.6
+      },
+      "yaw": -1.6852,
+      "pitch": 0.042,
+      "fov": 64,
+      "weather": "clear",
+      "hour": 13,
+      "eye": [
+        429.6,
+        1.7837127916219708,
+        -34.6
+      ],
+      "exposure": 1.256126700860623,
+      "wetness": 0.04,
+      "pngSha256": [
+        "c278dc14b8f6858330527fe06e60428616886c0b8b8f2f17f41f47e26a693b0a",
+        "bf20ed14e91310efd6deb277e3ee91fea7166cf8e6ad023a19b61b59792e317c"
+      ],
+      "medianReadMs": [
+        6501.1,
+        6504.3
+      ],
+      "calls": [
+        399,
+        399
+      ],
+      "triangles": [
+        725649,
+        725649
+      ],
+      "geometries": [
+        360,
+        360
+      ],
+      "textures": [
+        134,
+        134
+      ]
+    },
+    "night": {
+      "feet": {
+        "x": 429.6,
+        "y": 0.16,
+        "z": -34.6
+      },
+      "yaw": -1.6852,
+      "pitch": 0.042,
+      "fov": 64,
+      "weather": "clear",
+      "hour": 21,
+      "eye": [
+        429.6,
+        1.7833002270619545,
+        -34.6
+      ],
+      "exposure": 1.4045593916434407,
+      "wetness": 0.04,
+      "pngSha256": [
+        "b884bcc2c6f0e09d931cdccf3198342b09f108819bd8520ae31494e326d587a6",
+        "b89c4d8b405fa1f52728fcfdf543aa2bc86e5b477735812bc692ab00cd08fc15"
+      ],
+      "medianReadMs": [
+        6105.1,
+        6043.8
+      ],
+      "calls": [
+        398,
+        398
+      ],
+      "triangles": [
+        725617,
+        725617
+      ],
+      "geometries": [
+        360,
+        360
+      ],
+      "textures": [
+        135,
+        135
+      ]
+    },
+    "rain": {
+      "feet": {
+        "x": 429.6,
+        "y": 0.16,
+        "z": -34.6
+      },
+      "yaw": -1.6852,
+      "pitch": 0.042,
+      "fov": 64,
+      "weather": "monsoon",
+      "hour": 13,
+      "eye": [
+        429.6,
+        1.7795298201339078,
+        -34.6
+      ],
+      "exposure": 1.2705675503919371,
+      "wetness": 1,
+      "pngSha256": [
+        "3259caed990679afd3d899411306d9e7a8558f71669a32f3acc84cee526ec990",
+        "b66362bc49041e365085dc5c7084d2e6ea702917006437a0deb220712d77d874"
+      ],
+      "medianReadMs": [
+        6083.2,
+        6085.4
+      ],
+      "calls": [
+        403,
+        403
+      ],
+      "triangles": [
+        726293,
+        726293
+      ],
+      "geometries": [
+        364,
+        364
+      ],
+      "textures": [
+        138,
+        138
+      ]
+    }
+  }
+}

@@ -61,3 +61,9 @@ The available A01 frames were 160 × 90 and A02 frames were 320 × 180, at about
 Reviewed the interval around [A04, 25m24s onward](https://www.youtube.com/watch?v=-Rt3DXIleTs&t=1524s) in adjacent storyboard views and compared the frontage with the illuminated podium on [Keppel's project page](https://www.keppel.com/realestate/About-Us/Our-Projects/Saigon-Centre/). The street sequence supports a low transparent canopy with green edges, dark treads, vertical light framing and a readable interior behind street reflections. The owner's night view informed the relative colour of the upper glass and the warmer lower edge. The A04 publication in March 2026 limits its use to exterior context.
 
 The SCAMMAZE street geometry governs the positions of reflected façades and trees. Individual fasteners, lamp spacing, attenuation, index of refraction and the two projected depths are reconstructed details. The real camera trajectory and lens remain uncalibrated. Exact camera matching applies only to the two game builds. No third-party image, film or logo is included in the shader.
+
+### Canopy and paving cross-check
+
+The 320 × 180 storyboard samples at [25m40s and 25m50s of A04](https://www.youtube.com/watch?v=-Rt3DXIleTs&t=1540s) show the approach and a closer oblique view of the steps. Narrow strips trace the dark risers. Grey and pale courses with charcoal borders run into the glazed frontage. The canopy edge reads green, with slim dark members below it. [Into the World’s night exterior](https://into-the-world.com/saigon-center/) also shows light through the upper glazing. This pass uses A04 for the exterior only.
+
+For the game, the course widths, cool aggregate, joint spacing, light-strip width and moisture falloff are estimates. The source photographs do not fix the camera intrinsics or wet reflectance. The glazing models front and rear surface reflection in one transparent draw and uses an analytic estimate of light from the lobby.

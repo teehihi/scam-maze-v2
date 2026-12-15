@@ -9,6 +9,7 @@
  *   node scripts/qa-saigon-centre.mjs --mode=lift --width=960 --height=540
  *   node scripts/qa-saigon-centre.mjs --mode=ride
  *   node scripts/qa-saigon-centre.mjs --mode=entranceprofile --width=960 --height=540
+ *   Use --views=day,oblique,rain for a subset.
  *   Repeat with --match=/path/to/first/report.json to replay the recorded lens and exposure.
  *   node scripts/qa-saigon-centre.mjs --mode=l1 --film --width=1600 --height=900
  *   node scripts/qa-saigon-centre.mjs --mode=l1 --probe --software --width=416 --height=234
@@ -32,6 +33,7 @@ const { values: opt } = parseArgs({
     out: { type: 'string', default: 'saigon-centre-' + Date.now() },
     software: { type: 'boolean' },
     match: { type: 'string' },
+    views: { type: 'string' },
     control: { type: 'boolean' },
     film: { type: 'boolean' },
     probe: { type: 'boolean' },
@@ -46,11 +48,29 @@ const width = Number(opt.width),
 if (!['benchmark', 'route', 'ride', 'survey', 'l1', 'b2', 'b2profile', 'gallery', 'galleryprofile', 'garden', 'gardenprofile', 'terrace', 'dining', 'diningprofile', 'track', 'family', 'familyprofile', 'resume', 'mall', 'lift', 'entranceprofile'].includes(mode)) throw Error('Unknown mode');
 if (opt.probe && (mode !== 'l1' || opt.film)) throw Error('Run L1 collision probes separately from the film');
 if (![width, height].every((x) => Number.isInteger(x) && x >= 180 && x <= 3840)) throw Error('Invalid viewport');
-if (opt.match && mode !== 'entranceprofile') throw Error('Only optical diagnostics can replay camera settings');
+const approach = [-79.9, 0.16, -1.6, -1.6852, 0.042];
+// Diagnostic positions are in mall coordinates. Use the same named subset on
+// both builds. An exterior cut can hydrate thousands of unrelated city draws,
+// so preserve view order and report which views were actually collected.
+const optics = {
+  entranceprofile: [
+    ['le-loi', -88, 0.16, -1.33, -1.608, 0.142, 26, 13, 'clear', 5],
+    ['day', ...approach, 14, 13, 'clear', 5],
+    ['oblique', -81.85, 0.16, 7.1, -0.69, 0.12, 12, 13, 'clear', 5],
+    ['outbound', -67.2, 0.72, 2.48, 1.095, -0.035, 14, 13, 'clear', 5],
+    ['evening', ...approach, 14, 18, 'clear', 5],
+    ['night', ...approach, 12, 21, 'clear', 5],
+    ['rain', ...approach, 14, 13, 'monsoon', 5],
+  ],
+}[mode];
+const selected = opt.views?.split(',');
+if (selected && (!optics || new Set(selected).size !== selected.length ||
+    selected.some(id => !optics.some(view => view[0] === id)))) throw Error('Unknown or duplicate view');
+if (opt.match && !optics) throw Error('Only optical diagnostics can replay camera settings');
 const reference = opt.match ? JSON.parse(fs.readFileSync(opt.match, 'utf8')) : null;
 if (reference && (!reference.complete || reference.mode !== mode ||
     reference.viewport?.[0] !== width || reference.viewport?.[1] !== height))
-  throw Error('Expected a complete entrance profile at the same resolution');
+  throw Error('Expected a complete matching profile at the same resolution');
 const destination = path.resolve(opt.out);
 if (fs.existsSync(destination) && fs.readdirSync(destination).length)
   throw Error('Choose an empty capture directory');
@@ -83,7 +103,7 @@ const starts = {
 };
 const walks = { mall: mallPath, lift: liftPath, dining: diningPath, track: trackPath, family: familyPath, garden: gardenPath, terrace: terracePath };
 const profiles = { diningprofile: diningViews, familyprofile: familyViews, gardenprofile: gardenViews };
-if ((profiles[mode] || mode === 'entranceprofile') && opt.film) throw Error('Fixed camera profiles cannot record a walk');
+if ((profiles[mode] || optics) && opt.film) throw Error('Fixed camera profiles cannot record a walk');
 const query = starts[mode] ?? '&t=406,-34&ty=0.17&yaw=-1.57&pitch=0.08';
 const url = mode === 'resume' ? base + '/' : base + entry + query + '&hour=13&weather=clear';
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -197,6 +217,11 @@ async function runEngine(page) {
           initial = r.info.render.frame,
           frames = [],
           last = performance.now();
+        // Software rendering normally caps the buffer at 720p. As for the
+        // walk driver, render diagnostic stills at native pixels before the
+        // first warm-up frame. Never stretch or resample the recorded canvas.
+        const runtimeDpr = r.getPixelRatio();
+        if (optical && runtimeDpr !== 1) r.setPixelRatio(1);
         const prior = e.scene.onBeforeRender;
         if (match) {
           // The standing camera breathes +/- 4 mm and auto-adapts between
@@ -247,6 +272,8 @@ async function runEngine(page) {
         return {
           state: w.getState(),
           optics: optical ? {
+            runtimeDpr,
+            captureDpr: r.getPixelRatio(),
             eye: e.camera.position.toArray(),
             view: e.camera.matrixWorldInverse.toArray(),
             projection: e.camera.projectionMatrix.toArray(),
@@ -271,11 +298,11 @@ async function runEngine(page) {
           pic,
         };
       },
-      { x, y, z, yaw, pitch, n, hour, weather, samples, optical: mode === 'entranceprofile', match },
+      { x, y, z, yaw, pitch, n, hour, weather, samples, optical: Boolean(optics), match },
     );
     const { pic, ...data } = s;
     report.samples[id] = data;
-    if (mode === 'entranceprofile') {
+    if (optics) {
       if (match) {
         const same = (a,b) => a.length === b.length && a.every((value,i) => Math.abs(value - b[i]) < 1e-7);
         const first = reference.samples[id];
@@ -285,9 +312,9 @@ async function runEngine(page) {
             keys.some(key => s.optics[key] !== match[key])) throw Error('Camera or light mismatch ' + id);
         report.matched = true;
       }
-      if (s.view[0] !== width || s.view[1] !== height || !pic.startsWith('data:image/png;base64,') ||
+      if (s.optics.captureDpr !== 1 || s.view[0] !== width || s.view[1] !== height || !pic.startsWith('data:image/png;base64,') ||
           pic.length < 10000 || s.state.weather !== weather || s.state.timeOfDay !== hour ||
-          s.stats.queued >= 0 || s.stats.retail?.waiting > 0) throw Error('Unsettled capture ' + id);
+          s.stats.queued >= 0 || s.stats.retail?.waiting > 0) throw Error('Unsettled capture ' + id + ' at ' + s.view.join('x') + ' ' + s.state.weather + ' ' + s.state.timeOfDay + 'h');
       fs.writeFileSync(out + '-' + id + '.png', Buffer.from(pic.split(',')[1], 'base64'));
     } else if (pic.length > 10000) fs.writeFileSync(out + '-' + id + '.jpg', Buffer.from(pic.split(',')[1], 'base64'));
     else await page.screenshot({ path: out + '-' + id + '.jpg', quality: 94, timeout: 90000 });
@@ -318,16 +345,9 @@ async function runEngine(page) {
   else if (profiles[mode]) {
     for (const pose of profiles[mode]) await collect([...pose, 13, 'clear', 5]);
   }
-  else if (mode === 'entranceprofile') {
-    // Cut between fixed cameras. The second and last three views use identical optics.
-    const approach = [-79.9, 0.16, -1.6, -1.6852, 0.042];
-    await collect(['le-loi', -88, 0.16, -1.33, -1.608, 0.142, 26, 13, 'clear', 5]);
-    await collect(['day', ...approach, 14, 13, 'clear', 5]);
-    await collect(['oblique', -81.85, 0.16, 7.1, -0.69, 0.12, 12, 13, 'clear', 5]);
-    await collect(['outbound', -67.2, 0.72, 2.48, 1.095, -0.035, 14, 13, 'clear', 5]);
-    await collect(['evening', ...approach, 14, 18, 'clear', 5]);
-    await collect(['night', ...approach, 12, 21, 'clear', 5]);
-    await collect(['rain', ...approach, 14, 13, 'monsoon', 5]);
+  else if (optics) {
+    report.views = optics.filter(([id]) => !selected || selected.includes(id)).map(([id]) => id);
+    for (const view of optics) if (report.views.includes(view[0])) await collect(view);
   }
   else if (mode === 'galleryprofile') {
     // Camera cuts only. Read back after warmup, with a matched viewport, lighting and field of view.
