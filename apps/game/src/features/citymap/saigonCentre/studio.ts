@@ -16,6 +16,7 @@ import streetShader from './street.frag.glsl?raw';
 import vertexShader from './finish.vert.glsl?raw';
 import lighting from './light.frag.glsl?raw';
 import solid from './finish.frag.glsl?raw';
+import flooring from './flooring.glsl?raw';
 import clear from './glass.frag.glsl?raw';
 import shadow from './shade.frag.glsl?raw';
 
@@ -97,6 +98,7 @@ export function makeStudio(){
       const [x,z]=point(wave.front,0,wave.depth-barInset);
       local.uBarFrame={value:new T.Vector4(x,z,wave.front.dx,wave.front.dz)};
       local.uBarShape={value:new T.Vector4(...barShape)};
+      local.uOakBay={value:new T.Vector3(wave.width*.5,barInset-wave.depth,barInset)};
     }
     if(!exterior && deck.label==='L4'){
       const rooms=programme(deck);
@@ -120,7 +122,9 @@ export function makeStudio(){
       materials.push(mat);
       return mat;
     }
-    return {solid:surface('finish',solid),clear:surface('laminated glass',clear,true),shadow:surface('ambient',shadow,true)};
+    const flooringPass=!exterior && (deck===GROUND || deck.label==='L4' || deck.label==='L5');
+    const finish=flooringPass ? flooring+'\n'+solid : solid;
+    return {solid:surface('finish',finish),clear:surface('laminated glass',clear,true),shadow:surface('ambient',shadow,true)};
   }
   const exterior=studio(GROUND,true);
   const decks=new Map<number,Studio>();

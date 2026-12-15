@@ -1,10 +1,10 @@
 import * as T from 'three';
 import { describe, expect, it } from 'vitest';
 import { difference } from 'polygon-clipping';
-import { Atelier, GALLERY_LAYER, discardBatch, type Studio } from './atelier';
+import { Atelier, axis, Finish, GALLERY_LAYER, discardBatch, type Studio } from './atelier';
 import { area, includes } from './geometry';
 import { ATRIUM, GROUND, LEVELS, ORIGIN_X, ORIGIN_Z, PODIUM, STREET, TERRACE, cuts } from './plan';
-import { ceiling, ceilingCuts, columns, roofLantern, roofRuns, slab } from './structure';
+import { balustrade, ceiling, ceilingCuts, columns, roofLantern, roofRuns, slab } from './structure';
 
 function geometry(a:Atelier){
   const mat=new T.ShaderMaterial();
@@ -35,6 +35,35 @@ describe('constructed surfaces',()=>{
     expect(sum).toBeCloseTo(expected,2);
     expect(cut.includes(ATRIUM)).toBe(d.index>=STREET);
     batch.dispose();
+  });
+  it('changes only the finish codes on atrium rails and keeps the glass batch intact',()=>{
+    const run=axis(2.1,-3.6,.63,4.18);
+    const sample=(atrium:boolean)=>{
+      const a=new Atelier();
+      balustrade(a,run,LEVELS[6].y,atrium);
+      return geometry(a);
+    };
+    const plain=sample(false),satin=sample(true);
+    try {
+      expect(satin.meshes.map(m=>m.name)).toEqual(['measurement-solid','measurement-clear']);
+      expect(plain.meshes.map(m=>m.name)).toEqual(satin.meshes.map(m=>m.name));
+      for(const [i,m] of satin.meshes.entries()){
+        const a=plain.meshes[i].geometry,b=m.geometry;
+        for(const key of ['position','normal','uv','tint']){
+          expect(b.getAttribute(key).array,key).toEqual(a.getAttribute(key).array);
+        }
+        expect(b.getIndex()!.array).toEqual(a.getIndex()!.array);
+        const before=a.getAttribute('traits').array,after=b.getAttribute('traits').array;
+        const finishes=(arr:ArrayLike<number>)=>new Set(Array.from(arr).filter((_,j)=>j%4===0));
+        expect(finishes(before)).toEqual(new Set(i?[Finish.glass]:[Finish.steel]));
+        expect(finishes(after)).toEqual(new Set(i?[Finish.railGlass]:[Finish.brushedRail,Finish.brushedBand]));
+        const values=(arr:ArrayLike<number>)=>Array.from(arr).filter((_,j)=>j%4!==0);
+        expect(values(after)).toEqual(values(before));
+      }
+    } finally {
+      plain.dispose();
+      satin.dispose();
+    }
   });
   it('emits finite building buffers with both public and internal camera masks',()=>{
     for(const d of LEVELS){

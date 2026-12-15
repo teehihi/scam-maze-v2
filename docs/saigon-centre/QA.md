@@ -538,3 +538,7 @@ NYKE was reviewed separately. [Nike](https://www.nike.com/vn/retail/s/nike-saigo
 ### SWAROVỊT / L1-34
 - Real reference: [Swarovski Takashimaya L1-128](https://www.acfc.com.vn/blog/he-thong-cua-hang-swarovski.html), in the fashion-jewellery grouping near the Zone B escalator on the historic plan. SWAROVỊT adapts its program to the existing narrow L1-34 island; it is not a replica of the real unit or its trademark.
 - The approved faceted duck and wordmark appear on one counter-mounted graphite plate. Cabinet positions, envelope, circulation and the former ÉCLAT furnishing seed are unchanged. Clearer cases have lower-glare neutral lighting, silver trim and four original crystal tray arrangements. This change is separate from the B1 and L2 CNJ shops.
+
+### L1/L4/L5 material pass
+- From the Astra material checkpoint, the L1/L4 concourse stone and L5 limestone/terrazzo use controlled joints and lower-contrast variation. L4 bookstore and tea finishes and L5 dining wood show distinct grain and board lengths. The L4/L5 guard and handrail use brushed steel and clearer glass; camera positions, route geometry and retailer IDs are unchanged.
+- Compared original production PNGs from the checkpoint at matched hallway/close viewpoints. The reclaimed checkpoint includes 18 matched pairs at 1600×900 and nine separate short keyboard checks, not a continuous all-floor run. This is not approval of the exterior canopy in night or rain; that was not part of this material pass.

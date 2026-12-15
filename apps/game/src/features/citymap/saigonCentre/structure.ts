@@ -14,23 +14,36 @@ const diningCeiling=paint(0xf0e9df,Finish.enamel,.68);
 const grille=steel(0x655f5a,.46);
 const rail=steel(0x999793,.18);
 
-export function balustrade(a:Atelier,b:Bay,y:number) {
+// Reuse the same geometry and colour streams. The two brushing directions
+// match the UVs of the rolled handrail and the straight extrusions.
+const standardRail={shoe:rail,cap:nickel,trim:steel(0x817666),rod:rail,post:nickel,pane:clear,edge};
+const satinRail={
+  shoe:{...rail,finish:Finish.brushedBand},
+  cap:{...nickel,finish:Finish.brushedBand},
+  trim:{...standardRail.trim,finish:Finish.brushedBand},
+  rod:{...rail,finish:Finish.brushedRail},
+  post:{...nickel,finish:Finish.brushedRail},
+  pane:{...clear,finish:Finish.railGlass},
+  edge:{...edge,finish:Finish.railGlass},
+};
+export function balustrade(a:Atelier,b:Bay,y:number,atrium=false) {
+  const skin=atrium?satinRail:standardRail;
   const count=Math.max(1,Math.ceil(b.width/1.48)),w=b.width/count;
-  a.block(b,0,y+.047,0,b.width,.094,.114,rail);
-  a.block(b,0,y+1.097,0,b.width,.058,.065,nickel);
-  a.block(b,0,y+.126,0,b.width,.029,.086,steel(0x817666));
-  a.tube(locate(b,-b.width/2,y+1.142,0),locate(b,b.width/2,y+1.142,0),.032,rail,8);
+  a.block(b,0,y+.047,0,b.width,.094,.114,skin.shoe);
+  a.block(b,0,y+1.097,0,b.width,.058,.065,skin.cap);
+  a.block(b,0,y+.126,0,b.width,.029,.086,skin.trim);
+  a.tube(locate(b,-b.width/2,y+1.142,0),locate(b,b.width/2,y+1.142,0),.032,skin.rod,8);
   for(let i=0;i<count;i++){
     const u=(i+.5)*w-b.width/2;
     // Laminated panel with exposed green edges and a steel shoe.
-    a.face(b,u,y+.61,0,w-.017,.974,clear);
-    a.block(b,u,y+1.087,0,w-.012,.014,.023,edge);
-    a.block(b,u+.5*w,y+.6,0,.014,.974,.021,edge);
+    a.face(b,u,y+.61,0,w-.017,.974,skin.pane);
+    a.block(b,u,y+1.087,0,w-.012,.014,.023,skin.edge);
+    a.block(b,u+.5*w,y+.6,0,.014,.974,.021,skin.edge);
     if(i%2===0) {
-      a.block(b,u-w/2,y+.569,0,.032,1.094,.041,nickel);
-      a.block(b,u-w/2,y+.037,0,.122,.074,.155,rail);
+      a.block(b,u-w/2,y+.569,0,.032,1.094,.041,skin.post);
+      a.block(b,u-w/2,y+.037,0,.122,.074,.155,skin.shoe);
     }
-    for(const s of [-1,1])a.block(b,u+s*.36*w,y+.126,0,.045,.085,.078,nickel);
+    for(const s of [-1,1])a.block(b,u+s*.36*w,y+.126,0,.045,.085,.078,skin.post);
   }
 }
 
@@ -51,7 +64,7 @@ export function galleryEdge(a:Atelier,d:Deck) {
       a.round(x,base-.072,z,.048,.025,grille,7);
       a.round(x,base-.088,z,.031,.012,cove,7);
     }
-    balustrade(a,panel(b,0,-.077,b.width),d.y);
+    balustrade(a,panel(b,0,-.077,b.width),d.y,d.label==='L4'||d.label==='L5');
   }
 }
 

@@ -76,59 +76,83 @@ bool streetGlass(vec3 N,vec3 V){
   return true;
 }
 #endif
+#if defined(SC_DINING) || defined(SC_WEST_HALL)
+// Reflection from two air/glass interfaces and absorption along the
+// refracted path in a sheet of index 1.52. Return F and straight alpha.
+vec2 laminateOptics(float cosine,float depth){
+  float outer=.0426+.9574*pow(1.-cosine,5.);
+  float F=2.*outer/(1.+outer);
+  float path=inversesqrt(1.-(1.-cosine*cosine)/(1.52*1.52));
+  return vec2(F,1.-(1.-F)*exp(-depth*path));
+}
+
+vec4 galleryLaminate(vec3 N,vec3 V){
+  float mu=sat(dot(N,V));
+  float cut=smoothstep(.22,.43,vFx.w);
+  float depth=mix(.043,.446,cut);
+  float rough=.237;
+  vec3 tint=vColour*mix(.28,.56,cut);
+  float crest=0.;
+  #ifdef SC_DINING
+  if(abs(vFx.x-27.)<.5){
+    // Follow the actual arc length of the bent TSUKI panels. Resolve
+    // 46 mm ribs only while the period spans at least two screen pixels.
+    float u=vSt.x/.046;
+    float fade=1.-smoothstep(.103,.48,fwidth(u));
+    float phase=6.2831853*u;
+    float lobe=.5+.5*cos(phase);
+    crest=mix(.3125,lobe*lobe*lobe,fade);
+    vec3 tangent=cross(vec3(0.,1.,0.),N);
+    N=normalize(N+tangent*(.206*fade*sin(phase)));
+    mu=mix(mu,sat(dot(N,V)),.41);
+    float band=smoothstep(.36,1.06,vSt.y)*(1.-smoothstep(1.91,2.76,vSt.y));
+    depth=.076+.115*band+.182*crest;
+    rough=.32+.072*(1.-fade);
+    tint=vColour*(.217+.29*crest);
+  }
+  #endif
+  vec2 optics=laminateOptics(mu,depth);
+  vec3 ray=reflect(-V,N);
+  vec3 room=ceiling(vPos,ray,rough);
+  vec3 reflection=mix(min(room,vec3(1.47)),vec3(.174,.238,.29),.23);
+  reflection+=daylight*(.243*crest);
+  return vec4(mix(tint,reflection,optics.x/optics.y),optics.y);
+}
+#endif
 void main(){
   vec3 N=normalize(vNorm)*(gl_FrontFacing?1.:-1.);
-  #ifdef SC_DINING
-  // Ribbing is evaluated on distance along the actual bent facade.
-  // Fade the 46 mm pitch to an average when smaller than one pixel.
-  bool flute=vFx.x>26.5;
-  float ridge=0.;
-  if(flute){
-    float u=vSt.x*21.74;
-    float fade=1.-smoothstep(.25,.91,fwidth(u));
-    vec3 T=normalize(cross(vec3(0.,1.,0.),N));
-    vec2 rib=vec2(sin(6.2831853*u),cos(6.2831853*u));
-    N=normalize(N+T*rib.x*.65*fade);
-    ridge=mix(.18,pow(abs(rib.y),19.),fade);
-  }
-  #endif
   vec3 V=normalize(cameraPosition-uOrigin-vPos);
-  #ifdef SC_CROWNS
-  if(!streetGlass(N,V)){
+  #if defined(SC_DINING) || defined(SC_WEST_HALL)
+  if(abs(vFx.x-35.)<.5||abs(vFx.x-27.)<.5){
+    gl_FragColor=galleryLaminate(N,V);
+  }else
   #endif
-  float edge=pow(1.-sat(dot(V,N)),4.);
-  vec3 ray=reflect(-V,N);
-  vec3 env=uExterior>.5?sky(ray):ceiling(vPos,ray,.13);
-  float lobe=pow(abs(sin(ray.x*7.+ray.y*12.+ray.z*4.)),44.);
-  float hard=smoothstep(.25,.46,vFx.w);
-  vec3 c=vColour*(.23-.115*hard)+env*(.43+.52*edge)+vec3(.11*lobe);
-  #if defined(SC_GROUND) || defined(SC_GALLERY)
-    float opacity=vFx.w;
-    float up=smoothstep(.01,.57,ray.y);
-    float lightLine=aaLine(ray.y-.198,.003,.019);
-    float band=exp(-pow(abs(ray.y+.026)*4.4,2.));
-    float pane=smoothstep(.42,.5,abs(fract((ray.x+ray.z)*2.7+.11*vPos.y)-.5));
-    vec3 wash=vec3(.51,.609,.665)*(.08+.38*uExterior*up);
-    c=vColour*(.105-.063*hard)+env*(.72+.54*edge)+wash;
-    c+=champagne*(.31*lightLine+.092*lobe+.08*band*pane);
-    float grazing=(.045+.73*edge)*(.73+up*.27);
-    float facing=opacity*mix(.56,.94,hard);
-    #ifdef SC_DINING
-    if(flute){
-      float band=smoothstep(.36,1.06,vSt.y)*(1.-smoothstep(1.91,2.76,vSt.y));
-      float gloss=.32*pow(sat(.41+.58*ray.y),4.)+.43*pow(sat(.63+.37*ray.z),4.);
-      c=mix(vec3(.078,.147,.231),c,.62+gloss)*(.811-.27*band);
-      c+=vec3(.798,.877,1.07)*(.37*ridge+.214*gloss);
-      facing=.118+.117*band+.273*ridge+.096*gloss;
-    }
+  #ifdef SC_CROWNS
+  if(!streetGlass(N,V))
+  #endif
+  {
+    float edge=pow(1.-sat(dot(V,N)),4.);
+    vec3 ray=reflect(-V,N);
+    vec3 env=uExterior>.5?sky(ray):ceiling(vPos,ray,.13);
+    float lobe=pow(abs(sin(ray.x*7.+ray.y*12.+ray.z*4.)),44.);
+    float hard=smoothstep(.25,.46,vFx.w);
+    vec3 c=vColour*(.23-.115*hard)+env*(.43+.52*edge)+vec3(.11*lobe);
+    #if defined(SC_GROUND) || defined(SC_GALLERY)
+      float opacity=vFx.w;
+      float up=smoothstep(.01,.57,ray.y);
+      float lightLine=aaLine(ray.y-.198,.003,.019);
+      float band=exp(-pow(abs(ray.y+.026)*4.4,2.));
+      float pane=smoothstep(.42,.5,abs(fract((ray.x+ray.z)*2.7+.11*vPos.y)-.5));
+      vec3 wash=vec3(.51,.609,.665)*(.08+.38*uExterior*up);
+      c=vColour*(.105-.063*hard)+env*(.72+.54*edge)+wash;
+      c+=champagne*(.31*lightLine+.092*lobe+.08*band*pane);
+      float grazing=(.045+.73*edge)*(.73+up*.27);
+      float facing=opacity*mix(.56,.94,hard);
+      gl_FragColor=vec4(c,min(.95,facing+grazing+.046*lobe+.068*uExterior+.09*lightLine));
+    #else
+      gl_FragColor=vec4(c,min(.91,vFx.w+.62*edge+.065*lobe+.043*uExterior));
     #endif
-    gl_FragColor=vec4(c,min(.95,facing+grazing+.046*lobe+.068*uExterior+.09*lightLine));
-  #else
-    gl_FragColor=vec4(c,min(.91,vFx.w+.62*edge+.065*lobe+.043*uExterior));
-  #endif
-  #ifdef SC_CROWNS
   }
-  #endif
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>

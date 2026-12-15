@@ -6,6 +6,7 @@ export const Finish = {
   sign:9, handrail:10, tread:11, display:12, brick:13, ceramic:14, textile:15,
   glass:16, shade:17, halo:18, carpet:19, granite:20, mirror:21, slats:22, skylight:23, insert:24, deckBoard:25, leaf:26,
   flute:27, tide:28, scales:29, scaleShadow:30, fleck:31, counterOak:32,
+  brushedRail:33, brushedBand:34, railGlass:35,
 } as const;
 export type Pigment = {rgb:number;finish:number;rough:number;metal:number;glow:number};
 export type Skin = number | Pigment;
@@ -76,7 +77,8 @@ export class Atelier {
   private clear=new Batch();
   private shadow=new Batch();
   private target(m:Pigment){
-    return m.finish===Finish.glass||m.finish===Finish.flute?this.clear:m.finish===Finish.shade||m.finish===Finish.halo?this.shadow:this.solid;
+    return m.finish===Finish.glass||m.finish===Finish.flute||m.finish===Finish.railGlass
+      ? this.clear : m.finish===Finish.shade||m.finish===Finish.halo ? this.shadow : this.solid;
   }
   get triangles(){return (this.solid.faces.length+this.clear.faces.length+this.shadow.faces.length)/3;}
 

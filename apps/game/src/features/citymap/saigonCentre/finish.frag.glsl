@@ -43,23 +43,33 @@ void main(){
   #endif
   if(kind==1||kind==3||kind==6||kind==14||kind==20){
     if(kind==1){
-      vec2 s=uv/vec2(1.2,.75);
-      float choice=rand2(floor(s));
-      vec2 q=uv*.24+vec2(choice*2.,choice);
-      float f=texture2D(uNoise,q).r;
-      float vein=abs(texture2D(uNoise,q*.48+f*.19).r-.525);
-      float hair=.16*exp(-vein*116.)+.085*exp(-vein*17.);
-      rgb*=.973+.079*(choice-.5)+.18*(f-.5)-hair;
-      rgb*=1.-.33*seam(s,.0022);
-      rough+=.14*(f-.5)+.027*micro.x;
-      #if defined(SC_GROUND) || defined(SC_GALLERY)
-        // Long veins run across the stone. Fine polish varies by cut slab.
-        vec2 veinUv=mat2(.86,-.51,.51,.86)*st*vec2(.135,.31);
-        float quartz=texture2D(uNoise,veinUv+vec2(f*.09,.16*grain.r)).r;
-        float band=abs(quartz-.512);
-        rgb*=vec3(1.01,.971,.927)*(.977+.17*(quartz-.5)-.147*exp(-band*91.));
-        rough+=.027*(choice-.5);
+      #if (defined(SC_GROUND) && !defined(SC_CROWNS)) || defined(SC_WEST_HALL)
+      // At the slab datum only. Tenant inlays and countertops use the
+      // original marble finish above it.
+      if(N.y>.975 && abs(p.y-uFloor.x)<.01){
+        vec2 size=vec2(1.2,.75);
+        dressedStone(p.xz,p.xz/size,size,true,grain,rgb,rough,micro);
+      }else
       #endif
+      {
+        vec2 s=uv/vec2(1.2,.75);
+        float choice=rand2(floor(s));
+        vec2 q=uv*.24+vec2(choice*2.,choice);
+        float f=texture2D(uNoise,q).r;
+        float vein=abs(texture2D(uNoise,q*.48+f*.19).r-.525);
+        float hair=.16*exp(-vein*116.)+.085*exp(-vein*17.);
+        rgb*=.973+.079*(choice-.5)+.18*(f-.5)-hair;
+        rgb*=1.-.33*seam(s,.0022);
+        rough+=.14*(f-.5)+.027*micro.x;
+        #if defined(SC_GROUND) || defined(SC_GALLERY)
+          // Long veins run across the stone. Fine polish varies by cut slab.
+          vec2 veinUv=mat2(.86,-.51,.51,.86)*st*vec2(.135,.31);
+          float quartz=texture2D(uNoise,veinUv+vec2(f*.09,.16*grain.r)).r;
+          float band=abs(quartz-.512);
+          rgb*=vec3(1.01,.971,.927)*(.977+.17*(quartz-.5)-.147*exp(-band*91.));
+          rough+=.027*(choice-.5);
+        #endif
+      }
       #ifdef SC_WEST_HALL
       if(N.y>.975&&abs(p.y-uFloor.x)<.01){
         // Keep the corridor highlights broad as the player turns between
@@ -136,20 +146,14 @@ void main(){
       {
         #ifdef SC_DINING
         if(kind==3&&N.y>.975&&abs(p.y-uFloor.x)<.01){
-          // Half-bond limestone on the approach. Sample in the frame of
-          // the shopfront so even split floor polygons share a course.
+          // Anchor the half bond to the lease. Keep the centre seam
+          // continuous right up to the curved wood threshold.
           vec2 course=barPoint(p);
           vec2 size=vec2(.603,.302);
-          vec2 aa=max(.53*fwidth(course),vec2(.0004));
           s=course/size;
           s.x+=.5*mod(floor(s.y),2.);
-          vec2 gap=abs(fract(s+.5)-.5)*size;
-          vec2 line=(1.-smoothstep(.0016-aa,.0016+aa,gap))*min(vec2(1.),.0016/aa);
-          float joint=max(line.x,line.y);
-          float cut=rand2(floor(s))-.5;
-          rgb*=vec3(.966,1.,1.048)*(.973+.093*cut+.126*(grain.r-.5)+.14*(aggregate-.5)-.52*joint);
-          rough+=.069*cut+.117*joint;
-          bump=.013;
+          dressedStone(course,s,size,false,grain,rgb,rough,micro);
+          bump=.011;
         }else
         #endif
         rgb*=.94+.09*grain.r+.12*(aggregate-.5)-.31*seam(s,.004);
@@ -214,31 +218,52 @@ void main(){
     glow+=.09*through;
   #endif
   }else if(kind==2||kind==22){
-    vec2 fibres=vec2(uv.x*.93,uv.y*.083);
-    vec4 tree=texture2D(uNoise,fibres+grain.r*.074);
-    float ring=sin(uv.x*72.+tree.r*38.+grain.r*11.)*.045;
-    #ifdef SC_WEST_HALL
-    if(inShop(bookPoint(p),uBooks)||inShop(loungePoint(p),uLounge)||inShop(p.xz-uBrew.xy,uBrew)){
-      // Satin finish. Break up the repeating growth rings on small joinery
-      // and keep full-length boards only on the bookshop floor.
-      ring*=.32;
-      tree.r=mix(tree.r,.5,.353);
-      rough=max(rough,.514);
-      bump=.01;
-    }
+    #if defined(SC_DINING) || defined(SC_WEST_HALL)
+    if(kind==2&&timberBay(p)){
+      // Only the floor takes staggered joints. Shelves, tabletops and
+      // upright panels use their local metre UVs as continuous veneer.
+      bool boards=N.y>.97&&abs(p.y-uFloor.x)<.035;
+      vec2 offset=vec2(.007*(p.x+p.z),.149*p.y);
+      sawnTimber(boards?uv:uv+offset,boards,rgb,rough,micro);
+      bump=boards?.013:.009;
+    }else
     #endif
-    rgb*=.88+tree.r*.25+ring+tree.a*.04;
-    if(kind==22)rgb*=1.-.64*seam(uv/vec2(.168,2.4),.067);
-    else if(abs(N.y)>.68
+    {
+      vec2 fibres=vec2(uv.x*.93,uv.y*.083);
+      vec4 tree=texture2D(uNoise,fibres+grain.r*.074);
+      float ring=sin(uv.x*72.+tree.r*38.+grain.r*11.)*.045;
       #ifdef SC_WEST_HALL
-        &&(abs(p.y-uFloor.x)<.045||(!inShop(bookPoint(p),uBooks)&&!inShop(loungePoint(p),uLounge)&&!inShop(p.xz-uBrew.xy,uBrew)))
+      if(kind==22&&timberBay(p)){
+        // Keep the existing satin, grooved wall finish.
+        ring*=.32;
+        tree.r=mix(tree.r,.5,.353);
+        rough=max(rough,.514);
+        bump=.01;
+      }
       #endif
-    ){
-      vec2 plank=uv/vec2(.165,1.72);
-      plank.y+=rand2(vec2(1.,floor(plank.x)));
-      rgb*=.94+.1*rand2(floor(plank))-.21*seam(plank,.005);
+      rgb*=.88+tree.r*.25+ring+tree.a*.04;
+      if(kind==22)rgb*=1.-.64*seam(uv/vec2(.168,2.4),.067);
+      else if(abs(N.y)>.68){
+        vec2 plank=uv/vec2(.165,1.72);
+        plank.y+=rand2(vec2(1.,floor(plank.x)));
+        rgb*=.94+.1*rand2(floor(plank))-.21*seam(plank,.005);
+      }
+      rough+=ring;
     }
-    rough+=ring;
+  #if defined(SC_DINING) || defined(SC_WEST_HALL)
+  }else if(kind==33||kind==34){
+    // Tubes and posts run along V. Horizontal extrusions run along U
+    // on their cheeks, and along V on their top and bottom faces.
+    bool band=kind==34&&abs(N.y)<.7;
+    vec2 brush=band?uv.yx:uv;
+    vec4 cut=texture2D(uNoise,brush*vec2(2.81,.087));
+    float stroke=.68*(cut.a-.5)+.32*(cut.r-.5);
+    rough=.318+.12*(rough-.18)+.157*stroke;
+    rgb*=vec3(.958,.993,1.036)*(.962+.172*stroke);
+    micro=vec2(.031*(cut.r-.5),stroke);
+    if(!band)micro=micro.yx;
+    bump=.023;
+  #endif
   }else if(kind==4||kind==21){
     vec2 marks=texture2D(uNoise,uv*vec2(.052,2.87)).ag-.5;
     rough+=marks.x*.087;
@@ -371,32 +396,18 @@ void main(){
       bump=.009;
     }
   }else if(kind==31){
-    // Scattered aggregate set in a pale matrix at the inset bench.
-    vec2 q=barPoint(p)*13.21;
-    vec2 cell=floor(q);
-    float k=rand2(cell);
-    vec2 centre=.25+.5*vec2(rand2(cell+7.17),rand2(cell+1.74));
-    vec2 r=fract(q)-centre;
-    float aa=min(.24,length(fwidth(q))*.41);
-    float size=.035+.115*k;
-    float chip=1.-smoothstep(size-aa,size+aa+.008,length(r*vec2(.83,1.29)));
-    float tone=mix(.78,.18,smoothstep(.31,.865,k));
-    rgb*=mix(.903+grain.r*.14,tone,chip*(1.-smoothstep(.12,.24,aa)));
-    rough+=.074*(grain.r-.5);
+    vec2 q=barPoint(p);
+    vec3 flecks=terrazzoChip(q/.062)*terrazzoChip(mat2(.795,.607,-.607,.795)*q/.032);
+    rgb*=flecks*(.923+.151*grain.r+.091*(grain.a-.5));
+    rough+=.11*(grain.r-.5)+.062*(flecks.g-1.);
     bump=.008;
   }else if(kind==32){
     // Long stave grain follows the curved serving edge. Keep the top
     // continuous over the whole run instead of mapping it as floorboards.
     vec2 b=barPoint(p);
     float run=abs(N.y)>.71?b.y-lipAt(b.x):p.y-uFloor.x;
-    vec2 wood=vec2(.056*b.x,1.86*run+.056*sin(b.x*2.116));
-    vec4 lines=texture2D(uNoise,wood+grain.r*.093);
-    float fibre=sin(185.*run+lines.r*8.1+grain.r*6.3);
-    float fine=1.-smoothstep(.002,.022,fwidth(run));
-    float board=rand2(vec2(floor((b.x+.946)/1.932),3.18));
-    rgb*=.81+.102*board+.282*lines.r+.029*fine*fibre;
+    sawnTimber(vec2(run,b.x),false,rgb,rough,micro);
     rgb*=.73+.27*abs(N.y);
-    rough+=.097*(lines.r-.53);
     bump=.009;
   #endif
   }else if(kind==13){
@@ -481,6 +492,19 @@ void main(){
     float facing=sat(dot(N,V));
     vec3 filterColour=mix(vec3(.47,.739,.887),vec3(.821,.94,1.),1.-facing);
     env=mix(env,probe*filterColour*(1.63+.74*uNight),west*.93);
+  }
+  #endif
+  #if defined(SC_DINING) || defined(SC_WEST_HALL)
+  if(kind==33||kind==34){
+    // A brushed rail reflects broad strips of floor, recess and skylight.
+    // Integrate the narrow light band across the rapidly turning round cap.
+    float spread=max(.10,.79*fwidth(ray.y));
+    float line=(ray.y-.31)/spread;
+    float strip=.094*exp(-line*line)/spread;
+    vec3 lower=mix(vec3(.443,.39,.327),vec3(.074,.069,.063),smoothstep(-.75,-.07,ray.y));
+    vec3 upper=daylight*(.46+.27*(1.-uNight)*(1.-.49*uCloud));
+    vec3 field=mix(lower,upper,smoothstep(.04,.776,ray.y));
+    env=mix(field,min(env,vec3(1.43)),.33)+champagne*strip;
   }
   #endif
   if(kind==4){
