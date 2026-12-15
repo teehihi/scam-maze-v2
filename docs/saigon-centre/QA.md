@@ -552,3 +552,6 @@ NYKE was reviewed separately. [Nike](https://www.nike.com/vn/retail/s/nike-saigo
 
 ### B1-35 XYZ GRANDSTEP
 - Compared the real ABC-MART B1-03 branch photo, the old floor plan and the game B1-35 sports-shoe bay. The in-game adaptation adds lit modular shoe displays with original sneaker variants and coordinated charcoal/lime display plinths. The XYZ GRANDSTEP sign and plinths use the [original PNG supplied in the project thread](https://app.slack.com/archives/C0CRTBFTXMM/p1797344643239069), not the off-branch typeset trial. The THẲNG furnishing seed, floor and wall fixture footprints, entrance and paths are unchanged. The B1 export uses the installed storefront name. Style by CNJ and all other B1 shops are unchanged.
+
+### L1-18 RIVAGE travel display
+- Adapts the verified TUMI branch reference with pale display modules, narrow metal uprights, separate carry-ons and backpacks, and warm light integrated under each shelf. Display items on the double-sided low cabinets use shorter silhouettes, leaving space below the cabinet tops rather than letting handles pass through. The existing RIVAGE name, façade, fixture/door footprints and circulation are unchanged. Other existing L1 labels, displays and map exports are untouched.

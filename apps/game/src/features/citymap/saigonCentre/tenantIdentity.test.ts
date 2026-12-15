@@ -69,3 +69,10 @@ it('fits the B1 shoe store without moving its entry or displays',()=>{
   expect(furnish(shop).walls).toEqual(furnish(prior).walls);
   expect(rooms.find(r=>r.id==='B1-11')?.displayName).toBe('Style by CNJ');
 });
+
+it('preserves the L1 travel bay and nearby approved signs',()=>{
+  const rooms=programme(LEVELS[2]);
+  expect(rooms.find(r=>r.id==='L1-18')).toMatchObject({displayName:'RIVAGE',use:'luggage'});
+  expect(rooms.find(r=>r.id==='L1-03')?.displayName).toBe('LOUIS VUITUOI');
+  expect(rooms.find(r=>r.id==='L1-08')?.displayName).toBe('COUCH');
+});
