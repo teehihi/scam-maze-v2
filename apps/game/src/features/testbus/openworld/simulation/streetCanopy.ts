@@ -81,6 +81,15 @@ export function bakeStreetCanopy(
           vec3 lamp = vec3(1.,.58,.31) * vCanopy.r + vec3(.68,.83,1.) * vCanopy.g;
           reflectedLight.indirectDiffuse += diffuseColor.rgb * lamp * uCanopyNight;
         `);
+      if (foliage) {
+        // Opaque cutouts need the original colour after the alpha test.
+        // The street image was uploaded premultiplied to avoid a white fringe.
+        shader.fragmentShader = shader.fragmentShader.replace("#include <alphatest_fragment>",
+          `#include <alphatest_fragment>
+           #ifdef USE_MAP
+             diffuseColor.rgb /= max(.5, diffuseColor.a);
+           #endif`);
+      }
     };
   }
   return night;

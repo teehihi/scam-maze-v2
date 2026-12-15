@@ -29,11 +29,11 @@ export function saigonIrradiance(elevation: number, cloud: number, night: number
   // The longer low-angle path selectively attenuates blue far beyond
   // civil twilight. Keep the noon and overcast white points distinct.
   const clearSun = sun * (1 - cover) * (1 - rain) * (1 - night);
-  const amber = clearSun * (1 - smoothstep(elevation, .36, .94));
+  const amber = clearSun * (1 - smoothstep(elevation, .44, .95));
   const twilight = smoothstep(elevation, -.19, .28);
   const diffuse = (.78 + .98 * twilight) * (1 - .44 * rain) * balance.sky;
   return {
-    key: 3.85 * beam * balance.key * (1 + .19 * amber) + .48 * moon * (1 - .69 * cover),
+    key: 3.85 * beam * balance.key * (1 + .26 * amber) + .48 * moon * (1 - .69 * cover),
     amber,
     shadow: balance.shadow,
     sky: lerp(diffuse * (1 - .12 * clearSun), .65 + .16 * cover, night),

@@ -45,7 +45,7 @@ export function reachesSun(
 
 export function shaftStrength(y: number, cloud: number, humidity: number, rain: number) {
   const {smoothstep} = MathUtils;
-  const air = .052 + .058 * smoothstep(humidity, .42, .94);
+  const air = .137 + .159 * smoothstep(humidity, .42, .94);
   return air * smoothstep(y,.095,.37) * (1 - smoothstep(y,.7,.965))
     * (1 - smoothstep(cloud,.22,.75)) * (1 - smoothstep(rain,0,.32));
 }
@@ -97,7 +97,7 @@ export class CanopyScatter {
           float width = opening.w + .007 * opening.z * (1. - t);
           vec3 point = foot + axis * opening.z * t + position.x * width * across;
           gl_Position = projectionMatrix * viewMatrix * vec4(point, 1.);
-          float phase = smoothstep(.24, .97, dot(sun,view)) / (.50 + .86 * sine);
+          float phase = smoothstep(.12, .93, dot(sun,view)) / (.68 + .60 * sine);
           float weight = smoothstep(1.1, 3.3, distanceM) * (1. - smoothstep(15.,25.,distanceM));
           profile = vec3(position.x,t,uBeam.z * transmitted * phase * weight);
         }
@@ -106,9 +106,9 @@ export class CanopyScatter {
         uniform vec4 uBeam;
         varying vec3 profile;
         void main() {
-          float section = max(0., exp2(-5.8 * profile.x * profile.x) - .018);
+          float section = max(0., exp2(-6.1 * profile.x * profile.x) - .014);
           float fade = smoothstep(.0,.37,profile.y) * (1.-smoothstep(.72,1.,profile.y));
-          vec3 tint = mix(vec3(1.,.62,.285), vec3(1.,.845,.62), uBeam.w);
+          vec3 tint = mix(vec3(1.,.485,.125), vec3(1.,.724,.336), uBeam.w);
           gl_FragColor = vec4(tint, profile.z * section * fade);
           #include <colorspace_fragment>
         }
@@ -137,15 +137,15 @@ export class CanopyScatter {
       if (!tree.shape?.cards.length || !tree.sprays) continue;
       for (const tip of tree.sprays) {
         const bx = tip.x + tip.height * dx, bz = tip.z + tip.height * dz;
-        for (let k = 0; k < 5; k++) {
+        for (let k = 0; k < 8; k++) {
           const phase = tip.x * 3.71 + tip.z * 1.49 + k * 2.39996;
-          const x = bx + Math.cos(phase) * tip.rx * (.32 + k * .122);
-          const z = bz + Math.sin(phase) * tip.rz * (.32 + k * .122);
+          const x = bx + Math.cos(phase) * tip.rx * (.19 + k * .098);
+          const z = bz + Math.sin(phase) * tip.rz * (.19 + k * .098);
           const light = atlas.opening(x,z);
           if (light <= .028 || !reachesSun(x,z,dx,dz,walls,sheets)) continue;
-          const broad = k === 0 || k === 3;
-          this.root.setXYZW(count, x, z, tip.height + .1, broad ? .84 : .16 + .18 * light);
-          this.flux.setX(count, light * (broad ? .48 : 1.15));
+          const broad = k % 2 === 0;
+          this.root.setXYZW(count, x, z, tip.height + .1, broad ? 1.18 : .22 + .265 * light);
+          this.flux.setX(count, light * (broad ? .41 : .82));
           if (++count === LIMIT) break;
         }
         if (count === LIMIT) break;

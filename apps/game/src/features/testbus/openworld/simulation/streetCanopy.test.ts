@@ -35,6 +35,10 @@ describe("authored street canopy", () => {
     expect(shader.uniforms.uCanopyNight).toBe(clock);
     expect(shader.fragmentShader).toContain("directionalLights[0].color");
     expect(shader.vertexShader).toContain("vCanopy = streetCanopy;");
+    expect(shader.fragmentShader).toContain("diffuseColor.rgb /= max(.5, diffuseColor.a)");
+    const stemShader = { ...T.ShaderLib.standard, uniforms: {} } as Parameters<typeof bark.onBeforeCompile>[0];
+    bark.onBeforeCompile(stemShader, {} as T.WebGLRenderer);
+    expect(stemShader.fragmentShader).not.toContain("diffuseColor.rgb /=");
     expect(group.children).toHaveLength(3);
   });
 

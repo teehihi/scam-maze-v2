@@ -58,7 +58,7 @@ describe("transmitted sunlight in street air", () => {
     expect(material.depthWrite).toBe(false);
     expect(scatter.mesh.visible).toBe(false);
     scatter.rebuild(atlas,trees,[],[],.5);
-    expect(geometry.instanceCount).toBe(5);
+    expect(geometry.instanceCount).toBe(8);
     scatter.update(.5,day);
     expect(scatter.mesh.visible).toBe(true);
     scatter.update(.5,{ ...day, cloudCover: 1 });

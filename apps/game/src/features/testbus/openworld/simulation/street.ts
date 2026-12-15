@@ -1,4 +1,4 @@
-import { growAvenueBough, openCorner } from "./avenueBough";
+import { growAvenueBough, growLeader, leafSpray, openCorner } from "./avenueBough";
 import { leafCard, type TreeShape } from "../../../citymap/canopyProjection";
 import type { CrownVolume, StreetCrown } from "../../../citymap/streetIrradiance";
 import { bakeStreetCanopy } from "./streetCanopy";
@@ -289,7 +289,10 @@ export function buildStreet(
   const shade = contactMaterial(0.66);
   const leafTexture = loader.load(asset('canopy.png'));
   leafTexture.colorSpace = T.SRGBColorSpace;
-  leafTexture.anisotropy = 4;
+  // The transparent texels of canopy.png are white. Filter covered
+  // colour only, including in anisotropic mip levels at grazing angles.
+  leafTexture.premultiplyAlpha = true;
+  leafTexture.anisotropy = 8;
   const leaves = new T.MeshStandardMaterial({ map: leafTexture, color: 0x97ae89, side: T.DoubleSide, alphaTest: 0.51, roughness: 0.99, emissive: 0x204211, emissiveIntensity: 0.26 });
   const sway={value:0};
   const windAmp={value:1};
@@ -732,7 +735,7 @@ export function buildStreet(
       rod(visual, [x, (sink + 1.2) * s, z + 0.08], fork, 0.085 * s, bark, 0.045 * s);
       rod(visual, fork, [tx, ty, tz], 0.046 * s, bark, 0.014 * s, 7);
       for (let j = 0; j < 3; j++) {
-        const card = plane(visual, [tx + Math.sin(angle + j) * 0.24 * s, ty + j * s * 0.25, tz + j * 0.16 * s], [(2.8 + rng() * 1.18) * s, (2.45 + rng() * 0.81) * s], leaves);
+        const card = leafSpray(visual, [tx + Math.sin(angle + j) * 0.24 * s, ty + j * s * 0.25, tz + j * 0.16 * s], [(2.8 + rng() * 1.18) * s, (2.45 + rng() * 0.81) * s], leaves);
         card.rotation.set(-0.20 - rng() * 1.25, angle + j * 1.52, (rng() - 0.5) * 1.25, 'YXZ');
         if(x>0 && Math.abs(card.position.z+10)<6.2){card.position.y=Math.max(card.position.y,5.5);card.position.x+=.42;}
         if (!split) {
@@ -743,10 +746,10 @@ export function buildStreet(
         if (j === 1 && !split) sprays.push({
           x: card.position.x, z: card.position.z, height: card.position.y, rx: 1.46*s, rz: 1.46*s,
         });
-        card.castShadow = true;
       }
     }
     if (g.parent && !split && s >= .88) {
+      growLeader(visual,top,s,leaves,bark,shape,sprays);
       const corner = openCorner(x,z,WIDTH,landingClearances);
       if (corner) growAvenueBough(visual,x,z,s,corner,leaves,bark,shape,sprays);
     }
