@@ -38,6 +38,14 @@ export function cnjLockup(a: Atelier,b: Bay,u: number,y: number,v: number,size: 
   mill.print.sign(a,b,u,y-size*.06,v,size*2.65,size*.78,'CNJ',0xfffbef,3,.63);
 }
 
+/** Low-profile entrance lettering on the existing stone lintel; not a hanging sign. */
+export function cnjEntranceSign(a: Atelier, b: Bay, y: number, cap: number, mill: Mill) {
+  const h = Math.min(.53, cap * .65);
+  const v = -.041;
+  gem(a, b, -h * 1.46, y, v, h * .86);
+  mill.print.sign(a, b, h * .40, y, v, h * 2.53, h, 'CNJ', 0x21314a, 3, .08);
+}
+
 export function cnjWallSign(a: Atelier,b: Bay,y: number,w: number,depth: number,mill: Mill) {
   const width = Math.min(1.34,w-.17), h = 1.78, v = -depth*.5+.075;
   const bottom = y+.53, radius = Math.min(.25,width*.24);

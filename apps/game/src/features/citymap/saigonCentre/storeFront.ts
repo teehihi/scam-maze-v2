@@ -38,7 +38,7 @@ import { lowlandsFront, lowlandsUnit } from './lowlands';
 import { starducksFront, starducksUnit } from './starducks';
 import { stylo } from './stylo';
 import { swarovitStand, swarovitUnit } from './swarovit';
-import { cnjLockup, cnjNavy, cnjUnit } from './cnj';
+import { cnjEntranceSign, cnjLockup, cnjUnit } from './cnj';
 
 const warm = light(0xffe5ac, 1.88);
 const sill = steel(0x736e66, 0.28);
@@ -178,7 +178,7 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   const versnake = s.id === 'L2-18', rabbits = s.id === 'B2-05';
   const basics = s.id === 'L3-38', adistride = s.id === 'L3-39', nyke = s.id === 'L3-40';
   const rail = adistride ? adistrideMetal : basics ? runningNavy : rabbits ? rabbitsPink : versnake ? coutureBronze : bossy || chanelle ? blackOut : lacrocs ? lacrocsGreen : joMelon ? perfumeInk : longjump ? longjumpGreen : st.trim;
-  const head = adistride ? adistrideMetal : bossy || chanelle || versnake ? blackOut : leafys ? denimWalnut : (beard || unicoolEntrance || lacrocs || joMelon || longjump || caratier || rabbits || basics) ? plaster : st.fascia;
+  const head = s.id === cnjUnit ? st.lining : adistride ? adistrideMetal : bossy || chanelle || versnake ? blackOut : leafys ? denimWalnut : (beard || unicoolEntrance || lacrocs || joMelon || longjump || caratier || rabbits || basics) ? plaster : st.fascia;
   a.block(b, 0, y + lh + cap * 0.5, 0.099, w, cap, 0.268, head);
   a.block(b, 0, y + lh + 0.015, 0.057, w, 0.062, 0.461, rail);
   if (s.use === 'wc') {
@@ -247,10 +247,7 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
       a.block(b,k*w*.398,cy,-.046,.068,.068,.023,coutureBronze);
     }
   } else if (s.id === cnjUnit) {
-    const cy = y+lh+cap*.47;
-    const mark = Math.min(.41,cap*.43);
-    a.block(b,0,cy,-.048,2.13,cap*.85,.061,cnjNavy);
-    cnjLockup(a,b,0,cy,-.083,mark,mill);
+    cnjEntranceSign(a,b,y+lh+cap*.51,cap,mill);
   } else if (nyke) {
     // The photographed flagship is glazed and dark-framed; keep this bay's opening.
     const cy = y+lh+cap*.54, logoHeight = Math.min(.64,cap*.70);
