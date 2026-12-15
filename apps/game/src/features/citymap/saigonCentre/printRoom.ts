@@ -1,3 +1,12 @@
+import lot02L231 from './art/lot02-l2-31-approved.png';
+import lot02L230 from './art/lot02-l2-30-approved.png';
+import lot02L229 from './art/lot02-l2-29-approved.png';
+import lot02L228 from './art/lot02-l2-28-approved.png';
+import lot02L227 from './art/lot02-l2-27-approved.png';
+import lot02L418 from './art/lot02-l4-18-approved.png';
+import lot02L419 from './art/lot02-l4-19-approved.png';
+import lot02L117 from './art/lot02-l1-17-approved.png';
+import lot02L123 from './art/lot02-l1-23-approved.png';
 import * as T from 'three';
 import breadbarkArt from './art/breadbark-approved.png';
 import miyumiArt from './art/miyumi-approved.png';
@@ -36,7 +45,7 @@ import quackovskiArt from './art/quackovski-approved.webp';
 /** Moving strips occupy eight columns of the 2048 px sheet.
  * Extra storefront artwork occupies the separate bottom margin. */
 export function makePrintRoom(){
-  const size=2048,sheetHeight=2984,canvas=document.createElement('canvas');
+  const size=2048,sheetHeight=3272,canvas=document.createElement('canvas');
   canvas.width=size;canvas.height=sheetHeight;
   const c=canvas.getContext('2d')!;
   const sheet=new T.CanvasTexture(canvas);
@@ -234,6 +243,15 @@ export function makePrintRoom(){
   const quackovski=logo(quackovskiArt,'QUACKOVSKI',[1570,2728,448,84],[0,0,1024,193],'none',.68);
   // Approved 3:1 panels share a padded band. Their source pixels are not redrawn.
   const suppliedSignArt:Partial<Record<string,ReturnType<typeof logo>>>={
+    'L2-31':logo(lot02L231,'',[1616,2852,360,120],[0,0,2172,724],'none',.67),
+    'L2-30':logo(lot02L230,'',[16,2996,360,120],[0,0,2172,724],'none',.67),
+    'L2-29':logo(lot02L229,'',[416,2996,360,120],[0,0,2172,724],'none',.67),
+    'L2-28':logo(lot02L228,'',[816,2996,360,120],[0,0,2172,724],'none',.67),
+    'L2-27':logo(lot02L227,'',[1216,2996,360,120],[0,0,2172,724],'none',.67),
+    'L4-18':logo(lot02L418,'',[1616,2996,360,120],[0,0,2172,724],'none',.67),
+    'L4-19':logo(lot02L419,'',[16,3140,360,120],[0,0,2172,724],'none',.67),
+    'L1-17':logo(lot02L117,'',[416,3140,360,120],[0,0,2172,724],'none',.67),
+    'L1-23':logo(lot02L123,'',[816,3140,360,120],[0,0,2172,724],'none',.67),
     'B2-29':logo(breadbarkArt,'',[16,2852,360,120],[0,0,2172,724],'none',.66),
     'L3-41':logo(miyumiArt,'',[416,2852,360,120],[0,0,2172,724],'none',.76),
     'L5-03':logo(poulolArt,'',[816,2852,360,120],[0,0,2172,724],'none',.62),

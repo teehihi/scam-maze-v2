@@ -561,3 +561,6 @@ NYKE was reviewed separately. [Nike](https://www.nike.com/vn/retail/s/nike-saigo
 
 ### Approved storefront batch 01: B2, L3 and the L5 dining pair
 - Installed the four supplied 3:1 PNGs from [the approved Slack package](https://app.slack.com/archives/C0CRTBFTXMM/p1797348731717389) without redrawing or changing the original files. The shared sign atlas keeps their aspect ratio; the existing fascia, side blade where spawned, and BreadBark's bakery return have no new posts. Runtime directory and exported plan names agree. The original internal names, fitting seeds, doors, aisle positions and adjoining shops are unchanged. The real units are function/approach reference points, not one-to-one leases.
+
+### Approved storefront batch 02: L1, L2 and L4
+- Nine supplied 3:1 PNGs on the existing fascia and optional existing side blade, with one high suspended board inside the open L1 café. No new floor obstructions, no doorway relocation and no redesign. The public aliases and L1/L2/L4 SVGs use the same names, while internal fit-out seeds are unchanged. See the [batch crosswalk](TENANT-CROSSWALK.md#verified-locations-for-approved-storefront-batch-02).

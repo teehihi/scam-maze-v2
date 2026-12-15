@@ -95,3 +95,19 @@ it('publishes the first approved signage batch without renaming fixture seeds',(
     ['L5-04','XƯỞNG',"L'USINETTE",'cafe'],
   ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName,use});
 });
+
+it('keeps nine original furnishing seeds while installing the second artwork batch',()=>{
+  const rooms=LEVELS.flatMap(level=>programme(level));
+  for(const [id,name,displayName] of [
+    ["L2-31","VŨ","CALVIN CLYNE"],
+    ["L2-30","ĐƯỜNG","ARMANNO EXCHANGE"],
+    ["L2-29","TÂY","PEDRÉ"],
+    ["L2-28","ÉLAN","ALDU"],
+    ["L2-27","BẮC","TOMMY HILLFIGURE"],
+    ["L4-18","GÓC RỘNG","DJY"],
+    ["L4-19","NHỎ","MINIGÜD"],
+    ["L1-17","CÔTE","KENZOO"],
+    ["L1-23","NẮNG","RuNằm"],
+  ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
+  expect(rooms.find(s=>s.id==='L4-20')?.displayName).toBe('NHỊP');
+});

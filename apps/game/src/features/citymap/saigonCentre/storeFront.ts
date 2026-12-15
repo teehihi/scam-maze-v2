@@ -582,6 +582,13 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
         : s.id === 'B1-27'
           ? opticFront(a, s, y, d.soffit, mill.print, fine)
           : frontSign(a, s, st, y, h, mill, fine);
+  // Open café: suspend the plaque inside the existing bay above the clear aisle.
+  if(open && mill.print.hasSuppliedSign(s.id)){
+    const artH=Math.min(.56,w*.15),signY=d.soffit-.435,v=.42;
+    a.block(b,0,signY,v,artH*3+.097,artH+.065,.091,st.fascia);
+    for(const k of [-1,1])a.block(b,k*.56,signY+artH*.61,v,.025,.379,.028,st.trim);
+    mill.print.suppliedSign(s.id,a,b,0,signY,v-.052,artH);
+  }
   if (s.id === lowlandsUnit) lowlandsFront(a,d,s,mill);
   if (s.id === starducksUnit) starducksFront(a,d,s,mill,fine);
   for (const { b: f, kind, depth: t } of walls) {

@@ -64,3 +64,21 @@ The [operator lists TUMI at L1-02](https://shopping.saigoncentre.com.vn/en/store
 | L5-04 XƯỞNG | L'USINETTE | [L'Usine L5-10](https://shopping.saigoncentre.com.vn/en/store-directory/lusine), lifestyle café next to Poulet. | Existing café neighbour; no move or new fit-out. |
 
 All four original PNGs come from [the project approval](https://app.slack.com/archives/C0CRTBFTXMM/p1797348731717389). Do not infer exact lease boundaries from the game numbers. Reviewed against baseline 34db476; each ID appears once.
+
+## Verified locations for approved storefront batch 02
+
+The first five form the Pasteur-side L2 fashion and footwear sequence from the existing Starbucks-inspired café, matching use and order on the archived drawing instead of matching lease numbers. The L4 electronics and home-gift pair opens toward the outer atrium return by the public WC. KENZOO occupies the existing corner fashion bay beside RIVAGE. In the game, RuNằm keeps the open café at the atrium end; the real RuNam ground-floor branch is confirmed by the operator and real L1-7B is taken from the archived plan. No exact boundary claims.
+
+| Game bay | Approved name | Real reference |
+| --- | --- | --- |
+| L2-31 VŨ | CALVIN CLYNE | [Calvin Klein, L2-02/03](https://shopping.saigoncentre.com.vn/en/store-directory/calvin-klein) |
+| L2-30 ĐƯỜNG | ARMANNO EXCHANGE | [Armani Exchange, L2-04](https://shopping.saigoncentre.com.vn/en/store-directory/armani-exchange) |
+| L2-29 TÂY | PEDRÉ | [Pedro, L2-05](https://shopping.saigoncentre.com.vn/en/store-directory/pedro) |
+| L2-28 ÉLAN | ALDU | [ALDO, L2-06](https://shopping.saigoncentre.com.vn/en/store-directory/aldo) |
+| L2-27 BẮC | TOMMY HILLFIGURE | [Tommy Hilfiger, L2-07](https://shopping.saigoncentre.com.vn/vi/thuong-hieu/tommy-hilfiger) |
+| L4-18 GÓC RỘNG | DJY | [DJI, L4-10/11](https://shopping.saigoncentre.com.vn/vi/dang-dien-ra/bung-no-chuoi-hoat-dong-khai-truong-dji-ars-saigon-centre-05072026) |
+| L4-19 NHỎ | MINIGÜD | [Minigood, L4-09](https://shopping.saigoncentre.com.vn/en/store-directory/minigood) |
+| L1-17 CÔTE | KENZOO | [Kenzo, L1-01](https://tamsonvn.com/kenzo/) |
+| L1-23 NẮNG | RuNằm | [RuNam Boutique, L1-7B (archived)](https://caferunam.com/vi/he-thong) |
+
+Nine original PNGs from [the approved Slack package](https://app.slack.com/archives/C0CRTBFTXMM/p1797349174991199). NHỊP and previous signs remain untouched.
