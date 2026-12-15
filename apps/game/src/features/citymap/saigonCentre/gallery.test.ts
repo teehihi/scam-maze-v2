@@ -154,7 +154,7 @@ it('keeps the L4 cup fallback and retires late badge uploads with their own atla
   }
 });
 
-it('hangs the approved pair over the middle L4 opening only', () => {
+it('hangs the approved pair just below the middle L4 lintel with headroom', () => {
   const stub = canvasStub(), mill = makeStudio(), d = LEVELS[5];
   const garment = vi.spyOn(mill.print, 'unicoolGarment'), mark = vi.spyOn(mill.print, 'unicool');
   try {
@@ -173,8 +173,11 @@ it('hangs the approved pair over the middle L4 opening only', () => {
         const [, b, u, y, v, h] = method.mock.calls[0];
         expect(b).toBe(portals[1].s.front);
         expect(u).toBe(method === garment ? 0.27 : -0.27);
-        expect(y - h / 2 - d.y).toBeGreaterThan(3.15);
-        expect(v).toBeLessThan(-0.235);
+        const lintel = Math.min(d.soffit - d.y - 0.71, 3.24);
+        expect(y - h / 2 - d.y).toBeGreaterThan(2.69);
+        expect(y + h / 2 - d.y).toBeLessThan(lintel - 0.04);
+        expect(v).toBeGreaterThan(0);
+        expect(v).toBeLessThan(0.2);
         method.mockClear();
       }
     }

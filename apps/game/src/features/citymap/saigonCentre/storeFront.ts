@@ -156,13 +156,13 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   const height = Math.min(0.665, cap * 0.57);
   if (s.form === 'portal') {
     if (unicoolEntrance) {
-      // Two shallow illuminated tiles aligned to the soffit, not a projecting blade.
-      const signY = y + lh + 0.17;
-      const v = -0.19;
+      // Suspend both tiles just inside and below the lintel, above head height.
+      const signY = y + lh - 0.30;
+      const v = 0.11;
       for (const u of [-0.27, 0.27]) {
         a.block(b,u,signY,v,0.49,0.49,0.09,red);
-        a.block(b,u,signY+0.30,v,0.024,0.16,0.026,plaster);
-        a.block(b,u,signY+0.375,-0.10,0.04,0.017,0.23,plaster);
+        a.block(b,u,signY+0.31,v,0.025,0.14,0.026,trim);
+        a.block(b,u,y+lh+0.052,v,0.10,0.024,0.105,trim);
       }
       mill.print.unicoolGarment(a,b,0.27,signY,v-0.05,0.468);
       mill.print.unicool(a,b,-0.27,signY,v-0.05,0.468);

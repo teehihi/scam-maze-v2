@@ -447,7 +447,7 @@ The two screenshots are direct 1920 × 1080 PNGs. The separate 640 × 360 WebM s
 
 ## L4 storefront details, 15 December
 
-The NẾP centre entrance (L4-10) carries the approved two flat UNICOOL tiles; neighbouring portals, doorway and circulation stay unchanged. The retained PHÚC LƯỜI badge is used on the four drink-card illustrations, the table card, the machine and the tapered cup sleeves. The named drinks, closed display lids and served straws are unchanged.
+The NẾP centre entrance (L4-10) carries the approved two flat UNICOOL tiles, suspended beneath the lintel with more than 2.69 m of headroom; neighbouring portals, doorway and circulation stay unchanged. The retained PHÚC LƯỜI badge is used on the four drink-card illustrations, the table card, the machine and the tapered cup sleeves. The named drinks, closed display lids and served straws are unchanged.
 
 In the original 1920 × 1080 checks, the illustrations and machine carry the same emblem, the sleeve mark follows the cup surface and both entrance tiles are readable. The three views are independent stops, not a continuous walk. No changes to GS36, the garden, or the lower-floor plan.
 
