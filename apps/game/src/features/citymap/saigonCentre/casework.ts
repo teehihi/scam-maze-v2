@@ -144,7 +144,12 @@ function propsWall(c: Joinery, item: Item) {
     if (poster) {
       const pw = Math.min(pitch - 0.19, 1.27);
       a.block(p, 0, y + h * 0.55, 0.148, pw, h - 0.69, 0.073, black);
-      c.mill.print.poster(a, p, 0, y + h * 0.55, 0.109, pw - 0.052, h - 0.765, st.print);
+      if (s.id === 'L1-14') {
+        const g = y+h*.55;
+        a.face(p,0,g,.110,pw-.052,h-.765,white);
+        c.mill.print.joMelon(a,p,0,g+.20,.107,Math.min(.46,(pw-.09)/2.16));
+        c.mill.print.sign(a,p,0,g-.24,.106,pw-.13,.115,'THỬ HƯƠNG',0x2c2928,3,.27);
+      } else c.mill.print.poster(a, p, 0, y + h * 0.55, 0.109, pw - 0.052, h - 0.765, st.print);
       continue;
     }
     if (fashion && pattern % 3 !== 1) {

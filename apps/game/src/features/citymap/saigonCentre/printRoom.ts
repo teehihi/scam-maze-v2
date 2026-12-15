@@ -10,11 +10,13 @@ import bossyArt from './art/bossy-v3.png';
 import vuituoiArt from './art/louis-vuituoi-v3.png';
 import catinatArt from './art/catinat-v3.png';
 import lacrocsArt from './art/lacrocs-v3.png';
+import leafysArt from './art/leafys-v3.png';
+import joMelonArt from './art/jo-melon-v3.png';
 
 /** Moving strips occupy eight columns of the 2048 px sheet.
  * Extra storefront artwork occupies the separate bottom margin. */
 export function makePrintRoom(){
-  const size=2048,sheetHeight=2224,canvas=document.createElement('canvas');
+  const size=2048,sheetHeight=2360,canvas=document.createElement('canvas');
   canvas.width=size;canvas.height=sheetHeight;
   const c=canvas.getContext('2d')!;
   const sheet=new T.CanvasTexture(canvas);
@@ -180,6 +182,8 @@ export function makePrintRoom(){
   const catinat=logo(catinatArt,'CATINAT',[1312,2103,292,108],[176,193,800,296]);
   const lacrocsWord=logo(lacrocsArt,'LACROCS',[861,2156,326,56],[114,474,920,158]);
   const lacrocsMark=logo(lacrocsArt,'LACROCS',[1830,2056,198,99],[182,49,800,400]);
+  const leafys=logo(leafysArt,"LEAFY’S",[12,2232,272,118],[52,109,1048,454]);
+  const joMelon=logo(joMelonArt,'JO MELON',[302,2232,262,121],[52,94,1048,483]);
   // An original campaign illustration; the real storefront photograph is only a reference.
   const bossyScreenUV=uv(1200,2056,96,158);
   c.save();c.translate(1200,2056);
@@ -219,6 +223,6 @@ export function makePrintRoom(){
   function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
     a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
   }
-  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
+  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;
