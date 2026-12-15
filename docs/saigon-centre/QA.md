@@ -415,3 +415,23 @@ With the respective production previews running on `BASE` and Playwright configu
 node apps/game/scripts/qa-saigon-centre.mjs --software --mode=entranceprofile --views=day,night,rain --width=1600 --height=900 --out=before
 node apps/game/scripts/qa-saigon-centre.mjs --software --mode=entranceprofile --views=day,night,rain --width=1600 --height=900 --match=before/report.json --out=after
 ```
+
+<a id="interior-walks-15-december"></a>
+## Interior walks, 15 December
+
+Production game on Chromium 158.0.8127.0 with SwiftShader. Use 13:00, clear, the debug HUD hidden and browser keyboard input with mouse drag. Each link sets the initial feet once. The two routes and the short correction check are independent. Local X and Z below use the mall origin (509.5, −33). The full walks ran at a reduced drawing buffer between stops. All PNGs came directly from the WebGL canvas at **1920 × 1080**, pixel ratio 1, without resizing. Original files and input logs are in the separate PR 26 interior evidence pack.
+
+- [L5 start](http://127.0.0.1:4286/saigon?debug=1&hud=0&weather=clear&hour=13&t=500.14,-26.403&ty=22.12&yaw=.813&pitch=-.022). Look north along the central aisle. W from (−9.36, 6.597) past the tasting display to Z 3.607, then through the indigo screens to Z −2.283 and −3.522. A along the backs of the seats to (−12.714, −3.529). The 17 strides cleared the entrance, pods and rear aisle. All three seated counter guests loaded. The oblique view shows the occupied cushions and the gaps between backrests. The front view shows the counter light, fittings and the shadow on the timber. Fine links still alias on oblique edges.
+- [L4 start](http://127.0.0.1:4286/saigon?debug=1&hud=0&weather=clear&hour=13&t=472.67,-32.62&ty=16.92&yaw=1.826&pitch=.065). W west from (−36.83, 0.38), turn south into the brewing bay at (−39.411, 2.687), S out, then west and north into the lounge at (−41.086, −2.446). Back out with S. W through the turn at (−47.812, 3.525) and along the book aisle to (−55.283, 3.518). The 39 strides left the route open. The lounge view shows fabric, pedestal bases and vertical light strips. At the book islands the exposed page tops, tilted covers and stepped spines were visible without a missing atlas.
+
+### Runtime audio
+
+The existing effects master was unlocked with Shift. The stereo WebM files are uninterrupted audio taps during the two threshold crossings. They contain no camera footage. L5 recorded four steps in 3.08 seconds. The field changed from atrium to gallery to dining, and stone became wood near Z 4.695. The late-field control fell from 0.423 to 0.13 and the dish layer rose from 0.181 to 0.86. L4 recorded six steps between the turn and the first island, entering the shop on wood near X −50.54. Its late-field control fell from 0.29 to 0.13. The software renderer stretched this recording to 29.10 seconds.
+
+Both Opus streams decoded with two non-silent channels. Left/right peaks were −27.8/−28.1 dBFS for L5 and −27.3/−30.2 dBFS for L4. These checks establish signal, steps and region switching. Perceived balance and other acoustic regions still require listening in play.
+
+### Corrections and scope
+
+The first L4 pass exposed straws reaching through the display shelf and generic distant shelves. Sealed trays now have distinct instance keys. Served drinks retain their straws. Distant shelves use rows from the book atlas. The [short L4 recheck](http://127.0.0.1:4286/saigon?debug=1&hud=0&weather=clear&hour=13&t=470.08933,-30.31257&ty=16.92&yaw=2.439&pitch=-.081) starts at the prior counter stop. Compare `L4-02-brew.png` from the first walk with `L4-06-sealed.png` at the same stop. The cups now clear both shelves. Two backward steps with S to (−39.408, 0.448) and a turn towards the entrance show the continuous spine rows in `L4-07-distant.png`. The separate screen recording failed during export. Only the original PNGs, input log and two audio streams are included.
+
+The game package passed TypeScript, Vite and the lab exclusion check. Targeted Vitest runs covered the acoustic field, Chapter 1 stride delegation, actual skinned guests, sushi, shelf clearance, atlas crops and display trays. The only network error logged on the instrumented L4 walks was the external Google Fonts stylesheet. L5 logged the same empty-response error without its URL. No shader failure surfaced. This scope excludes a full chapter run, lift A to the sidewalk, weather comparisons and performance measurements.

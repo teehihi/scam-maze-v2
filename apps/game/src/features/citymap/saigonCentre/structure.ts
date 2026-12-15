@@ -10,6 +10,7 @@ const ivory=0xeee8dc;
 const pearl=paint(0xf5f2ee,Finish.enamel,.415);
 const edge=glass(0x5da69e,.46);
 const cove=light(0xfff4dd,2.65);
+const diningCeiling=paint(0xf0e9df,Finish.enamel,.68);
 const grille=steel(0x655f5a,.46);
 const rail=steel(0x999793,.18);
 
@@ -58,7 +59,7 @@ function deckFloor(d:Deck):Skin {
   if(d.index===0)return paint(0xd9cdbc,Finish.ceramic,.41);
   if(d.index===1)return paint(0xe6dcd1,Finish.tile,.33);
   if(d.index===3 || d.index===4)return paint(0xf1e8d9,Finish.tile,.305);
-  if(d.index===6)return paint(0xead9bb,Finish.stone,.34);
+  if(d.label==='L5')return paint(0xe2d8ca,Finish.stone,.53);
   return paint(0xf2ebdf,Finish.marble,.265);
 }
 export function ceilingCuts(d:Deck) {
@@ -73,7 +74,7 @@ export function ceiling(a:Atelier,d:Deck) {
   if(d.index===5) {
     const pieces=difference([d.outline],[TERRACE],...above.map(h=>[h]));
     for(const [outer,...holes] of pieces)a.plane(outer,d.soffit,pearl,holes,true);
-  }else a.plane(d===GROUND?PODIUM:d.outline,d.soffit,d.index===0?0xe7e1d6:pearl,above,true);
+  }else a.plane(d===GROUND?PODIUM:d.outline,d.soffit,d.index===0?0xe7e1d6:d.label==='L5'?diningCeiling:pearl,above,true);
 }
 
 export function slab(a:Atelier,d:Deck) {

@@ -107,8 +107,8 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
     s.swatch = palette[2];
   } else if (id === 'L4-14') {
     s.fascia = veneer(0xba8856);
-    s.floor = veneer(0x684b36);
-    s.lining = veneer(0xe6bd86);
+    s.floor = paint(0x876247, Finish.wood, 0.63);
+    s.lining = paint(0xdeb989, Finish.wood, 0.59);
     s.end = paint(0x8d623e, Finish.slats, 0.58);
     s.ceiling = plaster;
     s.cabinetry = veneer(0xdeba8c);
@@ -118,10 +118,10 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
     s.fascia = paint(0x12382d, Finish.enamel, 0.305);
     s.logo = 0xfff3da;
     s.trim = gold;
-    s.lining = paint(0xca8d53, Finish.slats, 0.48);
+    s.lining = paint(0xc89868, Finish.slats, 0.61);
     s.end = paint(0x1a4838, Finish.ceramic, 0.38);
     s.ceiling = paint(0x211b1b, Finish.enamel, 0.61);
-    s.floor = paint(0xcdbaa0, Finish.stone, 0.447);
+    s.floor = paint(0xd4c4ab, Finish.stone, 0.52);
     s.cabinetry = veneer(0xd19e65);
     s.top = paint(0xf3eddd, Finish.marble, 0.31);
     s.fabric = paint(0x3a6046, Finish.fabric, 0.79);

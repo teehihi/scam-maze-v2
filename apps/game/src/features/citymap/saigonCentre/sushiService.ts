@@ -14,6 +14,7 @@ import {
   type Skin,
   type V3,
 } from './atelier';
+import { barChair, barSetting, seatStretch, stoneRise } from './chairPlan';
 import { menuCard } from './diningPrint';
 import { terminal, type Joinery } from './casework';
 import { rotated, type Item } from './fit';
@@ -22,7 +23,7 @@ import { point, type Point } from './geometry';
 import { ribbon } from './sushiFront';
 import { barCurve, waveSoffit } from './sushiPlan';
 import { archChair, tsukiTable } from './sushiSeats';
-const beech = veneer(0xd4985a);
+const beech = paint(0xce9356, Finish.counterOak, 0.402);
 const panel = veneer(0xb2733c);
 const sage = paint(0x284641, Finish.ceramic, 0.252);
 const depth = paint(0x131f34, Finish.fabric, 0.638);
@@ -68,7 +69,11 @@ export function sashimi(a: Atelier, n: number) {
       }
   } else {
     for (let j = 0; j < 4; j++) {
-      const b = axis((j - 1.5) * 0.078, 0.024, 0.203);
+      // The slate platter opens into a shallow fan. Keep the cuts on the
+      // inner well of the plate, with the pickled ginger behind the row.
+      const offset = j - 1.5;
+      const b = axis(offset * 0.078, n === 2 ? 0.029 - 0.006 * offset * offset : 0.024,
+        n === 2 ? offset * 0.139 : 0.176 + 0.02 * j);
       form(
         a,
         b,
@@ -122,6 +127,7 @@ function display(c: Joinery, i: Item) {
     const h = y + 0.714 + 0.144 * Math.sin(0.83 * j) + 0.171 * (j % 2);
     const base = locate(b, x, y + 0.025, v),
       top = locate(b, x, h - 0.024, v);
+    a.shade(b, x, y + 0.006, v, 0.281, 0.245, 0.61);
     a.round(...base, 0.089, 0.023, porcelain, 10);
     a.tube(base, top, 0.014, shell, 8);
     for (const k of [-1, 1]) {
@@ -164,18 +170,25 @@ function counter(c: Joinery, i: Item) {
     a.plane(loop(z0, z1), y + top, m);
     if (h > 0.1) a.plane(loop(z0, z1), y + h, m, [], true);
   }
-  a.plane(loop(-0.894, 0.372), y + 0.022, paint(0xded9cc, Finish.granite, 0.476));
+  a.plane(loop(-0.894, 0.372), y + stoneRise, paint(0xe2dac6, Finish.fleck, 0.516));
   solid(0.125, 0.668, 0.018, 1.053, panel);
   solid(0.089, 0.714, 1.053, 1.105, beech);
   solid(-0.291, 0.148, 0.763, 0.816, beech);
   ribbon(a, b, path(0.11), y + 0.694, y + 0.738, glow);
   ribbon(a, b, path(0.107), y + 0.063, y + 0.089, glow);
   for (let j = 0; j < 19; j++) {
-    const x = (j - 9) * 0.751,
-      z = barCurve(x) - 0.521;
-    const angle = Math.atan2(barCurve(x - 0.1) - barCurve(x + 0.1), 0.2);
-    c.put('L5 indigo seat 1', (a) => archChair(a, 1), b, x, y + 0.022, z, 1, 1.05, 1, angle + Math.PI);
-    if (j % 4 === 0 || j === 9 || j === 11) {
+    const { u: x, v: z, angle: back } = barChair(j);
+    const angle = back - Math.PI;
+    c.put('L5 indigo seat 1', (a) => archChair(a, 1), b, x, y + stoneRise, z, 1, seatStretch, 1, back);
+    // Directional penumbra from the plinth, then the four actual feet.
+    const feet = rotated(b, x, z, 0.52, -back);
+    a.shade(feet, 0, y + stoneRise, 0.068, 0.736, 0.837, 0.315);
+    for (const u of [-0.206, 0.206])
+      for (const v of [-0.193, 0.193]) {
+        a.shade(feet, u, y + stoneRise, v, 0.134, 0.124, 0.49);
+      }
+    if (barSetting(j)) {
+      a.shade(b, x, y + 0.809, barCurve(x) - 0.084, 0.328, 0.194, 0.54);
       const kind = j % 3;
       c.put(
         'L5 tasting ' + kind,
@@ -224,7 +237,7 @@ function kitchen(c: Joinery, i: Item) {
     h = y + waveSoffit;
   // The scales are open metal. The staggered stencil on the oak lining
   // approximates the overlapping shadows from the downward spots.
-  a.face(b, 0, y + waveSoffit * 0.5, 0.4, w, waveSoffit, paint(0xb97742, Finish.scaleShadow, 0.68));
+  a.face(b, 0, y + waveSoffit * 0.5, 0.4, w, waveSoffit, paint(0xb67845, Finish.scaleShadow, 0.653));
   a.block(b, 0, y + 0.463, 0.003, w, 0.87, 0.738, panel);
   a.block(b, 0, y + 0.932, 0.004, w, 0.071, 0.825, beech);
   for (let j = 0; j < 15; j++) {
@@ -269,6 +282,10 @@ function kitchen(c: Joinery, i: Item) {
       }
     }
   }
+  // Bronze suspension track and a fine weighted hem. The screen
+  // follows the ceiling and ends above the service zone.
+  a.block(b, 0, h - 0.018, -0.702, w, 0.036, 0.038, edge);
+  const mesh = paint(0xd9d4c5, Finish.scales, 0.394, 0.72);
   for (let j = 0; j < 65; j++) {
     const x = (i: number) => w * (i / 65 - 0.5);
     const at = (i: number, low: boolean): V3 =>
@@ -278,14 +295,13 @@ function kitchen(c: Joinery, i: Item) {
         low ? h - 0.803 + 0.319 * Math.cos(x(i) * 0.86) : h,
         low ? -0.925 + 0.127 * Math.sin(x(i)) : -0.702,
       );
-    a.quad(
-      at(j, false),
-      at(j + 1, false),
-      at(j + 1, true),
-      at(j, true),
-      paint(0xf3eede, Finish.scales, 0.39, 0.41),
-      [x(j), 0, x(j + 1), 0.859],
-    );
+    a.beam(at(j, true), at(j + 1, true), 0.012, 0.013, edge);
+    a.quad(at(j, false), at(j + 1, false), at(j + 1, true), at(j, true), mesh, [
+      x(j),
+      0,
+      x(j + 1),
+      0.859,
+    ]);
   }
 }
 

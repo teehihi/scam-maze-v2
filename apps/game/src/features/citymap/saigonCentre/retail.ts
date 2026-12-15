@@ -13,7 +13,7 @@ import { waveUnit } from './sushiPlan';
 import { waveProxy } from './sushiFront';
 import { sushiCase } from './sushiService';
 import { familyCase } from './familyFloor';
-import { bookItem } from './bookShop';
+import { bookItem, distantBooks } from './bookShop';
 import { teaItem } from './teaShop';
 import { casework, proxyCase } from './casework';
 import { floorPlan, type Item, type Room } from './fit';
@@ -124,6 +124,8 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
         st = interiorScheme(s);
       if (!close) {
         if(s.id===waveUnit) waveProxy(a,item,d.y);
+        else if (s.id === 'L4-14' && (item.kind === 'wall' || item.kind === 'cabinet'))
+          distantBooks(a, item, d.y);
         else proxyCase(a, item, d.y, st, s);
         continue;
       }

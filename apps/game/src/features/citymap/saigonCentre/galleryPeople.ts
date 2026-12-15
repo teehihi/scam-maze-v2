@@ -1,5 +1,5 @@
 import { yawOf } from './atelier';
-import { alcoveChair, dinerChair, teaChair, type ChairSite } from './chairPlan';
+import { alcoveChair, barChair, dinerChair, teaChair, type ChairSite } from './chairPlan';
 import { floorPlan, type Item } from './fit';
 import { point } from './geometry';
 import type { Deck } from './plan';
@@ -13,6 +13,7 @@ export type Place = {
   height: number;
   role: Job | 'service' | 'seat';
   seatHeight?: number;
+  barSeat?: number;
   endZ?: number;
 };
 type Mark = [asset: string, job: Job, x: number, z: number, yaw: number, height: number, endZ?: number];
@@ -79,7 +80,7 @@ const standing: Record<string, Mark[]> = {
     ['coba', 'bar', -8.802, 9.069, -3.051, 1.661],
     ['alan', 'attend', 9.207, 0.303, -1.573, 1.798],
     ['arthur', 'cook', 19.439, -5.31, -1.585, 1.743],
-    ['freya', 'chat', -18.698, 6.788, -0.688, 1.653],
+    ['sofia', 'chat', -18.698, 6.788, -0.688, 1.653],
     ['manvn', 'queue', -19.44, 7.705, 2.455, 1.731],
     ['rowan', 'walk', 6.11, 5.085, 3.1416, 1.757, 0.014],
     ['minh', 'cook', -30.15, -42.159, 0.174, 1.695],
@@ -104,7 +105,7 @@ export function galleryPlaces(d: Deck): Place[] {
     floorPlan(d)
       .rooms.find((r) => r.s.id === id)!
       .items.find((i) => i.number === n)!;
-  function seat(asset: string, height: number, i: Item, site: ChairSite) {
+  function seat(asset: string, height: number, i: Item, site: ChairSite, barSeat?: number) {
     const [x, z] = point(i.b, site.u, site.v);
     places.push({
       asset: 'npc-' + asset,
@@ -114,6 +115,7 @@ export function galleryPlaces(d: Deck): Place[] {
       z,
       yaw: yawOf(i.b) + site.angle + Math.PI,
       seatHeight: site.top,
+      barSeat,
     });
   }
   if (d.label === 'L4') {
@@ -121,6 +123,17 @@ export function galleryPlaces(d: Deck): Place[] {
     seat('yoshida', 1.717, tea, teaChair(4, 0, 1, tea.b.width));
     seat('linh', 1.609, tea, teaChair(4, 0, -1, tea.b.width));
   } else {
+    const counter = floorPlan(d)
+      .rooms.find((r) => r.s.id === 'L5-14')!
+      .items.find((i) => i.kind === 'counter')!;
+    // A single setting and two neighbours across from the chef. Retain
+    // the aisle behind all nineteen seats and the standing service side.
+    for (const [j, asset, height] of [
+      [4, 'arthur', 1.779],
+      [11, 'archetype', 1.716],
+      [12, 'freya', 1.671],
+    ] as const)
+      seat(asset, height, counter, barChair(j), j);
     const alcove = table('L5-14', 6),
       hotPot = table('L5-12', 5);
     seat('alice', 1.664, alcove, alcoveChair(6, 0));

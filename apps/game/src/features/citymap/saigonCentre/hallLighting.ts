@@ -22,7 +22,7 @@ export function hallLightField(deck: Deck = GROUND) {
     height = 96 * scale;
   const pixels = new Uint8Array(width * height * 4);
   const floor = floorPlan(deck);
-  function stamp(b: Bay, depth: number, brightness: number, cool: boolean, tall: boolean) {
+  function stamp(b: Bay, depth: number, brightness: number, cool: boolean, tall: boolean, contact = 1) {
     const hw = b.width / 2,
       hd = depth / 2;
     const sx = Math.abs(b.dx) * hw + Math.abs(b.dz) * hd + 2.3;
@@ -41,7 +41,7 @@ export function hallLightField(deck: Deck = GROUND) {
         if (r2 > 5.29) continue;
         const i = (z * width + x) * 4;
         const spill = Math.max(0, 1 - r2 / 5.29);
-        pixels[i] = Math.max(pixels[i], 255 / (1 + r2 * 7));
+        pixels[i] = Math.max(pixels[i], (255 * contact) / (1 + r2 * 7));
         pixels[i + 1] = Math.max(pixels[i + 1], 255 * brightness * spill * spill);
         if (cool) pixels[i + 2] = Math.max(pixels[i + 2], 255 * brightness * spill);
         if (tall) pixels[i + 3] = Math.max(pixels[i + 3], 255 / (1 + r2 * 1.6));
@@ -55,10 +55,19 @@ export function hallLightField(deck: Deck = GROUND) {
       const power = i.kind === 'wall' || i.kind === 'mannequin' ? 0.86 : bodyCare(i.use) ? 1 : 0.45;
       const local = deck.label !== 'L5' ? power
         : i.kind === 'kitchen' ? .87
-        : i.kind === 'counter' || i.kind === 'host' ? .96
-        : i.kind === 'table' || i.kind === 'booth' || i.kind === 'pod' ? .72
+        : i.kind === 'counter' || i.kind === 'host' ? .84
+        : i.kind === 'table' || i.kind === 'booth' || i.kind === 'pod' ? .61
         : power;
-      stamp(i.b, i.depth, local, cool, false);
+      // The collision outline of open furniture includes air between the legs.
+      // Leave room for the individual foot shadows drawn by the joinery.
+      let contact = 1;
+      if (s.id === 'L5-14') {
+        if (i.kind === 'cabinet') contact = 0.18;
+        if (i.kind === 'pod' || i.kind === 'seat') contact = 0.49;
+      }
+      if ((s.id === 'L4-15' || s.id === 'L4-16') && (i.kind === 'booth' || i.kind === 'table'))
+        contact = 0.42;
+      stamp(i.b, i.depth, local, cool, false, contact);
     }
   }
   for (const [x, z] of floor.columns) stamp(axis(x, z, 0, 0.79), 0.79, 0, false, true);

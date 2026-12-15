@@ -16,7 +16,7 @@ import type { Deck } from './plan';
 import type { PrintRoom } from './printRoom';
 import type { Space } from './programme';
 import { point, type Bay, type Point } from './geometry';
-import { waveSoffit, windowPath } from './sushiPlan';
+import { waveSeam, waveSoffit, windowPath } from './sushiPlan';
 
 const lip = steel(0xc6ced4, 0.36);
 const plaster = paint(0xf3f4f2, Finish.enamel, 0.71);
@@ -106,7 +106,7 @@ export function waveFront(a: Atelier, deck: Deck, s: Space, p: PrintRoom, fine: 
     h = y + waveSoffit,
     cap = deck.soffit - h;
   const frame = veneer(0x784b33);
-  const skirt = paint(0xe7e6dc, Finish.granite, 0.361);
+  const skirt = paint(0xe0ddd4, Finish.fleck, 0.56);
   a.block(b, 0, h + cap / 2, 0.102, w, cap, 0.23, plaster);
   a.block(b, 0, h + 0.07, -0.089, w, 0.16, 0.193, plaster);
   for (const k of [-1, 1]) {
@@ -139,17 +139,17 @@ export function waveFront(a: Atelier, deck: Deck, s: Space, p: PrintRoom, fine: 
   for (let j = -4; j <= 4; j++) {
     const x = j * 2.468;
     a.block(b, x, h + 0.009, -run / 2, 0.12, 0.07, run - 0.39, black);
-    a.block(b, x, h - 0.028, -run / 2, 0.054, 0.027, run - 0.417, light(0xf4f3ed, 2.27));
+    a.block(b, x, h - 0.028, -run / 2, 0.054, 0.027, run - 0.417, light(0xffead3, 1.66));
   }
 
   // Two non-overlapping floor parts meet in a shallow scallop under
   // the glazing. The adjacent floor masks neither threshold nor timber.
   const seam = Array.from({ length: 97 }, (_, j): Point => {
     const u = (j / 96 - 0.5) * (w - 0.257);
-    return point(b, u, 0.85 + 0.365 * Math.sin(0.87 * u - 0.41) + 0.074 * Math.sin(u * 2));
+    return point(b, u, waveSeam(u));
   });
   const side = w * 0.5 - 0.128;
-  a.plane([...seam, point(b, side, d - 0.158), point(b, -side, d - 0.158)], y + 0.014, veneer(0xa87046));
+  a.plane([...seam, point(b, side, d - 0.158), point(b, -side, d - 0.158)], y + 0.014, paint(0x9b6d4c, Finish.wood, 0.69));
   a.plane([point(b, -side, 0.004), point(b, side, 0.004), ...seam.reverse()], y + 0.014, skirt);
 
   // Diffusers, adjustable display heads, slot returns and a cut-off

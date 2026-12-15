@@ -11,7 +11,6 @@ import {
   nickel,
   paint,
   steel,
-  veneer,
   type V3,
 } from './atelier';
 import { terminal, type Joinery } from './casework';
@@ -25,10 +24,10 @@ import type { Space } from './programme';
 import type { PrintRoom } from './printRoom';
 
 const o = axis(0, 0);
-const timber = veneer(0xd69c60),
-  honey = veneer(0xb77642);
-const marble = paint(0xf2e7d3, Finish.marble, 0.264);
-const olive = paint(0x657847, Finish.fabric, 0.71);
+const timber = paint(0xd8ad79, Finish.wood, 0.571),
+  honey = paint(0xb57b4c, Finish.wood, 0.546);
+const marble = paint(0xefe7d9, Finish.marble, 0.375);
+const olive = paint(0x65784b, Finish.textile, 0.731);
 const celadon = paint(0x214d3a, Finish.enamel, 0.33);
 const cream = paint(0xfaf2e0, Finish.ceramic, 0.36);
 const amber = light(0xffdf9a, 1.59),
@@ -97,13 +96,14 @@ function chair(a: Atelier, green: boolean) {
     a.quad(p, q, a1, a0, timber);
     a.quad(g, f, f0, f1, green ? olive : honey);
     a.quad(a0, a1, f1, f0, timber);
+    if (green) a.tube(f0, f1, 0.004, olive, 5);
     a.quad(q, p, f, g, honey);
     if (i === 0) a.quad(f, p, a0, f0, honey);
     if (i === 9) a.quad(q, g, f1, a1, honey);
   }
 }
 
-function drink(a: Atelier, b: Bay, u: number, h: number, v: number, k: number) {
+function drink(a: Atelier, b: Bay, u: number, h: number, v: number, k: number, sealed = false) {
   const colour = paint(tea[k % 4], Finish.ceramic, 0.23);
   form(
     a,
@@ -148,10 +148,12 @@ function drink(a: Atelier, b: Bay, u: number, h: number, v: number, k: number) {
     cream,
     12,
   );
-  a.tube(locate(b, u, h + 0.161, v), locate(b, u + 0.014, h + 0.236, v + 0.009), 0.006, 0xf3dab0, 6);
+  // The pastry case has 220 mm between shelves. Insert a straw only
+  // when the drink is served at the counter or carried to a table.
+  if (!sealed) a.tube(locate(b, u, h + 0.161, v), locate(b, u + 0.014, h + 0.236, v + 0.009), 0.006, 0xf3dab0, 6);
   a.face(b, u, h + 0.077, v - 0.046, 0.032, 0.025, brass);
 }
-function tray(a: Atelier, blackTea: boolean) {
+function tray(a: Atelier, blackTea: boolean, sealed = false) {
   form(
     a,
     o,
@@ -167,7 +169,7 @@ function tray(a: Atelier, blackTea: boolean) {
     12,
     0.23,
   );
-  drink(a, o, -0.116, 0.022, 0, blackTea ? 2 : 3);
+  drink(a, o, -0.116, 0.022, 0, blackTea ? 2 : 3, sealed);
   form(
     a,
     o,
@@ -336,7 +338,7 @@ function teaBooth(c: Joinery, i: Item) {
   const { a, y, put } = c,
     { b, depth: d } = i,
     w = b.width;
-  const cloth = paint(0xb8966d, Finish.fabric, 0.736);
+  const cloth = paint(0xbca182, Finish.textile, 0.736);
   const stem = steel(0x433932, 0.306);
   const back = d * 0.5 - 0.142;
   const right = i.number % 2 === 0;
@@ -389,7 +391,10 @@ function teaBooth(c: Joinery, i: Item) {
     a.block(b, center - 0.097 * k, y + 2.058, z - 0.095, 0.021, 1.99, 0.021, amber);
   }
   for (let j = 0; j < 20; j++) a.block(b, (j - 9.5) * 0.089, y + 2.058, z + 0.005, 0.061, 1.995, 0.082, honey);
-  a.block(b, 0, y + 2.188, z - 0.054, 1.143, 1.634, 0.072, black);
+  // The backing sits in front of the rib faces. A narrow reveal and a
+  // brass return cast a dark rim around the two botanical prints.
+  a.block(b, 0, y + 2.188, z - 0.049, 1.164, 1.655, 0.021, brass);
+  a.block(b, 0, y + 2.188, z - 0.075, 1.143, 1.634, 0.031, black);
   folio(a, b, 0, y + 2.188, z - 0.093, 1.084, 1.571, botanical(right ? 0 : 1));
   for (let n = 0; n < 3; n++) {
     const u = (n - 1) * w * 0.304;
@@ -425,7 +430,7 @@ function teaBooth(c: Joinery, i: Item) {
       right ? honey : marble,
       18,
     );
-    a.shade(b, u, y + 0.015, offset, 0.948, 0.901, 0.445);
+    a.shade(b, u, y + 0.015, offset, 0.758, 0.749, 0.59);
     const twist = right ? -0.094 : 0.072;
     put(
       'MỘC beech seats',
@@ -573,6 +578,7 @@ function table(c: Joinery, i: Item) {
   const surface = y + 0.79;
   const legW = topW * 0.391;
   for (const f of communal ? [-1, 0, 1] : [-1, 1]) {
+    a.shade(b, f * legW, y + 0.014, 0, 0.552, 0.992, 0.644);
     a.block(b, f * legW, y + 0.369, 0, 0.132, 0.711, 0.572, timber);
     a.block(b, f * legW, y + 0.049, 0, 0.266, 0.052, 0.683, brass);
   }
@@ -608,7 +614,7 @@ function table(c: Joinery, i: Item) {
         1,
         angle,
       );
-      a.shade(b, u, y + 0.017, v, 0.792, 0.766, 0.535);
+      a.shade(b, u, y + 0.017, v, 0.728, 0.722, 0.428);
       if (communal ? (j === 2 && side === 1) || (j === 5 && side === -1) : (j + id + side + 1) % 3 === 1)
         put(
           side === 1 ? 'MỘC filter tray' : 'MỘC matcha tray',
@@ -693,11 +699,11 @@ function counter(c: Joinery, i: Item) {
     a.block(b, base, h + 0.097 + j * 0.237, -0.362, glassCase, 0.018, 0.029, amber);
     for (let k = 0; k < 5; k++) {
       const x = base + glassCase * ((k + 0.5) / 5 - 0.5);
-      if (j === 2) drink(a, b, x, h + 0.119 + j * 0.237, -0.051, k);
+      if (j === 2) drink(a, b, x, h + 0.119 + j * 0.237, -0.051, k, true);
       else
         put(
-          j === 0 ? 'MỘC filter tray' : 'MỘC matcha tray',
-          (m) => tray(m, j === 0),
+          j === 0 ? 'MỘC sealed filter tray' : 'MỘC sealed matcha tray',
+          (m) => tray(m, j === 0, true),
           b,
           x,
           h + 0.12 + j * 0.237,
@@ -741,21 +747,26 @@ function brewing(c: Joinery, i: Item) {
     for (let k = 0; k < 13; k++) {
       const x = w * ((k + 0.5) / 13 - 0.5);
       const tone = (k + j) % 5 === 0 ? cream : k % 4 === 1 ? copper : celadon;
+      const height = 0.181 + 0.028 * ((j + Math.floor(k / 3)) % 4);
+      const v = 0.123 + 0.033 * Math.sin(k + 2 * j);
+      const base = at + 0.021;
+      a.shade(b, x, base - 0.007, v, 0.225, 0.209, 0.47);
       form(
         a,
         b,
         x,
-        at + 0.021,
-        0.119,
+        base,
+        v,
         [
           [0, 0.072, 0.072],
-          [0.228, 0.072, 0.072],
-          [0.245, 0.074, 0.074],
+          [height - 0.016, 0.072, 0.072],
+          [height, 0.065, 0.065],
         ],
         tone,
         8,
       );
-      a.block(b, x, at + 0.171, 0.051, 0.078, 0.077, 0.014, brass);
+      a.round(...locate(b, x, base + height + 0.009, v), 0.071, 0.018, tone === copper ? black : copper, 8);
+      a.block(b, x, base + height * 0.54, v - 0.068, 0.065, 0.07, 0.014, brass);
     }
   }
   for (let j = 0; j < 3; j++)

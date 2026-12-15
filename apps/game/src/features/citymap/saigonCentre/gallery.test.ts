@@ -8,7 +8,8 @@ import { interiorScheme } from './shopStyles';
 import { teaCeiling, teaItem } from './teaShop';
 import { campaignLibrary } from './campaigns';
 import { floorPlan, furnishingAt, rotated } from './fit';
-import { botanical, drinkCard, jacket, volumes } from './folio';
+import { bindings, botanical, drinkCard, jacket, volumes } from './folio';
+import { bookItem, distantBooks } from './bookShop';
 import { makeShoe } from './footwear';
 import { brackets, galleryPlants } from './galleryPlants';
 import { includes, point, project } from './geometry';
@@ -46,6 +47,85 @@ function canvasStub() {
     .spyOn(HTMLCanvasElement.prototype, 'getContext')
     .mockImplementation((() => ctx) as unknown as typeof HTMLCanvasElement.prototype.getContext);
 }
+
+it('keeps L4 book runs inside the atlas and clear of the shelf or rail above', () => {
+  for (let n = 0; n < 64; n++) {
+    const { crop, height } = bindings(n);
+    const row = volumes(Math.floor(n / 16));
+    expect(crop[0] >= row[0] && crop[2] <= row[2]).toBe(true);
+    expect(crop[1] === row[1] && crop[3] < row[3]).toBe(true);
+    expect(height).toBeLessThan(0.248);
+    if (n % 16) expect(crop[0]).toBeGreaterThan(bindings(n - 1).crop[2]);
+  }
+  const stub = canvasStub(), mill = makeStudio(), d = LEVELS[5];
+  const { s, items } = floorPlan(d).rooms.find((r) => r.s.id === 'L4-14')!;
+  const parent = new T.Group();
+  try {
+    for (const kind of ['wall', 'cabinet']) {
+      const item = items.find((i) => i.kind === kind)!;
+      const a = new Atelier();
+      const distant = boxOf((parts) => distantBooks(parts, item, d.y));
+      expect(distant.min.y).toBeCloseTo(d.y, 4);
+      expect(distant.max.y - d.y).toBeLessThanOrEqual(kind === 'wall' ? 2.461 : 1.27);
+      bookItem({ a, s, y: d.y, soffit: d.soffit, mill, st: interiorScheme(s), put: () => {} }, item);
+      const group = a.emit(parent, mill.floor(d), 'printed stock');
+      const solid = group.children.find((o) => o instanceof T.Mesh && o.material === mill.floor(d).solid) as T.Mesh;
+      const { position, traits } = solid.geometry.attributes;
+      const wall = kind === 'wall';
+      const depths = new Set<number>();
+      let clearance = Infinity;
+      for (let i = 0; i < position.count; i++) {
+        if (traits.getX(i) !== Finish.insert) continue;
+        const y = position.getY(i) - d.y;
+        if (y > (wall ? 2.4 : 0.77)) continue;
+        const pitch = wall ? 0.318 : 0.292;
+        const bottom = wall ? 0.343 : 0.174;
+        const row = Math.floor((y - bottom) / pitch);
+        const underside = wall && row === 5 ? 2.219 : bottom + (row + 1) * pitch - (wall ? 0.02 : 0.0175);
+        clearance = Math.min(clearance, underside - y);
+        if (row === 0) {
+          const [, z] = project(item.b, position.getX(i), position.getZ(i));
+          depths.add(Math.round(Math.abs(z) * 1000));
+        }
+      }
+      expect(depths.size).toBeGreaterThan(3);
+      expect(clearance).toBeGreaterThan(0.006);
+    }
+  } finally {
+    discardBatch(parent);
+    mill.dispose();
+    stub.mockRestore();
+  }
+});
+
+it('fits the sealed L4 pastry trays below the next glass shelf', () => {
+  const stub = canvasStub(), mill = makeStudio(), d = LEVELS[5];
+  const { s, items } = floorPlan(d).rooms.find((r) => r.s.id === 'L4-16')!;
+  const counter = items.find((i) => i.kind === 'counter')!;
+  const heights = new Map<string, T.Box3>();
+  let n = 0;
+  try {
+    const put: AddKit = (key, build, b, u, y, v) => {
+      if (b !== counter.b || !key.endsWith('tray')) return;
+      if (!heights.has(key)) heights.set(key, boxOf(build));
+      const box = heights.get(key)!;
+      const row = Math.round((y - d.y - 1.058 - 0.12) / 0.237);
+      const shelf = d.y + 1.058 + 0.109 + 0.237 * row;
+      expect(y + box.min.y - shelf).toBeCloseTo(0.011, 4);
+      expect(y + box.max.y).toBeLessThan(shelf + 0.237 - 0.0085);
+      expect(Math.abs(v) + box.max.z).toBeLessThan(0.36);
+      expect(u).toBeLessThan(0);
+      n++;
+    };
+    const a = new Atelier();
+    teaItem({ a, s, y: d.y, soffit: d.soffit, mill, st: interiorScheme(s), put }, counter);
+    expect(n).toBe(10);
+    expect(heights.size).toBe(2);
+  } finally {
+    mill.dispose();
+    stub.mockRestore();
+  }
+});
 
 it('keeps the tea lounge lettering in front of the booth pilasters and top rail', () => {
   const stub = canvasStub(),

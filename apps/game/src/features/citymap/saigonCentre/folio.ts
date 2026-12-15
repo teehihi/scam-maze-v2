@@ -30,7 +30,7 @@ const jackets = [
   ['Thư gửi', 'ngày sau', '#cfddd1', '#267569', '#123638'],
   ['THÀNH PHỐ', 'TRÊN CAO', '#283143', '#cb6c58', '#fef3c8'],
 ] as const;
-const paper = paint(0xfffdf6, Finish.insert, 0.57, 0.01, 0.11);
+const paper = paint(0xfffdf6, Finish.insert, 0.62, 0.01, 0.042);
 const menu = paint(0xfffaf1, Finish.insert, 0.38, 0.02, 0.79);
 const uv = (x: number, y: number, w: number, h: number): RectUV => [
   (x + 1.5) / 1024,
@@ -40,6 +40,15 @@ const uv = (x: number, y: number, w: number, h: number): RectUV => [
 ];
 export const jacket = (n: number) => uv((n % 6) * 128, Math.floor(n / 6) * 188, 128, 188);
 export const volumes = (n: number) => uv(0, 752 + n * 68, 752, 68);
+// Sixteen runs of three to five adjacent spines per row. The atlas painter
+// and the page blocks share both ends of each run, including the head margin.
+const groupWidth = 752 / 16;
+const margin = (n: number) => 3 + ((7 * n + Math.floor(n / 4)) % 12);
+export function bindings(n: number) {
+  const head = margin(n);
+  const crop = uv((n % 16) * groupWidth, 752 + Math.floor(n / 16) * 68 + head, groupWidth, 68 - head);
+  return { crop, height: (68 - head) * 0.0038 };
+}
 export const botanical = (n: number) => uv(752 + n * 136, 752, 136, 272);
 export const drinkCard = (n: number) => uv(768, n * 188, 256, 188);
 export function folio(
@@ -153,14 +162,16 @@ export function printFolio(c: CanvasRenderingContext2D) {
   for (let i = 0; i < 4; i++) {
     c.save();
     c.translate(0, 752 + 68 * i);
-    rect(0, 0, 1024, 68, '#302321');
-    let x = 0;
-    while (x < 1024) {
-      const [title, , base, accent, ink] = jackets[Math.floor(r() * jackets.length)];
-      const w = Math.floor(6 + r() * 12),
-        n = 1 + Math.floor(r() * 4);
+    rect(0, 0, 752, 68, '#302321');
+    for (let g = 0; g < 16; g++) {
+      const y = margin(i * 16 + g);
+      const n = 3 + Math.floor(r() * 3);
+      let x = groupWidth * g;
+      let titleId = Math.floor(r() * jackets.length);
       for (let j = 0; j < n; j++) {
-        const y = 3 + Math.floor(r() * 11);
+        if (j && r() < 0.48) titleId = Math.floor(r() * jackets.length);
+        const [title, , base, accent, ink] = jackets[titleId];
+        const w = groupWidth * g + Math.round(((j + 1) * groupWidth) / n) - x;
         rect(x, y, w, 68 - y, base);
         rect(x, y, w, 2, accent);
         rect(x, 60, w, 1.6, accent);

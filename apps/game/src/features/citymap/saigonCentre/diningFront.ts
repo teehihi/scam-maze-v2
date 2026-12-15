@@ -206,6 +206,7 @@ function landscape(a: Atelier, s: Space, side: number, y: number, st: Scheme) {
 export function restaurantSoffit(a: Atelier, d: Deck, s: Space, st: Scheme) {
   const { front: b, width: w, depth } = s,
     h = d.y + diningCeiling;
+  const tableLight = light(s.use === 'cafe' ? 0xffe0b7 : 0xffe8cc, 1.34);
   const hot = s.use === 'grill' || s.use === 'noodles';
   const finish = hot ? black : chalk;
   a.block(b, 0, h + 0.084, depth * 0.5, w - 0.192, 0.168, depth - 0.268, finish);
@@ -232,7 +233,7 @@ export function restaurantSoffit(a: Atelier, d: Deck, s: Space, st: Scheme) {
       for (let k = -2; k <= 2; k++) {
         const x = (k * (w - 1.351)) / 5;
         a.round(...locate(b, x, h - 0.021, z), 0.095, 0.052, ebon, 11);
-        a.round(...locate(b, x, h - 0.052, z), 0.072, 0.018, bulb, 11);
+        a.round(...locate(b, x, h - 0.052, z), 0.072, 0.018, tableLight, 11);
       }
     }
   }

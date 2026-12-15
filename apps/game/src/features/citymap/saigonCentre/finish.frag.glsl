@@ -60,6 +60,15 @@ void main(){
         rgb*=vec3(1.01,.971,.927)*(.977+.17*(quartz-.5)-.147*exp(-band*91.));
         rough+=.027*(choice-.5);
       #endif
+      #ifdef SC_WEST_HALL
+      if(N.y>.975&&abs(p.y-uFloor.x)<.01){
+        // Keep the corridor highlights broad as the player turns between
+        // the three storefronts. Blend into the existing polished hall.
+        float end=1.-smoothstep(4.2,8.2,abs(p.z));
+        float span=smoothstep(uBooks.x-1.,uBooks.x+2.,p.x)*(1.-smoothstep(-36.,-31.,p.x));
+        rough+=.132*span*end;
+      }
+      #endif
       bump=.008;
     }else if(kind==6){
       vec2 s=uv/.69;
@@ -125,6 +134,24 @@ void main(){
       }else
       #endif
       {
+        #ifdef SC_DINING
+        if(kind==3&&N.y>.975&&abs(p.y-uFloor.x)<.01){
+          // Half-bond limestone on the approach. Sample in the frame of
+          // the shopfront so even split floor polygons share a course.
+          vec2 course=barPoint(p);
+          vec2 size=vec2(.603,.302);
+          vec2 aa=max(.53*fwidth(course),vec2(.0004));
+          s=course/size;
+          s.x+=.5*mod(floor(s.y),2.);
+          vec2 gap=abs(fract(s+.5)-.5)*size;
+          vec2 line=(1.-smoothstep(.0016-aa,.0016+aa,gap))*min(vec2(1.),.0016/aa);
+          float joint=max(line.x,line.y);
+          float cut=rand2(floor(s))-.5;
+          rgb*=vec3(.966,1.,1.048)*(.973+.093*cut+.126*(grain.r-.5)+.14*(aggregate-.5)-.52*joint);
+          rough+=.069*cut+.117*joint;
+          bump=.013;
+        }else
+        #endif
         rgb*=.94+.09*grain.r+.12*(aggregate-.5)-.31*seam(s,.004);
         if(kind==20)rgb*=.91+.18*aggregate;
         #ifdef SC_CROWNS
@@ -190,9 +217,23 @@ void main(){
     vec2 fibres=vec2(uv.x*.93,uv.y*.083);
     vec4 tree=texture2D(uNoise,fibres+grain.r*.074);
     float ring=sin(uv.x*72.+tree.r*38.+grain.r*11.)*.045;
+    #ifdef SC_WEST_HALL
+    if(inShop(bookPoint(p),uBooks)||inShop(loungePoint(p),uLounge)||inShop(p.xz-uBrew.xy,uBrew)){
+      // Satin finish. Break up the repeating growth rings on small joinery
+      // and keep full-length boards only on the bookshop floor.
+      ring*=.32;
+      tree.r=mix(tree.r,.5,.353);
+      rough=max(rough,.514);
+      bump=.01;
+    }
+    #endif
     rgb*=.88+tree.r*.25+ring+tree.a*.04;
     if(kind==22)rgb*=1.-.64*seam(uv/vec2(.168,2.4),.067);
-    else if(abs(N.y)>.68){
+    else if(abs(N.y)>.68
+      #ifdef SC_WEST_HALL
+        &&(abs(p.y-uFloor.x)<.045||(!inShop(bookPoint(p),uBooks)&&!inShop(loungePoint(p),uLounge)&&!inShop(p.xz-uBrew.xy,uBrew)))
+      #endif
+    ){
       vec2 plank=uv/vec2(.165,1.72);
       plank.y+=rand2(vec2(1.,floor(plank.x)));
       rgb*=.94+.1*rand2(floor(plank))-.21*seam(plank,.005);
@@ -281,38 +322,82 @@ void main(){
     float v=cloud+.204*(rand2(cell)-.5)+.176*sin(paper.y*1.91+sin(paper.x*.62))-.022*paper.y;
     vec3 spot=mix(vec3(.005,.027,.111),vec3(.015,.305,.411),smoothstep(.14,.594,v));
     spot=mix(spot,vec3(.378,.724,.788),smoothstep(.523,.831,v));
-    float r=length(fract(s)-.5);
+    vec2 drift=vec2(rand2(cell+2.19),rand2(cell-7.2))-.5;
+    float r=length(fract(s)-.5-drift*.276);
+    float radius=.526+.172*(rand2(cell+18.44)-.5);
     float aa=min(.46,max(grad.x,grad.y)*.63);
-    float coverage=1.-smoothstep(.486-aa,.563+aa,r);
+    float coverage=1.-smoothstep(radius-.06-aa,radius+.06+aa,r);
     rgb*=mix(vec3(.669,.803,.876),spot,mix(coverage,.812,smoothstep(.61,1.79,length(grad))));
     rgb*=.74+.56*exp(-abs(uv.y-2.99)*3.61);
     bump=.001;
   }else if(kind==29||kind==30){
-    // Scalloped perforated steel and the wider, softer shadows below
-    // the downlights share a repeat but have independent projections.
-    vec2 s=uv*(kind==29?vec2(13.,23.):vec2(8.,13.7));
-    vec2 edge=fwidth(s);
-    s.x+=.5*mod(floor(s.y),2.);
-    float h=fract(s.y);
-    float x=abs(fract(s.x)-.5);
-    float spread=h-.12-1.66*x*x;
-    float spread2=h-1.12+1.66*(.5-x)*(.5-x);
-    float dist=min(abs(spread),abs(spread2));
+    // Oval links in the suspended metalwork. Project their two interlocked
+    // rows onto the oak lining, widening the penumbra towards the base.
+    vec2 bar=barPoint(p);
+    float h=p.y-uFloor.x;
+    float u=washAxis(bar.x);
+    float throwY=3.36-h;
+    vec2 s=kind==29?vec2(bar.x/.106,throwY/.062):
+      vec2((bar.x-.024*sin(4.456*bar.x))/.267,throwY/(.127+.008*throwY));
+    float footprint=max(fwidth(s.x),fwidth(s.y));
+    vec2 x=fract(s.x+vec2(0.,.5))-.5;
+    vec2 phase=s.y+vec2(0.,1.)-.62+2.41*x*x;
+    vec2 arc=2.*abs(fract(phase*.5+.5)-.5);
+    float dist=min(arc.x,arc.y);
     if(kind==29){
-      // A subpixel steel filigree aliased to bright moving pinholes at
-      // the restaurant entry. Let the open stencil fade before that limit.
-      float projected=max(edge.x,edge.y);
-      float width=.077*(1.-smoothstep(.094,.31,projected));
-      if(dist>=width)discard;
-      rgb*=.71+.21*rand2(floor(s));
-      rough=max(rough,.49);
+      // Stop resolving gaps as the wires approach a pixel. A solid panel
+      // here would hide the rear wall from the atrium across the aisle.
+      float wire=.146*(1.-smoothstep(.25,.69,footprint));
+      if(dist>=wire) discard;
+      float edge=smoothstep(.048,.146,dist);
+      rgb*=(.77+.23*rand2(floor(s)))*(1.-.39*edge);
+      rough=.38+.14*grain.r;
+      bump=.005;
     }else{
-      float wall=smoothstep(.04,.95,uv.y);
-      float umbra=.17+.34*exp(-abs(uv.y-2.12));
-      rgb*=1.-wall*umbra*(1.-smoothstep(.015,.342+edge.x*.21,dist));
-      float lamp=abs(fract((uv.x-.21)/1.41)-.5);
-      rgb*=.83+.62*exp(-lamp*lamp*8.-pow(abs((uv.y-2.39)*1.07),2.));
+      float cone=exp(-u*u*(2.97+.87*h)-1.36*(h-2.41)*(h-2.41));
+      float blur=.136+.053*throwY+min(.25,.35*footprint);
+      float shadow=1.-smoothstep(.044,.16+blur,dist);
+      float filling=smoothstep(.18,1.,footprint);
+      float umbra=mix(shadow,.36,filling);
+      float tone=.012*sin(uv.x*82.+grain.r*6.3)+.078*(grain.r-.45);
+      // A short screen cannot cast a crisp stencil down to the floor.
+      // Keep the darkest linked shadows inside the overhead beam cones.
+      float hem=2.557+.319*cos(bar.x*.86);
+      float nearMesh=smoothstep(hem-1.99,hem-.045,h);
+      rgb*=.812+tone+1.29*cone;
+      rgb*=1.-(.163+.446*nearMesh)*(.68+.32*cone)*umbra;
+      rgb*=1.-.34*smoothstep(2.74,3.36,h);
+      rgb*=1.-.24*aaLine(fract((bar.x+.07)/.827),.002,.007);
+      bump=.009;
     }
+  }else if(kind==31){
+    // Scattered aggregate set in a pale matrix at the inset bench.
+    vec2 q=barPoint(p)*13.21;
+    vec2 cell=floor(q);
+    float k=rand2(cell);
+    vec2 centre=.25+.5*vec2(rand2(cell+7.17),rand2(cell+1.74));
+    vec2 r=fract(q)-centre;
+    float aa=min(.24,length(fwidth(q))*.41);
+    float size=.035+.115*k;
+    float chip=1.-smoothstep(size-aa,size+aa+.008,length(r*vec2(.83,1.29)));
+    float tone=mix(.78,.18,smoothstep(.31,.865,k));
+    rgb*=mix(.903+grain.r*.14,tone,chip*(1.-smoothstep(.12,.24,aa)));
+    rough+=.074*(grain.r-.5);
+    bump=.008;
+  }else if(kind==32){
+    // Long stave grain follows the curved serving edge. Keep the top
+    // continuous over the whole run instead of mapping it as floorboards.
+    vec2 b=barPoint(p);
+    float run=abs(N.y)>.71?b.y-lipAt(b.x):p.y-uFloor.x;
+    vec2 wood=vec2(.056*b.x,1.86*run+.056*sin(b.x*2.116));
+    vec4 lines=texture2D(uNoise,wood+grain.r*.093);
+    float fibre=sin(185.*run+lines.r*8.1+grain.r*6.3);
+    float fine=1.-smoothstep(.002,.022,fwidth(run));
+    float board=rand2(vec2(floor((b.x+.946)/1.932),3.18));
+    rgb*=.81+.102*board+.282*lines.r+.029*fine*fibre;
+    rgb*=.73+.27*abs(N.y);
+    rough+=.097*(lines.r-.53);
+    bump=.009;
   #endif
   }else if(kind==13){
     vec2 f=uv/vec2(.3,.095);f.x+=mod(floor(f.y),2.)*.5;

@@ -8,6 +8,9 @@ import { gardenCrowns } from './terraceGarden';
 import { usesHallLightField } from './hallLighting';
 import { makePrintRoom } from './printRoom';
 import { ENTRANCES, GROUND, ORIGIN_X, ORIGIN_Z, type Deck } from './plan';
+import { point } from './geometry';
+import { programme } from './programme';
+import { barInset, barShape, waveUnit } from './sushiPlan';
 import { leLoiProbe, type StreetContext } from './streetProbe';
 import streetShader from './street.frag.glsl?raw';
 import vertexShader from './finish.vert.glsl?raw';
@@ -89,13 +92,27 @@ export function makeStudio(){
       uHall:{value:null},uMirror:{value:null},uMirrorMatrix:{value:new T.Matrix4()},
       uReflect:{value:0},uReflectY:{value:deck.y},
     }:{};
+    if(!exterior && deck.label==='L5'){
+      const wave=programme(deck).find(s=>s.id===waveUnit)!;
+      const [x,z]=point(wave.front,0,wave.depth-barInset);
+      local.uBarFrame={value:new T.Vector4(x,z,wave.front.dx,wave.front.dz)};
+      local.uBarShape={value:new T.Vector4(...barShape)};
+    }
+    if(!exterior && deck.label==='L4'){
+      const rooms=programme(deck);
+      for(const [key,id] of [['uBooks','L4-14'],['uLounge','L4-15'],['uBrew','L4-16']]){
+        const s=rooms.find(room=>room.id===id)!;
+        local[key]={value:new T.Vector4(s.front.x,s.front.z,s.width,s.depth)};
+      }
+    }
     function surface(name:string,body:string,transparent=false){
       const mat=new T.ShaderMaterial({
         name:'Saigon Centre • '+(exterior?'envelope':deck.label)+' '+name,
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...common,...local,
           ...(exterior ? {...street,uCrowns:{value:gardenCrowns}} : {}),
           uFloor:{value:new T.Vector2(deck.y,deck.soffit)},uExterior:{value:exterior?1:0}},
-        defines:exterior?{SC_GROUND:1,SC_CROWNS:gardenCrowns.length/4}:deck===GROUND?{SC_GROUND:1}:deck.label==='L5'?{SC_GALLERY:1,SC_DINING:1}:gallery?{SC_GALLERY:1}:{},
+        defines:exterior?{SC_GROUND:1,SC_CROWNS:gardenCrowns.length/4}:deck===GROUND?{SC_GROUND:1}:deck.label==='L5'?{SC_GALLERY:1,SC_DINING:1}:
+          deck.label==='L4'?{SC_GALLERY:1,SC_WEST_HALL:1}:gallery?{SC_GALLERY:1}:{},
         vertexShader,fragmentShader:lighting+'\n'+(exterior?streetShader+'\n':'')+body,
         side:T.DoubleSide,transparent,depthWrite:!transparent,fog:true,
       });

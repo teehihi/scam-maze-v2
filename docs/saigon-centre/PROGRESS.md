@@ -104,3 +104,9 @@ The active PR #26 writer for this pass is Something's Codex. Source checkpoint `
 ## 15 December · Lê Lợi glazing and granite
 
 A second opaque sign casing had hidden the upper glazing. The illuminated nameboard stays on the outer lip, with a narrow carrier at the tie rods. One laminated skin models both interfaces. A single course grid follows the approach to Lê Lợi and the same shelter calculation now governs rain darkening, polish and reflections. See [the three optical pairs and limitations](QA.md#lê-lợi-canopy-and-paving--15-december-2026).
+
+## 15 December · TSUKI and the L4 west gallery
+
+Started from `b5dfbeb8587ba1696a098fd55b136b52289278f2`. Recovered the 23-file interior patch after a clean index check. Kept the approved storefronts and all plan data. Aligned the dining room stone, timber, raised seating and scale shadow, added three seated counter guests and connected the mall sound field to the existing effects mix. On L4 the visible spines now follow stepped page blocks under the track lighting. The tea room uses satin timber, upholstered seating, perimeter lighting and varied caddies. A walk exposed straws intersecting glass shelves and blank distant bookcases. The follow-up addresses those two defects.
+
+See [the interior checks](QA.md#interior-walks-15-december). Both routes start on their own floor. Real camera calibration, a listening review and a continuous lift-to-sidewalk walk remain open.

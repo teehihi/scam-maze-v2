@@ -7,6 +7,9 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createCentreMotion } from './motion';
 import { LEVELS } from './plan';
 import { floorPlan, furnishingAt, insideBlock } from './fit';
+import { barChair, barSetting, stoneRise } from './chairPlan';
+import { barCurve } from './sushiPlan';
+import { point, project } from './geometry';
 import { galleryPlaces } from './galleryPeople';
 import { diningPlaces, bindGuest, galleryLife } from './b2Life';
 
@@ -24,6 +27,17 @@ it('keeps waiting, conversation and walking positions off fixtures, stairs and e
             .rooms.flatMap((r) => r.items)
             .find((i) => insideBlock(i, p.x, p.z));
           expect(t, id).toBeDefined();
+          if (p.barSeat !== undefined) {
+            expect(t!.kind).toBe('counter');
+            const chair = barChair(p.barSeat);
+            expect([p.x, p.z]).toEqual(point(t!.b, chair.u, chair.v));
+            expect(barSetting(p.barSeat)).toBe(true);
+            const [x, z] = point(t!.b, chair.u, barCurve(chair.u) - 0.084);
+            const look = Math.sin(p.yaw) * (x - p.x) + Math.cos(p.yaw) * (z - p.z);
+            expect(look / Math.hypot(x - p.x, z - p.z)).toBeGreaterThan(0.96);
+            for (const q of places) if (q !== p) expect(Math.hypot(q.x - p.x, q.z - p.z)).toBeGreaterThan(0.747);
+            continue;
+          }
           expect(['pod', 'table']).toContain(t!.kind);
           const dx = t!.b.x - p.x,
             dz = t!.b.z - p.z;
@@ -62,9 +76,10 @@ it('grounds the shipped rigs and frees joint accessories without retiring the fl
   let disposals = 0;
   shader.addEventListener('dispose', () => disposals++);
   const checked = new Set<string>();
+  const sampled = new Set<number>();
   for (const d of LEVELS) {
     for (const p of [...diningPlaces(d), ...galleryPlaces(d)]) {
-      const id = [p.asset, p.role, p.seatHeight].join(' ');
+      const id = [p.asset, p.role, p.seatHeight, p.barSeat].join(' ');
       if (checked.has(id)) continue;
       checked.add(id);
       const bytes = readFileSync('public/assets/testbus/ow/models/' + p.asset + '.optimized.glb');
@@ -82,10 +97,91 @@ it('grounds the shipped rigs and frees joint accessories without retiring the fl
         } else if (p.asset.startsWith('npc-')) {
           guest.root.updateMatrixWorld(true);
           const grounded = new T.Box3().setFromObject(gltf.scene, true).min.y - d.y;
-          expect(grounded, id).toBeGreaterThan(-0.009);
-          expect(grounded, id).toBeLessThan(0.024);
+          const rise = p.barSeat === undefined ? 0 : stoneRise;
+          expect(grounded - rise, id).toBeGreaterThan(-0.009);
+          expect(grounded - rise, id).toBeLessThan(p.barSeat === undefined ? 0.024 : 0.012);
           const position = (id: string) => gltf.scene.getObjectByName(id)!.getWorldPosition(new T.Vector3());
           expect(position('head').y - position('pelvis').y, id).toBeGreaterThan(0.51);
+          if (p.barSeat !== undefined) {
+            sampled.add(p.barSeat);
+            const counter = floorPlan(d)
+              .rooms.find((r) => r.s.id === 'L5-14')!
+              .items.find((i) => i.kind === 'counter')!;
+            let handMin = Infinity,
+              kneeMax = -Infinity,
+              reachMax = -Infinity,
+              overlap = -Infinity,
+              cushion = Infinity,
+              longest = 0,
+              back = -Infinity;
+            const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw);
+            for (let n = 0; n < 90; n++) {
+              guest.tick(0.1, p.x + 1, p.z + 2, []);
+              guest.root.updateMatrixWorld(true);
+              // Test actual deformed vertices periodically. Joint centres
+              // alone can miss a sleeve or the toe of a shoe in the fascia.
+              if (n % 2 === 0) {
+                const vertex = new T.Vector3();
+                gltf.scene.traverse((o) => {
+                  if (!(o instanceof T.Mesh)) return;
+                  const positions = o.geometry.getAttribute('position');
+                  // A hem can be pulled to chin level by one bad leg weight
+                  // without violating any external fixture clearance.
+                  const points = n === 0 ? new Float32Array(positions.count * 3) : null;
+                  for (let j = 0; j < positions.count; j++) {
+                    o.getVertexPosition(j, vertex).applyMatrix4(o.matrixWorld);
+                    if (points) vertex.toArray(points, 3 * j);
+                    const h = vertex.y - d.y;
+                    const behind = (p.x - vertex.x) * sin + (p.z - vertex.z) * cos;
+                    const across = (vertex.x - p.x) * cos - (vertex.z - p.z) * sin;
+                    if (h > 0.524 && h < 0.91) back = Math.max(back, behind);
+                    if (h > 0.32 && Math.abs(behind) < 0.145 && Math.abs(across) < 0.175)
+                      cushion = Math.min(cushion, h - p.seatHeight!);
+                    if (h > 1.105 || h < stoneRise) continue;
+                    const [u, v] = project(counter.b, vertex.x, vertex.z);
+                    const reach = v - barCurve(u);
+                    if (h > 0.763 && h < 0.816) overlap = Math.max(overlap, reach + 0.291);
+                    else overlap = Math.max(overlap, reach - (h > 1.053 ? 0.089 : 0.125));
+                  }
+                  if (!points) return;
+                  const ix = o.geometry.index;
+                  const at = (j: number) => (ix ? ix.getX(j) : j) * 3;
+                  const next = new T.Vector3();
+                  for (let j = 0; j < (ix ? ix.count : positions.count); j += 3) {
+                    for (let k = 0; k < 3; k++) {
+                      vertex.fromArray(points, at(j + k));
+                      next.fromArray(points, at(j + ((k + 1) % 3)));
+                      longest = Math.max(longest, vertex.distanceTo(next));
+                    }
+                  }
+                });
+              }
+              for (const side of ['l', 'r']) {
+                kneeMax = Math.max(kneeMax, position('calf_' + side).y - d.y);
+                for (const bone of ['hand_', 'middle_01_']) {
+                  const { x, y, z } = position(bone + side);
+                  const [u, v] = project(counter.b, x, z);
+                  const reach = v - barCurve(u);
+                  reachMax = Math.max(reachMax, reach);
+                  if (reach > -0.34) handMin = Math.min(handMin, y - d.y);
+                }
+              }
+            }
+            if (process.env.SC_REPORT_FIT)
+              console.log('Bar clearance', id, grounded - rise, handMin, kneeMax, reachMax, overlap, back, cushion, longest);
+            expect(Number.isFinite(handMin), id).toBe(true);
+            expect.soft(overlap, id).toBeLessThan(0);
+            // The inner face of the upholstered arch begins at 188 - 44 mm.
+            expect.soft(back, id).toBeLessThan(0.144);
+            // Allow the soft cushion to compress by up to 25 mm. A skirt
+            // passing through its core and out the bottom must fail.
+            expect.soft(cushion, id).toBeGreaterThan(-0.025);
+            expect.soft(cushion, id).toBeLessThan(0.006);
+            expect.soft(longest, id).toBeLessThan(0.29);
+            expect(handMin, id).toBeGreaterThan(0.853);
+            expect(kneeMax, id).toBeLessThan(0.688);
+            expect(reachMax, id).toBeLessThan(0.081);
+          }
         }
       } finally {
         guest.dispose();
@@ -93,6 +189,7 @@ it('grounds the shipped rigs and frees joint accessories without retiring the fl
       expect(disposals, id).toBe(0);
     }
   }
+  expect([...sampled].sort((a, b) => a - b)).toEqual([4, 11, 12]);
   shader.dispose();
   expect(disposals).toBe(1);
 }, 30000);

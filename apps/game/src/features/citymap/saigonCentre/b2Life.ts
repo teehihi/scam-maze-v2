@@ -6,6 +6,7 @@ import { attachHumanGroundShadow } from '../../testbus/openworld/simulation/huma
 import { disposeScene } from '../../testbus/openworld/simulation/scene-kit';
 import { GALLERY_LAYER, locate, type Studio } from './atelier';
 import { galleryPlaces, type Place } from './galleryPeople';
+import { stoneRise } from './chairPlan';
 import { humanRig, standingPose } from './guestPose';
 import { facesVoid, floorPlan } from './fit';
 import { entryReturn } from './arcade';
@@ -70,11 +71,20 @@ const seatedFit: Record<string, [number, number]> = {
   'npc-minh': [0.066, 0.068],
   'npc-linh': [0.052, 0.088],
 };
+// A bar seat is higher and its curved back reaches farther forward.
+// Record pelvis/ankle fractions and the seat-local pelvic advance in metres.
+// Fixtures elsewhere retain their own measured offsets.
+const counterFit: Record<string, [number, number, number]> = {
+  'npc-arthur': [0.084, 0.038, 0.012],
+  'npc-archetype': [0.077, 0.050, 0.028],
+  'npc-freya': [0.081, 0.053, 0.017],
+};
 function seatedPose(model: T.Group, place: Place) {
   const { bone, pos, aim } = humanRig(model);
   const { x: phase, height, seatHeight = 0.487 } = place;
-  const [hip, sole] = seatedFit[place.asset];
-  const forward = sole > 0.06 ? 0.028 : -0.043;
+  const bar = place.barSeat !== undefined;
+  const [hip, sole, forward = sole > 0.06 ? 0.028 : -0.043] =
+    bar ? counterFit[place.asset] : seatedFit[place.asset];
   model.position.add(new T.Vector3(0, seatHeight + hip * height, forward).sub(pos('pelvis')));
   aim('spine_01', 'head', 0, 1, 0.118);
   for (const s of ['l', 'r']) {
@@ -84,14 +94,14 @@ function seatedPose(model: T.Group, place: Place) {
     const thigh = pos('thigh_' + s),
       knee = pos('calf_' + s),
       ankle = pos('foot_' + s);
-    const kneeY = 0.014 + height * sole + ankle.distanceTo(knee) / Math.hypot(1, 0.15);
+    const kneeY = (bar ? stoneRise + 0.002 : 0.014) + height * sole + ankle.distanceTo(knee) / Math.hypot(1, 0.15);
     const dy = T.MathUtils.clamp((kneeY - thigh.y) / thigh.distanceTo(knee), -0.72, 0.13);
     const reach = Math.sqrt(1 - dy * dy) / Math.hypot(1, 0.09);
     aim('thigh_' + s, 'calf_' + s, side * 0.09 * reach, dy, reach);
     aim('calf_' + s, 'foot_' + s, 0, -1, -0.15);
     aim('foot_' + s, 'ball_' + s, 0, -0.39, 1);
-    aim('upperarm_' + s, 'lowerarm_' + s, side * 0.19, -1, 0.35);
-    aim('lowerarm_' + s, 'hand_' + s, -side * 0.24, 0.38, 1);
+    aim('upperarm_' + s, 'lowerarm_' + s, side * 0.19, -1, bar ? 0.276 : 0.35);
+    aim('lowerarm_' + s, 'hand_' + s, -side * 0.24, bar ? 0.51 : 0.38, 1);
   }
   // A listener keeps one hand near the saucer while the speaker raises the other.
   const arms = ['l', 'r'].map((side, i) => {
@@ -127,10 +137,16 @@ function seatedPose(model: T.Group, place: Place) {
     horizontal = new T.Vector3(1, 0, 0).applyQuaternion(parent);
   return (t: number) => {
     const a = t + phase;
+    const glance = bar && place.barSeat !== 4 ? (place.barSeat === 11 ? 1 : -1) * Math.max(0, Math.sin(0.59 * t)) : 0;
     for (const gesture of arms) gesture(t);
     head.quaternion
-      .copy(turn.setFromAxisAngle(vertical, 0.12 * Math.sin(a * 0.87)))
-      .multiply(nod.setFromAxisAngle(horizontal, 0.15 + 0.12 * Math.sin(a * 1.4) + 0.032 * Math.cos(a * 5)))
+      .copy(turn.setFromAxisAngle(vertical, 0.12 * Math.sin(a * 0.87) + 0.47 * glance))
+      .multiply(
+        nod.setFromAxisAngle(
+          horizontal,
+          (bar ? 0.31 - 0.2 * Math.abs(glance) : 0.15) + 0.12 * Math.sin(a * 1.4) + 0.032 * Math.cos(a * 5),
+        ),
+      )
       .multiply(rest);
   };
 }

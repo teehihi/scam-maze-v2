@@ -16,6 +16,35 @@ uniform vec3 uSun;
 uniform vec3 uOrigin;
 uniform float uExterior;
 uniform vec2 uFloor;
+#ifdef SC_WEST_HALL
+// Shopfront centres, widths and depths from the L4 plan. East-facing
+// bookshop, west-facing lounge, north-facing brewing counter.
+uniform vec4 uBooks;
+uniform vec4 uLounge;
+uniform vec4 uBrew;
+vec2 bookPoint(vec3 p){return (p.zx-uBooks.yx)*vec2(1.,-1.);}
+vec2 loungePoint(vec3 p){return (p.zx-uLounge.yx)*vec2(-1.,1.);}
+bool inShop(vec2 q, vec4 lease){
+  return abs(q.x)<.5*lease.z&&q.y>.0&&q.y<lease.w;
+}
+float beam(float x, float spread){return exp(-x*x*spread);}
+#endif
+#ifdef SC_DINING
+// World-space frame of L5-14, taken from the actual lease and milled counter.
+uniform vec4 uBarFrame;
+uniform vec4 uBarShape;
+vec2 barPoint(vec3 p){
+  vec2 d=p.xz-uBarFrame.xy;
+  return vec2(dot(d,uBarFrame.zw),dot(d,vec2(-uBarFrame.w,uBarFrame.z)));
+}
+float lipAt(float x){
+  return uBarShape.x*sin(x*uBarShape.y)+uBarShape.z*cos(x*uBarShape.w);
+}
+float washAxis(float u){
+  // Eleven adjustable heads along the beam at 1.41 m centres.
+  return u-clamp(floor(u/1.41+.5),-5.,5.)*1.41;
+}
+#endif
 uniform sampler2D uMirror;
 uniform mat4 uMirrorMatrix;
 uniform float uReflect;
@@ -163,6 +192,82 @@ vec3 finishColour(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float glow,v
       #endif
       ao*=1.-.47*field.r*foot-.22*field.a*(1.-foot)*down;
       ao*=.72+.28*smoothstep(.0,.32,abs(offset)+.41*abs(N.y));
+      #ifdef SC_DINING
+      vec2 bar=barPoint(p);
+      if(abs(bar.x)<8.5 && bar.y> -1.84 && bar.y<3.23){
+        float height=offset;
+        float u=washAxis(bar.x);
+        float cone=exp(-u*u*4.7);
+        float limit=(1.-smoothstep(7.77,8.5,abs(bar.x)))*
+          smoothstep(-1.84,-.98,bar.y)*(1.-smoothstep(2.83,3.23,bar.y));
+        // Warm light from the concealed linear fittings below both lips.
+        // The stone strip receives bounce, the counter darkens the timber
+        // reveal and the upper surface stays out of the underside beam.
+        float depth=bar.y-lipAt(bar.x);
+        float under=1.-smoothstep(.73,.776,height);
+        float face=smoothstep(-.29,.11,depth)*(1.-smoothstep(.129,.203,depth));
+        float seat=exp(-3.7*(depth+.282)*(depth+.282));
+        float eave=exp(-abs(height-.707)*4.25);
+        float plinth=exp(-abs(height-.075)*5.86);
+        float strip=under*(face*(1.69*eave+.46*plinth+.182)+seat*(.62+.58*eave)*(.27+.73*top));
+        float spill=under*top*exp(-2.27*abs(depth+.125))*(1.-smoothstep(.19,.36,depth));
+        float board=smoothstep(.751,.819,height)*(1.-smoothstep(1.25,1.55,height))*
+          (1.-smoothstep(.49,1.25,abs(depth)));
+        float occlusion=face*(1.-smoothstep(.817,1.067,height))*smoothstep(.716,.811,height);
+        float pool=cone*exp(-abs(bar.y-1.437)*1.91);
+        float upLight=down*pool*smoothstep(2.96,3.29,height);
+        vec3 room=indirect*(.695+.15*top-.36*occlusion);
+        room+=vec3(1.,.748,.477)*(strip+spill*.52+board*top*(.175+.285*cone));
+        room+=vec3(1.,.905,.773)*(.68*upLight+.11*pool);
+        indirect=mix(indirect,room,limit);
+        if(vFx.x>28.5 && vFx.x<29.5)indirect+=vec3(1.,.936,.86)*(.18+.92*cone);
+        // The continuous floor-field stamp covers the whole curved counter.
+        // Restore the lit apron only. Individual chair feet still carry AO.
+        if(vFx.x>30.5 && vFx.x<31.5)ao=mix(ao,.96,seat*.84);
+      }
+      #endif
+      #ifdef SC_WEST_HALL
+      vec2 book=bookPoint(p),lounge=loungePoint(p),brew=p.xz-uBrew.xy;
+      if(inShop(book,uBooks)){
+        // Two pairs of rails in bookCeiling. The outer pair rakes the
+        // spines while the inner heads cross the central browsing tables.
+        float pitch=uBooks.w/12.;
+        float lamp=clamp(floor(book.y/pitch-.25),0.,10.)+.75;
+        float throwZ=beam(book.y-lamp*pitch-.042,2.34);
+        float wall=min(.5*uBooks.z-abs(book.x),uBooks.w-book.y);
+        float rake=beam(wall-.811,3.91)*throwZ;
+        float island=beam(abs(book.x)-(.241*uBooks.z-.325),1.26)*throwZ;
+        float shelf=1.-smoothstep(.86,1.06,wall);
+        float band=fract((offset-.343)/.318);
+        float bay=smoothstep(.302,.346,offset)*(1.-smoothstep(2.157,2.223,offset));
+        // Diffuse bounce under the lip. Darken the recess and the contact
+        // line at the heel of the book, not the entire paper texture.
+        float recess=shelf*bay*(1.-smoothstep(.47,.812,wall));
+        float contact=1.-smoothstep(.01,.17,band);
+        ao*=1.-.39*recess-.24*contact*shelf*bay;
+        indirect*=1.-.186*shelf*bay;
+        indirect+=vec3(1.,.847,.645)*(.309*rake+.19*island)*(.81+.19*top-.59*down);
+        indirect+=vec3(1.,.797,.532)*.121*shelf*bay*beam(band-.782,8.);
+      }else if(inShop(lounge,uLounge)||inShop(brew,uBrew)){
+        bool openBay=inShop(lounge,uLounge);
+        vec2 tea=openBay?lounge:brew;
+        // Warm grazing light from the back rail and diffuse fill below
+        // the two nested pendants. Respect the offset of the brewing bar.
+        float pitch=(openBay?9.84:8.51)/7.;
+        float x=tea.x+(openBay?0.:1.237);
+        float head=x-clamp(floor(x/pitch+.5),-3.,3.)*pitch;
+        float back=(openBay?uLounge.w:uBrew.w)-tea.y;
+        float spot=beam(head,3.62)*beam(back-.374,1.84)*beam(offset-2.08,.564);
+        float run=tea.y-(openBay?2.08:2.173);
+        float pool=beam(run,.813)*(1.-smoothstep(openBay?3.36:2.94,4.49,abs(tea.x)));
+        float art=abs(abs(tea.x)-2.816);
+        float strip=openBay?beam(art-1.762,13.2)*beam(back-.32,7.13):
+          beam(back-.61,9.)*(beam(offset-1.812,26.)+beam(offset-2.226,26.));
+        float trim=smoothstep(.68,1.15,offset)*(1.-smoothstep(2.84,3.08,offset));
+        indirect+=vec3(1.,.797,.56)*(.418*spot+.541*strip*trim)*(1.-.8*down);
+        indirect+=vec3(1.,.904,.743)*pool*(.11+.192*top)*beam(offset-.95,.484);
+      }
+      #endif
       // A soft strip catches rolled edges and satin. Enough directionality
       // to see the folds even in the ivory outfits.
       float rimLight=sat(dot(N,vec3(-.69,.66,-.297)));

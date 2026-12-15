@@ -8,6 +8,8 @@ import { activeSaigonMap, editDraftNativeHouses, findDraftNativePlot, mountDraft
 import { maskDraftNativePaving } from './draftNativePaving';
 import { footprintBounds, withDraftCity } from './draftCityPlan';
 import { mountSaigonCentre } from './saigonCentre/mount';
+import { acousticField } from './saigonCentre/acousticField';
+import { centreSound } from './saigonCentre/centreSound';
 import { addStructure } from './saigonCentre/motion';
 import { benSongConnectorFloor, hasBenSongConnector } from "./cityBenSongConnector";
 import { marketWestMouth } from './cityMarketWestLinks';
@@ -128,6 +130,8 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
   const previousStructure = engine.cityStructure;
   const previousZone = engine.streamer.authoredZone;
   const previousCityPass = engine.prepareCityPass;
+  const previousInterior = engine.traffic.audio.interior;
+  let sound: ReturnType<typeof centreSound> | undefined;
   let centre: ReturnType<typeof mountSaigonCentre> | undefined;
   const previousDisplaySeatAt = engine.cityDisplaySeatAt;
   const previousCityPedestrianGround=engine.cityPedestrianGround;
@@ -208,6 +212,8 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
     vinfast?.dispose();
     vinfastStaff?.dispose();
     residenceStream?.dispose();
+    if(sound && engine.traffic.audio.interior===sound)engine.traffic.audio.interior=previousInterior;
+    sound?.dispose();
     centre?.dispose();
     cancelResidenceBuild?.();
     residence?.dispose();
@@ -365,6 +371,9 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
         };
     if(cityEnabled&&city.saigonCentre){
       centre=mountSaigonCentre(root,software,city);
+      const { motion } = centre;
+      sound=centreSound(()=>acousticField(engine.feet,engine.yaw,engine.atmosphere.state.timeOfDay,motion));
+      engine.traffic.audio.interior=sound;
       engine.streamer.authoredZone=(x,y,z)=>centre?.zone(x,y,z) ?? previousZone?.(x,y,z);
       engine.prepareCityPass=camera=>centre?.preparePass(camera,engine.renderer) ?? previousCityPass?.(camera);
       engine.cityStructure=addStructure(centre.hooks,previousStructure);
@@ -804,7 +813,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
         residenceStream?.prepare(x,z);
         centre?.prepare({x,z,y:engine.feet.y});
       },
-      getCentreStats:()=>centre?.stats(),
+      getCentreStats:()=>centre ? {...centre.stats(),sound:sound?.state()} : undefined,
       async prepareResumeResidence(signal: AbortSignal) {
         const pose = options.resumePosition;
         if (!residenceStream || !pose) return !signal.aborted;

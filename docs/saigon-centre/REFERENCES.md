@@ -67,3 +67,9 @@ The SCAMMAZE street geometry governs the positions of reflected façades and tre
 The 320 × 180 storyboard samples at [25m40s and 25m50s of A04](https://www.youtube.com/watch?v=-Rt3DXIleTs&t=1540s) show the approach and a closer oblique view of the steps. Narrow strips trace the dark risers. Grey and pale courses with charcoal borders run into the glazed frontage. The canopy edge reads green, with slim dark members below it. [Into the World’s night exterior](https://into-the-world.com/saigon-center/) also shows light through the upper glazing. This pass uses A04 for the exterior only.
 
 For the game, the course widths, cool aggregate, joint spacing, light-strip width and moisture falloff are estimates. The source photographs do not fix the camera intrinsics or wet reflectance. The glazing models front and rear surface reflection in one transparent draw and uses an analytic estimate of light from the lobby.
+
+## Dining and west gallery interiors · 15 December
+
+[07BEACH, Sushi Hokkaido Sachi HCMC](https://07beach.com/sushi-hokkaido-sachi-hcmc/) identifies the 2021 renovation as L5-17. The existing game plan places TSUKI at L5-14. That ID and its opening remain fixed. Hiroyuki Oki's approach and counter photographs show a staggered pale floor, translucent vertical ribs, blue stippling, curved indigo dividers and a suspended metal screen. The links cast a softer, larger shadow on the timber behind the counter. Stone coursing, light falloff and the depth of the display plates here are visual estimates. Compare the overview with A01 around 25m50s and the dark ceiling at the A02 arrival.
+
+For the west gallery, the L4 photographs linked above show layered rows of merchandise under track heads, a long tea table and warm strips beside the wall panels. A01 around 19m10s–20m50s supplies the approach. Shelf clearances, lamp positions and the acoustic mix follow the game geometry. The photos and storyboards stayed outside the asset tree.

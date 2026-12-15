@@ -401,6 +401,7 @@ export async function attachOutsideWorld(room: RoomEngine, hooks: OutsideWorldHo
       world.setStreetMuted(muted);
       dog?.setMuted(muted);
     },
+    playInteriorStep: () => world.traffic.audio?.interior?.footstep() ?? false,
     setSfxVolume: (volume) => world.setStreetSfxVolume(volume),
     setDucked: (on) => ambience?.setDucked(on),
     setGraphicsQuality: (quality) => world.setChapterGraphicsQuality(quality),

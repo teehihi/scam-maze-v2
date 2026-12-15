@@ -1,21 +1,23 @@
-import { axis, Atelier, brass, Finish, light, locate, paint, steel, veneer, type RectUV } from './atelier';
+import { axis, Atelier, brass, Finish, light, locate, paint, steel, veneer } from './atelier';
 import { terminal, type Joinery } from './casework';
 import { rotated, type Item } from './fit';
 import { arc, form } from './forms';
-import { folio, jacket, volumes } from './folio';
+import { bindings, folio, jacket, volumes } from './folio';
 import type { Bay } from './geometry';
 import type { Deck } from './plan';
 import type { PrintRoom } from './printRoom';
 import type { Space } from './programme';
 
 const b0 = axis(0, 0);
-const ash = veneer(0xdfb780);
+const ash = paint(0xddba8b, Finish.wood, 0.59);
 const core = veneer(0x79492e),
   oak = veneer(0xbf9667),
   black = paint(0x322c29, Finish.enamel, 0.52);
 const track = steel(0x252226, 0.43);
-const jacketPaper = paint(0xfff9ec, Finish.insert, 0.52, 0.0, 0.13);
-const page = paint(0xf8e8ce, Finish.fabric, 0.81);
+const jacketPaper = paint(0xfff9ec, Finish.insert, 0.57, 0.0, 0.047);
+const page = paint(0xf1e3ca, Finish.fabric, 0.81);
+const recess = paint(0x49352b, Finish.wood, 0.69);
+const shelfLight = light(0xffe3bc, 0.67);
 const daylight = light(0xe9f9ff, 2.01),
   gold = light(0xffefca, 1.32);
 const inks = [0x194357, 0x9f3731, 0xdec276, 0x2f684f, 0xdd807a, 0xa4612d, 0x302744, 0x72232e];
@@ -58,9 +60,7 @@ function stack(a: Atelier, b: Bay, u: number, y: number, v: number, w: number, i
   }
   a.rug(b, u, y + n * 0.036 + 0.001, v, w, d, jacketPaper, jacket(id % 24));
 }
-function books(a: Atelier, b: Bay, u: number, y: number, v: number, w: number, j: number) {
-  // A row of spines sits ahead of a solid page block. Break the silhouette
-  // with different heights, a reversed volume and a turned-out cover.
+function books(a: Atelier, b: Bay, u: number, y: number, v: number, w: number, j: number, maxH = 0.28) {
   const l = u - w * 0.5,
     r = u + w * 0.5;
   const hero = 0.154 + 0.011 * (j % 4);
@@ -69,21 +69,33 @@ function books(a: Atelier, b: Bay, u: number, y: number, v: number, w: number, j
     [l, cut - hero * 0.5],
     [cut + hero * 0.5, r],
   ];
-  for (const [k, [a0, b0]] of pieces.entries()) {
-    const span = b0 - a0 - 0.007;
+  for (const [k, [start, end]] of pieces.entries()) {
+    const span = end - start - 0.007;
     if (span < 0.038) continue;
-    const h = 0.206 + ((j + 2 * k) % 5) * 0.012;
-    const X = (a0 + b0) * 0.5;
-    a.block(b, X, y + h * 0.5, v + 0.097, span, h, 0.194, 0x382c26);
-    a.rug(b, X, y + h + 0.001, v + 0.096, span - 0.007, 0.181, page);
-    const tex: RectUV = volumes((j + k) % 4);
-    // Preserve believable spine widths on shelves of unequal length.
-    const du = Math.min(tex[2] - tex[0], span / 3.43);
-    tex[0] += ((tex[2] - tex[0] - du) * ((j * 13 + k * 7) % 19)) / 19;
-    tex[2] = tex[0] + du;
-    folio(a, b, X, y + h * 0.5, v - 0.003, span, h, tex);
+    // Recess each small run independently. Only the exposed top, sides
+    // and printed front are needed against the dark shelf back.
+    const count = Math.max(1, Math.round(span / 0.167));
+    const size = span / count;
+    for (let t = 0; t < count; t++) {
+      const seed = j * 13 + k * 27 + t * 19;
+      const { crop, height } = bindings(seed % 64);
+      const h = Math.min(height, maxH);
+      const x = start + 0.0035 + (t + 0.5) * size;
+      const left = x - size / 2 + 0.001,
+        right = x + size / 2 - 0.001;
+      const front = v + Math.sin(seed * 1.232) * 0.022;
+      const back = v + 0.174 + 0.011 * Math.cos(seed * 1.255);
+      const ink = inks[seed % inks.length];
+      folio(a, b, x, y + h / 2, front, size - 0.002, h, crop);
+      a.rug(b, x, y + h, (front + back) / 2, size - 0.002, back - front, page);
+      for (const [side, z0, z1] of [[left, front, back], [right, back, front]]) {
+        a.quad(locate(b, side, y, z0), locate(b, side, y, z1),
+          locate(b, side, y + h, z1), locate(b, side, y + h, z0), ink);
+      }
+    }
   }
-  upright(a, b, cut, y, v - 0.023, hero, 0.246 + (j % 3) * 0.014, j);
+  const height = Math.min(0.246 + (j % 3) * 0.014, maxH);
+  upright(a, b, cut, y, v - 0.023, hero, height, j);
   a.block(b, cut, y + 0.086, v + 0.13, hero, 0.171, 0.147, inks[(j + 1) % 8]);
 }
 function globe(a: Atelier) {
@@ -134,16 +146,18 @@ function bookWall(c: Joinery, i: Item) {
   const w = b.width,
     n = Math.max(2, Math.round(w / 1.24)),
     bay = w / n;
-  a.block(b, 0, y + 1.186, d * 0.5 - 0.038, w, 2.356, 0.056, core);
+  a.block(b, 0, y + 1.186, d * 0.5 - 0.038, w, 2.356, 0.056, recess);
   a.block(b, 0, y + 0.19, 0, w, 0.34, d - 0.04, oak);
   for (let j = 0; j <= n; j++) a.block(b, -w * 0.5 + j * bay, y + 1.254, 0.04, 0.031, 2.18, d - 0.102, ash);
   for (let j = 0; j < n; j++) {
     const u = w * ((j + 0.5) / n - 0.5);
     for (let row = 0; row < 6; row++) {
-      const z = -d * 0.5 + 0.066 + row * 0.017,
+      const z = -d * 0.5 + 0.066 + row * 0.014,
         h = y + 0.343 + row * 0.318;
       a.block(b, u, h, 0.026 + row * 0.007, bay - 0.018, 0.028, d - 0.065 - 0.014 * row, ash);
-      a.block(b, u, h - 0.008, z - 0.008, bay - 0.033, 0.016, 0.026, gold);
+      // Brass lip with a recessed diffuser, clear of the spines below.
+      a.block(b, u, h - 0.003, z - 0.012, bay - 0.033, 0.026, 0.015, brass);
+      a.block(b, u, h - 0.017, z + 0.006, bay - 0.041, 0.006, 0.017, shelfLight);
       if (row === 4) {
         const count = Math.floor((bay - 0.04) / 0.214);
         for (let k = 0; k < count; k++)
@@ -157,7 +171,10 @@ function bookWall(c: Joinery, i: Item) {
             0.267,
             id * 7 + j * 4 + k,
           );
-      } else books(a, b, u, h + 0.015, z + 0.046, bay - 0.052, 7 * id + 3 * j + row);
+      } else {
+        // Top row terminates under the section rail instead of a shelf.
+        books(a, b, u, h + 0.015, z + 0.046, bay - 0.052, 7 * id + 3 * j + row, row === 5 ? 0.26 : 0.28);
+      }
     }
     a.block(b, u, y + 2.321, 0.042, bay - 0.014, 0.204, d - 0.12, black);
     const title = sections[(j + id) % sections.length];
@@ -216,6 +233,7 @@ function table(c: Joinery, i: Item) {
           -d * 0.5 + 0.068,
           w * 0.5 - 0.082,
           id * 5 + s * k + 3 * j + s + 19,
+          0.247,
         );
     }
   }
@@ -245,6 +263,40 @@ function table(c: Joinery, i: Item) {
       else stack(a, f, x, h, -0.151, 0.16, k + 2, 4);
     }
   }
+}
+
+/** Keep the same rows visible down the long aisle as detail sectors retire.
+ * Use whole atlas strips at distance instead of individual page blocks. */
+export function distantBooks(a: Atelier, i: Item, y: number) {
+  const { b, depth: d, number: id } = i;
+  const wall = i.kind === 'wall';
+  const height = wall ? 2.46 : 0.776;
+  const w = b.width;
+  a.block(b, 0, y + height / 2, 0, w, height, d - 0.128, ash);
+  const cols = wall ? Math.max(2, Math.round(w / 1.24)) : 2;
+  const width = w / cols;
+  const front = -d / 2 + 0.061;
+  if (wall) a.face(b, 0, y + 2.321, front, w, 0.204, black);
+  for (const rack of wall ? [b] : [b, rotated(b, 0, 0, w, Math.PI)]) {
+    for (let j = 0; j < cols; j++) {
+      const x = (j - (cols - 1) / 2) * width;
+      for (let row = 0; row < (wall ? 6 : 2); row++) {
+        const crop = volumes((id + row + j) % 4);
+        const h = wall ? 0.343 + row * 0.318 : 0.174 + row * 0.292;
+        // The full strip represents about 2.85 metres of books.
+        crop[2] = crop[0] + ((crop[2] - crop[0]) * width) / 2.85;
+        folio(a, rack, x, y + h + 0.144, front, width - 0.035, 0.247, crop);
+      }
+    }
+    if (!wall) {
+      const f = id % 3 !== 1 ? 0.201 : 0;
+      for (let j = 0; j < 7; j++) {
+        const x = ((j - 3) * w * 0.928) / 7;
+        folio(a, rack, x, y + height + f + 0.146, -0.2, 0.213, 0.292, jacket((id * 7 + j + 5) % 24));
+      }
+    }
+  }
+  if (!wall && id % 3 !== 1) a.block(b, 0, y + height + 0.1, 0, w - 0.105, 0.2, 0.48, oak);
 }
 
 export function bookItem(c: Joinery, i: Item) {

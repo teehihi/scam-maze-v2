@@ -155,6 +155,12 @@ describe("Chapter 1 embedded Saigon map", () => {
     expect(fixture.view().stepPlay(.20, input)).toBe(mocks.stepPlay.mock.results[0].value);
     expect(mocks.stepPlay).toHaveBeenCalledWith(.2, input);
     expect(mocks.update.mock.lastCall).toEqual([.05, expect.closeTo(.07, 6), .2]);
+    expect(fixture.view().playInteriorStep?.()).toBe(false);
+    const footstep = vi.fn().mockReturnValueOnce(true).mockReturnValueOnce(false);
+    Object.assign(host.world.traffic, { audio: { interior: { footstep } } });
+    expect(fixture.view().playInteriorStep?.()).toBe(true);
+    expect(fixture.view().playInteriorStep?.()).toBe(false);
+    expect(footstep).toHaveBeenCalledTimes(2);
     fixture.view().setMuted?.(true);
     fixture.view().confirm?.();
     expect(mocks.mute).toHaveBeenCalledWith(true);
