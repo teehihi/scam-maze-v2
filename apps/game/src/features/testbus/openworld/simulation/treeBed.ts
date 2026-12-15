@@ -1,8 +1,34 @@
 import { BufferGeometry, Color, Float32BufferAttribute, MathUtils, type Group, type Material } from "three";
-import { mesh, random, rod } from "./scene-kit";
+import { mesh, random } from "./scene-kit";
 
 const X = .56, Z = .575;
 const INSIDE = .083;
+
+/** The earth and bark share a polar profile, so contact follows the
+ * actual root shoulders and opens up between buttresses. */
+function streetRoots(x: number,z: number,scale: number) {
+  const rng=random(Math.round(z*389-x*577));
+  const count=4+Math.floor(3*rng());
+  const u0=rng(), v0=rng();
+  const fingers=Array.from({length:count},(_,i)=>({
+    angle: 2*Math.PI*(u0+(i+.74*rng())/count),
+    sweep: .77*(rng()-.5),
+    height: (.27+.46*rng())*scale,
+    reach: .059+.16*rng()**1.6,
+    profile: 5+7*rng(),
+  }));
+  const flare=(a: number,h: number)=>{
+    let root=0;
+    for(const {angle,reach,height,sweep,profile} of fingers) {
+      if(h>=height)continue;
+      const f=1-h/height;
+      const alignment=Math.max(0,Math.cos(a-angle-sweep*f));
+      root=Math.max(root,reach*f**2.55*alignment**(profile+4*f));
+    }
+    return root+(.046+.013*Math.cos(5*a-u0))*Math.max(0,1-h/(.52*scale))**2;
+  };
+  return {flare,u0,v0};
+}
 
 /** Reuse the former 1.12 × 1.15 m tree opening. All four rim faces, the
  * uneven earth, dry leaves and fragments of aggregate share one opaque batch.
@@ -37,15 +63,17 @@ export function treeBedGeometry(x: number, z: number, scale: number) {
   band(course(INSIDE-.008,.193,.74),course(INSIDE,.182,.52));
   band(course(INSIDE,.182,.42),course(INSIDE,.151,.16));
 
-  const n = 9;
+  const n = 13;
+  const {flare}=streetRoots(x,z,scale);
   const width = X-INSIDE, depth = Z-INSIDE;
   for(let j=0; j<=n; j++) for(let i=0;i<=n;i++) {
     const u = (2*i/n - 1)*width + (i===0||i===n ? 0 : (rand()-.5)*.049);
     const v = (2*j/n - 1)*depth + (j===0||j===n ? 0 : (rand()-.5)*.048);
     const edge = Math.min(width-Math.abs(u),depth-Math.abs(v));
     const radius = Math.hypot(u,v);
+    const contact = .195*scale+flare(Math.atan2(u,v),.017);
     const ao = (.41+.59*MathUtils.smoothstep(edge,0,.09))
-      * (.22+.78*MathUtils.smoothstep(radius,.17*scale,.34*scale));
+      * (.11+.89*MathUtils.smoothstep(radius-contact,-.036,.145));
     const k = point(u,.175+.006*rand(),v,0x987353,ao*(.61+.82*rand()));
     if(i&&j) triangles.push(k-n-2,k-1,k-n-1,k-n-1,k-1,k);
   }
@@ -77,21 +105,56 @@ export function treeBedGeometry(x: number, z: number, scale: number) {
   return g;
 }
 
-export function plantStreetTree(g: Group, x: number, z: number, scale: number, soil: Material, bark: Material) {
+export function plantStreetTree(g: Group, x: number, z: number, scale: number, soil: Material, bark: Material, stemGroup = g) {
   const bed = mesh(g,treeBedGeometry(x,z,scale),soil,[x,0,z],false);
   bed.receiveShadow=true;
   // The planter occupies an opening in the sidewalk. Keep the paving
   // override from reapplying the tile atlas to the coloured earth.
   bed.userData.keepDraftNative=true;
-  const rng = random(Math.round(z*389-x*577));
-  for(let i=0; i<5; i++) {
-    const a = 2*Math.PI*(i+.48*rng())/5;
-    const dx=Math.cos(a), dz=Math.sin(a);
-    const knee = .188*scale+.04;
-    const tip = .339 + .088*rng();
-    const from: [number,number,number] = [x+.112*scale*dx,.32+rng()*.205,z+.112*scale*dz];
-    const to: [number,number,number] = [x+knee*dx,.216,z+knee*dz];
-    rod(g,from,to,.083*scale,bark,.047*scale,7);
-    rod(g,to,[x+tip*dx+.029*dz,.17,z+tip*dz-.029*dx],.047*scale,bark,.012,6);
+  mesh(stemGroup,treeStemGeometry(x,z,scale),bark,[x,0,z]);
+}
+
+/** Build the root flare and both leaning sections as one tapered surface.
+ * The centre follows the same two segments as the lighting and wind proxies.
+ * Each buttress widens into the soil without piercing the surrounding rim.
+ */
+export function treeStemGeometry(x: number, z: number, scale: number) {
+  const {u0,v0,flare}=streetRoots(x,z,scale);
+  const theta=Math.PI*2;
+  const points: number[]=[], uv: number[]=[], faces: number[]=[];
+  const sectors = 36;
+  const rise = 1.57*scale-.16, crown = 4.65*scale;
+  const rows = [-.015,.022,.06,.126,.24,.41,.71].map(d=>.16+d*rise/1.41);
+  rows.push(1.57*scale,2.84*scale,crown);
+  for(let j=0; j<rows.length; j++) {
+    const y=rows[j],h=Math.max(0,y-.16);
+    const lower=Math.min(1,h/rise),upper=Math.max(0,(y-1.57*scale)/(crown-1.57*scale));
+    const cx=-.08*lower+.25*upper,cz=.2*upper;
+    const core=(.195-.066*lower-.066*upper)*scale;
+    for(let i=0; i<=sectors; i++) {
+      const a=theta*(i%sectors)/sectors;
+      const root=flare(a,h);
+      const ribs=.034*Math.sin(3*a+.68*y+u0*theta)+.027*Math.cos(7*a-.29*y+v0*theta);
+      const r=Math.min(.451,core*(1+ribs)+root);
+      const k=points.length/3;
+      points.push(cx+r*Math.sin(a),y,cz+r*Math.cos(a));
+      uv.push(u0+i/sectors+.012*Math.sin(y*3.1),v0+(y-.63*root)/2.1);
+      if(i&&j)faces.push(k-sectors-2,k-sectors-1,k-1,k-1,k-sectors-1,k);
+    }
   }
+  const g=new BufferGeometry();
+  g.setAttribute("position",new Float32BufferAttribute(points,3));
+  g.setAttribute("uv",new Float32BufferAttribute(uv,2));
+  g.setIndex(faces);
+  g.computeVertexNormals();
+  // The first and last column wrap in texture space and share one normal.
+  const n=g.getAttribute("normal");
+  for(let i=0;i<n.count;i+=sectors+1) {
+    const k=i+sectors;
+    const dx=n.getX(i)+n.getX(k), dy=n.getY(i)+n.getY(k), dz=n.getZ(i)+n.getZ(k);
+    const length=Math.hypot(dx,dy,dz);
+    n.setXYZ(i,dx/length,dy/length,dz/length);
+    n.setXYZ(k,dx/length,dy/length,dz/length);
+  }
+  return g;
 }

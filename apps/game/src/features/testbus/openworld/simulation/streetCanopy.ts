@@ -56,7 +56,7 @@ export function bakeStreetCanopy(
     const previous = material.onBeforeCompile.bind(material);
     const key = material.customProgramCacheKey();
     const foliage = material === leaves;
-    material.customProgramCacheKey = () => key + (foliage ? "-canopy" : "-trunk");
+    material.customProgramCacheKey = () => key + (foliage ? "-canopy-v2" : "-trunk-v2");
     material.onBeforeCompile = (shader, renderer) => {
       previous(shader, renderer);
       shader.uniforms.uCanopyNight = night;
@@ -68,6 +68,11 @@ export function bakeStreetCanopy(
           reflectedLight.indirectDiffuse *= mix(.61, 1., vCanopy.b);
           ${foliage ? `
           #if NUM_DIR_LIGHTS > 0
+            // At shallow angles the edge of a leaf card otherwise turns
+            // into a thin specular line across several individual blades.
+            float rim = 1.-smoothstep(.035,.29,abs(dot(normal,normalize(vViewPosition))));
+            reflectedLight.indirectSpecular *= 1.-.82*rim;
+            reflectedLight.directSpecular *= 1.-.66*rim;
             float thin = max(0., dot(-normal, directionalLights[0].direction));
             // Light transmits through the blade even on the shaded side.
             // Keep the forward lobe on the leaf silhouette, away from bark.
@@ -89,6 +94,11 @@ export function bakeStreetCanopy(
            #ifdef USE_MAP
              diffuseColor.rgb /= max(.5, diffuseColor.a);
            #endif`);
+      } else {
+        // The bottom 20 cm of bark darkens gradually at the soil line.
+        shader.fragmentShader = shader.fragmentShader.replace("#include <color_fragment>",
+          `#include <color_fragment>
+           diffuseColor.rgb *= mix(vec3(.49,.53,.43),vec3(1.),smoothstep(.004,.075,vCanopy.b));`);
       }
     };
   }

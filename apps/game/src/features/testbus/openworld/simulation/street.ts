@@ -285,7 +285,15 @@ export function buildStreet(
   const tactile = material(0xaa8b52, 0.94);
   const darkMetal = material(0x333a37, 0.58, 0.46);
   const wire = material(0x24282a, 0.86);
-  const bark=driveSurface(loader,'trunk',!software,2,2);
+  const trunkMap=(normal=false)=>{
+    const path="assets/saigon/textures/avenue-bark"+(normal?"-normal":"")+".png";
+    const t=loader.load(import.meta.env.BASE_URL+path);
+    if(!normal)t.colorSpace=T.SRGBColorSpace;
+    t.wrapS=t.wrapT=T.RepeatWrapping;
+    t.anisotropy=4;
+    return t;
+  };
+  const bark=new T.MeshStandardMaterial({map:trunkMap(),normalMap:software?null:trunkMap(true),roughness:.96});
   const earth = new T.MeshStandardMaterial({ map: wallMap, vertexColors: true, roughness: .99 });
   const shade = contactMaterial(0.66);
   const leafTexture = loader.load(asset('canopy.png'));
@@ -713,7 +721,6 @@ export function buildStreet(
     const sprays: CrownVolume[] = [];
     const shape: TreeShape = { cards: [], limbs: [] };
     if (g.parent) streetCrowns.push({ x, z, height: 4.65*s, rx: 3.25*s, rz: 3.25*s, sprays, shape });
-    plantStreetTree(g,x,z,s,earth,bark);
     const split=broadleafMarketPilot && g.parent===environment && isMarketBroadleaf(x,z) && nativeBroadleaf.length<HOA_HUNG_TREE_LIMIT;
     const visual=split ? (g.userData.broadleafFallback ??= new T.Group()) as T.Group : g;
     if (split) {
@@ -723,8 +730,7 @@ export function buildStreet(
     const top: [number, number, number] = [x + 0.17, 4.65 * s, z + 0.20];
     const knee: [number,number,number] = [x - .08, 1.57 * s, z];
     shape.limbs.push({ a: [x, .16, z], b: knee, radius: .162 * s }, { a: knee, b: top, radius: .1 * s });
-    rod(visual, [x, 0.16, z], knee, 0.195 * s, bark, 0.129 * s, 12);
-    rod(visual, [x - 0.08, 1.48 * s, z], top, 0.134 * s, bark, 0.063 * s, 11);
+    plantStreetTree(g,x,z,s,earth,bark,visual);
     for (let f = 0; f < 6; f++) {
       const angle = f * 2.38 + rng() * 0.28;
       const sink = 0.68 + rng() * 1.7;

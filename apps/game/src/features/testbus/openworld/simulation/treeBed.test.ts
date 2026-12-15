@@ -1,7 +1,7 @@
-import { Box3, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
+import { Box3, Group, MathUtils, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { batch } from "./scene-kit";
-import { plantStreetTree, treeBedGeometry } from "./treeBed";
+import { plantStreetTree, treeBedGeometry, treeStemGeometry } from "./treeBed";
 
 describe("authored street planting bed", () => {
   it("keeps the original opening and the bevel only 33 mm above the paving", () => {
@@ -30,6 +30,34 @@ describe("authored street planting bed", () => {
     expect(a.getAttribute("position").array).toEqual(b.getAttribute("position").array);
     expect(a.getAttribute("color").array).not.toEqual(c.getAttribute("color").array);
     a.dispose(); b.dispose(); c.dispose();
+  });
+
+  it("joins the root flare to the original two leaning segments without a seam", () => {
+    for (const scale of [.62,.92,1.46]) {
+      const stem = treeStemGeometry(1.65,-53.7,scale);
+      const p=stem.getAttribute("position"), n=stem.getAttribute("normal");
+      const uv=stem.getAttribute("uv");
+      const normal=new Vector3(),point=new Vector3();
+      expect(stem.getIndex()!.count/3).toBeLessThan(650);
+      for(let i=0; i<p.count; i++) {
+        point.fromBufferAttribute(p,i);
+        normal.fromBufferAttribute(n,i);
+        const t=MathUtils.clamp((point.y-.16)/(1.57*scale-.16),0,1);
+        const u=Math.max(0,(point.y-1.57*scale)/(3.08*scale));
+        const dx=point.x+.08*t-.25*u,dz=point.z-.2*u;
+        expect(normal.length()).toBeCloseTo(1,4);
+        expect(dx*normal.x+dz*normal.z).toBeGreaterThan(0);
+        if(i===0 || p.getY(i-1)!==point.y){
+          expect(new Vector3().fromBufferAttribute(p,i+36)).toEqual(point);
+          expect(new Vector3().fromBufferAttribute(n,i+36)).toEqual(normal);
+          expect(uv.getX(i+36)-uv.getX(i)).toBeCloseTo(1);
+        }
+        if(point.y<.22)expect(Math.hypot(point.x,point.z)).toBeLessThan(.476);
+      }
+      expect(p.getY(0)).toBeLessThan(.16);
+      expect(p.getY(p.count-1)).toBeCloseTo(4.65*scale);
+      stem.dispose();
+    }
   });
 
   it("bounds roots under the raised lip and reuses the soil and bark batches", () => {
