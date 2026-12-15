@@ -528,10 +528,16 @@ export function casework(c: Joinery, r: Room, i: Item) {
     case 'screen': {
       if (beautyIsland(c.s)) return beautyScreen(c, i);
       const { b, depth: d } = i;
-      a.block(b, 0, y + 1.07, 0, b.width, 2.14, d, st.fascia);
+      const catinat = c.s.id === 'B2-23';
+      const screen = catinat ? paint(0x123e40, Finish.enamel, .47) : st.fascia;
+      a.block(b, 0, y + 1.07, 0, b.width, 2.14, d, screen);
       for (const k of [-1, 1]) {
         const pos = (d * 0.5 + 0.009) * k;
-        c.mill.print.poster(a, b, 0, y + 1.27, pos, Math.min(b.width - 0.03, 1.153), 1.651, st.print, k > 0);
+        if (catinat) {
+          c.mill.print.catinat(a,b,0,y+1.65,pos,Math.min(.32,(b.width-.12)/2.71),k>0);
+          c.mill.print.sign(a,b,0,y+1.18,pos,Math.min(.94,b.width-.14),.177,'CÀ PHÊ · TRÀ',0xffe9c4,3,.66,k>0);
+          c.mill.print.sign(a,b,0,y+.88,pos,Math.min(.84,b.width-.14),.125,'GỌI MÓN',0xffe9c4,3,.66,k>0);
+        } else c.mill.print.poster(a, b, 0, y + 1.27, pos, Math.min(b.width - 0.03, 1.153), 1.651, st.print, k > 0);
         for (const j of [-1, 1]) a.block(b, j * (b.width / 2 - 0.061), y + 1.06, pos, 0.032, 2.09, 0.021, st.lamp);
       }
       return;

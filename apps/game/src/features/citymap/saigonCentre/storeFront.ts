@@ -42,6 +42,9 @@ const cold = light(0xe8efff, 1.9);
 const bakeryHoney = paint(0xe7ad40, Finish.enamel, 0.43);
 const bakeryBlue = 0x1849b9;
 const bakeryBlueEdge = 0x102e6c;
+const catinatTeal = paint(0x124143, Finish.enamel, 0.48);
+const catinatOak = veneer(0x9b6241);
+const lacrocsGreen = paint(0x274e39, Finish.enamel, 0.44);
 const glassEdge = glass(0x407578, 0.48);
 
 function service(a: Atelier, b: Bay, y: number, h: number, depth: number) {
@@ -147,8 +150,9 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   const unicoolEntrance = s.id === 'L4-10' && s.form === 'portal';
   const beard = s.id === 'B2-06';
   const bossy = s.id === 'L1-15';
-  const rail = bossy ? blackOut : st.trim;
-  a.block(b, 0, y + lh + cap * 0.5, 0.099, w, cap, 0.268, bossy ? blackOut : (beard || unicoolEntrance) ? plaster : st.fascia);
+  const lacrocs = s.id === 'L2-17';
+  const rail = bossy ? blackOut : lacrocs ? lacrocsGreen : st.trim;
+  a.block(b, 0, y + lh + cap * 0.5, 0.099, w, cap, 0.268, bossy ? blackOut : (beard || unicoolEntrance || lacrocs) ? plaster : st.fascia);
   a.block(b, 0, y + lh + 0.015, 0.057, w, 0.062, 0.461, rail);
   if (s.use === 'wc') {
     mill.print.sign(a, b, 0, y + lh + 0.37, -0.055, 1.57, 0.52, 'WC', 0xfffded, 3);
@@ -182,6 +186,10 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
     mill.print.vuituoiWord(a,b,.30,signY,-.041,Math.min(.34,cap*.50));
   } else if (bossy) {
     mill.print.bossy(a,b,0,y+lh+cap*.5,-0.041,Math.min(.60,cap*.62));
+  } else if (lacrocs) {
+    const signY = y + lh + cap * .5;
+    mill.print.lacrocsMark(a,b,-1.48,signY,-.041,Math.min(.43,cap*.53));
+    mill.print.lacrocsWord(a,b,.27,signY,-.041,Math.min(.37,cap*.48));
   } else if (beard) {
     // Warm yellow pelmet and blue lettering, matched to the B2 bakery reference.
     const centre = y + lh + cap * 0.52;
@@ -208,7 +216,7 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   }
   if (!fine) return lh;
   const entrance = s.entry * 0.5;
-  const quietFrame = bossy || s.id === 'L3-28';
+  const quietFrame = bossy || lacrocs || s.id === 'L3-28';
   if (bossy) {
     // Keep the screen behind the glazing and clear of the door and mannequins.
     const screenU = -(w * .5 - .62);
@@ -218,13 +226,13 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   if (quietFrame) {
     // Keep the public opening dark at the perimeter; the actual
     // shop track lights read through the glass instead of an LED outline.
-    a.block(b, 0, y + lh - 0.046, 0.075, w - 0.055, 0.035, 0.145, st.trim);
+    a.block(b, 0, y + lh - 0.046, 0.075, w - 0.055, 0.035, 0.145, rail);
   } else {
     a.block(b, 0, y + lh - 0.046, 0.024, w - 0.055, 0.026, 0.197, bright ? cold : st.lamp);
   }
   a.block(b, 0, y + h - 0.116, -0.046, w - 0.051, 0.033, 0.027, rail);
   for (const k of [-1, 1]) {
-    a.block(b, k * (w * 0.5 - 0.083), y + lh * 0.5, 0.121, 0.158, lh, 0.342, bossy ? blackOut : st.fascia);
+    a.block(b, k * (w * 0.5 - 0.083), y + lh * 0.5, 0.121, 0.158, lh, 0.342, bossy ? blackOut : lacrocs ? plaster : st.fascia);
     a.block(b, k * (entrance + 0.042), y + lh * 0.5, 0.117, 0.088, lh, 0.304, rail);
     if (!food && !quietFrame) {
       a.block(b, k * (w * 0.5 - 0.193), y + lh * 0.5, 0.033, 0.027, lh, 0.04, st.lamp);
@@ -323,8 +331,23 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
   const b = rotated(s.front, 0, depth * 0.5, span, depth > w ? Math.PI / 2 : 0);
   const upper = y + (s.use === 'perfume' || s.use === 'cosmetics' ? 2.45 : 2.75);
   if (s.variant % 4 === 1 && s.depth > 3.5 && !bodyCare(s.use)) return;
-  a.block(b, 0, upper, 0, span, 0.428, 0.26, st.fascia);
-  for (const sign of [-1, 1])
+  const catinat = s.id === 'B2-23';
+  const halfHeight = catinat ? .302 : .214;
+  a.block(b, 0, upper, 0, span, halfHeight * 2, 0.26, catinat ? catinatTeal : st.fascia);
+  for (const sign of [-1, 1]) {
+    if (catinat) {
+      mill.print.catinat(a,b,0,upper,sign*.137,.56,sign>0);
+      // Ribbed wood arches sit within the existing suspended fascia footprint.
+      for (const k of [-1, 1]) {
+        const offset = k * (span * .32);
+        for (let j = -9; j <= 9; j++) {
+          const u = j * .059;
+          const rise = .29 * Math.sqrt(Math.max(0,1-(u/.55)**2));
+          a.block(b,offset+u,upper-.165+rise*.5,sign*.134,.056,rise+.055,.022,catinatOak);
+        }
+      }
+      continue;
+    }
     mill.print.sign(
       a,
       b,
@@ -339,10 +362,11 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       st.logo < 0x777777 ? 0.07 : 1.32,
       sign > 0,
     );
-  const rodLength = d.soffit - upper - 0.214;
+  }
+  const rodLength = d.soffit - upper - halfHeight;
   for (const k of [-1, 1])
-    a.block(b, k * span * 0.39, upper + 0.214 + rodLength * 0.5, 0, 0.018, rodLength, 0.018, st.trim);
-  a.block(b, 0, upper - 0.228, 0, span - 0.032, 0.028, 0.216, st.lamp);
+    a.block(b, k * span * 0.39, upper + halfHeight + rodLength * 0.5, 0, 0.018, rodLength, 0.018, st.trim);
+  a.block(b, 0, upper - halfHeight - .014, 0, span - 0.032, 0.028, 0.216, catinat ? warm : st.lamp);
   if (close && Math.min(w, depth) > 3.2) {
     const t = Math.min(1.39, Math.min(w, depth) * 0.4);
     for (const k of [-1, 1]) {
@@ -497,6 +521,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
         const sign = rotated(b, u, -0.37, 0.76, (k * Math.PI) / 2);
         if (beard) mill.print.beardMamas(a,sign,0,y+2.665,-0.048,0.55);
         else if (s.id === 'L1-03') mill.print.vuituoiMark(a,sign,0,y+2.665,-0.048,.47);
+        else if (s.id === 'L2-17') mill.print.lacrocsMark(a,sign,0,y+2.665,-0.048,.29);
         else if (s.id === 'L1-15') mill.print.bossy(a,sign,0,y+2.665,-0.048,.19);
         else mill.print.sign(a, sign, 0, y + 2.665, -0.048, 0.692, 0.367, s.name.slice(0, 2), st.logo, st.style, 1.37);
       }

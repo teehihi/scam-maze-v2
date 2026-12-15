@@ -375,7 +375,8 @@ function displayFood(c: Joinery, i: Item) {
   const h = pastry ? 0.757 : 0.922;
   const refrigerated = glass(0xc9e3d7, 0.127);
   const beard = s.id === 'B2-06';
-  const face = beard ? paint(0xeab645, Finish.enamel, 0.42) : st.cabinetry;
+  const catinat = s.id === 'B2-23';
+  const face = beard ? paint(0xeab645, Finish.enamel, 0.42) : catinat ? walnut : st.cabinetry;
   a.block(b, 0, y + h / 2, 0, w - 0.047, h, d - 0.035, face);
   a.block(b, 0, y + 0.077, 0, w - 0.029, 0.142, d - 0.014, steelPan);
   a.block(b, 0, y + h + 0.036, 0, w, 0.076, d, st.top);
@@ -416,6 +417,9 @@ function displayFood(c: Joinery, i: Item) {
   const mark = Math.min(1.97, w * 0.49);
   if (beard) {
     c.mill.print.beardMamas(a,b,0,y+h*0.535,edge-0.008,0.464);
+  } else if (catinat) {
+    a.block(b,0,y+h*.535,edge-.037,1.17,.406,.051,walnut);
+    c.mill.print.catinat(a,b,0,y+h*.535,edge-.068,.369);
   } else {
     a.block(b, 0, y + h * 0.535, edge - 0.037, mark, 0.364, 0.051, st.fascia);
     c.mill.print.sign(a, b, 0, y + h * 0.537, edge - 0.068, mark - 0.131, 0.247, s.name, st.logo, st.style, 0.92);

@@ -8,6 +8,8 @@ import couchArt from './art/couch-v3.png';
 import beardMamasArt from './art/beard-mamas-v3.png';
 import bossyArt from './art/bossy-v3.png';
 import vuituoiArt from './art/louis-vuituoi-v3.png';
+import catinatArt from './art/catinat-v3.png';
+import lacrocsArt from './art/lacrocs-v3.png';
 
 /** Moving strips occupy eight columns of the 2048 px sheet.
  * Extra storefront artwork occupies the separate bottom margin. */
@@ -146,7 +148,7 @@ export function makePrintRoom(){
     const [x,top,width,height]=rect;
     const box=uv(...rect);
     let image: HTMLImageElement|undefined;
-    return (a:Atelier,b:Bay,u:number,y:number,v:number,h:number)=>{
+    return (a:Atelier,b:Bay,u:number,y:number,v:number,h:number,inside=false)=>{
       if(!image){
         c.fillStyle='#fff3d5';
         type(legend,x+width*.5,top+height*.5,width-12,Math.min(height*.7,45),3);
@@ -164,7 +166,7 @@ export function makePrintRoom(){
         };
         pending.src=src;
       }
-      a.face(b,u,y,v,h*width/height,h,paint(0xffffff,Finish.sign,.34,.04,1.38),box);
+      a.face(b,u,y,v,h*width/height,h,paint(0xffffff,Finish.sign,.34,.04,1.38),box,inside);
     };
   }
   const sahara=logo(saharaArt,'SAHARA',[12,1966,286,78],[72,128,1392,380]);
@@ -175,6 +177,9 @@ export function makePrintRoom(){
   const bossy=logo(bossyArt,'BOSSY',[870,2056,315,90],[52,186,1048,299],'brightness(0) invert(1)');
   const vuituoiWord=logo(vuituoiArt,'LOUIS VUITUOI',[1312,2056,328,38],[245,548,664,76],'brightness(0)');
   const vuituoiMark=logo(vuituoiArt,'LV',[1660,2056,158,158],[313,44,526,474],'brightness(0)');
+  const catinat=logo(catinatArt,'CATINAT',[1312,2103,292,108],[176,193,800,296]);
+  const lacrocsWord=logo(lacrocsArt,'LACROCS',[861,2156,326,56],[114,474,920,158]);
+  const lacrocsMark=logo(lacrocsArt,'LACROCS',[1830,2056,198,99],[182,49,800,400]);
   // An original campaign illustration; the real storefront photograph is only a reference.
   const bossyScreenUV=uv(1200,2056,96,158);
   c.save();c.translate(1200,2056);
@@ -214,6 +219,6 @@ export function makePrintRoom(){
   function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
     a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
   }
-  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
+  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;
