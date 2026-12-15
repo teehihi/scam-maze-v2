@@ -42,7 +42,7 @@
 <circle cx="197.2" cy="905.4" r="11.2" fill="#236458"/>
 <text x="197.2" y="909.5" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">01</text>
 </g>
-<g><title>L3-02  THẤU  ·  optics</title>
+<g><title>L3-02  J!NX  ·  optics</title>
 <polygon points="328.7,758.2 260.8,882.4 186.2,841.7 254.1,717.4" fill="#c08997" fill-opacity="0.21" stroke="#c08997" stroke-width="1.6"/>
 <polygon points="260.6,724 239,763.6 232.7,760.2 254.4,720.6" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="238.8,764 217.1,803.7 210.9,800.3 232.5,760.6" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -61,7 +61,7 @@
 <circle cx="257.4" cy="799.9" r="11.2" fill="#c08997"/>
 <text x="257.4" y="804" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">02</text>
 </g>
-<g><title>L3-03  CHÀM  ·  denim</title>
+<g><title>L3-03  GASP  ·  denim</title>
 <polygon points="471.9,544 349.3,768.5 254.4,716.7 377,492.2" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
 <polygon points="383.6,498.7 359.7,542.5 353.5,539.1 377.3,495.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="359.5,542.8 335.7,586.5 329.4,583.1 353.3,539.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -819,9 +819,9 @@
 <text x="1482" y="401" fill="#236458" font-size="11" font-weight="700" text-anchor="start">01</text>
 <text x="1504" y="401" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">BÙI</text>
 <text x="1482" y="426" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">02</text>
-<text x="1504" y="426" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">THẤU</text>
+<text x="1504" y="426" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">J!NX</text>
 <text x="1482" y="451" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">03</text>
-<text x="1504" y="451" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CHÀM</text>
+<text x="1504" y="451" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">GASP</text>
 <text x="1482" y="476" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">04</text>
 <text x="1504" y="476" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">TÀU</text>
 <text x="1482" y="501" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">05</text>

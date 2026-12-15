@@ -120,7 +120,7 @@ it('exports the four next approved identities without relabelling unresolved bay
     ["L2-41","RUBAN","LYNX"],
     ["L5-02","LÁ CHANH","RẮC THÁI"],
   ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
-  expect(rooms.find(s=>s.id==='L2-40')?.displayName).toBe('LỐI');
+  expect(rooms.find(s=>s.id==='L2-40')?.name).toBe('LỐI');
   expect(rooms.find(s=>s.id==='L5-01')?.displayName).toBe('LỤC');
 });
 
@@ -237,5 +237,16 @@ it('keeps the furnishing seeds while exporting lot 10 approved public identities
     ["L2-05", "Ô CỬA", "LABEL LAG"],
     ["L2-22", "CHÂN", "GEOZ"],
     ["L2-33", "DIỆP", "SJG"],
+  ]) expect(spaces.find(s=>s.id===id)).toMatchObject({id,name,displayName});
+});
+
+it('keeps the furnishing seeds while exporting lot 11 approved public identities',()=>{
+  const spaces=LEVELS.flatMap(level=>programme(level));
+  for(const [id,name,displayName] of [
+    ["B1-29", "KẺ", "CONVERSTAR"],
+    ["L3-02", "THẤU", "J!NX"],
+    ["L3-03", "CHÀM", "GASP"],
+    ["L2-38", "LỤC BẢO", "LUSSH"],
+    ["L2-40", "LỐI", "WEEKEND MAX MIRA"],
   ]) expect(spaces.find(s=>s.id===id)).toMatchObject({id,name,displayName});
 });

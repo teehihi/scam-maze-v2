@@ -241,6 +241,18 @@ export function shoeArcade(a: Atelier, i: Item, y: number, c?: Joinery) {
 }
 /** Track-lit trainer collection in B1-29. All freestanding plinths reuse
  * the measured blockers. The illustrated end bay faces the open door. */
+function trainersBadgeBox(c:Joinery,b:Item['b'],u:number,y:number,v:number,w:number,h:number,frame:typeof ink,dual=false){
+  const {a,mill,s}=c;
+  if(!mill.print.hasSuppliedSign(s.id)){
+    lightBox(a,b,u,y,v,w,h,'KẺ',frame,dual?'KẺ':undefined);
+    return;
+  }
+  a.block(b,u,y,v,w,h,.076,frame);
+  a.block(b,u,y,v,w-.050,h-.050,.081,night);
+  const artH=Math.min((w-.104)/3,h*.48);
+  mill.print.suppliedSign(s.id,a,b,u,y,v-.043,artH);
+  if(dual)mill.print.suppliedSign(s.id,a,b,u,y,v+.043,artH,true);
+}
 export function trainers(c: Joinery, i: Item) {
   const { a, y } = c,
     { b, number: n, depth: d } = i,
@@ -266,7 +278,7 @@ export function trainers(c: Joinery, i: Item) {
         continue;
       }
       if (j === 1 && n === 1) {
-        lightBox(a, b, x, y + 1.598, 0.11, wid - 0.106, 2.087, 'KẺ', night);
+        trainersBadgeBox(c,b,x,y+1.598,.11,wid-.106,2.087,night);
         continue;
       }
       if ((n === 1 && j !== 1) || (n > 2 && (j + n) % 4 === 0)) {
@@ -307,6 +319,7 @@ export function trainers(c: Joinery, i: Item) {
   a.block(b, 0, y + h - 0.016, 0, w, 0.033, d, white);
   a.block(b, 0, y + 0.128, 0, w - 0.077, 0.021, d - 0.047, milk);
   for (const k of [-1, 1])
+    if(!c.mill.print.suppliedSign(c.s.id,a,b,0,y+h/2+.048,k*(d/2-.024),.182,k>0))
     c.mill.print.sign(
       a,
       b,
@@ -325,7 +338,7 @@ export function trainers(c: Joinery, i: Item) {
     const s = n === 7 ? -1 : 1,
       cx = s * (w * 0.5 - 0.645);
     a.block(b, cx, y + h + 0.838, 0.221, 0.994, 1.681, 0.062, ink);
-    lightBox(a, b, cx, y + h + 0.876, 0.161, 0.954, 1.504, 'KẺ', pewter, 'KẺ');
+    trainersBadgeBox(c,b,cx,y+h+.876,.161,.954,1.504,pewter,true);
     for (let j = 0; j < 4; j++) {
       const x = s * (-w * 0.5 + 0.417 + j * 0.517),
         lev = [0.262, 0.51, 0.927, 0.675][j];

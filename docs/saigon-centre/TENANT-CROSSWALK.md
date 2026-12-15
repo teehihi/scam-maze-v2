@@ -92,7 +92,7 @@ Nine original PNGs from [the approved Slack package](https://app.slack.com/archi
 | L2-41 RUBAN | LYNX | [LYN, L2-25](https://shopping.saigoncentre.com.vn/en/store-directory/lyn); The return toward Zone A beside the distinct fashion bay; preserve bag-shop use. |
 | L5-02 LÁ CHANH | RẮC THÁI | [RAK Thai, L5-12](https://shopping.saigoncentre.com.vn/en/store-directory/rak-thai); The existing dining room next to the chicken restaurant on the slanted arcade; analogue to the adjacent real Thai venue. |
 
-All four source rasters from [the approved project package](https://app.slack.com/archives/C0CRTBFTXMM/p1797349773907279). LỤC L5-01 stays unchanged: the directory lists [Crystal Jade](https://shopping.saigoncentre.com.vn/en/store-directory/crystal-jade) and [Long Jing](https://shopping.saigoncentre.com.vn/en/store-directory/longjing-restaurant) at the same L5-13, and their historical/current occupancy differs. LỐI L2-40 also remains unchanged.
+All four source rasters from [the approved project package](https://app.slack.com/archives/C0CRTBFTXMM/p1797349773907279). LỤC L5-01 stays unchanged: the directory lists [Crystal Jade](https://shopping.saigoncentre.com.vn/en/store-directory/crystal-jade) and [Long Jing](https://shopping.saigoncentre.com.vn/en/store-directory/longjing-restaurant) at the same L5-13, and their historical/current occupancy differs. LỐI L2-40 was held in batch 03; batch 11 resolves it through the current Weekend Max Mara tenant listing and does not reuse Pinko.
 
 ## Verified batch 04 storefronts on B2
 
@@ -174,5 +174,18 @@ Game LÒ XO L2-26 → SOLE HAAN, a shoe storefront next to TOMMY HILLFIGURE L2-2
 | L2-05 | Ô CỬA | LABEL LAG | [Label Lab (L2-17)](https://shopping.saigoncentre.com.vn/en/store-directory/label-lab) |
 | L2-22 | CHÂN | GEOZ | [Geox (L2-10)](https://shopping.saigoncentre.com.vn/en/store-directory/geox) |
 | L2-33 | DIỆP | SJG | [SJC (L2-33A/33B)](https://shopping.saigoncentre.com.vn/en/store-directory/sjc) |
+
+The display identity does not change the shop dimensions, fixture seed or circulation. These are matched analogues, not the real lease identifiers.
+
+
+### Approved art batch 11
+
+| Game bay | Original internal name | Public identity | Real reference |
+| --- | --- | --- | --- |
+| B1-29 | KẺ | CONVERSTAR | [Converse (B1-05)](https://shopping.saigoncentre.com.vn/vi/dang-dien-ra/converse-saigon-centre-step-into-the-new) |
+| L3-02 | THẤU | J!NX | [JINS (L3-24/25)](https://shopping.saigoncentre.com.vn/en/store-directory/j-ns) |
+| L3-03 | CHÀM | GASP | [GAP (L3-21/22/23)](https://shopping.saigoncentre.com.vn/en/happening/gap-more-to-love-more-to-save) |
+| L2-38 | LỤC BẢO | LUSSH | [LUSH (L2-22)](https://shopping.saigoncentre.com.vn/vi/thuong-hieu/lush) |
+| L2-40 | LỐI | WEEKEND MAX MIRA | [Weekend Max Mara (L2-24)](https://shopping.saigoncentre.com.vn/en/store-directory/weekend-max-mara) |
 
 The display identity does not change the shop dimensions, fixture seed or circulation. These are matched analogues, not the real lease identifiers.

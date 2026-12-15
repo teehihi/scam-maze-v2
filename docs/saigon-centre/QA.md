@@ -596,3 +596,5 @@ NYKE was reviewed separately. [Nike](https://www.nike.com/vn/retail/s/nike-saigo
 - Signage batch 09: MANWOW L5-12, approved image on the existing restaurant fascia, no change to service or seating.
 
 - Signage batch 10: majou L2-02, SANDRAW L2-03, LABEL LAG L2-05, GEOZ L2-22 and SJG L2-33 use the five approved PNGs and their existing fronts. The two short SVG title lines for each affected space follow the same runtime identity. Keep CNJ, BỘT MÌ, all showcases and routes unchanged.
+
+- Signage batch 11: CONVERSTAR B1-29 (including existing counter labels and display panels), LUSSH L2-38, WEEKEND MAX MIRA L2-40, J!NX L3-02 and GASP L3-03. All names follow the approved signage and are synchronized to the public plan. ANN, OWNDAZE, BÙI and adjacent shops retain their approved designs. No layout changes.

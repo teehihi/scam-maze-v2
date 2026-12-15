@@ -1,3 +1,8 @@
+import lot11B129 from './art/lot11-b1-29-approved.png';
+import lot11L302 from './art/lot11-l3-02-approved.png';
+import lot11L303 from './art/lot11-l3-03-approved.png';
+import lot11L238 from './art/lot11-l2-38-approved.png';
+import lot11L240 from './art/lot11-l2-40-approved.png';
 import lot10L202 from './art/lot10-l2-02-approved.png';
 import lot10L203 from './art/lot10-l2-03-approved.png';
 import lot10L205 from './art/lot10-l2-05-approved.png';
@@ -269,6 +274,11 @@ export function makePrintRoom(){
   const quackovski=logo(quackovskiArt,'QUACKOVSKI',[1570,2728,448,84],[0,0,1024,193],'none',.68);
   // Approved 3:1 panels share a padded band. Their source pixels are not redrawn.
   const suppliedSignArt:Partial<Record<string,ReturnType<typeof logo>>>={
+    'B1-29':logo(lot11B129,'',[1808,3858,216,72],[0,0,2172,724],'none',.67),
+    'L3-02':logo(lot11L302,'',[528,3940,216,72],[0,0,2172,724],'none',.67),
+    'L3-03':logo(lot11L303,'',[784,3940,216,72],[0,0,2172,724],'none',.67),
+    'L2-38':logo(lot11L238,'',[1040,3940,216,72],[0,0,2172,724],'none',.67),
+    'L2-40':logo(lot11L240,'',[1296,3940,216,72],[0,0,2172,724],'none',.67),
     'L2-02':logo(lot10L202,'',[528,3858,216,72],[0,0,2172,724],'none',.67),
     'L2-03':logo(lot10L203,'',[784,3858,216,72],[0,0,2172,724],'none',.67),
     'L2-05':logo(lot10L205,'',[1040,3858,216,72],[0,0,2172,724],'none',.67),
