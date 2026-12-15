@@ -582,3 +582,11 @@ NYKE was reviewed separately. [Nike](https://www.nike.com/vn/retail/s/nike-saigo
 - Signage batch 06: PLOP MART at L4-13, exact approved image on the existing toy-shop fascia. SAHARA and BÔNG remain unchanged.
 
 - Signage batch 07: SOLE HAAN at L2-26. Exact approved artwork on the existing shoe-store sign; existing doorway, shelves, and L2-27 unchanged.
+
+- Signage batch 08: QHOMIE L4-12, exact approved image; no floor or route change.
+
+- Signage batch 08: the 351F L5-17, exact approved image; no floor or route change.
+
+- Signage batch 08: Christian Louboots L1-02, exact approved image; no floor or route change.
+
+- Signage batch 08: Chloué L1-01, exact approved image; no floor or route change.

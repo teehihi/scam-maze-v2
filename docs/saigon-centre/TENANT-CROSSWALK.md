@@ -147,3 +147,15 @@ Game HỘP L4-13 → PLOP MART on the existing enclosed toy-shop fascia next to 
 ### Approved art batch 07 / L2
 
 Game LÒ XO L2-26 → SOLE HAAN, a shoe storefront next to TOMMY HILLFIGURE L2-27 on the Pasteur-side row. [Cole Haan's Saigon Centre locator](https://colehaanvietnam.vn/pages/he-thong-cua-hang) shows L2-08 next to the [mall's Tommy Hilfiger L2-07](https://shopping.saigoncentre.com.vn/vi/thuong-hieu/tommy-hilfiger). The match follows function and the existing storefront adjacency, not the fictional unit number. Preserve doors, shelves, SÁNG, and the neighboring brand. No separate ECCO or GEOX assignment.
+
+
+- Batch 08: L4-12 NHÀ → QHOMIE. [Qhome (L4-19B)](https://shopping.saigoncentre.com.vn/en/store-directory/qhome). Homewares bay immediately beside PLOP MART, matching the retail pair L4-19B/L4-19A in the real mall. Same merchandise and game aisles.
+
+
+- Batch 08: L5-17 MÂY HỒNG → the 351F. [THE 350F (L5-K4)](https://shopping.saigoncentre.com.vn/en/store-directory/the-350f). Open pastry counter by the upper escalator landing. Use the existing order-counter plate for the approved mark; preserve its neighboring service plate and use a bakery category label on the overhead fascia.
+
+
+- Batch 08: L1-02 ESTELLE → Christian Louboots. [Christian Louboutin (L1-13/13A)](https://shopping.saigoncentre.com.vn/en/store-directory/christian-louboutin). Shoe boutique of similar size adjacent to LOUIS VUITUOI and CHÉRIE, preserving the existing storefront proportions.
+
+
+- Batch 08: L1-01 CHÉRIE → Chloué. [Chloé (L1-14)](https://www.dafc.com.vn/vi/chloe-bonjour-vietnam/). Fashion store following Christian Louboots/ESTELLE in the existing luxury row, matching the real adjacency with Louboutin, Chloé and Louis Vuitton.

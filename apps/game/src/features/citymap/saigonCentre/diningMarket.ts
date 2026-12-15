@@ -72,9 +72,9 @@ export function marketFront(a: Atelier, d: Deck, s: Space, mill: Mill, fine: boo
   );
   for (const k of [-1, 1]) {
     const v = c - k * (run / 2 + 0.008);
-    mill.print.sign(a, b, 0, bottom + 0.178, v, w * 0.51, 0.273, s.name, 0xfff4d6, 3, 1.35, k < 0);
+    mill.print.sign(a, b, 0, bottom + 0.178, v, w * 0.51, 0.273, s.id==='L5-17' ? 'BÁNH NGỌT' : s.name, 0xfff4d6, 3, 1.35, k < 0);
     const end = rotated(b, k * (span / 2 + 0.008), c, run, (k * Math.PI) / 2);
-    mill.print.sign(a, end, 0, bottom + 0.176, 0, run * 0.8, 0.203, s.name, 0xfff3e6, 3, 1.75);
+    mill.print.sign(a, end, 0, bottom + 0.176, 0, run * 0.8, 0.203, s.id==='L5-17' ? 'BÁNH' : s.name, 0xfff3e6, 3, 1.75);
     for (const x of [-0.364, 0.364]) {
       const u = x * span;
       a.block(b, u, (back + h) / 2, c + k * run * 0.31, 0.033, back - h, 0.033, rail);
@@ -268,6 +268,7 @@ export function marketItem(c: Joinery, i: Item) {
     }
     a.block(b, 0, y + 0.909, t, w - 0.491, 0.026, 0.025, amber);
     a.block(b, 0, y + 0.551, t + k * 0.019, 1.447, 0.353, 0.054, cap);
+    if (!(s.id==='L5-17' && !n && c.mill.print.suppliedSign(s.id,a,b,0,y+.553,t+k*.05,.309,k>0)))
     c.mill.print.sign(
       a,
       b,
