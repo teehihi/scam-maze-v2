@@ -112,12 +112,21 @@ export class CanopyProjection {
 
   get hasLeaves() { return this.marked; }
 
-  /** Contrast between a three-sample opening and its neighbourhood. Neither
-   * a bare patch of road nor solid foliage emits a column of scattered light. */
+  /** Filter the gap against the same texel centres as the GPU. Selecting
+   * one texel at the moving tip caused a whole shaft to blink at its edge. */
   opening(x: number, z: number) {
-    const i = Math.floor((x - this.ox) * this.scale), j = Math.floor((z - this.oz) * this.scale);
+    const u = (x - this.ox) * this.scale - .5, v = (z - this.oz) * this.scale - .5;
+    const i = Math.floor(u), j = Math.floor(v);
     if (i < 7 || i >= SIDE-7 || j < 7 || j >= SIDE-7) return 0;
-    const k = 2 * (j * SIDE + i), row = 2 * SIDE;
+    const a = u-i, b = v-j, k = 2*(j*SIDE+i), next = k+2*SIDE;
+    return (1-b)*((1-a)*this.gap(k)+a*this.gap(k+2))
+      + b*((1-a)*this.gap(next)+a*this.gap(next+2));
+  }
+
+  // Require a transmissive core surrounded by shadow. Neither a bare
+  // patch of road nor solid foliage emits a column of scattered light.
+  private gap(k: number) {
+    const row = 2 * SIDE;
     const a = this.pixels;
     const core = (.5 * a[k] + .125 * (a[k-2]+a[k+2]+a[k-row]+a[k+row])) / 255;
     const rim = (a[k-10]+a[k+10]+a[k-5*row]+a[k+5*row]+

@@ -11,13 +11,14 @@ import type { WaterWeather } from "../testbus/openworld/world/waterWeather";
 
 interface Block extends CityRect { heightM: number }
 
-/** Intersect the ray from the ground toward the sun with walls and overhead
- * sheets. This check is independent of the directional shadow map and also
- * works when a building is behind a tree as viewed from the street. */
-export function reachesSun(
+/** Height of the last opaque intersection walking up a sun ray from its
+ * ground intercept. Air above an awning can still be lit. Obstacles above
+ * the crown suppress transmission along the entire column. */
+export function sunExitHeight(
   x: number, z: number, dx: number, dz: number,
   walls: readonly Block[], sheets: readonly FlatRainCover[],
 ) {
+  let top = 0;
   const invX = Math.abs(dx) < 1e-7 ? 0 : 1 / dx;
   const invZ = Math.abs(dz) < 1e-7 ? 0 : 1 / dz;
   for (const wall of walls) {
@@ -33,15 +34,19 @@ export function reachesSun(
       entry = Math.max(entry, Math.min(a,b));
       exit = Math.min(exit, Math.max(a,b));
     } else if (z < wall.z0 || z > wall.z1) continue;
-    if (entry < exit) return false;
+    if (entry < exit) top = Math.max(top,exit);
   }
   for (const sheet of sheets) {
     const u = x - sheet.roofY * dx;
     if (u < sheet.x0 || u > sheet.x1) continue;
     const v = z - sheet.roofY * dz;
-    if (v >= sheet.z0 && v <= sheet.z1) return false;
+    if (v >= sheet.z0 && v <= sheet.z1) top = Math.max(top,sheet.roofY);
   }
-  return true;
+  return top;
+}
+
+export function reachesSun(...ray: Parameters<typeof sunExitHeight>) {
+  return sunExitHeight(...ray) === 0;
 }
 
 export function shaftStrength(y: number, cloud: number, humidity: number, rain: number) {
@@ -62,6 +67,7 @@ const LIMIT = 512;
 export class CanopyScatter {
   private readonly root = new InstancedBufferAttribute(new Float32Array(LIMIT * 4), 4).setUsage(DynamicDrawUsage);
   private readonly flux = new InstancedBufferAttribute(new Float32Array(LIMIT), 1).setUsage(DynamicDrawUsage);
+  private readonly lower = new InstancedBufferAttribute(new Float32Array(LIMIT), 1).setUsage(DynamicDrawUsage);
   private readonly sky = new Vector4();
   private readonly geometry = new InstancedBufferGeometry();
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
@@ -73,6 +79,7 @@ export class CanopyScatter {
     this.geometry.setIndex([0,1,2, 1,3,2]);
     this.geometry.setAttribute("opening", this.root);
     this.geometry.setAttribute("transmitted", this.flux);
+    this.geometry.setAttribute("exitHeight", this.lower);
     this.geometry.instanceCount = 0;
     const material = new ShaderMaterial({
       uniforms: {
@@ -90,7 +97,7 @@ export class CanopyScatter {
       blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
       vertexShader: /* glsl */ `
         attribute vec4 opening;
-        attribute float transmitted;
+        attribute float transmitted, exitHeight;
         uniform vec4 uBeam;
         uniform vec4 uAirBounds;
         varying vec3 profile, airPoint;
@@ -103,21 +110,23 @@ export class CanopyScatter {
           }
           airPoint = vec3(0.);
           float t = position.y;
-          vec3 foot = vec3(opening.x, .045, opening.y);
-          vec3 middle = foot + axis * opening.z * .5;
+          float span = opening.z - exitHeight;
+          vec3 foot = vec3(opening.x, 0., opening.y) + axis * exitHeight;
+          vec3 middle = foot + axis * span * .5;
           vec3 eyeRay = middle - cameraPosition;
           float distanceM = max(.001, length(eyeRay));
           vec3 view = eyeRay / distanceM;
           vec3 across = cross(sun, view);
           float sine = max(length(across), .001);
           across /= sine;
-          // Small penumbra from the finite solar disc at the bottom.
-          float width = opening.w + .007 * opening.z * (1. - t);
-          vec3 point = foot + axis * opening.z * t + position.x * width * across;
+          // Angular half-width of the sun is .00465 rad. The emitter
+          // widens with distance below the leaves, along the sloped path.
+          float width = opening.w + .00465 * span * length(axis) * (1. - t);
+          vec3 point = foot + axis * span * t + position.x * width * across;
           gl_Position = projectionMatrix * viewMatrix * vec4(point, 1.);
-          float phase = smoothstep(.12, .93, dot(sun,view)) / (.68 + .60 * sine);
+          float phase = smoothstep(.08, .89, dot(sun,view)) / (.64 + .57 * sine);
           float weight = smoothstep(1.1, 3.3, distanceM) * (1. - smoothstep(15.,25.,distanceM));
-          profile = vec3(position.x,t,uBeam.z * transmitted * phase * weight);
+          profile = vec3(position.x,t,uBeam.z * transmitted * phase * weight * smoothstep(.1,1.8,span));
         }
       `,
       fragmentShader: /* glsl */ `
@@ -129,8 +138,14 @@ export class CanopyScatter {
           if (profile.z < 0.) {
             ${AIR_FRAGMENT}
           } else {
-            float section = max(0., exp2(-6.1 * profile.x * profile.x) - .014);
-            float fade = smoothstep(.035,.51,profile.y) * (1.-smoothstep(.81,1.,profile.y));
+            // Narrow direct core with a much dimmer envelope of scattered
+            // light. Filter small openings across a pixel at long range.
+            float dx = fwidth(profile.x);
+            float variance = 1. + 8. * dx * dx;
+            float x2 = profile.x * profile.x;
+            float core = exp2(-74. * x2 / variance) * inversesqrt(variance);
+            float section = .21 * max(0., exp2(-6.1*x2)-.014) + 1.04 * core;
+            float fade = smoothstep(.008,.41,profile.y) * (1.-smoothstep(.83,1.,profile.y));
             amount = profile.z * section * fade;
           }
           vec3 tint = mix(vec3(1.,.485,.125), vec3(1.,.724,.336), uBeam.w);
@@ -175,10 +190,13 @@ export class CanopyScatter {
           const x = bx + Math.cos(phase) * tip.rx * (.19 + k * .098);
           const z = bz + Math.sin(phase) * tip.rz * (.19 + k * .098);
           const light = atlas.opening(x,z);
-          if (light <= .028 || !reachesSun(x,z,dx,dz,walls,sheets)) continue;
-          const broad = k % 2 === 0;
-          this.root.setXYZW(count, x, z, tip.height + .1, broad ? 1.18 : .22 + .265 * light);
-          this.flux.setX(count, light * (broad ? .41 : .82));
+          if (light <= .012) continue;
+          const bottom = .045 + sunExitHeight(x,z,dx,dz,walls,sheets);
+          if (bottom >= tip.height) continue;
+          const width = .57 + .28 * light + .16 * Math.sin(phase * 1.63);
+          this.root.setXYZW(count, x, z, tip.height + .1, width);
+          this.lower.setX(count, bottom);
+          this.flux.setX(count, light * (1.03 + .17 * light));
           if (++count === LIMIT) break;
         }
         if (count === LIMIT) break;
@@ -188,6 +206,7 @@ export class CanopyScatter {
     this.geometry.instanceCount = count;
     this.root.needsUpdate = true;
     this.flux.needsUpdate = true;
+    this.lower.needsUpdate = true;
   }
 
   update(y: number, weather?: WaterWeather) {

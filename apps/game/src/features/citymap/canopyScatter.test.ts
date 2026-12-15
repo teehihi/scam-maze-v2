@@ -1,7 +1,7 @@
 import { CustomBlending, Matrix4, OneMinusDstColorFactor, Vector4 } from "three";
 import { describe, expect, it } from "vitest";
 import { CanopyProjection, leafCard } from "./canopyProjection";
-import { CanopyScatter, reachesSun, shaftStrength } from "./canopyScatter";
+import { CanopyScatter, sunExitHeight, reachesSun, shaftStrength } from "./canopyScatter";
 import type { StreetCrown } from "./streetIrradiance";
 
 const wall = { x0: 4, x1: 6, z0: -1, z1: 1, heightM: 6 };
@@ -20,6 +20,28 @@ describe("transmitted sunlight in street air", () => {
     expect(reachesSun(0,-1,-1,-1,[wall],[])).toBe(true);
     expect(reachesSun(0,0,-1,-.5,[],[sheet])).toBe(false);
     expect(reachesSun(0,0,-1,-.48,[],[sheet])).toBe(true);
+  });
+
+  it("follows the highest blocking surface from below, including a partial-height crossing",()=>{
+    const shade = {x0:1,x1:3,z0:-2,z1:2,roofY:2};
+    expect(sunExitHeight(0,0,-1,0,[],[shade])).toBe(2);
+    expect(sunExitHeight(0,0,-1,0,[wall],[shade])).toBe(6);
+    expect(sunExitHeight(0,0,-2,0,[wall],[])).toBe(3);
+    const scatter = new CanopyScatter();
+    const atlas = {hasLeaves:true,ray:new Vector4(-1,0,24,1),opening:()=>.72} as unknown as CanopyProjection;
+    const tip={x:4,z:0,height:4,rx:.2,rz:.2};
+    const crown={...tip,sprays:[tip],shape:{cards:[leafCard(new Matrix4())],limbs:[]}};
+    scatter.rebuild(atlas,[crown],[],[shade],.5);
+    const g=scatter.mesh.geometry;
+    expect(g.instanceCount).toBe(8);
+    for(let i=0;i<g.instanceCount;i++) {
+      expect(g.getAttribute("exitHeight").getX(i)).toBeCloseTo(2.045);
+      expect(g.getAttribute("opening").getZ(i)).toBeCloseTo(4.1);
+    }
+    scatter.rebuild(atlas,[crown],[wall],[shade],.5);
+    expect(g.instanceCount).toBe(0);
+    g.dispose();
+    scatter.mesh.material.dispose();
   });
 
   it("attenuates smoothly in cloud and rain and fades out at zenith and night", () => {
@@ -46,6 +68,8 @@ describe("transmitted sunlight in street air", () => {
     expect(atlas.opening(0,0)).toBeLessThan(.05);
     expect(atlas.opening(.64,.05)).toBeGreaterThan(.12);
     expect(atlas.opening(4,0)).toBe(0);
+    // Moving a ray across a texel boundary should not replace the whole gap.
+    expect(atlas.opening(.5 - 1e-6,0)).toBeCloseTo(atlas.opening(.5 + 1e-6,0),4);
     expect(atlas.opening(-32,0)).toBe(0);
     atlas.texture.dispose();
   });
