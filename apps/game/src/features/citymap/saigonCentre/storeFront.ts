@@ -32,6 +32,7 @@ import { interiorScheme, type Scheme } from './shopStyles';
 import { hasVanity, vanityFront } from './vanity';
 import type { Mill } from './studio';
 import { starducksFront, starducksUnit } from './starducks';
+import { stylo } from './stylo';
 
 const warm = light(0xffe5ac, 1.88);
 const sill = steel(0x736e66, 0.28);
@@ -385,7 +386,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
   const hermoose = s.id === 'L1-32';
   const bearberry = s.id === 'L1-35';
   const upper = y + (hermoose || bearberry ? 2.62 : s.use === 'perfume' || s.use === 'cosmetics' ? 2.45 : 2.75);
-  if (s.variant % 4 === 1 && s.depth > 3.5 && !bodyCare(s.use)) return;
+  if (s.id !== stylo.unit && s.variant % 4 === 1 && s.depth > 3.5 && !bodyCare(s.use)) return;
   const catinat = s.id === 'B2-23';
   const fujiframe = s.id === 'L3-50';
   const halfHeight = catinat || hermoose || bearberry ? .302 : fujiframe ? .267 : .214;

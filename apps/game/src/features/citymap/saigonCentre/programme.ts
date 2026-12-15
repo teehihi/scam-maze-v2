@@ -96,8 +96,8 @@ function draft(d: Deck) {
   function bay(use: Use, name: string, x: number, z: number, r: number, b: number, at: Side, form: Form = 'shop', variantName = name) {
     add(use, name, entrance(x, z, r, b, at), at === 'W' || at === 'E' ? r - x : b - z, form, variantName);
   }
-  function island(use: Use, name: string, x: number, z: number, r: number, b: number, at: Side = 'S') {
-    bay(use, name, x, z, r, b, at, 'island');
+  function island(use: Use, name: string, x: number, z: number, r: number, b: number, at: Side = 'S', variantName = name) {
+    bay(use, name, x, z, r, b, at, 'island', variantName);
   }
   function core(x: number, z: number, r: number, b: number, at: Side = 'S') {
     bay('core', '', x, z, r, b, at, 'service');
@@ -175,7 +175,7 @@ function accessories({ bay, wc, core, along, island }: Drawing) {
   along('fashion', 'SỒI', 30.81, 38.39, 8.9, 'department');
   along('denim', 'TRIỀU', 38.47, 47.46, 8.9, 'department');
   along('fashion', 'MƯA', 47.54, 58.1, 7.74, 'department');
-  island('jewels', 'BẠC', -50.78, -29.94, -46.76, -19.44, 'W');
+  island('jewels', 'STYLO', -50.78, -29.94, -46.76, -19.44, 'W', 'BẠC');
   island('cosmetics', 'LAVANDE', -38.87, -29.68, -33.81, -22.82, 'E');
   island('perfume', 'ÉAU', -38.87, -21.31, -33.81, -15.22, 'E');
   island('bags', 'NEIGE', -31.16, -15.29, -26.88, -9.62, 'E');

@@ -1,3 +1,4 @@
+import { stylo, styloCasePlaque, styloStock } from './stylo';
 import { Atelier, black, Finish, glass, light, locate, paint, porcelain, steel } from './atelier';
 import { arcadeShelf, entryReturn, lobbyStock } from './arcade';
 import { type AddKit } from './assemblies';
@@ -351,7 +352,8 @@ function displayIsland(c: Joinery, item: Item) {
         a.block(b, k * (w / 2 - 0.019), boxBase + 0.199, m * (d / 2 - 0.029), 0.025, 0.429, 0.035, st.trim);
       a.block(b, k * (w / 2 - 0.021), boxBase + 0.207, 0, 0.021, 0.405, d, displayGlass);
     }
-    stock(c, use, b, 0, boxBase + 0.003, -0.105, w - 0.18, s.variant + i);
+    if (s.id === stylo.unit) styloStock(c, item, boxBase);
+    else stock(c, use, b, 0, boxBase + 0.003, -0.105, w - 0.18, s.variant + i);
     if (use !== 'jewels' && d > 0.821) stock(c, use, b, 0, boxBase + 0.003, 0.18, w - 0.18, s.variant + i + 1);
   } else if (beauty && s.form === 'island' && w > 1.86 && (i + s.variant) % 4 !== 1) {
     testerBar(c, item, y + h + 0.062);
@@ -378,7 +380,8 @@ function displayIsland(c: Joinery, item: Item) {
       for (const k of [-1, 1]) a.block(b, u + k * 0.335, y + h + 0.669, d * 0.25, 0.032, 1.01, 0.107, st.lamp);
     }
   }
-  if (w > 1 && s.form === 'island') {
+  if (s.id === stylo.unit) styloCasePlaque(c, item, h);
+  else if (w > 1 && s.form === 'island') {
     c.mill.print.sign(a, b, 0, y + h * 0.5, -d / 2 + 0.031, w * 0.78, 0.198, s.name, 0xfff5df, st.style, 0.75);
   }
 }
@@ -553,6 +556,9 @@ export function casework(c: Joinery, r: Room, i: Item) {
           c.mill.print.catinat(a,b,0,y+1.65,pos,Math.min(.32,(b.width-.12)/2.71),k>0);
           c.mill.print.sign(a,b,0,y+1.18,pos,Math.min(.94,b.width-.14),.177,'CÀ PHÊ · TRÀ',0xffe9c4,3,.66,k>0);
           c.mill.print.sign(a,b,0,y+.88,pos,Math.min(.84,b.width-.14),.125,'GỌI MÓN',0xffe9c4,3,.66,k>0);
+        } else if (c.s.id === stylo.unit) {
+          c.mill.print.sign(a,b,0,y+1.40,pos,b.width-.12,.235,stylo.name,0xffefd9,1,.66,k>0);
+          c.mill.print.sign(a,b,0,y+1.02,pos,b.width-.18,.133,'BẠC & PHỤ KIỆN',0xffefd9,3,.50,k>0);
         } else c.mill.print.poster(a, b, 0, y + 1.27, pos, Math.min(b.width - 0.03, 1.153), 1.651, st.print, k > 0);
         for (const j of [-1, 1]) a.block(b, j * (b.width / 2 - 0.061), y + 1.06, pos, 0.032, 2.09, 0.021, st.lamp);
       }
