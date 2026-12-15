@@ -123,3 +123,14 @@ it('exports the four next approved identities without relabelling unresolved bay
   expect(rooms.find(s=>s.id==='L2-40')?.displayName).toBe('LỐI');
   expect(rooms.find(s=>s.id==='L5-01')?.displayName).toBe('LỤC');
 });
+
+it('exports the two approved B2 units from batch 04 without moving or reseeding either',()=>{
+  const rooms=LEVELS.flatMap(level=>programme(level));
+  for(const [id,name,displayName] of [
+    ["B2-36","BÒ ĐỎ","MEAT & MATE"],
+    ["B2-18","MẠCH","YUMAZAKI"],
+  ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
+  expect(rooms.find(s=>s.id==='B2-31')?.displayName).toBe('CHẢ');
+  expect(rooms.find(s=>s.id==='B2-19')?.displayName).toBe('ĐẬU');
+  expect(rooms.find(s=>s.id==='L5-16')?.displayName).toBe('NHÂN SÂM');
+});

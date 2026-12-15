@@ -567,3 +567,6 @@ NYKE was reviewed separately. [Nike](https://www.nike.com/vn/retail/s/nike-saigo
 
 ### Approved storefront batch 03: B1, L2 and L5
 - Updated the existing OWNDAZE corner/return/blade and internal logos, two retail entrances on the L2 turn, and the RẮC THÁI restaurant fascia using the four original approved PNGs. Door and fitting footprints and naming seeds remain unchanged. The public aliases and B1/L2/L5 SVG labels were regenerated. Did not change LỤC or LỐI.
+
+### Approved batch 04 — B2
+- Installed the two original supplied PNGs for B2, updated public names and regenerated the plan. No doors, room polygons, props or fixture seed changes. See [evidence and held candidates](TENANT-CROSSWALK.md).

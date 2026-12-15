@@ -93,3 +93,14 @@ Nine original PNGs from [the approved Slack package](https://app.slack.com/archi
 | L5-02 LÁ CHANH | RẮC THÁI | [RAK Thai, L5-12](https://shopping.saigoncentre.com.vn/en/store-directory/rak-thai); The existing dining room next to the chicken restaurant on the slanted arcade; analogue to the adjacent real Thai venue. |
 
 All four source rasters from [the approved project package](https://app.slack.com/archives/C0CRTBFTXMM/p1797349773907279). LỤC L5-01 stays unchanged: the directory lists [Crystal Jade](https://shopping.saigoncentre.com.vn/en/store-directory/crystal-jade) and [Long Jing](https://shopping.saigoncentre.com.vn/en/store-directory/longjing-restaurant) at the same L5-13, and their historical/current occupancy differs. LỐI L2-40 also remains unchanged.
+
+## Verified batch 04 storefronts on B2
+
+MẠCH is the bakery on the Food Maison run before Zone A, not an island. BÒ ĐỎ is the wide grill on the pantry-side return. Leave CHẢ B2-31 because the game dining room does not have a fast-food service counter, and leave ĐẬU B2-19 because evidence for Azabu refers to a 2023 event rather than a confirmed branch footprint for the map period.
+
+| Game bay | Approved public name | Official branch reference |
+| --- | --- | --- |
+| B2-36 BÒ ĐỎ | MEAT & MATE | [Meat & Meet, B2-08/09/10](https://shopping.saigoncentre.com.vn/vi/thuong-hieu/meat-meet) |
+| B2-18 MẠCH | YUMAZAKI | [Yamazaki, Takashimaya B2](https://takashimaya-vn.com/en/happy-takashimaya-10th-anniversary/) |
+
+[Approved source PNGs](https://app.slack.com/archives/C0CRTBFTXMM/p1797350206625669). Function and approach were compared; real lease numbers are not game codes.
