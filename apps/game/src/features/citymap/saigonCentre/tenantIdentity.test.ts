@@ -228,3 +228,14 @@ it('exposes the approved identity for L5-12, keeping the existing cooking progra
   expect(spaces.find(s=>s.id==='L5-12')).toMatchObject({name:'LẨU',displayName:'MANWOW',use:'dining'});
   expect(spaces.find(s=>s.id==='L5-14')?.displayName).toBe('TSUKI');
 });
+
+it('keeps the furnishing seeds while exporting lot 10 approved public identities',()=>{
+  const spaces=LEVELS.flatMap(level=>programme(level));
+  for(const [id,name,displayName] of [
+    ["L2-02", "OLIVE", "majou"],
+    ["L2-03", "JARDIN", "SANDRAW"],
+    ["L2-05", "Ô CỬA", "LABEL LAG"],
+    ["L2-22", "CHÂN", "GEOZ"],
+    ["L2-33", "DIỆP", "SJG"],
+  ]) expect(spaces.find(s=>s.id===id)).toMatchObject({id,name,displayName});
+});

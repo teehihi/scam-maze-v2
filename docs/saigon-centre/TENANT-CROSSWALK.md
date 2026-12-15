@@ -163,3 +163,16 @@ Game LÒ XO L2-26 → SOLE HAAN, a shoe storefront next to TOMMY HILLFIGURE L2-2
 - Batch 09: L5-11 KHÓI → GOGÌ HOUSE. [GoGi House (L5-08C)](https://shopping.saigoncentre.com.vn/en/store-directory/gogi-house), and the [Golden Gate branch list](https://uat-offer.ggg.com.vn/linhne/) separates adjacent L5-08C/L5-08D. Match uses the same charcoal-grill/hot-pot sequence and corridor approach. The fictional room numbering and kitchen layout are unchanged.
 
 - Batch 09: L5-12 LẨU → MANWOW. [Manwah (L5-08D)](https://shopping.saigoncentre.com.vn/en/store-directory/manwah-taiwanese-hot-pot), and the [Golden Gate branch list](https://uat-offer.ggg.com.vn/linhne/) separates adjacent L5-08C/L5-08D. Match uses the same charcoal-grill/hot-pot sequence and corridor approach. The fictional room numbering and kitchen layout are unchanged.
+
+
+### Approved art batch 10
+
+| Game bay | Original internal name | Public identity | Real reference |
+| --- | --- | --- | --- |
+| L2-02 | OLIVE | majou | [Maje (L2-19)](https://shopping.saigoncentre.com.vn/en/store-directory/maje) |
+| L2-03 | JARDIN | SANDRAW | [Sandro (L2-18)](https://eu.sandro-paris.com/en/boutique?storeID=0480) |
+| L2-05 | Ô CỬA | LABEL LAG | [Label Lab (L2-17)](https://shopping.saigoncentre.com.vn/en/store-directory/label-lab) |
+| L2-22 | CHÂN | GEOZ | [Geox (L2-10)](https://shopping.saigoncentre.com.vn/en/store-directory/geox) |
+| L2-33 | DIỆP | SJG | [SJC (L2-33A/33B)](https://shopping.saigoncentre.com.vn/en/store-directory/sjc) |
+
+The display identity does not change the shop dimensions, fixture seed or circulation. These are matched analogues, not the real lease identifiers.

@@ -53,7 +53,7 @@
 <circle cx="209.5" cy="894.1" r="11.2" fill="#ba7646"/>
 <text x="209.5" y="898.2" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">01</text>
 </g>
-<g><title>L2-02  OLIVE  ·  fashion</title>
+<g><title>L2-02  majou  ·  fashion</title>
 <polygon points="310.5,787.3 273.4,855.2 200.5,815.5 237.6,747.5" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
 <polygon points="244.2,754.1 227,785.6 220.7,782.2 237.9,750.7" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="226.8,785.9 209.6,817.5 203.3,814 220.6,782.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -69,7 +69,7 @@
 <circle cx="255.5" cy="801.4" r="11.2" fill="#ba7646"/>
 <text x="255.5" y="805.5" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">02</text>
 </g>
-<g><title>L2-03  JARDIN  ·  fashion</title>
+<g><title>L2-03  SANDRAW  ·  fashion</title>
 <polygon points="363.7,710.3 319.5,791.3 238,746.8 282.2,665.8" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
 <polygon points="288.8,672.3 268,710.4 261.8,707 282.6,668.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="267.8,710.7 247.1,748.8 240.8,745.4 261.6,707.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -101,7 +101,7 @@
 <circle cx="348.1" cy="650.3" r="11.2" fill="#236458"/>
 <text x="348.1" y="654.4" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">04</text>
 </g>
-<g><title>L2-05  Ô CỬA  ·  fashion</title>
+<g><title>L2-05  LABEL LAG  ·  fashion</title>
 <polygon points="470.2,525.6 411.4,633.3 325.6,586.5 384.4,478.8" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
 <polygon points="390.9,485.3 372.3,519.5 366,516.1 384.7,481.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="372.1,519.8 353.4,554 347.2,550.6 365.8,516.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -365,7 +365,7 @@
 <circle cx="1206.3" cy="835.6" r="11.2" fill="#ba7646"/>
 <text x="1206.3" y="839.7" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">21</text>
 </g>
-<g><title>L2-22  CHÂN  ·  shoes</title>
+<g><title>L2-22  GEOZ  ·  shoes</title>
 <polygon points="1160.7,947.9 1160.7,883.9 1251.9,883.9 1251.9,947.9" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
 <polygon points="1243,945.3 1243,916.1 1250.1,916.1 1250.1,945.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="1243,915.7 1243,886.5 1250.1,886.5 1250.1,915.7" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -539,7 +539,7 @@
 <circle cx="297.5" cy="1045.8" r="11.2" fill="#236458"/>
 <text x="297.5" y="1049.8999999999999" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">32</text>
 </g>
-<g><title>L2-33  DIỆP  ·  jewels</title>
+<g><title>L2-33  SJG  ·  jewels</title>
 <polygon points="434.5,776.3 434.5,704 525.4,704 525.4,776.3" fill="#c08997" fill-opacity="0.21" stroke="#c08997" stroke-width="1.6"/>
 <polygon points="516.5,773.7 516.5,740.3 523.6,740.3 523.6,773.7" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="516.5,740 516.5,706.6 523.6,706.6 523.6,740" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -848,13 +848,13 @@
 <text x="1482" y="401" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">01</text>
 <text x="1504" y="401" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">LÁI</text>
 <text x="1482" y="426" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">02</text>
-<text x="1504" y="426" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">OLIVE</text>
+<text x="1504" y="426" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">majou</text>
 <text x="1482" y="451" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">03</text>
-<text x="1504" y="451" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">JARDIN</text>
+<text x="1504" y="451" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">SANDRAW</text>
 <text x="1482" y="476" fill="#236458" font-size="11" font-weight="700" text-anchor="start">04</text>
 <text x="1504" y="476" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">BỘT MÌ</text>
 <text x="1482" y="501" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">05</text>
-<text x="1504" y="501" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">Ô CỬA</text>
+<text x="1504" y="501" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">LABEL LAG</text>
 <text x="1482" y="526" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">06</text>
 <text x="1504" y="526" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">GOLF 09</text>
 <text x="1482" y="551" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">07</text>
@@ -884,7 +884,7 @@
 <text x="1482" y="851" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">21</text>
 <text x="1504" y="851" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CROCUS</text>
 <text x="1482" y="876" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">22</text>
-<text x="1504" y="876" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CHÂN</text>
+<text x="1504" y="876" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">GEOZ</text>
 <text x="1482" y="901" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">23</text>
 <text x="1504" y="901" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">BƯỞI</text>
 <text x="1482" y="926" fill="#906f44" font-size="11" font-weight="700" text-anchor="start">24</text>
@@ -906,7 +906,7 @@
 <text x="1482" y="1126" fill="#236458" font-size="11" font-weight="700" text-anchor="start">32</text>
 <text x="1504" y="1126" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">STARDUCKS</text>
 <text x="1629" y="401" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">33</text>
-<text x="1651" y="401" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">DIỆP</text>
+<text x="1651" y="401" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">SJG</text>
 <text x="1629" y="426" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">34</text>
 <text x="1651" y="426" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CNJ</text>
 <text x="1629" y="451" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">35</text>
