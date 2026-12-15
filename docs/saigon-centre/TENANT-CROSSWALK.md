@@ -159,3 +159,7 @@ Game LÒ XO L2-26 → SOLE HAAN, a shoe storefront next to TOMMY HILLFIGURE L2-2
 
 
 - Batch 08: L1-01 CHÉRIE → Chloué. [Chloé (L1-14)](https://www.dafc.com.vn/vi/chloe-bonjour-vietnam/). Fashion store following Christian Louboots/ESTELLE in the existing luxury row, matching the real adjacency with Louboutin, Chloé and Louis Vuitton.
+
+- Batch 09: L5-11 KHÓI → GOGÌ HOUSE. [GoGi House (L5-08C)](https://shopping.saigoncentre.com.vn/en/store-directory/gogi-house), and the [Golden Gate branch list](https://uat-offer.ggg.com.vn/linhne/) separates adjacent L5-08C/L5-08D. Match uses the same charcoal-grill/hot-pot sequence and corridor approach. The fictional room numbering and kitchen layout are unchanged.
+
+- Batch 09: L5-12 LẨU → MANWOW. [Manwah (L5-08D)](https://shopping.saigoncentre.com.vn/en/store-directory/manwah-taiwanese-hot-pot), and the [Golden Gate branch list](https://uat-offer.ggg.com.vn/linhne/) separates adjacent L5-08C/L5-08D. Match uses the same charcoal-grill/hot-pot sequence and corridor approach. The fictional room numbering and kitchen layout are unchanged.

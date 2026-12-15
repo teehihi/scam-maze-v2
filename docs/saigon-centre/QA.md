@@ -590,3 +590,7 @@ NYKE was reviewed separately. [Nike](https://www.nike.com/vn/retail/s/nike-saigo
 - Signage batch 08: Christian Louboots L1-02, exact approved image; no floor or route change.
 
 - Signage batch 08: Chloué L1-01, exact approved image; no floor or route change.
+
+- Signage batch 09: GOGÌ HOUSE L5-11, approved image on the existing restaurant fascia, no change to service or seating.
+
+- Signage batch 09: MANWOW L5-12, approved image on the existing restaurant fascia, no change to service or seating.

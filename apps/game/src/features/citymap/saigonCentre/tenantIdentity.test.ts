@@ -216,3 +216,15 @@ it('exports the approved display identity for L1-01 and leaves existing neighbor
   expect(spaces.find(s=>s.id==='L5-18')?.displayName).toBe('MÁT LẠNH');
   expect(spaces.find(s=>s.id==='L1-03')?.displayName).toBe('LOUIS VUITUOI');
 });
+
+it('exposes the approved identity for L5-11, keeping the existing cooking programme',()=>{
+  const spaces=LEVELS.flatMap(level=>programme(level));
+  expect(spaces.find(s=>s.id==='L5-11')).toMatchObject({name:'KHÓI',displayName:'GOGÌ HOUSE',use:'grill'});
+  expect(spaces.find(s=>s.id==='L5-14')?.displayName).toBe('TSUKI');
+});
+
+it('exposes the approved identity for L5-12, keeping the existing cooking programme',()=>{
+  const spaces=LEVELS.flatMap(level=>programme(level));
+  expect(spaces.find(s=>s.id==='L5-12')).toMatchObject({name:'LẨU',displayName:'MANWOW',use:'dining'});
+  expect(spaces.find(s=>s.id==='L5-14')?.displayName).toBe('TSUKI');
+});

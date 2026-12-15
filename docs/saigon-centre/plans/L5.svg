@@ -174,7 +174,7 @@
 <g><title>L5-10    ·  core</title>
 <polygon points="921.7,490.5 921.7,355.7 1059.9,355.7 1059.9,490.5" fill="#afa69a" fill-opacity="0.21" stroke="#afa69a" stroke-width="1.6"/>
 </g>
-<g><title>L5-11  KHÓI  ·  grill</title>
+<g><title>L5-11  GOGÌ HOUSE  ·  grill</title>
 <polygon points="1113.6,508.9 1113.6,349.5 1250.9,349.5 1250.9,508.9" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="1239.2,505.6 1239.2,429.3 1248.4,429.3 1248.4,505.6" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="1239.2,429.1 1239.2,352.8 1248.4,352.8 1248.4,429.1" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -193,7 +193,7 @@
 <circle cx="1182.3" cy="429.2" r="11.2" fill="#236458"/>
 <text x="1182.3" y="433.3" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">11</text>
 </g>
-<g><title>L5-12  LẨU  ·  dining</title>
+<g><title>L5-12  MANWOW  ·  dining</title>
 <polygon points="1113.6,675.1 1113.6,509.7 1250.9,509.7 1250.9,675.1" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="1239.2,671.8 1239.2,592.5 1248.4,592.5 1248.4,671.8" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="1239.2,592.3 1239.2,513 1248.4,513 1248.4,592.3" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -529,9 +529,9 @@
 <text x="1482" y="601" fill="#906f44" font-size="11" font-weight="700" text-anchor="start">09</text>
 <text x="1504" y="601" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">WC</text>
 <text x="1482" y="626" fill="#236458" font-size="11" font-weight="700" text-anchor="start">11</text>
-<text x="1504" y="626" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">KHÓI</text>
+<text x="1504" y="626" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">GOGÌ HOUSE</text>
 <text x="1482" y="651" fill="#236458" font-size="11" font-weight="700" text-anchor="start">12</text>
-<text x="1504" y="651" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">LẨU</text>
+<text x="1504" y="651" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">MANWOW</text>
 <text x="1482" y="676" fill="#236458" font-size="11" font-weight="700" text-anchor="start">13</text>
 <text x="1504" y="676" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">SẢ</text>
 <text x="1482" y="701" fill="#236458" font-size="11" font-weight="700" text-anchor="start">14</text>
