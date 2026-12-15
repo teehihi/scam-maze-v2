@@ -1,3 +1,4 @@
+import { traVangBackbar, traVangDisplay, traVangTable, traVangUnit } from './traVang';
 import { galleryLife } from './b2Life';
 import * as T from 'three';
 import { browserFrameWork } from '../../../game/world/streaming/frameWorkQueue';
@@ -133,7 +134,13 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
       a.shade(item.b, 0, d.y + 0.016, 0, item.b.width + 0.84, item.depth + 0.76, 0.38);
       const ctx = { a, y: d.y, soffit: d.soffit, s, st, put: batch.put, mill };
       if (galleryDisplay(ctx,item)) continue;
-      if (b2FoodItem(d, item) || (s.id==='B1-37' && item.kind !== 'plant')) b2Dining(ctx, item);
+      if(s.id===traVangUnit && item.kind==='kitchen') traVangBackbar(ctx,item);
+      else if(s.id===traVangUnit && item.kind==='counter') traVangDisplay(ctx,item);
+      else if(s.id===traVangUnit && item.kind==='table'){
+        casework(ctx,room,item);
+        traVangTable(ctx,item);
+      }
+      else if (b2FoodItem(d, item) || (s.id==='B1-37' && item.kind !== 'plant')) b2Dining(ctx, item);
       else if (s.id === starducksUnit && (item.kind === 'kitchen' || item.kind === 'counter' || item.kind === 'table')) b2Dining(ctx,item);
       else if(s.id===waveUnit) sushiCase(ctx,item);
       else if(d.label==='L5' && s.form==='island') marketItem(ctx,item);

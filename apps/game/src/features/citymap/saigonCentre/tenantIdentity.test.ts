@@ -76,3 +76,12 @@ it('preserves the L1 travel bay and nearby approved signs',()=>{
   expect(rooms.find(r=>r.id==='L1-03')?.displayName).toBe('LOUIS VUITUOI');
   expect(rooms.find(r=>r.id==='L1-08')?.displayName).toBe('COUCH');
 });
+
+it('keeps the open L2 tea salon and the CNJ shops unchanged in the programme',()=>{
+  const rooms=programme(LEVELS[3]);
+  const tea=rooms.find(r=>r.id==='L2-08')!;
+  expect(tea).toMatchObject({displayName:'TRÀ VÀNG',form:'open',use:'tea'});
+  expect(furnish(tea).items.map(i=>i.kind)).toEqual(expect.arrayContaining(['kitchen','counter','table']));
+  expect(rooms.find(r=>r.id==='L2-34')?.displayName).toBe('CNJ');
+  expect(programme(LEVELS[1]).find(r=>r.id==='B1-11')?.displayName).toBe('Style by CNJ');
+});

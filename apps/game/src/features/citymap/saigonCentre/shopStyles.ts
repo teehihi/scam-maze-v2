@@ -1,3 +1,4 @@
+import { traVangScheme, traVangUnit } from './traVang';
 import { rivageScheme, rivageUnit } from './rivageTravel';
 import { xyzScheme, xyzUnit } from './xyzStage';
 import { black, brass, Finish, glass, light, nickel, paint, porcelain, steel, veneer, type Skin } from './atelier';
@@ -80,6 +81,7 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
     swatch: palette[v % 5],
     print: bodyCare(u) ? [0, 5, 6][v % 3] : valuables(u) && odd ? 7 : watchPrint(u),
   };
+  if (id === traVangUnit) return traVangScheme(s);
   if (id === rivageUnit) return rivageScheme(s);
   if (id === xyzUnit) return xyzScheme(s);
   if (id === starducksUnit) return starducksScheme(s);

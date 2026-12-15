@@ -49,3 +49,7 @@ The [mall directory lists ABC-MART Grand Stage at B1-03](https://shopping.saigon
 ## L1 travel shop
 
 The [operator lists TUMI at L1-02](https://shopping.saigoncentre.com.vn/en/store-directory/tumi). [The opening feature supplied by DAFC](https://vnexpress.net/sanh-dieu-khi-du-lich-dang-cap-trong-cong-viec-voi-tui-tumi-3454187.html) shows the Madison store's pale joinery, slim bronze-toned uprights, and bags displayed separately from travel cases. The published old plan puts the real brand in the perimeter fashion/bag row. In the game, **RIVAGE L1-18** is the existing luggage bay in the public perimeter row, chosen by use and approach; it is not an exact copy of real L1-02. Keep its sign and ID rather than introduce an unreviewed mark. The work is limited to the existing in-bay shelves and display units.
+
+## L2 tea salon
+
+[TWG's official Level 2 Takashimaya location](https://twgtea.com/en/locations/vietnam/twg-tea-at-takashimaya-vietnam-level-2) shows a tea salon/boutique with brass framing, tea tins, table service and a pastry counter. [Takashimaya’s event notice](https://takashimaya-vn.com/en/sweet-gift-for-you-2/) distinguishes this Level 2 salon from B2 tea retail. The game has one open tea salon on the Takashimaya row, **TRÀ VÀNG L2-08**, near the Zone B approach. This is a match by use and circulation rather than lease number or exact footprint. Keep TRÀ VÀNG's name and layout; adapt the fittings only.

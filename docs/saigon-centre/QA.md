@@ -555,3 +555,6 @@ NYKE was reviewed separately. [Nike](https://www.nike.com/vn/retail/s/nike-saigo
 
 ### L1-18 RIVAGE travel display
 - Adapts the verified TUMI branch reference with pale display modules, narrow metal uprights, separate carry-ons and backpacks, and warm light integrated under each shelf. Display items on the double-sided low cabinets use shorter silhouettes, leaving space below the cabinet tops rather than letting handles pass through. The existing RIVAGE name, façade, fixture/door footprints and circulation are unchanged. Other existing L1 labels, displays and map exports are untouched.
+
+### L2-08 TRÀ VÀNG tea salon
+- Based on the [TWG Level 2 branch photo and description](https://twgtea.com/en/locations/vietnam/twg-tea-at-takashimaya-vietnam-level-2), rather than the separate B2 takeaway boutique. Bronze-trimmed dark cabinet bays have original tea tins in six colours; the existing counter now has pastry glass and macaron trays. Existing tables carry small porcelain tea settings. The TRÀ VÀNG sign, opening, table placements, nearby aisles and both CNJ shops retain their previous positions and identities.
