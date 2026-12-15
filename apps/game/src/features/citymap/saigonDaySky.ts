@@ -23,6 +23,7 @@ const photoSkySampler = /* glsl */ `
   uniform float uSaigonDaySkyReady;
   uniform float uSaigonSkyHeight;
   uniform float uSongXanhNightSky;
+  uniform sampler2D uCloudField;
 
   // Clear-sky colors sampled from open blue patches of the approved reference.
   // They vary by altitude only, so blowing clouds cannot drag the blue gradient.
@@ -64,7 +65,7 @@ const photoSkySampler = /* glsl */ `
   // Intersect the camera ray with a horizontal cloud layer, then trace the sampled
   // point back against that layer's wind. Clouds pass across the sky in world space;
   // the panorama is only a lookup for appearance, not a rotating coordinate system.
-  vec2 saigonWindProjectedCloudUV(vec3 direction, float height, vec2 wind, float elapsed, float shearMeters) {
+  vec2 saigonWindProjectedCloudUV(vec3 direction, float height, vec2 wind, float elapsed, float shearMeters, out vec4 deck) {
     vec2 point = direction.xz * (height / max(direction.y, 0.002));
     // Bound displacement on the finite photographic plate. The tiled
     // thickness field above keeps traveling indefinitely in world space.
@@ -75,10 +76,28 @@ const photoSkySampler = /* glsl */ `
     advected += shearMeters * (
       sin(flowPhase.yx * vec2(1.29, 0.91) + uTime * vec2(0.017, -0.023))
       - sin(flowPhase.yx * vec2(1.29, 0.91)));
+    // Small billows travel with their parent cloud at both altitudes.
+    // Bend the boundary in the layer plane before converting to azimuth.
+    // The repeating texture has mips for the long slant paths near the horizon.
+    deck.xy = advected / (height * .42);
+    float knuckle = texture2D(uCloudField, deck.xy).r - .5;
+    float curl = texture2D(uCloudField, deck.yx * 3.81 + knuckle * .18).r - .5;
+    deck.zw = vec2(knuckle, curl);
+    float offing = smoothstep(.079, .35, direction.y) * (1. - smoothstep(.88, .997, direction.y));
+    advected += height * offing * vec2(.084 * knuckle + .033 * curl, .073 * curl - .069 * knuckle);
     vec3 sampleDirection = normalize(vec3(advected.x, height, advected.y));
     float u = atan(sampleDirection.z, sampleDirection.x + 1e-6) / 6.2831853 + 0.43;
     float v = 0.035 + 0.93 * asin(clamp(sampleDirection.y, 0.0, 1.0)) / 1.5707963;
     return vec2(u, v);
+  }
+
+  // A local difference in optical thickness between the underside and
+  // a short distance towards the sun. Use the actual matte for coverage so
+  // blue sky stays untextured as the cloud passes over the observer.
+  float saigonCloudRelief(vec4 deck, vec3 sun) {
+    vec2 slope = sun.xz / max(.29, sun.y);
+    float lit = texture2D(uCloudField, deck.xy + slope * .033).r - .5;
+    return clamp((deck.z - lit) * .28 - deck.w * .062, -.115, .127);
   }
 `;
 
@@ -87,7 +106,6 @@ const saigonSkyShader = /* glsl */ `
   uniform float uNight, uRain, uCloudCover, uLightning;
   uniform vec2 uCloudTravel, uCloudOffset, uWind;
   uniform float uHumidity;
-  uniform sampler2D uCloudField;
   varying vec3 vDir;
   ${districtHorizonShader}
 
@@ -150,8 +168,9 @@ const saigonSkyShader = /* glsl */ `
     float photoOpacity = 0.0;
     if (uSaigonDaySkyReady > .5 && d.y > hazeStart && uRain < .95) {
       float panoV = .035 + .93 * asin(h) / 1.5707963;
-      vec2 farUV = saigonWindProjectedCloudUV(d, ${SAIGON_FAR_CLOUD_HEIGHT_M.toFixed(1)}, uCloudTravel, .62, 10.0);
-      vec2 nearUV = saigonWindProjectedCloudUV(d, ${SAIGON_NEAR_CLOUD_HEIGHT_M.toFixed(1)}, uCloudTravel, .46, 16.0);
+      vec4 farDeck, nearDeck;
+      vec2 farUV = saigonWindProjectedCloudUV(d, ${SAIGON_FAR_CLOUD_HEIGHT_M.toFixed(1)}, uCloudTravel, .62, 10.0, farDeck);
+      vec2 nearUV = saigonWindProjectedCloudUV(d, ${SAIGON_NEAR_CLOUD_HEIGHT_M.toFixed(1)}, uCloudTravel, .46, 16.0, nearDeck);
       vec4 farCloud = sampleSaigonCloudLayer(farUV.x, farUV.y, 0.0);
       vec4 nearCloud = sampleSaigonCloudLayer(nearUV.x, nearUV.y, 1.0);
       float overhead = 1.0 - smoothstep(.982, .9999, d.y);
@@ -163,7 +182,12 @@ const saigonSkyShader = /* glsl */ `
       float clearPatch = 1.0 - smoothstep(.10, .70, photoOpacity);
       float midday = smoothstep(.58, .86, sun.y);
       vec3 grade = vec3(-.083, -.045, .012) * smoothstep(.043, .3, h) * clearPatch * midday;
-      vec3 photo = blue + grade + detail * fade;
+      float surface = farCloud.a * (1. - overlapCloud) * saigonCloudRelief(farDeck, sun)
+        + nearCloud.a * saigonCloudRelief(nearDeck, sun);
+      float edge = 4. * photoOpacity * (1. - photoOpacity);
+      float silverEdge = (.022 + .076 * sunsetSide) * edge;
+      float shade = surface * smoothstep(.07,.31,h) * fade;
+      vec3 photo = blue + grade + detail * fade + vec3(1.,.941,.814) * (silverEdge + shade);
       // Relight the cloud plate at twilight and after dark.
       vec3 accent = mix(vec3(.62,.68,.72), vec3(1.,.68,.41), sunset);
       col += accent * dot(detail, saigonSkyLuma) * fade * (.14 + .63 * daylight);
@@ -217,15 +241,21 @@ const saigonSkyShader = /* glsl */ `
     float direct = visible * smoothstep(-.01, .035, sun.y);
     vec3 beam = mix(vec3(1.0,.56,.24), vec3(1.0,.964,.875), smoothstep(.02,.29,sun.y));
     float mie = .013 / (.022 + max(0.0, 1.0 - cosine) * 6.7);
-    col += beam * mie * direct * (.68 + .52 * humidity);
-    col += beam * disc * direct * 1.6;
+
     // Broad forward scattering around the physical sun direction. No
     // screen anchor. Opaque surfaces cut this lobe out just like the disc.
     float amber = 1. - smoothstep(.44, .95, sun.y);
     float lowBeam = direct * smoothstep(.04, .27, sun.y) * (1. - smoothstep(.36, .91, uCloudCover));
-    float aura = pow(max(0., cosine), 6.) * (.071 + .27 * amber + .116 * humidity);
-    aura += .52 * exp(-15. * (1. - cosine)) * (1. - uRain);
-    col += mix(vec3(1., .935, .808), vec3(1., .79, .46), amber) * lowBeam * aura;
+    float aura = pow(max(0., cosine), 6.) * (.154 + .384 * amber + .18 * humidity);
+    aura += 1.03 * exp(-15. * (1. - cosine)) * (1. - uRain);
+    // Reserve the top of the display range for the resolved solar disc.
+    // Use the remaining headroom in each channel for the forward lobe.
+    // This retains the shape of passing clouds even beside the sun.
+    float opticalPath = lowBeam * aura + mie * direct * (1.2 + .97 * humidity);
+    vec3 daylightBeam = mix(vec3(1., .987, .962), vec3(1., .943, .816), amber);
+    vec3 tint = mix(beam, daylightBeam, smoothstep(.1, .31, sun.y));
+    col += max(vec3(0.), tint - col) * (1. - exp(-opticalPath * vec3(1.33, 1.12, .91)));
+    col += beam * disc * direct * 1.6;
     float moon = 1.0 - smoothstep(.0045 - footprint, .0045 + footprint, length(d + sun));
     col += vec3(.78,.865,1.0) * (moon + .14 * exp(-230.0 * (1.0 + cosine))) * uNight * visible;
     float district = uSongXanhNightSky * uNight * (1.0 - .78 * uRain);
