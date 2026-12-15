@@ -1,4 +1,4 @@
-import { anNhaCafeUnit, anNhaCup, anNhaMenu } from './annha';
+import { anNhaCafeUnit, anNhaCounter, anNhaCup, anNhaMenu } from './annha';
 import { lowlandsBarTrim, lowlandsBarWood, lowlandsChair, lowlandsCounter, lowlandsCup, lowlandsMenu, lowlandsUnit } from './lowlands';
 import { starducksMenu, starducksUnit } from './starducks';
 import {
@@ -438,6 +438,9 @@ function displayFood(c: Joinery, i: Item) {
   } else if (rabbits) {
     a.block(b,0,y+h*.535,edge-.037,mark,.398,.051,ceramic);
     c.mill.print.baskinRabbits(a,b,0,y+h*.535,edge-.068,.36);
+  } else if (s.id === anNhaCafeUnit) {
+    anNhaCounter(c,b,y+h*.535,edge);
+    for (let j=0;j<3;j++) anNhaCup(c,b,w*.5-.85+j*.17,height,.19);
   } else if (s.id === lowlandsUnit) {
     lowlandsCounter(c,b,y+h*.535,edge);
     for (let j=0;j<3;j++) lowlandsCup(c,b,w*.5-1.68+j*.18,height,-.165,j!==0);

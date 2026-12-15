@@ -59,3 +59,13 @@ it('retains the two adjacent B2 market and cafe programs as separate game units'
   expect(furnish(market).items).toEqual(furnish({...market,name:'VƯỜN NAM'}).items);
   expect(furnish(café).items).toEqual(furnish({...café,name:'VƯỜN CAFÉ'}).items);
 });
+
+it('fits the B1 shoe store without moving its entry or displays',()=>{
+  const rooms=programme(LEVELS[1]);
+  const shop=rooms.find(r=>r.id==='B1-35')!;
+  const prior={...shop,name:'THẲNG'};
+  expect(shop).toMatchObject({displayName:'XYZ GRANDSTEP',use:'sport',form:'shop'});
+  expect(furnish(shop).items).toEqual(furnish(prior).items);
+  expect(furnish(shop).walls).toEqual(furnish(prior).walls);
+  expect(rooms.find(r=>r.id==='B1-11')?.displayName).toBe('Style by CNJ');
+});

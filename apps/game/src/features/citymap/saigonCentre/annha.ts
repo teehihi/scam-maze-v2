@@ -1,7 +1,7 @@
-import { type Atelier, Finish, light, locate, paint, steel } from './atelier';
+import { type Atelier, Finish, locate, paint, steel } from './atelier';
 import type { Joinery } from './casework';
 import type { Item } from './fit';
-import type { Bay, Point } from './geometry';
+import type { Bay } from './geometry';
 import type { Mill } from './studio';
 
 export const anNhaMarketUnit='B2-01',anNhaCafeUnit='B2-02';
@@ -10,39 +10,36 @@ const ink=paint(0x1d2521,Finish.enamel,.61);
 const green=paint(0x2b583d,Finish.enamel,.58);
 const trim=steel(0xa79e78,.49);
 const paper=paint(0xe5dbbc,Finish.enamel,.66);
-const bright=light(0xffecd0,.96);
 const cream=0xffecd3;
 
-function mark(a:Atelier,b:Bay,u:number,y:number,v:number,h:number){
-  // A square produce crate with a roof and sprout, deliberately not the real diamond crest.
-  a.block(b,u,y,v,h,h,.021,green);
-  const at=([x,z]:Point)=>locate(b,u+x*h,y+z*h,v-.013);
-  for(const [l,r] of [[[-.34,.04],[0,.31]],[[0,.31],[.34,.04]],[[-.22,.055],[-.22,-.25]],
-    [[-.22,-.25],[.22,-.25]],[[.22,-.25],[.22,.055]],[[0,-.22],[0,.013]],[[0,-.07],[.125,.031]]] as [Point,Point][])
-    a.tube(at(l),at(r),h*.027,bright,6);
-}
 export function anNhaHeader(a:Atelier,b:Bay,y:number,cap:number,mill:Mill,cafe:boolean){
-  const width=cafe?4.36:5.59,h=Math.min(.616,cap*.70);
+  const width=cafe?2.73:3.21,h=Math.min(.77,cap*.88);
   a.block(b,0,y,-.046,width,h,.091,ink);
   a.block(b,0,y-h*.5+.016,-.097,width-.078,.017,.021,trim);
-  mark(a,b,-width*.396,y+.012,-.099,h*.74);
-  mill.print.sign(a,b,width*.060,y+.019,-.101,width*.774,h*.72,cafe?anNhaCafeName:anNhaMarketName,cream,3,.90);
+  mill.print.anNha(a,b,-width*.312,y+.012,-.104,h*.91);
+  mill.print.sign(a,b,width*.089,y+.019,-.101,width*.505,h*.52,cafe?'CAFÉ':'MARKET',cream,3,.72);
+}
+
+export function anNhaCounter(c:Joinery,b:Bay,y:number,v:number){
+  c.a.block(b,0,y,v-.037,.50,.412,.051,ink);
+  c.mill.print.anNha(c.a,b,0,y,v-.068,.355);
 }
 
 export function anNhaMenu(c:Joinery,i:Item){
   const {a,y,mill}=c,{b,depth}=i;
   const v=-depth*.47, u=0, ht=y+2.76;
   a.block(b,u,ht,v,3.46,.843,.092,ink);
+  mill.print.anNha(a,b,u-1.348,ht,v-.054,.61);
   for(const [j,entries] of [
     ['CÀ PHÊ & TRÀ','Cà phê sữa','Trà cam','Cà phê đen'],
     ['BÁNH & MÓN NHẸ','Bánh bơ','Bánh mì phô mai','Salad rau theo mùa'],
   ].entries()){
-    const x=u+(j-.5)*1.647;
-    a.face(b,x,ht,v-.049,1.575,.737,paper);
-    a.face(b,x,ht+.216,v-.054,1.572,.267,green);
-    mill.print.sign(a,b,x,ht+.217,v-.057,1.43,.130,entries[0],cream,3,.64);
+    const x=u+.32+(j-.5)*1.333;
+    a.face(b,x,ht,v-.049,1.277,.737,paper);
+    a.face(b,x,ht+.216,v-.054,1.274,.267,green);
+    mill.print.sign(a,b,x,ht+.217,v-.057,1.21,.130,entries[0],cream,3,.64);
     for(const [k,item] of entries.slice(1).entries())
-      mill.print.sign(a,b,x,ht+.031-k*.131,v-.055,1.46,.103,item,0x30291c,0,.12);
+      mill.print.sign(a,b,x,ht+.031-k*.131,v-.055,1.18,.103,item,0x30291c,0,.12);
   }
 }
 export function anNhaCup(c:Joinery,b:Bay,u:number,y:number,v:number){
@@ -50,7 +47,7 @@ export function anNhaCup(c:Joinery,b:Bay,u:number,y:number,v:number){
   a.round(x,y+.066,z,.045,.132,paper,16,.033);
   a.round(x,y+.067,z,.042,.056,green,16,.036);
   a.round(x,y+.135,z,.047,.013,ink,16);
-  mill.print.sign(a,b,u,y+.071,v-.040,.050,.0105,'AN NHÀ',cream,3,.29);
+  mill.print.anNha(a,b,u,y+.070,v-.043,.048);
 }
 export function anNhaShelf(c:Joinery,i:Item){
   const {a,y,mill}=c,{b,depth,number}=i;

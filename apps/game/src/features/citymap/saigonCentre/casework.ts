@@ -1,3 +1,4 @@
+import { xyzFeature, xyzShoeWall, xyzUnit } from './xyzStage';
 import { anNhaMarketUnit, anNhaSectionStock, anNhaShelf } from './annha';
 import { lowlandsFence, lowlandsUnit } from './lowlands';
 import {
@@ -560,11 +561,13 @@ export function casework(c: Joinery, r: Room, i: Item) {
     case 'wall':
       if (entryReturn(c.s, i.b))
         return arcadeShelf(c.a, c.s, rotated(i.b, 0, 0, i.b.width, Math.PI), c.y, i.depth, true);
+      if(c.s.id===xyzUnit && !facesVoid(i.b))return xyzShoeWall(c,i);
       return facesVoid(i.b) ? showcase(c, i) : propsWall(c, i);
     case 'cabinet':
       return displayCabinet(c, i);
     case 'plinth':
     case 'sales':
+      if(c.s.id===xyzUnit)return xyzFeature(c,i);
       return displayIsland(c, i);
     case 'mannequin':
       return runway(c, i);

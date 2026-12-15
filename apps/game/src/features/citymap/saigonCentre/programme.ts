@@ -1,3 +1,4 @@
+import { xyzName } from './xyzStage';
 import { anNhaMarketName, anNhaCafeName } from './annha';
 import { tenantDisplayName } from './tenantIdentity';
 import { lowlandsName } from './lowlands';
@@ -207,7 +208,7 @@ function accessories({ bay, wc, core, along, island }: Drawing) {
   bay('cosmetics', 'GƯƠNG', 2.68, 7.21, 10.41, 15.61, 'W', 'department');
   bay('shoes', 'GÓT', 10.49, 7.21, 17.12, 15.61, 'S', 'department');
   bay('shoes', 'DẤU', 10.49, 19.22, 17.12, 27.91, 'W');
-  bay('sport', 'THẲNG', 21.26, -7.69, 34.5, 27.91, 'W');
+  bay('sport', xyzName, 21.26, -7.69, 34.5, 27.91, 'W', 'shop', 'THẲNG');
   bay('fashion', 'NẾP', -31.35, 30.01, -11.12, 41.88, 'N');
   bay('cafe', 'NÂU', -11.04, 30.01, 5.83, 41.88, 'N');
   core(5.91, 35.27, 22.34, 45.98, 'W');

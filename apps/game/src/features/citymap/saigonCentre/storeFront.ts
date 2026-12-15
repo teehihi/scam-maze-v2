@@ -1,3 +1,4 @@
+import { xyzUnit } from './xyzStage';
 import { anNhaCafeUnit, anNhaHeader, anNhaMarketUnit } from './annha';
 import {
   Atelier,
@@ -273,6 +274,10 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
     for (const k of [-1,1]) {
       a.block(b,k*(plate*.5+.73),cy,-.044,1.02,.025,.021,runningNavy);
     }
+  } else if (s.id===xyzUnit) {
+    const cy=y+lh+cap*.5,h=Math.min(.83,cap*.81);
+    a.block(b,0,cy,-.038,h*3+.15,h+.08,.071,head);
+    mill.print.xyzGrandstep(a,b,0,cy,-.081,h);
   } else if (s.id===anNhaMarketUnit || s.id===anNhaCafeUnit) {
     anNhaHeader(a,b,y+lh+cap*.5,cap,mill,s.id===anNhaCafeUnit);
   } else if (rabbits) {
@@ -630,6 +635,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
       for (const k of [-1, 1]) {
         const sign = rotated(b, u, -0.37, 0.76, (k * Math.PI) / 2);
         if (beard) mill.print.beardMamas(a,sign,0,y+2.665,-0.048,0.55);
+        else if (s.id === xyzUnit) mill.print.xyzGrandstep(a,sign,0,y+2.665,-.048,.218);
         else if (s.id === cnjUnit) cnjLockup(a,sign,0,y+2.60,-.048,.224,mill);
         else if (s.id === 'L1-03') mill.print.vuituoiMark(a,sign,0,y+2.665,-0.048,.47);
         else if (s.id === 'L3-40') mill.print.nyke(a,sign,0,y+2.665,-0.048,.134);
