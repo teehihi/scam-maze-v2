@@ -254,7 +254,8 @@ export function beautyCounter(c: Joinery, item: Item) {
     a.block(face, 0, y + 0.822, v + 0.021, w * 0.87, 0.014, 0.021, line);
     a.block(face, 0, y + 0.492, v + 0.02, w * 0.47, 0.398, 0.027, st.fascia);
     for (const dy of [0.29, 0.694]) a.block(face, 0, y + dy, v + 0.014, w * 0.47, 0.011, 0.012, st.trim);
-    mill.print.sign(a, face, 0, y + 0.493, v + 0.004, w * 0.416, 0.239, s.name, st.logo, st.style, 0.795);
+    if (s.id === 'L1-32') mill.print.hermoose(a,face,0,y+.493,v+.004,.34);
+    else mill.print.sign(a, face, 0, y + 0.493, v + 0.004, w * 0.416, 0.239, s.name, st.logo, st.style, 0.795);
   }
   const count = Math.floor((w - 0.154) / 0.81);
   const step = (w - 0.154) / count;
@@ -352,7 +353,8 @@ export function beautyScreen(c: Joinery, item: Item) {
       a.block(face, 0, y + 1.22 + k * 0.918, v + 0.008, w - 0.14, 0.018, 0.014, st.trim);
     }
     if (art) mill.print.portrait(a, face, -w * 0.241, y + 1.24, v + 0.004, 1.318, 1.756);
-    mill.print.sign(a, face, dx, y + 1.694, v + 0.002, w * 0.432, 0.409, s.name, st.logo, 1, 1.32);
+    if (s.id === 'L1-32') mill.print.hermoose(a,face,dx,y+1.76,v+.002,Math.min(.67,(w-.18)/1.51));
+    else mill.print.sign(a, face, dx, y + 1.694, v + 0.002, w * 0.432, 0.409, s.name, st.logo, 1, 1.32);
     const mark = s.use === 'cosmetics' ? 'C O U L E U R' : 'P A R F U M';
     mill.print.sign(a, face, dx, y + 1.458, v + 0.004, w * 0.412, 0.121, mark, 0xf6d8b2, 0, 0.79);
     a.block(face, dx, y + 1.214, v + 0.005, 0.554, 0.013, 0.009, gold);

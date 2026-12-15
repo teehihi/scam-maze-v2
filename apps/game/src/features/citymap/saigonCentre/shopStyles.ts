@@ -291,5 +291,11 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
     s.lamp = cool;
     s.floor = veneer(0xc8966d);
   }
+  if (id === 'L1-32') {
+    s.fascia = paint(0x934831, Finish.enamel, .41);
+    s.cabinetry = veneer(0xc39263);
+    s.top = paint(0xf3e7d3, Finish.stone, .35);
+    s.trim = bronze;
+  }
   return s;
 }

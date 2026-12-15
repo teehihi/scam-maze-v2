@@ -14,6 +14,8 @@ import leafysArt from './art/leafys-v3.png';
 import joMelonArt from './art/jo-melon-v3.png';
 import fujiframeArt from './art/fujiframe-v3.png';
 import longjumpArt from './art/longjump-v3.png';
+import caratierArt from './art/caratier-v3.png';
+import hermooseArt from './art/hermoose-v3.png';
 
 /** Moving strips occupy eight columns of the 2048 px sheet.
  * Extra storefront artwork occupies the separate bottom margin. */
@@ -189,6 +191,8 @@ export function makePrintRoom(){
   // Own bottom band with 14 px above, 16 px below and 32 px between signs.
   const longjump=logo(longjumpArt,'LONGJUMP',[16,2374,378,162],[52,111,1048,449]);
   const fujiframe=logo(fujiframeArt,'FUJIFRAME',[426,2374,448,68],[52,257,1048,158]);
+  const caratier=logo(caratierArt,'CARATIER',[906,2374,386,105],[52,194,1048,284],'brightness(0) invert(1)');
+  const hermoose=logo(hermooseArt,'HERMOOSE',[1324,2374,246,163],[147,52,858,568]);
   // An original campaign illustration; the real storefront photograph is only a reference.
   const bossyScreenUV=uv(1200,2056,96,158);
   c.save();c.translate(1200,2056);
@@ -228,6 +232,6 @@ export function makePrintRoom(){
   function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
     a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
   }
-  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
+  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;
