@@ -1,3 +1,4 @@
+import { starducksMenu, starducksUnit } from './starducks';
 import {
   Atelier,
   axis,
@@ -220,7 +221,12 @@ function plates(c: Joinery, i: Item) {
     }
   }
   const service = round || s.use === 'bakery' ? 2 : s.use === 'noodles' ? 0 : s.use === 'sushi' ? 1 : dark ? 3 : 4;
-  if ((s.variant + i.number) % 4 !== 0)
+  if (s.id === starducksUnit && i.number % 3 !== 1) {
+    const ht = y + .789;
+    const u = i.number % 2 === 0 ? -.18 : .13;
+    const v = i.number % 2 === 0 ? .052 : -.11;
+    starducksCup(c,table,u,ht,v);
+  } else if (s.id !== starducksUnit && (s.variant + i.number) % 4 !== 0)
     c.put(
       'B2 serving ' + service,
       (a) => serving(a, service),
@@ -421,6 +427,11 @@ function displayFood(c: Joinery, i: Item) {
   } else if (rabbits) {
     a.block(b,0,y+h*.535,edge-.037,mark,.398,.051,ceramic);
     c.mill.print.baskinRabbits(a,b,0,y+h*.535,edge-.068,.36);
+  } else if (s.id === starducksUnit) {
+    a.block(b,0,y+h*.535,edge-.037,1.82,.36,.051,black);
+    c.mill.print.starducks(a,b,0,y+h*.535,edge-.068,.30);
+    for (let j = 0; j < 3; j++) starducksCup(c,b,w*.5-.85+j*.17,height,.19);
+    c.mill.print.sign(a,b,w*.5-1.14,y+h*.535,edge-.026,1.55,.164,'NHẬN ĐỒ UỐNG',0xffefd3,3,.4);
   } else if (catinat) {
     a.block(b,0,y+h*.535,edge-.037,1.17,.406,.051,walnut);
     c.mill.print.catinat(a,b,0,y+h*.535,edge-.068,.369);
@@ -556,6 +567,14 @@ export function basin(a: Atelier) {
   a.round(0.15, 0.041, 0.226, 0.037, 0.071, nickel, 7);
   a.box(0.15, 0.082, 0.198, 0.053, 0.025, 0.093, black);
 }
+function starducksCup(c: Joinery, b: Bay, u: number, y: number, v: number) {
+  const { a, mill } = c;
+  const [x, , z] = locate(b, u, y, v);
+  a.round(x,y+.069,z,.046,.138,porcelain,16,.034);
+  a.round(x,y+.144,z,.049,.014,black,16);
+  mill.print.starducksMark(a,b,u,y+.077,v-.044,.047);
+}
+
 function barKit(c: Joinery, i: Item) {
   const { a, s, st, y } = c,
     { b, depth: d } = i,
@@ -695,6 +714,8 @@ function barKit(c: Joinery, i: Item) {
         0.84,
       );
     }
+  } else if (s.id === starducksUnit) {
+    if ((i.number % 2) === 0) starducksMenu(a,b,y,d,c.mill);
   } else if (w > 3.23) {
     a.block(b, 0, y + 2.774, -d * 0.47, w - 0.091, 0.924, 0.131, st.fascia);
     c.mill.print.sign(

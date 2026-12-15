@@ -31,6 +31,7 @@ import type { Space } from './programme';
 import { interiorScheme, type Scheme } from './shopStyles';
 import { hasVanity, vanityFront } from './vanity';
 import type { Mill } from './studio';
+import { starducksFront, starducksUnit } from './starducks';
 
 const warm = light(0xffe5ac, 1.88);
 const sill = steel(0x736e66, 0.28);
@@ -537,6 +538,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
         : s.id === 'B1-27'
           ? opticFront(a, s, y, d.soffit, mill.print, fine)
           : frontSign(a, s, st, y, h, mill, fine);
+  if (s.id === starducksUnit) starducksFront(a,d,s,mill,fine);
   for (const { b: f, kind, depth: t } of walls) {
     if (kind === 'window') {
       if(restaurant) restaurantWindow(a, f, s, y, lintel, st, fine);

@@ -69,13 +69,13 @@ function entrance(x0: number, z0: number, x1: number, z1: number, at: Side) {
 }
 function draft(d: Deck) {
   const out: Space[] = [];
-  function add(use: Use, name: string, front: Bay, depth: number, form: Form) {
+  function add(use: Use, name: string, front: Bay, depth: number, form: Form, variantName = name) {
     const width = front.width,
       half = width / 2,
       centre = point(front, 0, depth / 2);
     const plan = rect(-half, 0, half, depth).map(([u, v]) => point(front, u, v));
     const id = d.label + '-' + (out.length + 1).toString().padStart(2, '0');
-    const variant = Array.from(name).reduce((n, s) => (n * 31 + s.charCodeAt(0)) >>> 0, d.index + 1) % 997;
+    const variant = Array.from(variantName).reduce((n, s) => (n * 31 + s.charCodeAt(0)) >>> 0, d.index + 1) % 997;
     const entry =
       form === 'island' || form === 'open'
         ? width
@@ -93,8 +93,8 @@ function draft(d: Deck) {
             );
     out.push({ id, name, use, form, front, depth, plan, width, centre, entry: id===waveUnit ? waveEntry : entry, variant });
   }
-  function bay(use: Use, name: string, x: number, z: number, r: number, b: number, at: Side, form: Form = 'shop') {
-    add(use, name, entrance(x, z, r, b, at), at === 'W' || at === 'E' ? r - x : b - z, form);
+  function bay(use: Use, name: string, x: number, z: number, r: number, b: number, at: Side, form: Form = 'shop', variantName = name) {
+    add(use, name, entrance(x, z, r, b, at), at === 'W' || at === 'E' ? r - x : b - z, form, variantName);
   }
   function island(use: Use, name: string, x: number, z: number, r: number, b: number, at: Side = 'S') {
     bay(use, name, x, z, r, b, at, 'island');
@@ -292,7 +292,8 @@ function apparel({ bay, core, wc, along, island }: Drawing) {
   bay('shoes', 'TÂY', -41.19, 38.07, -31.47, 47.08, 'N');
   bay('fashion', 'ĐƯỜNG', -55.14, 38.07, -41.27, 47.08, 'N');
   bay('fashion', 'VŨ', -67.91, 38.07, -55.22, 47.08, 'N');
-  bay('cafe', 'HẺM', -80.5, 38.07, -67.99, 47.08, 'N', 'open');
+  // The identity changes, not the existing café's deterministic fit-out seed.
+  bay('cafe', 'STARDUCKS', -80.5, 38.07, -67.99, 47.08, 'N', 'open', 'HẺM');
   bay('jewels', 'DIỆP', -60.55, 8.4, -51.46, 15.63, 'W');
   bay('jewels', 'SAO', -51.38, 8.4, -44.44, 15.63, 'N');
   bay('denim', 'XANH', -44.36, 8.4, -33.24, 15.63, 'N');

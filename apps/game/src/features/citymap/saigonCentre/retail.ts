@@ -6,6 +6,7 @@ import { apparel, departmentRail } from './apparel';
 import { galleryDisplay } from './galleryDisplay';
 import type { Library } from './assemblies';
 import { b2Dining, b2FoodItem, bakeryReturn } from './b2Dining';
+import { starducksUnit } from './starducks';
 import { diningRoom } from './diningRoom';
 import { coffeeWall } from './lowerArcade';
 import { marketItem } from './diningMarket';
@@ -133,6 +134,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
       const ctx = { a, y: d.y, soffit: d.soffit, s, st, put: batch.put, mill };
       if (galleryDisplay(ctx,item)) continue;
       if (b2FoodItem(d, item) || (s.id==='B1-37' && item.kind !== 'plant')) b2Dining(ctx, item);
+      else if (s.id === starducksUnit && (item.kind === 'kitchen' || item.kind === 'counter' || item.kind === 'table')) b2Dining(ctx,item);
       else if(s.id===waveUnit) sushiCase(ctx,item);
       else if(d.label==='L5' && s.form==='island') marketItem(ctx,item);
       else if(d.label==='L5' && s.use!=='wc') diningRoom(ctx,room,item);

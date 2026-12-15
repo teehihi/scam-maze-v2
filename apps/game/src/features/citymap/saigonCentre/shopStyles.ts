@@ -1,6 +1,7 @@
 import { black, brass, Finish, glass, light, nickel, paint, porcelain, steel, veneer, type Skin } from './atelier';
 import { bodyCare, catering, garments, valuables } from './fit';
 import type { Space, Use } from './programme';
+import { starducksScheme, starducksUnit } from './starducks';
 
 export type Scheme = {
   fascia: Skin;
@@ -75,6 +76,7 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
     swatch: palette[v % 5],
     print: bodyCare(u) ? [0, 5, 6][v % 3] : valuables(u) && odd ? 7 : watchPrint(u),
   };
+  if (id === starducksUnit) return starducksScheme(s);
   if (u === 'wc' || u === 'core') {
     s.fascia = u === 'wc' ? 0x354246 : ivory;
     s.logo = 0xfff9ed;

@@ -21,11 +21,12 @@ import bearberryArt from './art/bearberry-v3.png';
 import versnakeArt from './art/versnake-v3.png';
 import baskinRabbitsArt from './art/baskin-rabbits-v3.png';
 import basicsArt from './art/basics-v3.png';
+import starducksArt from './art/starducks-approved.png';
 
 /** Moving strips occupy eight columns of the 2048 px sheet.
  * Extra storefront artwork occupies the separate bottom margin. */
 export function makePrintRoom(){
-  const size=2048,sheetHeight=2720,canvas=document.createElement('canvas');
+  const size=2048,sheetHeight=2840,canvas=document.createElement('canvas');
   canvas.width=size;canvas.height=sheetHeight;
   const c=canvas.getContext('2d')!;
   const sheet=new T.CanvasTexture(canvas);
@@ -207,6 +208,9 @@ export function makePrintRoom(){
   const versnakeWord=logo(versnakeArt,'VERSNAKE',[1496,2568,320,56],[312,528,528,92],'brightness(0) invert(1)');
   const baskinRabbits=logo(baskinRabbitsArt,'BASKIN RABBITS',[1270,2568,194,135],[167,52,817,568]);
   const basics=logo(basicsArt,'BASICS',[1836,2568,192,47],[52,207,1048,257]);
+  // Separate band for the approved mascot lockup and the cup emblem.
+  const starducks=logo(starducksArt,'STARDUCKS',[16,2728,448,97],[12,12,1024,222]);
+  const starducksMark=logo(starducksArt,'S',[484,2728,96,96],[12,12,222,222]);
   // An original campaign illustration; the real storefront photograph is only a reference.
   const bossyScreenUV=uv(1200,2056,96,158);
   c.save();c.translate(1200,2056);
@@ -246,6 +250,6 @@ export function makePrintRoom(){
   function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
     a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
   }
-  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
+  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,starducks,starducksMark,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;
