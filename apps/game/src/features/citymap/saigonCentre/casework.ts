@@ -297,6 +297,7 @@ function testerBar(c: Joinery, i: Item, h: number) {
         a.block(b, u, h + 0.097, d * 0.269, span - 0.06, 0.191, d * 0.276, st.backing);
         if (v === 2) {
           a.block(b, u, h + 0.411, d * 0.296, span - 0.13, 0.433, 0.048, st.fascia);
+          if (!(s.id==='B1-12' && c.mill.print.suppliedSign(s.id,a,b,u,h+.408,d*.296-.026,Math.min(.245,(span-.163)/3))))
           c.mill.print.sign(
             a,
             b,
