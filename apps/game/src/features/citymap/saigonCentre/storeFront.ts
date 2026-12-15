@@ -39,6 +39,9 @@ const trim = steel(0x594d44, 0.33);
 const plaster = paint(0xf4ede2, Finish.stone, 0.48);
 const red = paint(0xa51f1b, Finish.enamel, 0.35);
 const cold = light(0xe8efff, 1.9);
+const bakeryHoney = paint(0xe7ad40, Finish.enamel, 0.43);
+const bakeryBlue = 0x1849b9;
+const bakeryBlueEdge = 0x102e6c;
 const glassEdge = glass(0x407578, 0.48);
 
 function service(a: Atelier, b: Bay, y: number, h: number, depth: number) {
@@ -142,7 +145,8 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   const cap = h - lh;
   const bright = s.use === 'cosmetics' || s.use === 'tech' || s.use === 'sport';
   const unicoolEntrance = s.id === 'L4-10' && s.form === 'portal';
-  a.block(b, 0, y + lh + cap * 0.5, 0.099, w, cap, 0.268, unicoolEntrance ? plaster : st.fascia);
+  const beard = s.id === 'B2-06';
+  a.block(b, 0, y + lh + cap * 0.5, 0.099, w, cap, 0.268, (beard || unicoolEntrance) ? plaster : st.fascia);
   a.block(b, 0, y + lh + 0.015, 0.057, w, 0.062, 0.461, st.trim);
   if (s.use === 'wc') {
     mill.print.sign(a, b, 0, y + lh + 0.37, -0.055, 1.57, 0.52, 'WC', 0xfffded, 3);
@@ -152,7 +156,7 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   const height = Math.min(0.665, cap * 0.57);
   if (s.form === 'portal') {
     if (unicoolEntrance) {
-      // The two shallow illuminated tiles hang flat against this portal.
+      // Two shallow illuminated tiles aligned to the soffit, not a projecting blade.
       const signY = y + lh + 0.17;
       const v = -0.19;
       for (const u of [-0.27, 0.27]) {
@@ -167,6 +171,18 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
       a.block(b, 0, y + lh + cap * 0.5, -0.083, 1.53, 1.42, 0.2, red);
       mill.print.sign(a, b, 0, y + lh + cap * 0.5, -0.192, 1.39, 0.531, s.name, 0xfffef2, 3, 1.9);
     }
+  } else if (s.id === 'L1-08') {
+    // Raised ivory artwork on the existing charcoal retail header.
+    mill.print.couch(a,b,0,y+lh+cap*0.5,-0.041,Math.min(0.61,cap*0.68));
+  } else if (beard) {
+    // Warm yellow pelmet and blue lettering, matched to the B2 bakery reference.
+    const centre = y + lh + cap * 0.52;
+    a.block(b,0,y+lh+0.064,-0.074,w-0.035,0.118,0.085,bakeryHoney);
+    a.block(b,0,y+h-0.092,-0.048,w-0.035,0.105,0.063,bakeryHoney);
+    mill.print.beardMamas(a,b,1.82,centre,-0.051,Math.min(0.66,cap*0.58));
+    mill.print.sign(a,b,-0.25,centre+0.056,-0.050,3.54,0.377,'Beard Mama’s',bakeryBlueEdge,4,0.16);
+    mill.print.sign(a,b,-0.25,centre+0.075,-0.065,3.54,0.362,'Beard Mama’s',bakeryBlue,4,0.72);
+    mill.print.sign(a,b,-0.25,centre-0.209,-0.051,2.16,0.124,'BÁNH SU KEM',0x203d68,3,0.26);
   } else {
     mill.print.sign(
       a,
@@ -461,10 +477,12 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
       a.block(b, k * (w * 0.5 - 0.46), d.soffit - 0.126, depth / 2, 0.067, 0.03, depth - 0.57, st.lamp);
     if (s.variant % 3 === 0 && use !== 'wc' && form !== 'portal') {
       const u = w * 0.5 - 0.053;
-      a.block(b, u, y + 2.665, -0.37, 0.082, 0.819, 0.828, st.fascia);
+      const beard = s.id === 'B2-06';
+      a.block(b, u, y + 2.665, -0.37, 0.082, 0.819, 0.828, beard ? bakeryHoney : st.fascia);
       for (const k of [-1, 1]) {
         const sign = rotated(b, u, -0.37, 0.76, (k * Math.PI) / 2);
-        mill.print.sign(a, sign, 0, y + 2.665, -0.048, 0.692, 0.367, s.name.slice(0, 2), st.logo, st.style, 1.37);
+        if (beard) mill.print.beardMamas(a,sign,0,y+2.665,-0.048,0.55);
+        else mill.print.sign(a, sign, 0, y + 2.665, -0.048, 0.692, 0.367, s.name.slice(0, 2), st.logo, st.style, 1.37);
       }
     }
   }

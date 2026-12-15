@@ -4,9 +4,11 @@ import type { Bay } from './geometry';
 import saharaArt from './art/sahara-v3.png';
 import phucLuoiArt from './art/phuc-luoi-v3.png';
 import unicoolArt from './art/unicool-v3.png';
+import couchArt from './art/couch-v3.png';
+import beardMamasArt from './art/beard-mamas-v3.png';
 
 /** Moving strips occupy eight columns of the 2048 px sheet.
- * The paired L4 pictograms occupy a separate bottom margin. */
+ * Extra storefront artwork occupies the separate bottom margin. */
 export function makePrintRoom(){
   const size=2048,sheetHeight=2224,canvas=document.createElement('canvas');
   canvas.width=size;canvas.height=sheetHeight;
@@ -20,7 +22,8 @@ export function makePrintRoom(){
   function type(text:string,x:number,y:number,width:number,px:number,style=0){
     c.textAlign='center';c.textBaseline='middle';
     c.font=style===1?'500 '+px+'px Georgia, serif':style===2?'italic 600 '+px+'px Georgia, serif':
-      style===3?'700 '+px+'px Arial, sans-serif':'500 '+px+'px Arial, sans-serif';
+      style===3?'700 '+px+'px Arial, sans-serif':
+      style===4?'700 '+px+'px "Arial Rounded MT Bold", "Trebuchet MS", Arial, sans-serif':'500 '+px+'px Arial, sans-serif';
     c.fillText(text,x,y,width);
   }
   function label(text:string,style=0){
@@ -137,7 +140,7 @@ export function makePrintRoom(){
   c.fillStyle='#fff3d5';type('É T É',170,397,212,48,1);
   c.restore();
   const logoImages: HTMLImageElement[]=[];
-  function logo(src:string,legend:string,rect:readonly [number,number,number,number],crop:readonly [number,number,number,number]){
+  function logo(src:string,legend:string,rect:readonly [number,number,number,number],crop:readonly [number,number,number,number],inkFilter='none'){
     const [x,top,width,height]=rect;
     const box=uv(...rect);
     let image: HTMLImageElement|undefined;
@@ -151,7 +154,10 @@ export function makePrintRoom(){
         pending.onload=()=>{
           // Crop only transparent padding from the approved V3 artwork.
           c.clearRect(...rect);
+          c.save();
+          c.filter=inkFilter;
           c.drawImage(pending,...crop,...rect);
+          c.restore();
           sheet.needsUpdate=true;
         };
         pending.src=src;
@@ -162,7 +168,9 @@ export function makePrintRoom(){
   const sahara=logo(saharaArt,'SAHARA',[12,1966,286,78],[72,128,1392,380]);
   const phucLuoi=logo(phucLuoiArt,'PHÚC LƯỜI',[12,1780,275,171],[66,132,1020,632]);
   const unicool=logo(unicoolArt,'UNICOOL',[12,2056,161,158],[287,52,578,568]);
-  // Original folded garment on the left-hand square.
+  const couch=logo(couchArt,'COUCH',[370,2056,300,130],[52,109,1048,453],'brightness(0) invert(1)');
+  const beardMamas=logo(beardMamasArt,'BEARD MAMA’S',[690,2056,158,158],[292,52,567,568]);
+  // Independent apparel pictogram on the secondary square: no real-store wordmark.
   const garmentUV=uv(190,2056,158,158);
   c.save();c.translate(190,2056);c.fillStyle='#d60a13';c.fillRect(0,0,158,158);
   c.fillStyle='#fff7ef';c.beginPath();c.moveTo(30,101);c.lineTo(73,40);
@@ -186,6 +194,6 @@ export function makePrintRoom(){
   function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
     a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
   }
-  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
+  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;

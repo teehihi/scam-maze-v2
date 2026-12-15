@@ -374,14 +374,17 @@ function displayFood(c: Joinery, i: Item) {
   const rice = s.use === 'dining' || s.use === 'grill' || s.use === 'noodles';
   const h = pastry ? 0.757 : 0.922;
   const refrigerated = glass(0xc9e3d7, 0.127);
-  const face = st.cabinetry;
+  const beard = s.id === 'B2-06';
+  const face = beard ? paint(0xeab645, Finish.enamel, 0.42) : st.cabinetry;
   a.block(b, 0, y + h / 2, 0, w - 0.047, h, d - 0.035, face);
   a.block(b, 0, y + 0.077, 0, w - 0.029, 0.142, d - 0.014, steelPan);
   a.block(b, 0, y + h + 0.036, 0, w, 0.076, d, st.top);
   a.block(b, 0, y + h - 0.041, -d * 0.5 + 0.006, w - 0.042, 0.031, 0.041, st.lamp);
   const edge = -d * 0.5 - 0.011;
   const slats = Math.min(90, Math.round(w / 0.094));
-  if (s.variant % 3 !== 1) {
+  if (beard) {
+    a.face(b,0,y+h*0.5+0.038,edge,w-0.137,h-0.29,face);
+  } else if (s.variant % 3 !== 1) {
     for (let j = 0; j < slats; j++) {
       const u = ((j - (slats - 1) / 2) * (w - 0.08)) / slats;
       a.block(b, u, y + h * 0.5 + 0.024, edge, 0.034, h - 0.226, 0.037, st.trim);
@@ -411,8 +414,12 @@ function displayFood(c: Joinery, i: Item) {
     terminal(a, b, p - 0.82, height, 0);
   }
   const mark = Math.min(1.97, w * 0.49);
-  a.block(b, 0, y + h * 0.535, edge - 0.037, mark, 0.364, 0.051, st.fascia);
-  c.mill.print.sign(a, b, 0, y + h * 0.537, edge - 0.068, mark - 0.131, 0.247, s.name, st.logo, st.style, 0.92);
+  if (beard) {
+    c.mill.print.beardMamas(a,b,0,y+h*0.535,edge-0.008,0.464);
+  } else {
+    a.block(b, 0, y + h * 0.535, edge - 0.037, mark, 0.364, 0.051, st.fascia);
+    c.mill.print.sign(a, b, 0, y + h * 0.537, edge - 0.068, mark - 0.131, 0.247, s.name, st.logo, st.style, 0.92);
+  }
   const caseSize = Math.min(w - 1.35, 6.4);
   if (caseSize < 0.59) return;
   const u = -w / 2 + 1.182 + caseSize / 2;
@@ -665,7 +672,7 @@ function barKit(c: Joinery, i: Item) {
         v - 0.095,
         pitch * 0.184,
         0.104,
-        s.name,
+        s.id === 'B2-06' ? 'BEARD MAMA’S' : s.name,
         0xffe3aa,
         1,
         0.84,

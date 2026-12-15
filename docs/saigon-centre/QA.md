@@ -450,3 +450,9 @@ The two screenshots are direct 1920 × 1080 PNGs. The separate 640 × 360 WebM s
 The NẾP centre entrance (L4-10) carries the approved two flat UNICOOL tiles; neighbouring portals, doorway and circulation stay unchanged. The retained PHÚC LƯỜI badge is used on the four drink-card illustrations, the table card, the machine and the tapered cup sleeves. The named drinks, closed display lids and served straws are unchanged.
 
 In the original 1920 × 1080 checks, the illustrations and machine carry the same emblem, the sleeve mark follows the cup surface and both entrance tiles are readable. The three views are independent stops, not a continuous walk. No changes to GS36, the garden, or the lower-floor plan.
+
+## COUCH and BEARD MAMA’S storefronts, 15 December
+
+COUCH occupies the existing L1-08 bags storefront, a deliberate in-game placement. The monochrome parody emblem is mounted on the existing charcoal fascia and does not change the centre entrance or display glass. [The real reference](https://kenh14.vn/sau-thi-phi-chi-pu-rang-ro-ben-gil-le-ngay-khai-truong-coach-20171204172153127.chn) shows the Lê Lợi exterior, not an equivalent interior lease.
+
+BEARD MAMA’S occupies the existing B2-06 pastry storefront. Its blue type, gold header trim, yellow counter face and round end badge use the [2022 Saigon Centre photo](https://www.trip.com/moments/detail/ho-chi-minh-city-434-16240989/) as placement cues. The cold case, menu items, collection counter and circulation are unchanged. Production build and 27 focused B2 dining, L1 display and gallery tests passed.
