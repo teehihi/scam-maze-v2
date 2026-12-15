@@ -173,3 +173,10 @@ it('keeps the bookstore and shallow toy kiosk while rebranding the enclosed L4 t
   expect(rooms.find(s=>s.id==='L4-14')?.displayName).toBe('SAHARA');
   expect(rooms.find(s=>s.id==='L4-17')?.displayName).toBe('BÔNG');
 });
+
+it('mounts the new L2 shoe tenant alongside the existing Tommy analogue',()=>{
+  const spaces=LEVELS.flatMap(level=>programme(level));
+  expect(spaces.find(s=>s.id==='L2-26')).toMatchObject({name:'LÒ XO',displayName:'SOLE HAAN',use:'shoes'});
+  expect(spaces.find(s=>s.id==='L2-27')?.displayName).toBe('TOMMY HILLFIGURE');
+  expect(spaces.find(s=>s.id==='L2-25')?.displayName).toBe('SÁNG');
+});

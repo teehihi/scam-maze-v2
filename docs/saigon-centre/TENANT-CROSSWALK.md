@@ -142,3 +142,8 @@ MAROO STATION is a counter-face treatment; it receives no new hanging fascia. Yv
 ### Approved art batch 06 / L4
 
 Game HỘP L4-13 → PLOP MART on the existing enclosed toy-shop fascia next to SAHARA. [POP MART Saigon Centre L4-19A](https://www.popmart.com/vi-VN/store-list), verified against the [opening notice](https://shopping.saigoncentre.com.vn/en/happening/pop-mart-new-open-at-saigon-centre-from-12102024) and neighboring [Phương Nam bookstore L4-20](https://shopping.saigoncentre.com.vn/en/store-directory/phuong-nam-bookstore). Function and adjacency align; the surveyed lease is not claimed. The shallower BÔNG L4-17 kiosk is unchanged.
+
+
+### Approved art batch 07 / L2
+
+Game LÒ XO L2-26 → SOLE HAAN, a shoe storefront next to TOMMY HILLFIGURE L2-27 on the Pasteur-side row. [Cole Haan's Saigon Centre locator](https://colehaanvietnam.vn/pages/he-thong-cua-hang) shows L2-08 next to the [mall's Tommy Hilfiger L2-07](https://shopping.saigoncentre.com.vn/vi/thuong-hieu/tommy-hilfiger). The match follows function and the existing storefront adjacency, not the fictional unit number. Preserve doors, shelves, SÁNG, and the neighboring brand. No separate ECCO or GEOX assignment.

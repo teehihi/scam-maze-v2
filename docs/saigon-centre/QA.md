@@ -580,3 +580,5 @@ NYKE was reviewed separately. [Nike](https://www.nike.com/vn/retail/s/nike-saigo
 - Signage batch 05: exact approved artwork at B2-17, the B2-27 counter plates, and B1-12 existing island header/counter. Keep all three counter placements and public routes; keep XYZ GRANDSTEP unchanged.
 
 - Signage batch 06: PLOP MART at L4-13, exact approved image on the existing toy-shop fascia. SAHARA and BÔNG remain unchanged.
+
+- Signage batch 07: SOLE HAAN at L2-26. Exact approved artwork on the existing shoe-store sign; existing doorway, shelves, and L2-27 unchanged.
