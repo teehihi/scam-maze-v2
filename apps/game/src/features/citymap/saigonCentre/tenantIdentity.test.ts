@@ -1,3 +1,4 @@
+import { b2FixtureBrand } from './tenantIdentity';
 import { annomCafeUnit, annomMarketUnit } from './annom';
 import { expect, it } from 'vitest';
 import { diningPlaces } from './b2Life';
@@ -262,4 +263,23 @@ it('keeps the furnishing seeds while exporting lot 12 approved public identities
     ["B2-14", "BẾP THAN", "TSUKOJI GRILL"],
     ["B2-12", "SASA", "TSUKOJI SUSHI"],
   ]) expect(spaces.find(s=>s.id===id)).toMatchObject({id,name,displayName});
+});
+
+
+it('uses the approved B2 public names on the three secondary fixture marks without renaming other bays', () => {
+  const rooms = programme(LEVELS.find(level => level.label === 'B2')!);
+  for (const [id, internal, display] of [
+    ['B2-11','SỢI','BAIKO KEN'],
+    ['B2-12','SASA','TSUKOJI SUSHI'],
+    ['B2-14','BẾP THAN','TSUKOJI GRILL'],
+  ]) {
+    const room = rooms.find(s => s.id === id)!;
+    expect(room.name).toBe(internal);
+    expect(room.displayName).toBe(display);
+    for (const fixture of ['counter', 'menu', 'backbar', 'curtain'] as const)
+      expect(b2FixtureBrand(id, room.name, fixture)).toBe(display);
+  }
+  expect(b2FixtureBrand('B2-19', 'ĐẬU', 'backbar')).toBe('ĐẬU');
+  expect(b2FixtureBrand('B2-29', 'LA MIE', 'counter')).toBe('BreadBark');
+  expect(b2FixtureBrand('B2-29', 'LA MIE', 'backbar')).toBe('LA MIE');
 });

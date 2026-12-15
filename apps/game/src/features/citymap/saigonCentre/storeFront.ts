@@ -1,3 +1,4 @@
+import { b2FixtureBrand } from './tenantIdentity';
 import { xyzUnit } from './xyzStage';
 import { annomCafeUnit, annomHeader, annomMarketUnit } from './annom';
 import {
@@ -357,7 +358,7 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
         0.29,
         s.entry * 0.72,
         0.251,
-        s.name,
+        b2FixtureBrand(s.id, s.name, 'curtain'),
         0xf5e6b7,
         st.style,
         0.34,

@@ -79,3 +79,16 @@ export const storefrontAliases: Readonly<Record<string, string>> = {
 export function tenantDisplayName(id:string, internalName:string){
   return storefrontAliases[id] ?? internalName;
 }
+
+
+// Only approved B2 fixtures use the public mark. Shared legacy props in
+// other bays keep their existing graphics; food copy and the fit-out seed are
+// deliberately not passed through this resolver.
+const b2RenamedFixtureBays = new Set(['B2-11', 'B2-12', 'B2-14', 'B2-17', 'B2-18', 'B2-36']);
+export function b2FixtureBrand(id: string, internalName: string, fixture: 'counter' | 'menu' | 'backbar' | 'curtain') {
+  if (fixture === 'curtain') return ['B2-11', 'B2-12', 'B2-14'].includes(id) ? tenantDisplayName(id, internalName) : internalName;
+  if (b2RenamedFixtureBays.has(id) ||
+      (id === 'B2-29' && fixture !== 'backbar') ||
+      (id === 'B2-27' && fixture === 'menu')) return tenantDisplayName(id, internalName);
+  return internalName;
+}
