@@ -432,7 +432,7 @@
 <circle cx="750.1" cy="912.8" r="11.2" fill="#236458"/>
 <text x="750.1" y="916.9" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">24</text>
 </g>
-<g><title>L5-25  SUMI  ·  grill</title>
+<g><title>L5-25  GYU SIZZLE  ·  grill</title>
 <polygon points="714.5,1001.3 969.8,1001.3 969.8,1090.5 714.5,1090.5" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="717.8,1078.8 779.8,1078.8 779.8,1088 717.8,1088" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="780,1078.8 842,1078.8 842,1088 780,1088" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -453,7 +453,7 @@
 <circle cx="842.2" cy="1045.9" r="11.2" fill="#236458"/>
 <text x="842.2" y="1050" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">25</text>
 </g>
-<g><title>L5-26  TIÊU  ·  grill</title>
+<g><title>L5-26  PEPPER PUNCH  ·  grill</title>
 <polygon points="970.6,1001.3 1084.1,1001.3 1084.1,1090.5 970.6,1090.5" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="973.9,1078.8 1027.2,1078.8 1027.2,1088 973.9,1088" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="1027.5,1078.8 1080.8,1078.8 1080.8,1088 1027.5,1088" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -557,9 +557,9 @@
 <text x="1482" y="951" fill="#236458" font-size="11" font-weight="700" text-anchor="start">24</text>
 <text x="1504" y="951" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CƠM</text>
 <text x="1482" y="976" fill="#236458" font-size="11" font-weight="700" text-anchor="start">25</text>
-<text x="1504" y="976" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">SUMI</text>
+<text x="1504" y="976" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">GYU SIZZLE</text>
 <text x="1482" y="1001" fill="#236458" font-size="11" font-weight="700" text-anchor="start">26</text>
-<text x="1504" y="1001" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">TIÊU</text>
+<text x="1504" y="1001" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">PEPPER PUNCH</text>
 <text x="1482" y="1026" fill="#906f44" font-size="11" font-weight="700" text-anchor="start">27</text>
 <text x="1504" y="1026" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">WC</text>
 <path d="M79 1177v7h100v-7m-50 0v7" fill="none" stroke="#153540" stroke-width="2"/>

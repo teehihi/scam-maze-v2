@@ -145,3 +145,14 @@ it('exports the two approved L3 units from batch 04 without moving or reseeding 
   expect(rooms.find(s=>s.id==='B2-19')?.displayName).toBe('ĐẬU');
   expect(rooms.find(s=>s.id==='L5-16')?.displayName).toBe('NHÂN SÂM');
 });
+
+it('exports the two approved L5 units from batch 04 without moving or reseeding either',()=>{
+  const rooms=LEVELS.flatMap(level=>programme(level));
+  for(const [id,name,displayName] of [
+    ["L5-25","SUMI","GYU SIZZLE"],
+    ["L5-26","TIÊU","PEPPER PUNCH"],
+  ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
+  expect(rooms.find(s=>s.id==='B2-31')?.displayName).toBe('CHẢ');
+  expect(rooms.find(s=>s.id==='B2-19')?.displayName).toBe('ĐẬU');
+  expect(rooms.find(s=>s.id==='L5-16')?.displayName).toBe('NHÂN SÂM');
+});

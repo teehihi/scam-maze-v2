@@ -115,3 +115,14 @@ In the inner-atrium row opposite the adidas-side frontage, a wider fashion shop 
 | L3-37 SỌC | FIVA | [FILA, L3-36](https://shopping.saigoncentre.com.vn/en/store-directory/fila) |
 
 [Approved source PNGs](https://app.slack.com/archives/C0CRTBFTXMM/p1797350206625669). Function and approach were compared; real lease numbers are not game codes.
+
+## Verified batch 04 storefronts on L5
+
+At the Pasteur-side return, the wider grilling venue comes before the smaller grill at the restroom corner. The two game façades keep that order and their existing doors. Keep NHÂN SÂM: its tea use is not the same as the health food kiosk.
+
+| Game bay | Approved public name | Official branch reference |
+| --- | --- | --- |
+| L5-25 SUMI | GYU SIZZLE | [Gyu Shige Yakiniku, L5-02/03](https://shopping.saigoncentre.com.vn/vi/thuong-hieu/gyu-shige-nguu-phon) |
+| L5-26 TIÊU | PEPPER PUNCH | [Pepper Lunch, L5-04](https://shopping.saigoncentre.com.vn/en/store-directory/pepper-lunch-vietnam) |
+
+[Approved source PNGs](https://app.slack.com/archives/C0CRTBFTXMM/p1797350206625669). Function and approach were compared; real lease numbers are not game codes.

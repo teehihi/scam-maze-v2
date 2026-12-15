@@ -573,3 +573,6 @@ NYKE was reviewed separately. [Nike](https://www.nike.com/vn/retail/s/nike-saigo
 
 ### Approved batch 04 — L3
 - Installed the two original supplied PNGs for L3, updated public names and regenerated the plan. No doors, room polygons, props or fixture seed changes. See [evidence and held candidates](TENANT-CROSSWALK.md).
+
+### Approved batch 04 — L5
+- Installed the two original supplied PNGs for L5, updated public names and regenerated the plan. No doors, room polygons, props or fixture seed changes. See [evidence and held candidates](TENANT-CROSSWALK.md).
