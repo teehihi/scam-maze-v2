@@ -12,6 +12,7 @@ import { retailStock } from './products';
 import type { Space, Use } from './programme';
 import type { Scheme } from './shopStyles';
 import type { Mill } from './studio';
+import { washroom } from './washroom';
 import { collectionWindow } from './windowDisplay';
 
 const lamp = light(0xffecd3, 2.32),
@@ -410,7 +411,9 @@ function padded(c: Joinery, i: Item) {
 
 /** Coarse geometry remains in the aperture even while the high detail
  * sector is draining. All tiers share the same fixture centres. */
-export function proxyCase(a: Atelier, i: Item, y: number, st: Scheme, s: Space) {
+export function proxyCase(a: Atelier, i: Item, y: number, st: Scheme, room: Room) {
+  const { s } = room;
+  if (i.kind === 'cubicle' || i.kind === 'wash') return washroom(a, room, i, y);
   const { kind: k, b, depth: d } = i,
     w = b.width;
   if (k === 'sales' && beautyIsland(s) && w >= 2.7) return beautySilhouette(a, i, y, st);
@@ -449,7 +452,7 @@ export function proxyCase(a: Atelier, i: Item, y: number, st: Scheme, s: Space) 
   const height =
     k === 'wall' || k === 'kitchen' || k === 'screen'
       ? 2.65
-      : k === 'cubicle' || k === 'mannequin'
+      : k === 'mannequin'
         ? 2.03
         : k === 'rail' || k === 'cabinet'
           ? 1.46
@@ -500,6 +503,9 @@ export function proxyCase(a: Atelier, i: Item, y: number, st: Scheme, s: Space) 
 export function casework(c: Joinery, r: Room, i: Item) {
   const { a, y, st } = c;
   switch (i.kind) {
+    case 'cubicle':
+    case 'wash':
+      return washroom(a, r, i, y, c.put);
     case 'cash':
     case 'host':
       return cashDesk(c, i);
@@ -533,5 +539,5 @@ export function casework(c: Joinery, r: Room, i: Item) {
     case 'counter':
       if (r.s.use === 'reception') return informationDesk(c,i);
   }
-  proxyCase(a, i, y, st, c.s);
+  proxyCase(a, i, y, st, r);
 }

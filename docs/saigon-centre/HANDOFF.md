@@ -94,3 +94,7 @@ The first checked source tree `05e2784d69e80bd5fb2cd9701f08579208602338` changes
 Single interior writer on [draft PR 26](https://github.com/teehihi/scam-maze-v2/pull/26), `teehihi/scam-maze-v2`, `feat/v2-saigon-centre-reconstruction`. The verified predecessor is `b5dfbeb8587ba1696a098fd55b136b52289278f2`. Read the live PR head before resuming. The 23-file L5 checkpoint was applied once after both index and working tree checks. Do not layer older recovery patches over this work.
 
 Use `pnpm --filter @scammaze/game build`, then `pnpm --filter @scammaze/game exec vite preview --host 127.0.0.1 --port 4286` and the [two local routes](QA.md#interior-walks-15-december). The building data, Lê Lợi façade, terrace, signage and plan sheets are unchanged. [Implementation notes](ARCHITECTURE.md#l4-and-l5-player-scale-details) cover the material, seating and audio paths. Keep unapproved identity experiments and raw walkthrough media outside the branch. Review the sound balance on headphones before accepting the mix. The local walks do not certify travel between floors, the exterior exit or Chapter 1 save and resume.
+
+## 15 December · Screened return
+
+The L4 and L5 checkpoint landed in [c8e60a6](https://github.com/teehihi/scam-maze-v2/commit/c8e60a64fd4102b14f87167dd207b19a84c3b74a). The separate WC pass uses the existing plan fixtures in both detail tiers. See [the L1-13 turn](QA.md#public-washroom-turn). Only that room has a gameplay capture. The fittings and materials are original infill based on the public plan envelopes. No photographic match is claimed.

@@ -84,7 +84,7 @@ export function galleryRibbon(a: Atelier, d: Deck, mill: Mill) {
     for (const i of room.items)
       if (i.kind !== 'plant' && borderDistance(i.b, -6, 21) < 25.4) {
         if (s.id===waveUnit) waveProxy(a,i,d.y);
-        else proxyCase(a, i, d.y, st, s);
+        else proxyCase(a, i, d.y, st, room);
       }
   }
 }
@@ -126,7 +126,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
         if(s.id===waveUnit) waveProxy(a,item,d.y);
         else if (s.id === 'L4-14' && (item.kind === 'wall' || item.kind === 'cabinet'))
           distantBooks(a, item, d.y);
-        else proxyCase(a, item, d.y, st, s);
+        else proxyCase(a, item, d.y, st, room);
         continue;
       }
       a.shade(item.b, 0, d.y + 0.016, 0, item.b.width + 0.84, item.depth + 0.76, 0.38);

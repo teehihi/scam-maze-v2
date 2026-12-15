@@ -110,3 +110,7 @@ A second opaque sign casing had hidden the upper glazing. The illuminated namebo
 Started from `b5dfbeb8587ba1696a098fd55b136b52289278f2`. Recovered the 23-file interior patch after a clean index check. Kept the approved storefronts and all plan data. Aligned the dining room stone, timber, raised seating and scale shadow, added three seated counter guests and connected the mall sound field to the existing effects mix. On L4 the visible spines now follow stepped page blocks under the track lighting. The tea room uses satin timber, upholstered seating, perimeter lighting and varied caddies. A walk exposed straws intersecting glass shelves and blank distant bookcases. The follow-up addresses those two defects.
 
 See [the interior checks](QA.md#interior-walks-15-december). Both routes start on their own floor. Real camera calibration, a listening review and a continuous lift-to-sidewalk walk remain open.
+
+## 15 December · Public washrooms
+
+After `c8e60a64fd4102b14f87167dd207b19a84c3b74a`, fitted recessed stall fronts, illuminated vanity panels, stone returns and shared basins to the existing WC placements. The fitted return stops before the first stall. The privacy screens, collision index and routes are unchanged. [L1-13 check and recording limits](QA.md#public-washroom-turn).
