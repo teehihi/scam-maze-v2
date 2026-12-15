@@ -79,6 +79,12 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
   };
   if (id === starducksUnit) return starducksScheme(s);
   if (id === stylo.unit) return styloScheme(s);
+  if (id === 'L3-40') return {
+    ...s, fascia: charcoal, trim: black, lining: paint(0x3b3c42,Finish.stone,.56),
+    end: lacquer, floor: veneer(0xbf8d5e), cabinetry: lacquer, top: charcoal,
+    ceiling: paint(0x22252c,Finish.enamel,.67), backing: 0x252930,
+    logo: 0xfff5e7, lamp: light(0xffead7,1.38), style: 3,
+  };
   if (u === 'wc' || u === 'core') {
     s.fascia = u === 'wc' ? 0x354246 : ivory;
     s.logo = 0xfff9ed;
