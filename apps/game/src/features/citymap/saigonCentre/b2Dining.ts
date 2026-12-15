@@ -376,7 +376,8 @@ function displayFood(c: Joinery, i: Item) {
   const refrigerated = glass(0xc9e3d7, 0.127);
   const beard = s.id === 'B2-06';
   const catinat = s.id === 'B2-23';
-  const face = beard ? paint(0xeab645, Finish.enamel, 0.42) : catinat ? walnut : st.cabinetry;
+  const rabbits = s.id === 'B2-05';
+  const face = beard ? paint(0xeab645, Finish.enamel, 0.42) : catinat ? walnut : rabbits ? ceramic : st.cabinetry;
   a.block(b, 0, y + h / 2, 0, w - 0.047, h, d - 0.035, face);
   a.block(b, 0, y + 0.077, 0, w - 0.029, 0.142, d - 0.014, steelPan);
   a.block(b, 0, y + h + 0.036, 0, w, 0.076, d, st.top);
@@ -417,6 +418,9 @@ function displayFood(c: Joinery, i: Item) {
   const mark = Math.min(1.97, w * 0.49);
   if (beard) {
     c.mill.print.beardMamas(a,b,0,y+h*0.535,edge-0.008,0.464);
+  } else if (rabbits) {
+    a.block(b,0,y+h*.535,edge-.037,mark,.398,.051,ceramic);
+    c.mill.print.baskinRabbits(a,b,0,y+h*.535,edge-.068,.36);
   } else if (catinat) {
     a.block(b,0,y+h*.535,edge-.037,1.17,.406,.051,walnut);
     c.mill.print.catinat(a,b,0,y+h*.535,edge-.068,.369);
@@ -439,6 +443,15 @@ function displayFood(c: Joinery, i: Item) {
     a.block(b, u, base + 0.016, v + 0.018, caseSize, 0.018, 0.027, st.lamp);
     for (let j = 0; j < n; j++) {
       const style = pastry ? (j + i.number + t + s.variant) % 3 : s.use === 'sushi' ? 3 : rice ? 4 : 5;
+      if (rabbits && t===0) {
+        const tx=u+(j-(n-1)/2)*step;
+        const tz=v+depth*.55;
+        const stain=[0xdfa588,0xffe8bc,0xbf8b9c,0xc9d691,0xb38358][(j+style)%5];
+        a.block(b,tx,base+.073,tz,step*.79,.089,depth*.65,steelPan);
+        a.block(b,tx,base+.123,tz,step*.69,.027,depth*.54,stain);
+        for(let k=-1;k<=1;k++) a.oval(...locate(b,tx+k*step*.16,base+.139,tz),step*.13,.026,.071,stain,9,5);
+        continue;
+      }
       c.put(
         'B2 service tray ' + style,
         (a) => tray(a, style),
@@ -620,7 +633,7 @@ function barKit(c: Joinery, i: Item) {
   }
 
   if (s.form === 'food') {
-    const foods = menu(s.use);
+    const foods = s.id === 'B2-05' ? ['VANI', 'DÂU', 'SÔ CÔ LA', 'BÁNH KEM'] : menu(s.use);
     const panels = Math.min(foods.length, Math.max(1, Math.floor(w / 1.85)));
     const pitch = (w - 0.134) / panels;
     for (let j = 0; j < panels; j++) {
@@ -676,7 +689,7 @@ function barKit(c: Joinery, i: Item) {
         v - 0.095,
         pitch * 0.184,
         0.104,
-        s.id === 'B2-06' ? 'BEARD MAMA’S' : s.name,
+        s.id === 'B2-06' ? 'BEARD MAMA’S' : s.id === 'B2-05' ? 'BASKIN RABBITS' : s.name,
         0xffe3aa,
         1,
         0.84,
