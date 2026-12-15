@@ -6,6 +6,8 @@ import phucLuoiArt from './art/phuc-luoi-v3.png';
 import unicoolArt from './art/unicool-v3.png';
 import couchArt from './art/couch-v3.png';
 import beardMamasArt from './art/beard-mamas-v3.png';
+import bossyArt from './art/bossy-v3.png';
+import vuituoiArt from './art/louis-vuituoi-v3.png';
 
 /** Moving strips occupy eight columns of the 2048 px sheet.
  * Extra storefront artwork occupies the separate bottom margin. */
@@ -170,6 +172,24 @@ export function makePrintRoom(){
   const unicool=logo(unicoolArt,'UNICOOL',[12,2056,161,158],[287,52,578,568]);
   const couch=logo(couchArt,'COUCH',[370,2056,300,130],[52,109,1048,453],'brightness(0) invert(1)');
   const beardMamas=logo(beardMamasArt,'BEARD MAMA’S',[690,2056,158,158],[292,52,567,568]);
+  const bossy=logo(bossyArt,'BOSSY',[870,2056,315,90],[52,186,1048,299],'brightness(0) invert(1)');
+  const vuituoiWord=logo(vuituoiArt,'LOUIS VUITUOI',[1312,2056,328,38],[245,548,664,76],'brightness(0)');
+  const vuituoiMark=logo(vuituoiArt,'LV',[1660,2056,158,158],[313,44,526,474],'brightness(0)');
+  // An original campaign illustration; the real storefront photograph is only a reference.
+  const bossyScreenUV=uv(1200,2056,96,158);
+  c.save();c.translate(1200,2056);
+  const blue=c.createLinearGradient(0,0,96,158);
+  blue.addColorStop(0,'#527492');blue.addColorStop(1,'#14283e');
+  c.fillStyle=blue;c.fillRect(0,0,96,158);
+  c.fillStyle='#c1c7ce';c.beginPath();c.moveTo(6,132);c.lineTo(17,71);c.lineTo(39,55);
+  c.lineTo(60,55);c.lineTo(82,72);c.lineTo(94,132);c.closePath();c.fill();
+  c.fillStyle='#363c44';c.beginPath();c.moveTo(32,59);c.lineTo(49,113);c.lineTo(67,59);
+  c.lineTo(61,103);c.lineTo(49,132);c.lineTo(38,102);c.closePath();c.fill();
+  c.fillStyle='#e6cec0';c.beginPath();c.ellipse(49,38,13,17,0,0,2*Math.PI);c.fill();
+  c.fillStyle='#f4f1ee';type('BOSSY',48,143,76,15,3);c.restore();
+  function bossyScreen(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number){
+    a.face(b,u,y,v,w,h,paint(0xffffff,Finish.display,.32,.04,.47),bossyScreenUV);
+  }
   // Independent apparel pictogram on the secondary square: no real-store wordmark.
   const garmentUV=uv(190,2056,158,158);
   c.save();c.translate(190,2056);c.fillStyle='#d60a13';c.fillRect(0,0,158,158);
@@ -194,6 +214,6 @@ export function makePrintRoom(){
   function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
     a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
   }
-  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
+  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;

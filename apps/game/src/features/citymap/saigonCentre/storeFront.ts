@@ -146,8 +146,10 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   const bright = s.use === 'cosmetics' || s.use === 'tech' || s.use === 'sport';
   const unicoolEntrance = s.id === 'L4-10' && s.form === 'portal';
   const beard = s.id === 'B2-06';
-  a.block(b, 0, y + lh + cap * 0.5, 0.099, w, cap, 0.268, (beard || unicoolEntrance) ? plaster : st.fascia);
-  a.block(b, 0, y + lh + 0.015, 0.057, w, 0.062, 0.461, st.trim);
+  const bossy = s.id === 'L1-15';
+  const rail = bossy ? blackOut : st.trim;
+  a.block(b, 0, y + lh + cap * 0.5, 0.099, w, cap, 0.268, bossy ? blackOut : (beard || unicoolEntrance) ? plaster : st.fascia);
+  a.block(b, 0, y + lh + 0.015, 0.057, w, 0.062, 0.461, rail);
   if (s.use === 'wc') {
     mill.print.sign(a, b, 0, y + lh + 0.37, -0.055, 1.57, 0.52, 'WC', 0xfffded, 3);
     for (const k of [-1, 1]) a.block(b, (k * s.entry) / 2, y + lh / 2, 0.142, 0.09, lh, 0.39, st.trim);
@@ -174,6 +176,12 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   } else if (s.id === 'L1-08') {
     // Raised ivory artwork on the existing charcoal retail header.
     mill.print.couch(a,b,0,y+lh+cap*0.5,-0.041,Math.min(0.61,cap*0.68));
+  } else if (s.id === 'L1-03') {
+    const signY = y + lh + cap * .5;
+    mill.print.vuituoiMark(a,b,-1.83,signY,-.041,Math.min(.53,cap*.55));
+    mill.print.vuituoiWord(a,b,.30,signY,-.041,Math.min(.34,cap*.50));
+  } else if (bossy) {
+    mill.print.bossy(a,b,0,y+lh+cap*.5,-0.041,Math.min(.60,cap*.62));
   } else if (beard) {
     // Warm yellow pelmet and blue lettering, matched to the B2 bakery reference.
     const centre = y + lh + cap * 0.52;
@@ -200,7 +208,13 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   }
   if (!fine) return lh;
   const entrance = s.entry * 0.5;
-  const quietFrame = s.id === 'L3-28';
+  const quietFrame = bossy || s.id === 'L3-28';
+  if (bossy) {
+    // Keep the screen behind the glazing and clear of the door and mannequins.
+    const screenU = -(w * .5 - .62);
+    a.block(b,screenU,y+1.61,.30,.93,2.40,.075,blackOut);
+    mill.print.bossyScreen(a,b,screenU,y+1.61,.254,.86,2.24);
+  }
   if (quietFrame) {
     // Keep the public opening dark at the perimeter; the actual
     // shop track lights read through the glass instead of an LED outline.
@@ -208,10 +222,10 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   } else {
     a.block(b, 0, y + lh - 0.046, 0.024, w - 0.055, 0.026, 0.197, bright ? cold : st.lamp);
   }
-  a.block(b, 0, y + h - 0.116, -0.046, w - 0.051, 0.033, 0.027, st.trim);
+  a.block(b, 0, y + h - 0.116, -0.046, w - 0.051, 0.033, 0.027, rail);
   for (const k of [-1, 1]) {
-    a.block(b, k * (w * 0.5 - 0.083), y + lh * 0.5, 0.121, 0.158, lh, 0.342, st.fascia);
-    a.block(b, k * (entrance + 0.042), y + lh * 0.5, 0.117, 0.088, lh, 0.304, st.trim);
+    a.block(b, k * (w * 0.5 - 0.083), y + lh * 0.5, 0.121, 0.158, lh, 0.342, bossy ? blackOut : st.fascia);
+    a.block(b, k * (entrance + 0.042), y + lh * 0.5, 0.117, 0.088, lh, 0.304, rail);
     if (!food && !quietFrame) {
       a.block(b, k * (w * 0.5 - 0.193), y + lh * 0.5, 0.033, 0.027, lh, 0.04, st.lamp);
       a.block(b, k * (entrance + 0.053), y + lh * 0.5, -0.041, 0.024, lh, 0.025, st.lamp);
@@ -482,6 +496,8 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
       for (const k of [-1, 1]) {
         const sign = rotated(b, u, -0.37, 0.76, (k * Math.PI) / 2);
         if (beard) mill.print.beardMamas(a,sign,0,y+2.665,-0.048,0.55);
+        else if (s.id === 'L1-03') mill.print.vuituoiMark(a,sign,0,y+2.665,-0.048,.47);
+        else if (s.id === 'L1-15') mill.print.bossy(a,sign,0,y+2.665,-0.048,.19);
         else mill.print.sign(a, sign, 0, y + 2.665, -0.048, 0.692, 0.367, s.name.slice(0, 2), st.logo, st.style, 1.37);
       }
     }

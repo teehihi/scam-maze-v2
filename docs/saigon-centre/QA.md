@@ -456,3 +456,9 @@ In the original 1920 × 1080 checks, the illustrations and machine carry the sam
 COUCH occupies the existing L1-08 bags storefront, a deliberate in-game placement. The monochrome parody emblem is mounted on the existing charcoal fascia and does not change the centre entrance or display glass. [The real reference](https://kenh14.vn/sau-thi-phi-chi-pu-rang-ro-ben-gil-le-ngay-khai-truong-coach-20171204172153127.chn) shows the Lê Lợi exterior, not an equivalent interior lease.
 
 BEARD MAMA’S occupies the existing B2-06 pastry storefront. Its blue type, gold header trim, yellow counter face and round end badge use the [2022 Saigon Centre photo](https://www.trip.com/moments/detail/ho-chi-minh-city-434-16240989/) as placement cues. The cold case, menu items, collection counter and circulation are unchanged. Production build and 27 focused B2 dining, L1 display and gallery tests passed.
+
+## BOSSY and LOUIS VUITUOI storefronts, 15 December
+
+These are deliberate fictional placements, not real tenant-unit matches. BOSSY uses the LUNE garment bay (L1-15) and takes its dark lintel, illuminated letters and portrait display cues from the [2024 permanent BOSS storefront](https://znews.vn/anh-tu-thien-minh-ly-qui-khanh-du-le-khai-truong-boss-saigon-centre-post1510609.html). [Tam Sơn](https://en.tamsonvn.com/boss/) lists the actual store at L1-07. The screen uses an original stylized illustration and sits behind the existing side glazing, outside the door opening.
+
+LOUIS VUITUOI uses the existing MAISON LÉ bag shop (L1-03), pairing the V3 mark with a dark wordmark on the retained light fascia. The [actual Saigon Centre boutique](https://shopping.saigoncentre.com.vn/vi/thuong-hieu/louis-vuitton) occupies L1-11/12/21. Existing shop IDs, layouts, floor levels, door openings, product displays, UNICOOL and GS36 are unchanged. The comparison PNGs use fixed in-game camera positions, not a continuous gameplay walk.
