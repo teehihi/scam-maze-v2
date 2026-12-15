@@ -1,0 +1,93 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  Matrix4, MeshStandardMaterial, ShaderLib, Texture, Vector3, type WebGLRenderer,
+} from "three";
+import { CanopyProjection, leafCard, type TreeShape } from "./canopyProjection";
+import { StreetIrradiance } from "./streetIrradiance";
+
+const leaf = leafCard(new Matrix4().makeRotationX(-Math.PI/2)
+  .scale(new Vector3(4, 2, 1)).setPosition(4, 4, 0));
+const shape: TreeShape = { cards: [leaf], limbs: [] };
+function pixel(field: CanopyProjection, x: number, z: number, origin=-32) {
+  const { width, data } = field.texture.image;
+  const index = 2 * (Math.floor((x-origin)*width/64) + width * Math.floor((z+32)*width/64));
+  const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+  return [bytes[index],bytes[index+1]];
+}
+const mask = Uint8Array.from({length:96*96},(_,i)=> i%96<48 && i/96<48 ? 255 : 0);
+
+describe("filtered sun through the native planes", () => {
+  it("puts the upper left quadrant of the source in the matching world quadrant", () => {
+    const field = new CanopyProjection();
+    field.setAlpha(mask);
+    field.begin(-32,-32,64,-1,0);
+    field.project(shape);
+    field.end();
+    const [shade,height] = pixel(field,-1,-.5);
+    expect(shade).toBeGreaterThan(210);
+    expect(height*24/255).toBeCloseTo(4,0);
+    expect(pixel(field,1,-.5)[0]).toBe(0);
+    expect(pixel(field,-1,.5)[0]).toBe(0);
+    expect(pixel(field,4,-.5)[0]).toBe(0);
+  });
+
+  it("compounds transmittance through layers, follows sun, and clears a vacated tile", () => {
+    const field = new CanopyProjection();
+    field.setAlpha(mask);
+    field.begin(-32,-32,64,1,0);
+    field.project(shape);
+    const first = pixel(field,7,-.5)[0];
+    field.project(shape);
+    field.end();
+    expect(pixel(field,7,-.5)[0]).toBeGreaterThan(first);
+    expect(pixel(field,-1,-.5)[0]).toBe(0);
+    field.begin(-24,-32,64,1,0);
+    field.project(shape);
+    field.end();
+    expect(pixel(field,7,-.5,-24)[0]).toBe(first);
+    field.begin(40,-32,64,1,0);
+    field.project(shape);
+    field.end();
+    expect(field.ray.w).toBe(0);
+    expect(pixel(field,7,-.5,-24)[0]).toBe(0);
+  });
+
+  it("projects a branch through a clear opening without filling its bounding box", () => {
+    const field = new CanopyProjection();
+    field.setAlpha(new Uint8Array(96*96));
+    field.begin(-32,-32,64,-1,0);
+    field.project({cards:[leaf],limbs:[{a:[0,1,0],b:[2,5,2],radius:.09}]});
+    field.end();
+    expect(pixel(field,-2,1)[0]).toBeGreaterThan(140);
+    expect(pixel(field,-2,.25)[0]).toBe(0);
+  });
+
+  it("falls back before image hydration, then shares one resource with ground and wall", () => {
+    const field = new StreetIrradiance([],[],new Texture());
+    const detail = field.branches!;
+    expect(detail.project(shape)).toBe(false);
+    detail.setAlpha(mask);
+    field.crowns.push({x:4,z:0,height:4,rx:2,rz:2,shadowMapped:true,shape});
+    const sun = new Vector3(1,1,0).normalize();
+    field.update(0,0,sun,.1,false);
+    expect(detail.ray.w).toBe(1);
+    const version = detail.texture.version;
+    expect(field.update(0,0,sun,.8,false)).toBe(false);
+    expect(detail.texture.version).toBe(version);
+    for (const receiver of ["receive","receiveFacade"] as const) {
+      const material = new MeshStandardMaterial();
+      const restore = field[receiver](material);
+      const shader = { ...ShaderLib.standard, uniforms:{} } as Parameters<typeof material.onBeforeCompile>[0];
+      material.onBeforeCompile(shader, {} as WebGLRenderer);
+      expect(shader.uniforms.uCanopyMap.value).toBe(detail.texture);
+      expect(shader.fragmentShader).toContain("branchShade(");
+      restore();
+    }
+    field.update(0,0,sun,.1,true);
+    expect(detail.ray.w).toBe(0);
+    const dispose = vi.fn();
+    detail.texture.addEventListener("dispose",dispose);
+    field.dispose();
+    expect(dispose).toHaveBeenCalledOnce();
+  });
+});

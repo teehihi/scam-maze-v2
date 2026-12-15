@@ -1,0 +1,168 @@
+import {
+  DataTexture, LinearFilter, RGFormat, Vector4, type Matrix4, type Texture,
+} from "three";
+
+/** Full world axes of the existing 1 × 1 leaf planes before geometry batching. */
+export interface LeafCard {
+  x: number; y: number; z: number;
+  ux: number; uy: number; uz: number;
+  vx: number; vy: number; vz: number;
+}
+
+type Point = [number, number, number];
+export interface TreeLimb { a: Point; b: Point; radius: number }
+export interface TreeShape { cards: LeafCard[]; limbs: TreeLimb[] }
+
+export function leafCard(matrix: Matrix4): LeafCard {
+  const e = matrix.elements;
+  return {
+    x: e[12], y: e[13], z: e[14],
+    ux: e[0], uy: e[1], uz: e[2],
+    vx: e[4], vy: e[5], vz: e[6],
+  };
+}
+
+const SOURCE = 96;
+const RANGE = 24;
+const SIDE = 768;
+const first = (v: number) => Math.max(0, Math.ceil(v - .5));
+const last = (v: number) => Math.min(SIDE - 1, Math.floor(v - .5));
+
+/**
+ * One ground-intercept chart shared by all nearby native trees. R stores
+ * blocked direct light, G stores the top intersection along that solar ray.
+ * It is rebuilt with the existing street field, never per rendered frame.
+ * The projected alpha comes from the actual, already-owned street image.
+ */
+export class CanopyProjection {
+  private readonly pixels = new Uint8Array(SIDE * SIDE * 2);
+  readonly texture = new DataTexture(this.pixels, SIDE, SIDE, RGFormat);
+  readonly ray = new Vector4(0, 0, RANGE, 0);
+  readonly uniforms = { uCanopyMap: { value: this.texture }, uCanopyRay: { value: this.ray } };
+  readonly shader = /* glsl */ `
+    uniform sampler2D uCanopyMap;
+    uniform vec4 uCanopyRay;
+    float branchShade(vec2 uv, float y) {
+      if (uCanopyRay.w == 0. || any(greaterThan(abs(uv - .5), vec2(.499)))) return 0.;
+      vec2 sampleLeaf = texture2D(uCanopyMap, uv).rg;
+      return sampleLeaf.x * smoothstep(.025, .32, sampleLeaf.y * uCanopyRay.z - y);
+    }
+  `;
+  private alpha?: Uint8Array;
+  private sampled: unknown;
+  private ox = 0;
+  private oz = 0;
+  private scale = 1;
+  private marked = false;
+  private dirty = false;
+
+  private readonly source?: Texture;
+
+  constructor(source?: Texture) {
+    this.source = source;
+    this.texture.name = "street-projected-branches";
+    this.texture.magFilter = this.texture.minFilter = LinearFilter;
+    this.texture.needsUpdate = true;
+  }
+
+  /** Revisit stationary cameras when the asynchronous texture arrives. */
+  refresh() {
+    const image = this.source?.image;
+    if (!image?.width || !image.height || image === this.sampled || typeof document === "undefined") return false;
+    this.sampled = image;
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = SOURCE;
+      const context = canvas.getContext("2d");
+      if (!context) return false;
+      context.imageSmoothingQuality = "high";
+      context.drawImage(image, 0, 0, SOURCE, SOURCE);
+      const rgba = context.getImageData(0, 0, SOURCE, SOURCE).data;
+      const alpha = new Uint8Array(SOURCE * SOURCE);
+      for (let j = 0; j < alpha.length; ++j) alpha[j] = rgba[4 * j + 3];
+      this.setAlpha(alpha);
+      return true;
+    } catch {
+      // Unreadable images keep the six-cluster projection instead.
+      return false;
+    }
+  }
+
+  setAlpha(mask: Uint8Array) {
+    if (mask.length !== SOURCE * SOURCE) throw new RangeError("Expected 96 × 96 canopy coverage");
+    this.alpha = mask;
+  }
+
+  begin(left: number, top: number, span: number, dx: number, dz: number) {
+    if (this.marked) this.pixels.fill(0);
+    this.dirty = this.marked;
+    this.marked = false;
+    this.ox = left;
+    this.oz = top;
+    this.scale = SIDE / span;
+    this.ray.set(dx, dz, RANGE, 0);
+  }
+
+  project(shape: TreeShape): boolean {
+    if (!this.alpha || !shape.cards.length) return false;
+    for (const card of shape.cards) this.leaves(card, this.alpha);
+    for (const limb of shape.limbs) this.branch(limb);
+    return true;
+  }
+
+  end() {
+    this.ray.w = this.marked ? 1 : 0;
+    if (this.marked || this.dirty) this.texture.needsUpdate = true;
+  }
+
+  private stamp(at: number, opacity: number, height: number) {
+    if (opacity < 2) return;
+    const previous = this.pixels[at];
+    this.pixels[at] = Math.min(249, previous + (1 - previous / 255) * opacity);
+    this.pixels[at + 1] = Math.max(this.pixels[at + 1], Math.min(255, height * 255 / RANGE));
+    this.marked = true;
+  }
+
+  private leaves(c: LeafCard, alpha: Uint8Array) {
+    const { x: dx, y: dz } = this.ray;
+    const cx = (c.x - this.ox + c.y * dx) * this.scale;
+    const cz = (c.z - this.oz + c.y * dz) * this.scale;
+    const ax = (c.ux + c.uy * dx) * this.scale, az = (c.uz + c.uy * dz) * this.scale;
+    // Texture rows run top to bottom on the original, vertically flipped image.
+    const bx = -(c.vx + c.vy * dx) * this.scale, bz = -(c.vz + c.vy * dz) * this.scale;
+    const w = .5 * (Math.abs(ax) + Math.abs(bx)), h = .5 * (Math.abs(az) + Math.abs(bz));
+    if (cx + w < 0 || cz + h < 0 || cx - w > SIDE || cz - h > SIDE) return;
+    const det = ax * bz - az * bx;
+    if (Math.abs(det) < 2) return;
+    const du = bz / det, dv = -az / det;
+    const left = first(cx - w), right = last(cx + w), bottom = last(cz + h);
+    for (let j = first(cz - h); j <= bottom; ++j) {
+      let u = (left + .5 - cx) * du - (j + .5 - cz) * bx / det;
+      let v = (left + .5 - cx) * dv + (j + .5 - cz) * ax / det;
+      for (let i = left; i <= right; ++i, u += du, v += dv) {
+        if (Math.abs(u) >= .5 || Math.abs(v) >= .5) continue;
+        const sx = Math.floor((u + .5) * SOURCE), sy = Math.floor((v + .5) * SOURCE);
+        this.stamp((j * SIDE + i) * 2, alpha[sy * SOURCE + sx] * .88, c.y + c.uy * u - c.vy * v);
+      }
+    }
+  }
+
+  private branch({ a, b, radius }: TreeLimb) {
+    const { x: dx, y: dz } = this.ray;
+    const x = (a[0] - this.ox + a[1] * dx) * this.scale;
+    const z = (a[2] - this.oz + a[1] * dz) * this.scale;
+    const u = (b[0] - a[0] + (b[1] - a[1]) * dx) * this.scale;
+    const v = (b[2] - a[2] + (b[1] - a[1]) * dz) * this.scale;
+    const r = this.scale * radius, reach = r + .65;
+    const left = first(x + Math.min(0, u) - reach), right = last(x + Math.max(0, u) + reach);
+    const top = first(z + Math.min(0, v) - reach), bottom = last(z + Math.max(0, v) + reach);
+    if (left > right || top > bottom) return;
+    const inv = 1 / Math.max(1e-5, u * u + v * v);
+    for (let j = top; j <= bottom; ++j) for (let i = left; i <= right; ++i) {
+      const px = i + .5 - x, pz = j + .5 - z;
+      const t = Math.max(0, Math.min(1, (px * u + pz * v) * inv));
+      const d = Math.sqrt((px - u * t) ** 2 + (pz - v * t) ** 2);
+      this.stamp((j * SIDE + i) * 2, 244 * Math.min(1, reach - d), a[1] + t * (b[1] - a[1]));
+    }
+  }
+}

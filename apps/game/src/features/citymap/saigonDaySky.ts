@@ -231,7 +231,13 @@ const saigonSkyShader = /* glsl */ `
     col += vec3(.006,.034,.067) * district * exp(-h * 2.2);
     // Match the far-field fog color at zero elevation, including in the
     // view down from an upper floor. The ground hemisphere is never blue.
-    col = mix(uSaigonHorizon, col, smoothstep(hazeStart, .08, d.y));
+    // Edge-on paths across the urban boundary layer remain bright above
+    // the roofline. The visible sky carries both airlight and the vault
+    // beyond it, while distant geometry tends towards airlight alone.
+    float activeAir = daylight * smoothstep(.025, .32, sun.y) * (1. - .88 * uRain);
+    vec3 airLight = uSaigonHorizon + activeAir * vec3(.105, .088, .066);
+    float airTop = .08 + activeAir * (.19 + .08 * humidity);
+    col = mix(airLight, col, smoothstep(hazeStart, airTop, d.y));
     col = mix(col, mix(vec3(.38,.368,.34),vec3(.072,.068,.081),uNight),
       1.0 - smoothstep(hazeStart - .32, hazeStart, d.y));
     col = districtHorizon(col, d, footprint, humidity, sunset * sunsetSide);

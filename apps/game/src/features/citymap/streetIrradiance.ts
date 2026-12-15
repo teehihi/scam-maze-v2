@@ -1,5 +1,6 @@
+import { CanopyProjection, type TreeShape } from "./canopyProjection";
 import { StreetNightLights, streetLightFinish, streetLightUniforms } from "./saigonStreetLights";
-import { DataTexture, LinearFilter, MathUtils, RGBAFormat, RGFormat, Vector3, Vector4, type Material } from "three";
+import { DataTexture, LinearFilter, MathUtils, RGBAFormat, RGFormat, Vector3, Vector4, type Material, type Texture } from "three";
 import type { CityRect } from "./cityGen";
 import type { FlatRainCover } from "../testbus/openworld/world/cityRainShelterField";
 
@@ -31,6 +32,7 @@ type Fixture = CityRect & { heightM?: number };
 export type CrownVolume = { x: number; z: number; height: number; rx: number; rz: number };
 export type StreetCrown = CrownVolume & {
   shadowMapped?: boolean;
+  shape?: TreeShape;
   /** Measured clusters on the authored street. Generated trees use the overall volume. */
   sprays?: readonly CrownVolume[];
 };
@@ -48,6 +50,7 @@ export class StreetIrradiance {
   // their own walls. R is beam occlusion; G stores the last blocking height.
   private facade?: { pixels: Uint8Array<ArrayBuffer>; texture: DataTexture };
   private readonly facadeProjection = new Vector4();
+  readonly branches?: CanopyProjection;
   readonly lights = new StreetNightLights();
   readonly bounds = new Vector4(0, 0, 1 / SPAN, 0);
   private readonly direction = new Vector3();
@@ -58,7 +61,8 @@ export class StreetIrradiance {
   readonly crowns: StreetCrown[] = [];
   readonly contacts: Fixture[] = [];
 
-  constructor(buildings: readonly Block[], awnings: readonly FlatRainCover[]) {
+  constructor(buildings: readonly Block[], awnings: readonly FlatRainCover[], source?: Texture) {
+    if (source) this.branches = new CanopyProjection(source);
     this.buildings = buildings.filter(b => !b.walkable && b.heightM > 0);
     this.awnings = [...awnings];
     this.texture.minFilter = this.texture.magFilter = LinearFilter;
@@ -93,7 +97,8 @@ export class StreetIrradiance {
     const slope = -1 / Math.max(.48, sun.y);
     this.lights.uniforms.uVehicleShadow.value.set(sun.x * slope, sun.z * slope, useMap ? .22 : .91);
     const lampsOn = this.lights.uniforms.uStreetLight.value.x > .001;
-    if (left === this.bounds.x && top === this.bounds.y && useMap === this.useMap && lampsOn === this.lampsOn &&
+    const ready = !useMap && this.branches?.refresh();
+    if (!ready && left === this.bounds.x && top === this.bounds.y && useMap === this.useMap && lampsOn === this.lampsOn &&
         (this.direction.dot(sun) > .99997 || (this.direction.y <= .04 && sun.y <= .04))) return false;
 
     this.lampsOn = lampsOn;
@@ -104,6 +109,7 @@ export class StreetIrradiance {
     this.facade?.pixels.fill(0);
     const dx = -sun.x / Math.max(.13, sun.y), dz = -sun.z / Math.max(.13, sun.y);
     this.facadeProjection.set(dx, dz, CROWN_HEIGHT_RANGE, 0);
+    this.branches?.begin(left, top, SPAN, dx, dz);
     for (const b of this.buildings) {
       const x0 = b.x0 - left, x1 = b.x1 - left, z0 = b.z0 - top, z1 = b.z1 - top;
       const height = !useMap && sun.y > .04 ? Math.min(b.heightM, 54) : 0;
@@ -145,6 +151,7 @@ export class StreetIrradiance {
         this.contact(x - base, x + base, z - base, z + base, .62, .74);
       }
       if (sun.y <= .04 || (useMap && tree.shadowMapped)) continue;
+      if (tree.shape && this.branches?.project(tree.shape)) continue;
       const h = tree.height * .71, r = base * .73;
       if (x + Math.max(0, dx * h) >= -r && z + Math.max(0, dz * h) >= -r &&
           x + Math.min(0, dx * h) <= SPAN + r && z + Math.min(0, dz * h) <= SPAN + r) {
@@ -180,6 +187,7 @@ export class StreetIrradiance {
     }
     this.texture.needsUpdate = true;
     if (this.facade) this.facade.texture.needsUpdate = true;
+    this.branches?.end();
     return true;
   }
 
@@ -268,7 +276,8 @@ export class StreetIrradiance {
     const previous = material.onBeforeCompile;
     const previousKey = material.customProgramCacheKey;
     const key = previousKey.call(material);
-    material.customProgramCacheKey = () => key + "-facade-leaf-v1";
+    const detail = this.branches;
+    material.customProgramCacheKey = () => key + (detail ? "-facade-branches-v1" : "-facade-leaf-v1");
     material.onBeforeCompile = (shader, renderer) => {
       previous.call(material, shader, renderer);
       Object.assign(shader.uniforms, {
@@ -276,6 +285,7 @@ export class StreetIrradiance {
         uFacadeDomain: { value: this.bounds },
         uFacadeProjection: { value: this.facadeProjection },
       });
+      if (detail) Object.assign(shader.uniforms, detail.uniforms);
       shader.vertexShader = "varying vec3 vFacadePoint;\n" + shader.vertexShader.replace("#include <project_vertex>", `
         #include <project_vertex>
         vec4 facadePoint = vec4(transformed, 1.);
@@ -287,6 +297,7 @@ export class StreetIrradiance {
       shader.fragmentShader = `varying vec3 vFacadePoint;
         uniform sampler2D uFacadeLeaves;
         uniform vec4 uFacadeDomain, uFacadeProjection;
+        ${detail?.shader ?? ""}
       ` + shader.fragmentShader.replace("#include <lights_fragment_end>", `
         #include <lights_fragment_end>
         vec2 facadeGroundRay = vFacadePoint.xz + uFacadeProjection.xy * vFacadePoint.y;
@@ -298,6 +309,7 @@ export class StreetIrradiance {
           vec2 foliage = texture2D(uFacadeLeaves, facadeUV).rg;
           float stopY = foliage.y * uFacadeProjection.z;
           float shade = foliage.x * facadeFade * smoothstep(0., .70, stopY - vFacadePoint.y);
+          ${detail ? "shade = max(shade, facadeFade * branchShade(facadeUV, vFacadePoint.y));" : ""}
           reflectedLight.directDiffuse *= 1. - shade * .94;
           reflectedLight.directSpecular *= 1. - shade * .94;
         }
@@ -313,6 +325,7 @@ export class StreetIrradiance {
 
   dispose() {
     this.facade?.texture.dispose();
+    this.branches?.texture.dispose();
     this.texture.dispose();
   }
 
@@ -320,11 +333,13 @@ export class StreetIrradiance {
     const previous = material.onBeforeCompile;
     const previousKey = material.customProgramCacheKey;
     const key = previousKey.call(material);
-    material.customProgramCacheKey = () => key + "-street-sky-v3";
+    const detail = this.branches;
+    material.customProgramCacheKey = () => key + (detail ? "-street-sky-branches-v1" : "-street-sky-v3");
     material.onBeforeCompile = (shader, renderer) => {
       previous.call(material, shader, renderer);
       if (shader.uniforms.uStreetIrradiance) return;
       shader.uniforms.uStreetIrradiance = { value: this.texture };
+      if (detail) Object.assign(shader.uniforms, detail.uniforms);
       Object.assign(shader.uniforms, this.lights.uniforms);
       shader.uniforms.uStreetDomain = { value: this.bounds };
       shader.vertexShader = "varying vec3 vStreetPoint;\n" + shader.vertexShader.replace("#include <project_vertex>", `
@@ -338,6 +353,7 @@ export class StreetIrradiance {
       shader.fragmentShader = `varying vec3 vStreetPoint;
         uniform sampler2D uStreetIrradiance;
         uniform vec4 uStreetDomain;
+        ${detail?.shader ?? ""}
         ${streetLightUniforms}
       ` + shader.fragmentShader.replace("#include <aomap_fragment>", `
         #include <aomap_fragment>
@@ -347,6 +363,14 @@ export class StreetIrradiance {
         if(weight>0. && all(lessThan(abs(fieldUV-.5),vec2(.5)))) {
           vec4 skySample = texture2D(uStreetIrradiance,fieldUV);
           vec2 occ = skySample.rg * weight;
+          ${detail ? `
+          // A sloped curb intercepts the ray above the road. The attachment
+          // is zeroed while hardware owns the directional shadow.
+          vec2 branchUV = fieldUV + uCanopyRay.xy * (vStreetPoint.y * uStreetDomain.z);
+          float leafCover = branchShade(branchUV, vStreetPoint.y) * weight;
+          occ.x = max(occ.x, leafCover);
+          occ.y = max(occ.y, .19 * leafCover);
+          ` : ""}
           float direct = (1.-occ.x*uStreetDomain.w) * (1.-.66*occ.y);
           reflectedLight.directDiffuse *= direct;
           reflectedLight.directSpecular *= direct;

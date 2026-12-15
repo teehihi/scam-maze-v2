@@ -160,7 +160,7 @@ export class AtmosphereSystem {
   private readonly _gndDay = new T.Color(0x4a453c);
   private readonly _gndNight = new T.Color(0x281e1a);
   private readonly _fogDay = new T.Color();
-  private readonly _humidDay = new T.Color(0xd5e1e4);
+  private readonly _humidDay = new T.Color(0xbccbd0);
   private readonly _fogRain = new T.Color(0x6b7780);
   private readonly _fogSunset = new T.Color(0xdc9a72);
   private readonly _fogNight = new T.Color();
@@ -583,7 +583,7 @@ export class AtmosphereSystem {
     this.hemiLight.groundColor.copy(this._gndDay).lerp(this._gndNight, s.nightFactor);
     this.hemiLight.intensity = light.sky + s.lightningFlash * 1.25;
     this.scene.environmentIntensity = light.probe;
-    this._fogDay.setHex(0xcbe0eb);
+    this._fogDay.setHex(this.useSaigonLightBalance ? 0xa9c1d2 : 0xcbe0eb);
     if (this.useSaigonLightBalance) {
       this._fogDay.lerp(this._humidDay, T.MathUtils.smoothstep(s.humidity, .52, .96));
       this._fogDay.lerp(this._fogRain, s.rainIntensity * .86 + .12 * this.cloudCover);

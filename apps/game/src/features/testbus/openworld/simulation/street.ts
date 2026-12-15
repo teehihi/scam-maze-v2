@@ -1,3 +1,5 @@
+import { growAvenueBough, openCorner } from "./avenueBough";
+import { leafCard, type TreeShape } from "../../../citymap/canopyProjection";
 import type { CrownVolume, StreetCrown } from "../../../citymap/streetIrradiance";
 import { bakeStreetCanopy } from "./streetCanopy";
 import { windShelterUniforms } from "../world/windShelter";
@@ -705,7 +707,8 @@ export function buildStreet(
   function tree(g: T.Group, x: number, z: number, s: number) {
     if(midblockRamps)x=lttMidblockTreeX(x,z,WIDTH);
     const sprays: CrownVolume[] = [];
-    if (g.parent) streetCrowns.push({ x, z, height: 4.65*s, rx: 3.25*s, rz: 3.25*s, sprays });
+    const shape: TreeShape = { cards: [], limbs: [] };
+    if (g.parent) streetCrowns.push({ x, z, height: 4.65*s, rx: 3.25*s, rz: 3.25*s, sprays, shape });
     box(g, [x, 0.165, z], [1.12, 0.02, 1.15], earth, false).receiveShadow = true;
     const split=broadleafMarketPilot && g.parent===environment && isMarketBroadleaf(x,z) && nativeBroadleaf.length<HOA_HUNG_TREE_LIMIT;
     const visual=split ? (g.userData.broadleafFallback ??= new T.Group()) as T.Group : g;
@@ -714,7 +717,9 @@ export function buildStreet(
       nativeBroadleaf.push({tree:{x,y:.176,z,scale:s,heightM:7.05*s,yaw:x>0?-Math.PI/2:Math.PI/2,leanX:x>0?-.67:.45,halfX:3.25*s,halfZ:3.25*s},fallback:visual});
     }
     const top: [number, number, number] = [x + 0.17, 4.65 * s, z + 0.20];
-    rod(visual, [x, 0.16, z], [x - 0.08, 1.57 * s, z], 0.195 * s, bark, 0.129 * s, 12);
+    const knee: [number,number,number] = [x - .08, 1.57 * s, z];
+    shape.limbs.push({ a: [x, .16, z], b: knee, radius: .162 * s }, { a: knee, b: top, radius: .1 * s });
+    rod(visual, [x, 0.16, z], knee, 0.195 * s, bark, 0.129 * s, 12);
     rod(visual, [x - 0.08, 1.48 * s, z], top, 0.134 * s, bark, 0.063 * s, 11);
     for (let f = 0; f < 6; f++) {
       const angle = f * 2.38 + rng() * 0.28;
@@ -722,18 +727,28 @@ export function buildStreet(
       const tx = x + Math.cos(angle) * (2.0 + rng() * 0.42) * s, tz = z + Math.sin(angle) * (1.92 + rng() * 0.5) * s;
       const ty = (3.88 + rng() * 1.95) * s;
       const fork: [number, number, number] = [x + (tx - x) * 0.54, ty - 0.64 * s, z + (tz - z) * 0.50];
+      shape.limbs.push({ a: [x, (sink + 1.2) * s, z + .08], b: fork, radius: .066 * s },
+        { a: fork, b: [tx, ty, tz], radius: .032 * s });
       rod(visual, [x, (sink + 1.2) * s, z + 0.08], fork, 0.085 * s, bark, 0.045 * s);
       rod(visual, fork, [tx, ty, tz], 0.046 * s, bark, 0.014 * s, 7);
       for (let j = 0; j < 3; j++) {
         const card = plane(visual, [tx + Math.sin(angle + j) * 0.24 * s, ty + j * s * 0.25, tz + j * 0.16 * s], [(2.8 + rng() * 1.18) * s, (2.45 + rng() * 0.81) * s], leaves);
         card.rotation.set(-0.20 - rng() * 1.25, angle + j * 1.52, (rng() - 0.5) * 1.25, 'YXZ');
         if(x>0 && Math.abs(card.position.z+10)<6.2){card.position.y=Math.max(card.position.y,5.5);card.position.x+=.42;}
+        if (!split) {
+          card.updateWorldMatrix(true, false);
+          shape.cards.push(leafCard(card.matrixWorld));
+        }
         // One volume per fork, centred on the middle of its three leaf cards.
         if (j === 1 && !split) sprays.push({
           x: card.position.x, z: card.position.z, height: card.position.y, rx: 1.46*s, rz: 1.46*s,
         });
         card.castShadow = true;
       }
+    }
+    if (g.parent && !split && s >= .88) {
+      const corner = openCorner(x,z,WIDTH,landingClearances);
+      if (corner) growAvenueBough(visual,x,z,s,corner,leaves,bark,shape,sprays);
     }
     contact(g, x, 0.174, z, 2.8, 3.5, shade);
     solids.push(rect(x, z, 0.45 * s, 0.46 * s));
@@ -1263,7 +1278,7 @@ export function buildStreet(
   const leafLighting = bakeStreetCanopy(environment, leaves, bark, streetSources);
   const nightAsphalt = new T.Color(0x8a9aa8);
   return {
-    streetCrowns, streetBuildings: [...streetBuildings, ...kit.shadeWalls], streetSources,
+    streetCrowns, leafTexture, streetBuildings: [...streetBuildings, ...kit.shadeWalls], streetSources,
     facadeReceivers: [...pales, corrugated, ...kit.facadeReceivers],
     draftSignIds, draftSignsReady,
     solids,
