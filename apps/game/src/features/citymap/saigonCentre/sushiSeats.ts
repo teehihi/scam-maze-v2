@@ -21,7 +21,11 @@ const tau = Math.PI * 2;
 // Horseshoe back upholstered around an open centre. The four tapered
 // feet touch the finished stone. Reuse one mesh per cloth per sector.
 export function archChair(a: Atelier, tone: number) {
-  const cloth = [marine, indigo, blue][tone];
+  // Keep the three dyes shared with cushions and tableware. Only this
+  // chair is covered in cut pile, with a welt turning around its arch.
+  const dye = [marine, indigo, blue][tone];
+  const seat = { ...dye, finish: Finish.wovenSeat };
+  const back = { ...dye, finish: Finish.wovenBack };
   for (const k of [-1, 1])
     for (const j of [-1, 1]) {
       a.tube([k * 0.177, 0.397, j * 0.16], [k * 0.206, 0.0019, j * 0.193], 0.023, oak, 7, 0.016);
@@ -38,7 +42,7 @@ export function archChair(a: Atelier, tone: number) {
       [0.452, 0.227, 0.216],
       [0.478, 0.21, 0.198],
     ],
-    cloth,
+    seat,
     14,
     0.505,
   );
@@ -67,7 +71,7 @@ export function archChair(a: Atelier, tone: number) {
         [q, nq] = rows[j + 1][i],
         [r, nr] = rows[j + 1][k],
         [s, ns] = rows[j][k];
-      a.quad(p, q, r, s, cloth, [j * 0.061, i * 0.031, (j + 1) * 0.061, (i + 1) * 0.031], np, nq, nr, ns);
+      a.quad(p, q, r, s, back, [j * 0.061, i * 0.031, (j + 1) * 0.061, (i + 1) * 0.031], np, nq, nr, ns);
     }
   a.shade(origin, 0, -0.006, 0, 0.591, 0.554, 0.35);
 }

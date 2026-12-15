@@ -335,6 +335,34 @@ void main(){
     #endif
     rgb*=.68+.46*teeth;
   #ifdef SC_DINING
+  }else if(kind==36||kind==37){
+    // Indigo pile on the TSUKI chairs. The cushion top and swept back
+    // use metre UVs. The cushion boxing maps its perimeter to 0..1.
+    vec2 cloth=uv;
+    if(kind==36&&abs(N.y)<.98)cloth.x*=1.55;
+    // Take neighbouring cuts from the bolt across the fixed seating
+    // run. Keep the welt in local UVs so it stays on the sewn edge.
+    cloth+=mat2(.064,-.019,.042,.032)*p.xz;
+    vec4 warp=texture2D(uNoise,cloth*vec2(.316,1./.31));
+    vec4 weft=texture2D(uNoise,cloth*vec2(1.42,.536)+.611);
+    // Mip-filter both yarn directions. A short fibre scatters more
+    // towards a grazing viewer, especially on the crown of the arch.
+    float nap=.432*(warp.a-.5)+.506*(weft.a-.5)+.245*(weft.r-.5);
+    float grazing=1.-sat(dot(N,V));
+    float sheen=(.054+.237*grazing*grazing)*(.72+.28*N.y);
+    rgb=(rgb+sqrt(rgb)*sheen)*(1.+nap);
+    rough+=.084*(warp.r-.5)-.154*nap;
+    micro=vec2(weft.g,warp.b)-.5;
+    bump=.055;
+    if(kind==37){
+      // The back wraps in ten 31 mm sections. A narrow cord follows
+      // the two joins between the front and the rear cover.
+      float d=abs(fract(uv.y/.155+.5)-.5)*.155;
+      float px=max(.0002,.5*fwidth(uv.y));
+      float welt=1.-smoothstep(max(.0,.0022-px),.0022+px,d);
+      float seam=1.-smoothstep(max(.0,.0008-px),.0008+px,d);
+      rgb*=1.+(.36*welt-.73*seam)*(1.-smoothstep(.001,.005,px));
+    }
   }else if(kind==28){
     // Paint read through the clear ribbed facing. Stagger the dots,
     // vary their radii and filter to an average tint at grazing angles.
@@ -528,6 +556,9 @@ void main(){
   }
   #endif
   if(kind==15)env=mix(vec3(.26,.214,.187),env,.31);
+  #ifdef SC_DINING
+  if(kind==36||kind==37)env=mix(vec3(.186,.203,.237),env,.165);
+  #endif
   if(kind==21){
     // Small vanity mirrors use a parallax-corrected shop proxy. The
     // projecting shelf, case rails and bars move with the reflected view.
