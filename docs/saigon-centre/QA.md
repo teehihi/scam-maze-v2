@@ -1004,3 +1004,9 @@ I checked three actual storefronts and the matching stock and registers in produ
 - The tracked 242 retail units have identities across B2 (38), B1 (35), L1 (39), L2 (47), L3 (46), L4 (13) and L5 (24). This is the identity inventory plus scoped visual checks, not a claim that every object, full-mall traversal or visual line item has been finally accepted.
 - Strict TypeScript and 59 related tests across seven suites passed, including the original 858-operation map check. Physical layout, public paths, escalators and the L4 garden are unchanged by this pass. Two 960 × 540 original normal-layer tenant images use fixed diagnostic viewpoints, not a gameplay recording or performance benchmark.
 - Diagnostic build entry SHA-256: `84b875e63953dbe1a47b547d5bedd7361fc40ecfac42699df69fb9b459fa1d18`.
+
+### Latest Lê Lợi to L1 walk, checked on the complete 242-identity build
+
+- On game commit `ab8c910d00386dc1df37dc78229eee44beb2ef7c`, one keyboard-and-mouse route ran from the Lê Lợi sidewalk to L1 cosmetics and the GENT FIELD CLUB window, without resetting the player position after the start. Independent trace validation: 594 consecutive frames, 29.70 seconds of game time, 122.13 m across the full walk.
+- The automatic door reached the open threshold at frame 97, the player crossed into L1 at 116, and the leaves closed at 139. Three original 960 × 540 PNGs were captured at frames 46, 349 and 580; the delivered silent H.264 video uses the same 594 frames at 20 fps, without cuts or interpolation.
+- This confirms the stated L1 route and door cycle, not an all-floor playback, new intentional collision-pressure test, or performance benchmark.
