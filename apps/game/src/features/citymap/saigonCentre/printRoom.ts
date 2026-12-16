@@ -53,6 +53,10 @@ import maisonVeracielArt from './art/maison-veraciel-l1-44.png';
 import tachHourArt from './art/tach-hour-l1-31.png';
 import fairwayLineArt from './art/fairway-line-l2-44.png';
 import waveBrushArt from './art/wave-brush-b1-40.png';
+import localSpec0Art from './art/agatami-b2-34.png';
+import localSpec1Art from './art/luc-mien-b2-35.png';
+import localSpec2Art from './art/azure-pepper-b2-38.png';
+import localSpec3Art from './art/keepsake-joy-l4-17.png';
 import arcSpec0Art from './art/sablume-b1-18.png';
 import arcSpec1Art from './art/clarrow-b1-19.png';
 import arcSpec2Art from './art/cloud-trek-l3-42.png';
@@ -484,6 +488,10 @@ export function makePrintRoom(){
     'L1-31':extraLogo(tachHourArt,'TACH HOUR',56,[0,0,2172,724],.54),
     'L2-44':extraLogo(fairwayLineArt,'FAIRWAY LINE',57,[0,0,2172,724],.58),
     'B1-40':extraLogo(waveBrushArt,'WAVE BRUSH',58,[0,0,2172,724],.58),
+    'B2-34':extraLogo(localSpec0Art,'AGATAMI',71,[0,0,2172,724],.59),
+    'B2-35':extraLogo(localSpec1Art,'LỤC MIÊN',72,[0,0,2172,724],.59),
+    'B2-38':extraLogo(localSpec2Art,'AZURE PEPPER',73,[0,0,2172,724],.59),
+    'L4-17':extraLogo(localSpec3Art,'KEEPSAKE & JOY',74,[0,0,2172,724],.59),
     'B1-18':extraLogo(arcSpec0Art,'SABLUME',67,[0,0,2172,724],.59),
     'B1-19':extraLogo(arcSpec1Art,'CLARROW',68,[0,0,2172,724],.59),
     'L3-42':extraLogo(arcSpec2Art,'CLOUD TREK',69,[0,0,2172,724],.59),

@@ -263,7 +263,7 @@ it('keeps the bookstore and shallow toy kiosk while rebranding the enclosed L4 t
   const rooms=LEVELS.flatMap(level=>programme(level));
   expect(rooms.find(s=>s.id==='L4-13')).toMatchObject({id:'L4-13',name:'HỘP',displayName:'PLOP MART',use:'toys'});
   expect(rooms.find(s=>s.id==='L4-14')?.displayName).toBe('SAHARA');
-  expect(rooms.find(s=>s.id==='L4-17')?.displayName).toBe('BÔNG');
+  expect(rooms.find(s=>s.id==='L4-17')).toMatchObject({name:'BÔNG',displayName:'KEEPSAKE & JOY',use:'toys',form:'island'});
 });
 
 it('mounts the new L2 shoe tenant alongside the existing Tommy analogue',()=>{

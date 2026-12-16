@@ -1,3 +1,4 @@
+import { isLocalSpecialist, localSpecialistMark } from './localSpecialists';
 import { kivaraName, kivaraUnit } from './maisonKivara';
 import { nagoleafMark, nagoleafUnit } from './nagoleaf';
 import { tachHourMark, tachHourUnit } from './tachHour';
@@ -403,11 +404,13 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
         a.block(b, x, y + lh - len * 0.5, 0.321, s.entry / slits - 0.024, len, 0.033, st.fabric);
         a.face(b, x, y + lh - len + 0.048, 0.302, s.entry / slits - 0.024, 0.019, 0xe3b869);
       }
+      const curtainY=y+lh-(lh-2.19)*.5;
+      if(!(s.id==='B2-38'&&mill.print.suppliedSign(s.id,a,b,0,curtainY,.29,Math.min(.236,s.entry*.72/3))))
       mill.print.sign(
         a,
         b,
         0,
-        y + lh - (lh - 2.19) * 0.5,
+        curtainY,
         0.29,
         s.entry * 0.72,
         0.251,
@@ -498,6 +501,10 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       continue;
     }
     if((s.id==='B1-18'||s.id==='B1-19') && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.38,sign>0)) continue;
+    if(isLocalSpecialist(s.id)){
+      localSpecialistMark(mill.print,a,s.id,b,0,upper,sign*.137,span-.14,.378,sign>0);
+      continue;
+    }
     if(s.id===legumiUnit){
       legumiMark(mill.print,a,b,0,upper,sign*.137,span-.14,.378,sign>0);
       continue;

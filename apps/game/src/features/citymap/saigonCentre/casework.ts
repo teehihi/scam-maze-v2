@@ -1,3 +1,4 @@
+import { isLocalSpecialist, localSpecialistMark, localSpecialistStock } from './localSpecialists';
 import { marlowScreenMarks, marlowShelf, marlowUnit } from './marlowJunction';
 import { dynaireItem, dynaireMark, dynaireUnit } from './dynaire';
 import { tachHourFace, tachHourScreen, tachHourStock, tachHourUnit } from './tachHour';
@@ -146,6 +147,10 @@ export function cashDesk(c: Joinery, i: Item) {
   a.block(b, 0, y + 0.181, -d / 2 + 0.004, w - 0.041, 0.012, 0.024, st.trim);
   terminal(a, b, w * 0.13, y + 1.009, 0);
   if (c.s.id===mavemontUnit) return mavemontCheckout(c,i);
+  if (isLocalSpecialist(c.s.id)) {
+    localSpecialistMark(c.mill.print,a,c.s.id,b,0,y+.56,-d*.5-.014,Math.min(w-.1,1.20),.23);
+    return;
+  }
   if(c.s.id===pepperBoxUnit){
     const h=Math.min(.21,w*.22);
     a.block(b,0,y+.56,-d*.5+.001,3*h+.045,h+.032,.023,st.fascia);
@@ -260,6 +265,10 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
     }
     if (isB1Atelier(c.s.id) && (use==='shoes'||use==='bags')) {
       b1AtelierStock(c,c.s.id,b,x,h,v,scaleX,r+level+j);
+      continue;
+    }
+    if (isLocalSpecialist(c.s.id) && (use==='pantry'||use==='toys')) {
+      localSpecialistStock(c,c.s.id,b,x,h,v,scaleX,r+level+j);
       continue;
     }
     if (c.s.id === sunwinkUnit && use === 'optics') {
@@ -474,6 +483,10 @@ function propsWall(c: Joinery, item: Item) {
         c.mill.print.chanelleMark(a,p,0,g+.22,.107,Math.min(.59,(pw-.14)/1.25));
         c.mill.print.chanelleWord(a,p,0,g-.275,.106,Math.min(.151,(pw-.14)/7));
         c.mill.print.sign(a,p,0,g-.53,.105,pw-.15,.11,'THỬ HƯƠNG',0xe8d9c1,3,.50);
+      } else if (isLocalSpecialist(s.id)) {
+        const cy=y+h*.55;
+        a.face(p,0,cy,.110,pw-.052,h-.765,st.lining);
+        localSpecialistMark(c.mill.print,a,s.id,p,0,cy,.108,pw-.103,.31);
       } else if (isArcadeSpecialist(s.id)) {
         const cy=y+h*.55;
         a.face(p,0,cy,.110,pw-.052,h-.765,st.lining);
@@ -564,6 +577,10 @@ function showcase(c: Joinery, item: Item) {
           c.mill.print.sign(a,b,x,markY,face-.004,width*.85,.189,s.displayName ?? s.name,
             athletic ? 0x122d49 : 0xf8efdb,athletic ? 3 : 1,.44);
         }
+      } else if (isLocalSpecialist(s.id)) {
+        const z=d*.318;
+        a.face(b,x,y+1.68,z,width,2.37,st.lining);
+        localSpecialistMark(c.mill.print,a,s.id,b,x,y+1.69,z-.003,width*.88,.36);
       } else if (isArcadeSpecialist(s.id)) {
         const z=d*.318;
         a.face(b,x,y+1.68,z,width,2.37,st.lining);
@@ -686,6 +703,11 @@ function displayCabinet(c: Joinery, item: Item) {
   a.block(b, 0, y + shelf / 2, 0, w - 0.08, shelf, 0.061, threadwing ? threadwingIvory : st.backing);
   for (const sign of [-1, 1]) {
     a.block(b, sign * (w / 2 - 0.028), y + shelf * 0.5, 0, 0.055, shelf, d, st.cabinetry);
+  }
+  if(isLocalSpecialist(s.id) && s.form==='island') for(const side of [-1,1]){
+    const face=rotated(b,0,side*(d*.5-.023),w,side>0?Math.PI:0);
+    a.block(face,0,y+shelf-.104,0,Math.min(w-.11,1.42),.216,.023,st.fascia);
+    localSpecialistMark(c.mill.print,a,s.id,face,0,y+shelf-.104,-.02,Math.min(w-.15,1.35),.19);
   }
   if(s.id===legumiUnit) for(const side of [-1,1]){
     const face=rotated(b,0,side*(d*.5-.022),w,side>0?Math.PI:0);
@@ -1015,6 +1037,16 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (isWestFashionUnit(c.s.id)) return westFashionRunway(c, i, c.s.id);
       return c.s.id === dsqubedUnit ? dsqubedRunway(c, i) : runway(c, i);
     case 'screen': {
+      if(isLocalSpecialist(c.s.id)){
+        const {b,depth:d}=i,w=b.width;
+        a.block(b,0,y+1.07,0,w,2.14,d,st.fascia);
+        for(const k of [-1,1]){
+          const z=k*(d*.5+.009);
+          a.face(b,0,y+1.29,z,w-.09,1.64,st.lining,undefined,k>0);
+          localSpecialistMark(c.mill.print,a,c.s.id,b,0,y+1.35,z+k*.003,w-.18,.30,k>0);
+        }
+        return;
+      }
       if (c.s.id===legumiUnit) return legumiScreen(c,i);
       if (isArcadeSpecialist(c.s.id)) {
         const { b, depth:d }=i;
