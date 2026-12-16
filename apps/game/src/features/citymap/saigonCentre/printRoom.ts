@@ -2,6 +2,7 @@ import marlowArt from './art/marlow-junction-l2-45.png';
 import maisonKivaraArt from './art/maison-kivara-l2-46.png';
 import threadwingArt from './art/threadwing-l2-47.png';
 import sunwinkArt from './art/sunwink-studio-l3-13.png';
+import runfieldArt from './art/runfield-edit-l2-49.png';
 import pearlSteepArt from './art/pearl-steep-b2-39.png';
 import nordveltArt from './art/nordvelt-l2-20.png';
 import saobiteArt from './art/saobite-b2-25.png';
@@ -31,6 +32,7 @@ import annaCoquelleArt from './art/anna-coquelle-b1-28.png';
 import mirrorCrateArt from './art/mirror-crate-b1-32.png';
 import evorianArt from './art/evorian-leather-b1-14.png';
 import loomfiveArt from './art/loomfive-b1-20.png';
+import luxiLoopArt from './art/luxi-loop-b1-31.png';
 import prismEditArt from './art/prism-edit-b1-30.png';
 import coSaiThanhArt from './art/co-sai-thanh-b1-13.png';
 import azukiSoraArt from './art/azuki-sora-b2-19.png';
@@ -89,6 +91,7 @@ import wilvexArt from './art/wilvex-tennis-l3-18.png';
 import pleatKoviaArt from './art/pleat-kovia-l2-16.png';
 import samsonivaArt from './art/samsoniva-l4-21.png';
 import bosoundArt from './art/bosound-l4-22.png';
+import nacreLucentArt from './art/nacre-lucent-b1-16.png';
 import apertureBowArt from './art/aperture-bow-l2-48.png';
 import burkenArt from './art/row-l3-l3-32.png';
 import somTamArt from './art/l5-corridor-l5-13.png';
@@ -116,6 +119,7 @@ import lot10L202 from './art/lot10-l2-02-approved.png';
 import lot10L203 from './art/lot10-l2-03-approved.png';
 import lot10L205 from './art/lot10-l2-05-approved.png';
 import lot10L222 from './art/lot10-l2-22-approved.png';
+import clovettaArt from './art/clovetta-l2-23.png';
 import lot10L233 from './art/lot10-l2-33-approved.png';
 import lot09L512 from './art/lot09-l5-12-approved.png';
 import lot09L511 from './art/lot09-l5-11-approved.png';
@@ -420,6 +424,7 @@ export function makePrintRoom(){
   const suppliedSignArt:Partial<Record<string,ReturnType<typeof logo>>>={
     'L2-45':extraLogo(marlowArt,'MARLOW JUNCTION',42,[0,0,2172,724],.52),
     'L2-46':extraLogo(maisonKivaraArt,'MAISON KIVARA',46,[0,0,2172,724],.48),
+    'L2-49':extraLogo(runfieldArt,'RUNFIELD EDIT',50,[0,0,2172,724],.52),
     'L2-53':extraLogo(botanyArt,'THE BOTANY ROOM',26,[0,0,2172,724],.53),
     'L3-18':extraLogo(wilvexArt,'WILVEX TENNIS',12,[0,0,2172,724],.55),
     'L3-17':extraLogo(casiqoArt,'CASIQO',13,[0,0,2172,724],.62),
@@ -449,6 +454,7 @@ export function makePrintRoom(){
     'B1-14':extraLogo(evorianArt,'EVORIAN LEATHER',24,[0,0,2172,724],.57),
     'B1-20':extraLogo(loomfiveArt,'LOOMFIVE',37,[0,0,2172,724],.56),
     'B1-30':extraLogo(prismEditArt,'PRISM EDIT',43,[0,0,2172,724],.57),
+    'B1-31':extraLogo(luxiLoopArt,'LUXI LOOP',47,[0,0,2172,724],.57),
     'B1-04':logo(chilvanaArt,'CHILVANA',[454,2194,78,26],[0,0,2172,724],'none',.53),
     'B1-05':logo(kittyKensingtonArt,'KITTY KENSINGTON',[702,2490,198,66],[0,0,2172,724],'none',.42),
     'B2-19':logo(azukiSoraArt,'AZUKI SORA',[1400,2224,360,120],[0,0,2172,724],'none',.60),
@@ -524,6 +530,7 @@ export function makePrintRoom(){
     'L2-05':logo(lot10L205,'',[1040,3858,216,72],[0,0,2172,724],'none',.67),
     'L2-20':extraLogo(nordveltArt,'NORDVELT',30,[0,0,2172,724],.57),
     'L2-22':logo(lot10L222,'',[1296,3858,216,72],[0,0,2170,725],'none',.67),
+    'L2-23':extraLogo(clovettaArt,'CLOVETTA',48,[0,0,2172,724],.55),
     'L2-33':logo(lot10L233,'',[1552,3858,216,72],[0,0,2172,724],'none',.67),
     'L5-12':logo(lot09L512,'',[16,3860,360,120],[0,0,2172,724],'none',.67),
     'L5-11':logo(lot09L511,'',[1616,3716,360,120],[0,0,2172,724],'none',.67),
@@ -561,6 +568,7 @@ export function makePrintRoom(){
     'L4-21':extraLogo(samsonivaArt,'SAMSONIVA',1,[0,0,2172,724],.62),
     'L4-22':extraLogo(bosoundArt,'BOSOUND',25,[0,0,2172,724],.59),
     'L2-47':extraLogo(threadwingArt,'THREADWING',34,[0,0,2172,724],.57),
+    'B1-16':extraLogo(nacreLucentArt,'NACRE LUCENT',49,[0,0,2172,724],.55),
     'L2-48':extraLogo(apertureBowArt,'APERTURE & BOW',3,[0,0,2172,724],.59),
     'B1-22':extraLogo(briscoviArt,'BRISCOVI',6,[0,0,2172,724],.60),
     'B1-23':extraLogo(jacqoraArt,'JACQORA',7,[0,0,2172,724],.60),

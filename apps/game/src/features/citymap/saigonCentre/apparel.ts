@@ -19,6 +19,32 @@ const cloth = (rgb: number) => paint(rgb, Finish.textile, 0.74);
 const cream = paint(0xf5eedc, Finish.enamel, 0.36);
 const white = cloth(0xf6f3e7);
 
+export const runfieldUnit = 'L2-49';
+export const runfieldName = 'RUNFIELD EDIT';
+const runfieldSlate = paint(0x434957, Finish.enamel, .49),
+  runfieldMist = paint(0xe5e2de, Finish.enamel, .6),
+  runfieldSeam = cloth(0x7f7690),
+  runfieldLining = cloth(0xb79aa9);
+const runfieldDyes = [0xe0d9cc, 0x756979, 0x4b515d, 0xa592a2, 0x2e3039, 0x949ba8, 0xceb6b8];
+
+function runfieldLabel(print: PrintRoom, a: Atelier, b: Bay, u: number, y: number, v: number,
+  w: number, h: number, inside = false) {
+  if (!print.suppliedSign(runfieldUnit,a,b,u,y,v,Math.min(h,w/3),inside))
+    print.sign(a,b,u,y,v,w,h,runfieldName,0xf5efe9,1,.55,inside);
+}
+
+/** Original scored paper folds, limited to the exact old poster inset.
+ * The sheen alternates on the two folds like the runway jacket facings. */
+function runfieldFoldPanel(a: Atelier, b: Bay, u: number, y: number, v: number, w: number, h: number, inside = false) {
+  a.face(b,u,y,v,w,h,runfieldMist,undefined,inside);
+  const pt = (x: number, t: number) => locate(b,u+x*w,y+t*h,v+(inside ? .002 : -.002));
+  for (const [shift, rise, width, skin] of [[-.13,.19,.16,runfieldSlate],[.04,.11,.14,runfieldSeam],[.17,.25,.11,runfieldLining]] as const) {
+    const q=[pt(shift-.17,rise-.25),pt(shift,rise-.08),pt(shift+width,rise+.17),pt(shift+width*.58,rise-.13)] as const;
+    a.quad(...q,skin);
+    a.quad(q[3],q[2],q[1],q[0],skin);
+  }
+}
+
 const marivekkaUnit = 'L2-51';
 const marivekkaName = 'MARIVEKKA';
 const marivekkaDyes = [cloth(0xe4522c), cloth(0x9a2152), cloth(0xe58d49), cloth(0x602044), cloth(0x42122e)];
@@ -55,7 +81,7 @@ const dyes = [
 /** One visible folded shoulder and skirt per hanger, gathered at the
  * waist. The end garments face into the aisle, with button placket and
  * contrast facings. No plane of pre-printed fabric crosses the fixtures. */
-function drape(a: Atelier, b: Bay, colour: Skin, length: number, long: boolean, hero: boolean, pattern: number, branded = false) {
+function drape(a: Atelier, b: Bay, colour: Skin, length: number, long: boolean, hero: boolean, pattern: number, branded = false, editorial = false) {
   const hem = long ? 0.265 : 0.219;
   const at = (k: number, q: number, side: number, z: number) => {
     const levels = [
@@ -70,8 +96,8 @@ function drape(a: Atelier, b: Bay, colour: Skin, length: number, long: boolean, 
     const fold = Math.sin(q * 11 + pattern * 1.44 + k * 0.61);
     return locate(
       b,
-      r * q + 0.011 * Math.sin(k * 0.7),
-      y + (k < 2 ? fold * 0.009 : 0.003 * fold),
+      r * q + 0.011 * Math.sin(k * 0.7) + (editorial && hero && k < 2 ? .019 * q : 0),
+      y + (k < 2 ? fold * 0.009 : 0.003 * fold) + (editorial && k < 2 ? .112 * (q + 1) / 2 : 0),
       z + side * (d + fold * (k === 0 ? 0.022 : 0.011)),
     );
   };
@@ -91,7 +117,9 @@ function drape(a: Atelier, b: Bay, colour: Skin, length: number, long: boolean, 
           at(k + 1, l, side, 0),
           branded && k < 2 && Math.abs((j - 6) + (k ? side : -side)) <= 4
             ? marivekkaDyes[(Math.floor(j/3)+k+pattern)%marivekkaDyes.length]
-            : k === 0 && hero && pattern === 3 ? white : colour,
+            : editorial && hero && k < 2 && j >= 7 && j <= 9 + k
+              ? (k === 0 ? runfieldLining : runfieldSeam)
+              : k === 0 && hero && pattern === 3 ? white : colour,
           [l, k, r, k + 1],
         );
       }
@@ -106,7 +134,7 @@ function drape(a: Atelier, b: Bay, colour: Skin, length: number, long: boolean, 
       locate(b, side * 0.107, -0.106, -0.052),
       locate(b, side * 0.063, -0.172, -0.073),
       locate(b, 0, -0.134, -0.065),
-      white,
+      editorial ? runfieldSeam : white,
     );
     if (long) a.block(b, side * 0.121, -0.499, -0.052, 0.081, 0.096, 0.009, colour);
   }
@@ -123,23 +151,26 @@ function drape(a: Atelier, b: Bay, colour: Skin, length: number, long: boolean, 
   }
 }
 
-export function hangingRange(a: Atelier, palette: number) {
+export function hangingRange(a: Atelier, palette: number, editorial = false) {
   const long = palette === 3 || palette === 1;
   for (let j = 0; j < 7; j++) {
     const b = axis((j - 3) * 0.121, 0.013 * Math.sin(j), -1.53 + 0.089 * Math.cos(palette + j));
     drape(
       a,
       b,
-      cloth(dyes[palette][j]),
+      cloth(editorial ? runfieldDyes[(j+palette)%runfieldDyes.length] : dyes[palette][j]),
       (long ? 1.168 : 0.746) + Math.sin(j * 26 + palette) * 0.047,
       long,
       false,
       j,
+      false,
+      editorial,
     );
   }
 }
-function heroTop(a: Atelier, palette: number, branded = false) {
-  drape(a, root, branded ? cloth(0xe9dfc8) : cloth(dyes[palette][2]), palette === 3 ? 1.225 : 0.94, palette === 3, true, palette, branded);
+function heroTop(a: Atelier, palette: number, branded = false, editorial = false) {
+  drape(a, root, editorial ? cloth(palette === 3 ? 0x474d5b : 0xa18caa) : branded ? cloth(0xe9dfc8) : cloth(dyes[palette][2]),
+    palette === 3 ? 1.225 : 0.94, palette === 3, true, palette, branded, editorial);
 }
 
 function rail(c: Joinery, i: Item, sen: boolean) {
@@ -149,10 +180,11 @@ function rail(c: Joinery, i: Item, sen: boolean) {
       mill: { print },
     } = c,
     { b, number: n, depth: d } = i;
+  const editorial = c.s.id === runfieldUnit;
   const w = b.width,
     trim = sen ? satin : ink,
     ht = sen ? 1.741 : 1.66;
-  const high = sen ? spruce : red;
+  const high = editorial ? runfieldSlate : sen ? spruce : red;
   a.block(b, 0, y + 0.099, 0, w - 0.036, 0.16, d - 0.077, sen ? oak : chestnut);
   a.block(b, 0, y + 0.174, 0, w - 0.025, 0.026, d - 0.067, trim);
   a.block(b, 0, y + 0.052, -d / 2 + 0.031, w - 0.122, 0.012, 0.018, milk);
@@ -164,18 +196,21 @@ function rail(c: Joinery, i: Item, sen: boolean) {
   }
   a.tube(locate(b, start, y + ht, 0), locate(b, end, y + ht, 0), 0.021, trim, 9);
   for (let j = 0; j < 3; j++) {
-    const tone = sen ? (j === 2 ? 0 : 3) : (n % 2 === 0 ? [1, 0, 1] : [2, 2, 0])[j];
+    const tone = editorial ? [2,3,1][j] : sen ? (j === 2 ? 0 : 3) : (n % 2 === 0 ? [1, 0, 1] : [2, 2, 0])[j];
     const u = start + ((end - start) * (j + 0.5)) / 3;
-    c.put('Drape • ' + tone, (a) => hangingRange(a, tone), b, u, y + ht, 0, (end - start - 0.126) / 2.709);
+    c.put((editorial ? 'RUNFIELD drape ' : 'Drape • ') + tone, (a) => hangingRange(a, tone, editorial),
+      b, u, y + ht, 0, (end - start - 0.126) / 2.709);
   }
   const face = w / 2 - 0.471;
   a.block(b, face, y + ht, 0.09, 0.77, 0.052, 0.049, trim);
   a.block(b, face, y + ht, 0.036, 0.046, 0.046, 0.224, trim);
-  const tone = sen ? 3 : n === 0 ? 1 : 2;
+  const tone = editorial ? (n === 0 ? 3 : 2) : sen ? 3 : n === 0 ? 1 : 2;
   const branded = c.s.id === marivekkaUnit && n < 2;
-  c.put((branded ? 'MARIVEKKA sample ' : 'Show piece ') + tone, (a) => heroTop(a, tone, branded), b, face, y + ht, -0.028);
+  c.put((editorial ? 'RUNFIELD hero cut ' : branded ? 'MARIVEKKA sample ' : 'Show piece ') + tone,
+    (a) => heroTop(a, tone, branded, editorial), b, face, y + ht, -0.028);
   a.block(b, face, y + ht + 0.131, 0.008, 0.713, 0.212, 0.06, high);
-  if (c.s.id === marivekkaUnit)
+  if (editorial) runfieldLabel(print,a,b,face,y+ht+.133,-.027,.625,.169);
+  else if (c.s.id === marivekkaUnit)
     marivekkaLabel(print,a,b,face,y+ht+.133,-.027,.625,.169,marivekkaName,0xfff2da,1,1.03);
   else print.sign(a, b, face, y + ht + 0.133, -0.027, 0.625, 0.169, c.s.name, 0xfff2da, 1, 1.03);
   a.shade(b, (start + end) * 0.5, y + 0.186, 0, end - start + 0.19, 0.716, 0.53);
@@ -185,9 +220,11 @@ function card(c: Joinery, b: Bay, x: number, h: number, v: number, width: number
     a,
     mill: { print },
   } = c;
-  a.block(b, x, h + 0.094, v, width, 0.188, 0.035, sen ? spruce : red);
+  a.block(b, x, h + 0.094, v, width, 0.188, 0.035,
+    c.s.id === runfieldUnit ? runfieldSlate : sen ? spruce : red);
   a.block(b, x, h + 0.013, v, width + 0.026, 0.026, 0.111, satin);
-  if (c.s.id === marivekkaUnit)
+  if (c.s.id === runfieldUnit) runfieldLabel(print,a,b,x,h+.105,v-.02,width-.032,.121);
+  else if (c.s.id === marivekkaUnit)
     marivekkaLabel(print,a,b,x,h+.105,v-.02,width-.032,.121,marivekkaName,0xfff4e8,1,1.035);
   else print.sign(a, b, x, h + 0.105, v - 0.02, width - 0.032, 0.121, sen ? 'S E N' : 'D Á N G', 0xfff4e8, 1, 1.035);
 }
@@ -201,8 +238,9 @@ function runway(c: Joinery, i: Item, sen: boolean) {
       mill: { print },
     } = c,
     { b, depth: d } = i;
+  const editorial = c.s.id === runfieldUnit;
   const w = b.width,
-    fill = sen ? spruce : red;
+    fill = editorial ? runfieldSlate : sen ? spruce : red;
   const right = sen ? 1 : -1;
   const plinth = y + 0.249;
   a.block(b, 0, y + 0.084, 0, w - 0.191, 0.128, d - 0.126, ink);
@@ -216,8 +254,8 @@ function runway(c: Joinery, i: Item, sen: boolean) {
     a.round(...locate(b, x, plinth + h + 0.009, 0.011), 0.392, 0.018, satin, 22);
     a.shade(b, x, plinth + h + 0.014, 0, 0.741, 0.492, 0.5);
     c.put(
-      'Window look ' + id,
-      (a) => windowModel(a, id),
+      (editorial ? 'RUNFIELD look ' : 'Window look ') + id,
+      (a) => windowModel(a, id, editorial ? { body: 0x7b7288, trousers: 0x454a54 } : undefined),
       b,
       x,
       plinth + h + 0.018,
@@ -229,7 +267,16 @@ function runway(c: Joinery, i: Item, sen: boolean) {
     );
   }
   const x = right * (w / 2 - 0.416);
-  if (c.s.id === marivekkaUnit) {
+  if (editorial) {
+    const centre = plinth + 1.257;
+    a.block(b,x,centre,.19,.78,1.283,.076,ink);
+    a.block(b,x,centre,.19,.73,1.233,.081,runfieldMist);
+    for(const inside of [false,true]) {
+      const side = inside ? 1 : -1, v = .19 + side * .042;
+      runfieldFoldPanel(a,b,x,centre,v,.711,1.214,inside);
+      runfieldLabel(print,a,b,x,centre-.412,v+side*.004,.65,.16,inside);
+    }
+  } else if (c.s.id === marivekkaUnit) {
     // Both visible faces of the old freestanding poster, reprinted without adding to its frame.
     const centre = plinth + 1.257;
     a.block(b,x,centre,.19,.78,1.283,.076,ink);
@@ -273,7 +320,8 @@ function runway(c: Joinery, i: Item, sen: boolean) {
   a.block(b, x, head, 0.314, 0.853, 0.318, 0.089, fill);
   for (const inside of [false,true]) {
     const v = inside ? .364 : .265;
-    if (c.s.id === marivekkaUnit) marivekkaLabel(print,a,b,x,head,v,.746,.204,marivekkaName,0xffeac4,1,1.19,inside);
+    if (editorial) runfieldLabel(print,a,b,x,head,v,.746,.204,inside);
+    else if (c.s.id === marivekkaUnit) marivekkaLabel(print,a,b,x,head,v,.746,.204,marivekkaName,0xffeac4,1,1.19,inside);
     else print.sign(a,b,x,head,v,.746,.204,c.s.name,0xffeac4,1,1.19,inside);
   }
   a.halo(b, 0, head - 0.192, 0.282, w * 0.736, 0.393, 0xffc899, 0.121);
@@ -332,7 +380,8 @@ function islandSpine(c: Joinery, i: Item, sen: boolean) {
     } = c,
     { b, depth: d } = i,
     w = b.width;
-  const fill = sen ? spruce : red,
+  const editorial = c.s.id === runfieldUnit;
+  const fill = editorial ? runfieldSlate : sen ? spruce : red,
     trim = sen ? satin : ink;
   a.block(b, 0, y + 1.336, 0, w, 2.67, d - 0.067, fill);
   for (const k of [-1, 1]) {
@@ -340,7 +389,12 @@ function islandSpine(c: Joinery, i: Item, sen: boolean) {
     a.block(f, 0, y + 0.104, -0.06, w, 0.184, 0.034, trim);
     const x = w * 0.197;
     if (k > 0) a.block(f, x, y + 1.403, -0.062, 1.186, 2.151, 0.036, mirror);
-    else if (c.s.id === marivekkaUnit) {
+    else if (editorial) {
+      a.block(f,x,y+1.406,-.072,1.318,1.944,.045,trim);
+      a.block(f,x,y+1.406,-.096,1.265,1.888,.019,milk);
+      a.block(f,x,y+1.406,-.106,1.222,1.848,.012,runfieldMist);
+      runfieldFoldPanel(a,f,x,y+1.406,-.114,1.21,1.832);
+    } else if (c.s.id === marivekkaUnit) {
       a.block(f,x,y+1.406,-.072,1.318,1.944,.045,ink);
       a.block(f,x,y+1.406,-.096,1.265,1.888,.019,milk);
       a.block(f,x,y+1.406,-.106,1.222,1.848,.012,cream);
@@ -349,7 +403,8 @@ function islandSpine(c: Joinery, i: Item, sen: boolean) {
     for (let j = 0; j < 9; j++)
       a.block(f, -w * 0.407 + j * 0.115, y + 1.357, -0.062, 0.046, 1.714, 0.038, sen ? oak : chestnut);
     a.block(f, -x, y + 1.474, -0.091, w * 0.391, 0.438, 0.026, fill);
-    if (c.s.id === marivekkaUnit) marivekkaLabel(print,a,f,-x,y+1.474,-.109,w*.356,.282,marivekkaName,0xffeedd,1,1.16);
+    if (editorial) runfieldLabel(print,a,f,-x,y+1.474,-.109,w*.356,.282);
+    else if (c.s.id === marivekkaUnit) marivekkaLabel(print,a,f,-x,y+1.474,-.109,w*.356,.282,marivekkaName,0xffeedd,1,1.16);
     else print.sign(a, f, -x, y + 1.474, -0.109, w * 0.356, 0.282, sen ? 'S E N' : 'D Á N G', 0xffeedd, 1, 1.16);
     a.block(f, 0, y + 2.554, -0.06, w, 0.027, 0.034, milk);
   }
@@ -367,7 +422,9 @@ function displayTable(c: Joinery, i: Item, sen: boolean) {
     counter(a, b, y, d, wood, stone, metal, 0.97, 0);
     terminal(a, b, w * 0.191, y + 0.97, 0.014);
     card(c, b, -0.143, y + 0.97, -0.28, 0.413, sen);
-    c.put('Knitwear ' + (sen ? 3 : 0), (a) => folded(a, sen ? 3 : 0, true), b, -0.979, y + 0.971, 0.062);
+    const editorial = c.s.id === runfieldUnit;
+    c.put((editorial ? 'RUNFIELD folded ' : 'Knitwear ') + (sen ? 3 : 0),
+      a => folded(a, sen ? 3 : 0, true, editorial ? runfieldDyes : undefined), b, -0.979, y + 0.971, 0.062);
     return;
   }
   for (const k of [-1, 1]) {
@@ -457,11 +514,17 @@ export function apparelFront(a: Atelier, d: Deck, s: Space, print: PrintRoom, fi
     b = s.front,
     y = d.y,
     w = b.width;
-  const colour = sen ? spruce : red,
+  const editorial = s.id === runfieldUnit;
+  const colour = editorial ? runfieldSlate : sen ? spruce : red,
     metal = sen ? satin : ink;
   const gantry = rotated(b, 0, 0.787, w);
   const head = y + 3.121;
-  if (s.id === marivekkaUnit) {
+  if (editorial) {
+    const brandedPrint = { ...print, sign: (a: Atelier, b: Bay, u: number, y: number, v: number, w: number, h: number,
+      _name: string, _colour?: number, _style?: number, _glow?: number, inside = false) =>
+      runfieldLabel(print,a,b,u,y,v,w,h,inside) };
+    floatingSign(a,gantry,d.soffit,head,2.317,.49,runfieldName,brandedPrint,colour);
+  } else if (s.id === marivekkaUnit) {
     const brandedPrint = { ...print, sign: (...args: Parameters<PrintRoom['sign']>) => marivekkaLabel(print,...args) };
     floatingSign(a,gantry,d.soffit,head,3.06,.49,marivekkaName,brandedPrint,colour);
   } else floatingSign(a, gantry, d.soffit, head, sen ? 2.317 : 3.06, 0.49, sen ? 'S E N' : 'D Á N G', print, colour);
@@ -487,7 +550,8 @@ export function apparelFront(a: Atelier, d: Deck, s: Space, print: PrintRoom, fi
   for (const k of [-1, 1]) {
     const side = rotated(b, k * (w / 2 - 0.049), v, s.depth, (k * Math.PI) / 2);
     a.block(side, 0, head + 0.026, 0, 1.61, 0.343, 0.081, colour);
-    if (s.id === marivekkaUnit) marivekkaLabel(print,a,side,0,head+.026,-.045,1.433,.26,marivekkaName,0xffecd6,1,1.24);
+    if (editorial) runfieldLabel(print,a,side,0,head+.026,-.045,1.433,.26);
+    else if (s.id === marivekkaUnit) marivekkaLabel(print,a,side,0,head+.026,-.045,1.433,.26,marivekkaName,0xffecd6,1,1.24);
     else print.sign(a, side, 0, head + 0.026, -0.045, 1.433, 0.26, s.name, 0xffecd6, 1, 1.24);
     a.block(side, 0, head - 0.154, 0, 1.591, 0.018, 0.054, milk);
   }

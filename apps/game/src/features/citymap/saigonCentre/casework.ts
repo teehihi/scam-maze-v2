@@ -24,6 +24,7 @@ import { clefCounter, clefUnit } from './clefDeSoie';
 import { golfEditorial, golfPalette, golfStock, isGolfUnit } from './golfRetail';
 import { isTravelBathUnit, lusshDisplay, lusshStock, lusshUnit, rimoraStock, rimoraUnit, travelBathCheckout, travelBathFeature } from './travelBath';
 import { isWestFashionUnit, westFashionCheckout, westFashionClothing, westFashionFeature, westFashionPlinth, westFashionRailMetal, westFashionRunway } from './westFashion';
+import { clovettaItem } from './clovetta';
 import { dsqubedDenimWall, dsqubedPlinth, dsqubedRunway, dsqubedUnit } from './dsqubed';
 import { leLoiBeautySign } from './tenantIdentity';
 import { rivageCabinetStock, rivagePilot, rivageUnit, rivageWall } from './rivageTravel';
@@ -53,6 +54,7 @@ import {
   crystalEdge, crystalGlass, crystalInk, crystalLamp, crystalPad, crystalSilver,
   swarovitCaseFace, swarovitStock, swarovitUnit,
 } from './swarovit';
+import { nacreLucentStock, nacreLucentCasePlaque, nacreLucentScreen, nacreLucentUnit } from './nacreLucent';
 import { cnjCaseFace, cnjLockup, cnjStock, cnjUnit, cnjWallSign } from './cnj';
 import { stylo, styloCasePlaque, styloStock } from './stylo';
 import { Atelier, black, Finish, glass, light, locate, paint, porcelain, steel } from './atelier';
@@ -666,6 +668,7 @@ function displayIsland(c: Joinery, item: Item) {
     }
     if (isCrystal) swarovitStock(c,item,boxBase+.003);
     else if (s.id === cnjUnit) cnjStock(c,item,boxBase+.003);
+    else if (s.id === nacreLucentUnit) nacreLucentStock(c,item,boxBase+.003);
     else if (s.id === stylo.unit) styloStock(c, item, boxBase);
     else stock(c, use, b, 0, boxBase + 0.003, -0.105, w - 0.18, s.variant + i);
     if (use !== 'jewels' && d > 0.821) stock(c, use, b, 0, boxBase + 0.003, 0.18, w - 0.18, s.variant + i + 1);
@@ -698,6 +701,7 @@ function displayIsland(c: Joinery, item: Item) {
   }
   if (isCrystal) swarovitCaseFace(c,item,h);
   else if (s.id === cnjUnit) cnjCaseFace(c,item,h);
+  else if (s.id===nacreLucentUnit) nacreLucentCasePlaque(c,item,h);
   else if (s.id === stylo.unit) styloCasePlaque(c, item, h);
   else if (s.id === kivaraUnit && item.kind === 'plinth') {
     // Reuse both original front plinth labels, at the same reveal.
@@ -854,6 +858,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
     if (i.kind==='rail') return g2foldRail(c,i);
     if (i.kind==='plinth') return g2foldPlinth(c,i);
   }
+  if (clovettaItem(c,i)) return;
   if (r.s.id===mavemontUnit && mavemontItem(c,i)) return;
   if (r.s.id===mianvellUnit && mianvellItem(c,i)) return;
   if (r.s.id===chilvanaUnit && chilvanaItem(c,i)) return;
@@ -919,6 +924,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
     case 'screen': {
       if (c.s.id === threadwingUnit) return threadwingScreen(c,i);
       if (c.s.id === coSaiThanhUnit) return coSaiThanhScreen(c, i);
+      if (c.s.id === nacreLucentUnit) return nacreLucentScreen(c,i);
       if (c.s.id === kisaragiUnit) return kisaragiScreen(c,i);
       if (c.s.id === evorianUnit) return evorianScreen(c,i);
       if (c.s.id === alluverraUnit) return alluverraScreen(c, i);

@@ -41,15 +41,15 @@ describe('THE BOTANY ROOM island',()=>{
     for(let j=0;j<3;j++)expect(put.mock.calls.some(([key])=>key.startsWith('BOTANY ROOM '+j+' '))).toBe(true);
     expect(put).toHaveBeenCalledTimes(92);
   });
-  it('leaves neighboring vanity fascia on its own original renderer',()=>{
+  it('keeps neighboring LUXI LOOP signage separate from THE BOTANY ROOM',()=>{
     const deck=LEVELS.find(d=>d.label==='B1')!;
     const {s}=floorPlan(deck).rooms.find(r=>r.s.id==='B1-31')!;
     const a=new Atelier();
     const print={suppliedSign:vi.fn<Mill['print']['suppliedSign']>(()=>true),
       sign:vi.fn<Mill['print']['sign']>()} as unknown as Mill['print'];
     vanityFront(a,deck,s,print,false);
-    expect(print.suppliedSign).not.toHaveBeenCalled();
-    expect(print.sign).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(print.suppliedSign).mock.calls.map(([id])=>id)).toEqual(['B1-31','B1-31']);
+    expect(print.sign).not.toHaveBeenCalled();
   });
   it('grounds the body-wash pump, butter jar and sachet in their existing tray size',()=>{
     const mat=new ShaderMaterial(),studio={solid:mat,clear:mat,shadow:mat};

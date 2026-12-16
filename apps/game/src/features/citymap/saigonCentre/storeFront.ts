@@ -62,6 +62,7 @@ import { tamotrekUnit } from './tamotrek';
 import { kivaferUnit } from './kivafer';
 import { jenPelloUnit } from './jenPello';
 import { kidfoliaUnit } from './kidfolia';
+import { nacreLucentUnit } from './nacreLucent';
 import { apertureBowUnit } from './apertureBow';
 import { hasVanity, vanityFront } from './vanity';
 import type { Mill } from './studio';
@@ -526,6 +527,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       }
       continue;
     }
+    if (s.id===nacreLucentUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.399,sign>0)) continue;
     if (s.id===apertureBowUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.398,sign>0)) {
       for (const k of [-1,1]) a.block(b,0,upper+k*.199,sign*.12,span-.124,.012,.021,st.trim);
       continue;

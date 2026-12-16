@@ -909,3 +909,10 @@ I checked three actual storefronts and the matching stock and registers in produ
 - MAISON KIVARA gives the original rails and tables independent knits and folded textiles; KIDFOLIA gives the original fixtures older-child occasionwear, jumpers and folded lines, with marks on the existing plinth and divider. No shared campaign surface or approved circulation changed.
 - Reviewed seven original 960×540 fixed camera views on the exact final bundle: PRISM from the clear north side and a tester close-up, SHIROMEI fascia and testers, KIVARA fascia and knits, and KIDFOLIA's divider and display. Rejected obscured early PRISM and KIDFOLIA angles; SHIROMEI was captured serially after a browser process ended prematurely. No moved fixture, masked layer, continuous play or FPS claim is implicit in those stills.
 - Final TypeScript and 74 targeted tests in 11 suites passed. Diagnostic JS SHA-256: `1e96911d6dce8d5247bffb24c0e1d81a7d4dbbfb68d4a420e6fd98d2bd231fda`.
+
+### Beauty tools, pearls and L2 tailoring
+
+- B1 LUXI LOOP uses charging docks, cleansing pods and display wands on the three original vanity podiums. B1 NACRE LUCENT uses new pearl sets, the same glass cases and divider, and one consistent artwork lockup. Furniture positions, glass outlines and approaches stay unchanged.
+- L2 CLOVETTA uses original tailored separates and window displays; RUNFIELD EDIT uses its existing display wall, easels, rails and plinth, with original garments and owned campaign art. Public campaign layers and unrelated stores are unchanged.
+- Personally reviewed eight native 960×540 original screened views at fixed normal-layer diagnostic poses. LUXI overhead was verified from the clear south side on the same bundle; its first angle was obscured by the escalator and rejected. Remaining frames cover jewelry and both L2 stalls at a fascia and display angle. These are not a continuous traversal, a collision certification, or an FPS measurement.
+- TypeScript and 76 targeted tests in 12 suites passed on the final build. Vite diagnostic JS SHA-256: `f1f3aa8166c50b32ecb2ba7d49ead23b2d87b5e89bed2bbde5c66023a8c0fc6f`.

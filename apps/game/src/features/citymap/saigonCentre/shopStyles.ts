@@ -20,6 +20,7 @@ import { alluverraScheme, alluverraUnit } from './alluverraCacao';
 import { paulierScheme, paulierUnit } from './paulier';
 import { mavemontScheme, mavemontUnit } from './mavemont';
 import { veracielScheme, veracielUnit } from './maisonVeraciel';
+import { clovettaScheme, clovettaUnit } from './clovetta';
 import { penwickRoweScheme, penwickRoweUnit } from './penwickRowe';
 import { shiromeiScheme, shiromeiUnit } from './shiromei';
 import { crestvaneScheme, crestvaneUnit } from './crestvane';
@@ -52,6 +53,7 @@ import { samsonivaScheme, samsonivaUnit } from './samsoniva';
 import { bosoundScheme, bosoundUnit } from './bosound';
 import { katsuIoriScheme, katsuIoriUnit } from './katsuIori';
 import { kisaragiScheme, kisaragiUnit } from './kisaragi';
+import { luxiLoopScheme, luxiLoopUnit } from './luxiLoop';
 import { prismEditScheme, prismEditUnit } from './prismEdit';
 import { apertureBowScheme, apertureBowUnit } from './apertureBow';
 import { denyrkScheme, denyrkUnit } from './denyrk';
@@ -75,6 +77,7 @@ import { bodyCare, catering, garments, valuables } from './fit';
 import type { Space, Use } from './programme';
 import { starducksScheme, starducksUnit } from './starducks';
 import { stylo, styloScheme } from './stylo';
+import { nacreLucentScheme, nacreLucentUnit } from './nacreLucent';
 import { cnjScheme, cnjUnit } from './cnj';
 
 export type Scheme = {
@@ -184,6 +187,7 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
   if (id === briscoviUnit) return briscoviScheme(s);
   if (id === jacqoraUnit) return jacqoraScheme(s);
   if (id === softstrideUnit) return softstrideScheme(s);
+  if (id === luxiLoopUnit) return luxiLoopScheme(s);
   if (id === samsonivaUnit) return samsonivaScheme(s);
   if (id === bosoundUnit) return bosoundScheme(s);
   if (id === katsuIoriUnit) return katsuIoriScheme(s);
@@ -203,6 +207,7 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
   if (id === kittyUnit) return kittyScheme(s);
   if (id === rivageUnit) return rivageScheme(s);
   if (id === mavemontUnit) return mavemontScheme(s);
+  if (id===clovettaUnit) return clovettaScheme(s);
   if (id===norikasaUnit) return norikasaScheme(s);
   if (id===tamotrekUnit) return tamotrekScheme(s);
   if (id===mirukoUnit) return mirukoScheme(s);
@@ -218,6 +223,7 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
   if (isHomeEditorial(id)) return homeEditorialScheme(s,id);
   if (id === xyzUnit) return xyzScheme(s);
   if (id === starducksUnit) return starducksScheme(s);
+  if (id === nacreLucentUnit) return nacreLucentScheme(s);
   if (id === stylo.unit) return styloScheme(s);
   if (id === cnjUnit) return cnjScheme(s);
   if (id === 'L3-40') return {

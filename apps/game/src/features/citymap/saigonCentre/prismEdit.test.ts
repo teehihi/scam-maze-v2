@@ -27,7 +27,7 @@ describe('PRISM EDIT B1-30',()=>{
     for(const v of [-.35,s.depth+.35]) for(const u of [-4,-2,0,2,4])
       expect(index.blocked(...point(s.front,u,v),.30)).toBe(false);
     expect(index.blocked(items[0].b.x,items[0].b.z,.30)).toBe(true);
-    expect(rooms.find(({s})=>s.id==='B1-31')?.s.displayName).toBe('BỘT');
+    expect(rooms.find(({s})=>s.id==='B1-31')?.s).toMatchObject({name:'BỘT',displayName:'LUXI LOOP'});
     expect(rooms.find(({s})=>s.id==='B1-32')?.s.displayName).toBe('MIRROR CRATE');
   });
   it('uses original marks on both fascia faces and the six sales faces, with three visibly different product testers',()=>{
