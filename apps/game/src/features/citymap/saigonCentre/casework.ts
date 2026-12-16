@@ -1,3 +1,4 @@
+import { coSaiThanhSales, coSaiThanhScreen, coSaiThanhUnit } from './coSaiThanh';
 import { golfEditorial, golfPalette, golfStock, isGolfUnit } from './golfRetail';
 import { isTravelBathUnit, lusshDisplay, lusshStock, lusshUnit, rimoraStock, rimoraUnit, travelBathCheckout, travelBathFeature } from './travelBath';
 import { isWestFashionUnit, westFashionCheckout, westFashionClothing, westFashionFeature, westFashionPlinth, westFashionRailMetal, westFashionRunway } from './westFashion';
@@ -699,6 +700,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       return displayCabinet(c, i);
     case 'plinth':
     case 'sales':
+      if (c.s.id === coSaiThanhUnit) return coSaiThanhSales(c, i);
       if (c.s.id === lusshUnit) return lusshDisplay(c, i);
       if (c.s.id === dsqubedUnit) return dsqubedPlinth(c, i);
       if (c.s.id === 'L2-03' || c.s.id === 'L2-05') return westFashionPlinth(c, i, c.s.id);
@@ -709,6 +711,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (isWestFashionUnit(c.s.id)) return westFashionRunway(c, i, c.s.id);
       return c.s.id === dsqubedUnit ? dsqubedRunway(c, i) : runway(c, i);
     case 'screen': {
+      if (c.s.id === coSaiThanhUnit) return coSaiThanhScreen(c, i);
       if(c.s.id===lowlandsUnit)return lowlandsFence(a,i,y,true);
       if (beautyIsland(c.s)) return beautyScreen(c, i);
       const { b, depth: d } = i;

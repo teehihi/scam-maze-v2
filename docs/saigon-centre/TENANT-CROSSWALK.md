@@ -135,6 +135,7 @@ At the Pasteur-side return, the wider grilling venue comes before the smaller gr
 | B2-17 | GẠO → CƠM TẤM MỘT DĨA | [Cơm Tấm Mộc (Takashimaya B2/B215)](https://takashimaya-vn.com/ngay-hoi-thanh-vien-giam-them-10-tren-tong-hoa-don-2/) | Game counterpart matched by use and approach, not assumed from unit number. |
 | B2-27 | CA CAO → MAROO STATION | [Marou Station (Takashimaya Food Maison B2)](https://maisonmarou.com/vi/pages/stores) | Game counterpart matched by use and approach, not assumed from unit number. |
 | B1-12 | LAVANDE → YVES ROCHEUX | [Yves Rocher (Takashimaya B1)](https://yvesrocher.vn/vn/dia-chi-cua-hang) | Game counterpart matched by use and approach, not assumed from unit number. |
+| B1-13 | ÉAU → CÔ SÀI THÀNH | [Takashimaya floor map](https://takashimaya-vn.com/floor-map-vie/), [Miss Saigon heritage and perfume range](https://misssaigon.com.vn/pages/ve-hoarient-nuoc-hoa-miss-saigon-miss-vietnam) | The B1 beauty/jewellery perfume concession inspires the existing ÉAU perfume island. Match by merchandise and beauty-cluster adjacency, not by equal unit numbers or claimed lease shape. |
 
 MAROO STATION is a counter-face treatment; it receives no new hanging fascia. Yves Rocheux reuses the two-sided island fascia. XYZ GRANDSTEP predates the sprint and is untouched.
 

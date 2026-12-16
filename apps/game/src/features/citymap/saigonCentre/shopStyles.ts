@@ -1,3 +1,4 @@
+import { coSaiThanhScheme, coSaiThanhUnit } from './coSaiThanh';
 import { golfScheme, isGolfUnit } from './golfRetail';
 import { isTravelBathUnit, travelBathScheme } from './travelBath';
 import { isWestFashionUnit, westFashionScheme } from './westFashion';
@@ -221,6 +222,7 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
     s.cabinetry = odd ? walnut : porcelain;
     s.floor = odd ? veneer(0xbf976d) : paint(0xafa195, Finish.carpet, 0.72);
   }
+  if (id === coSaiThanhUnit) return coSaiThanhScheme(s);
   if (isGolfUnit(id)) return golfScheme(s, id);
   if (isTravelBathUnit(id)) return travelBathScheme(s, id);
   if (id === dsqubedUnit) return dsqubedScheme(s);
