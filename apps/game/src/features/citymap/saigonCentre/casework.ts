@@ -1,3 +1,4 @@
+import { dsqubedDenimWall, dsqubedPlinth, dsqubedRunway, dsqubedUnit } from './dsqubed';
 import { leLoiBeautySign } from './tenantIdentity';
 import { rivageCabinetStock, rivagePilot, rivageUnit, rivageWall } from './rivageTravel';
 import { xyzFeature, xyzShoeWall, xyzUnit } from './xyzStage';
@@ -68,6 +69,13 @@ export function cashDesk(c: Joinery, i: Item) {
   a.block(b, 0, y + 0.89, -d / 2 + 0.006, w - 0.031, 0.028, 0.042, st.lamp);
   a.block(b, 0, y + 0.181, -d / 2 + 0.004, w - 0.041, 0.012, 0.024, st.trim);
   terminal(a, b, w * 0.13, y + 1.009, 0);
+  if (c.s.id === dsqubedUnit) {
+    // Full-width checkout fascia, not another unrelated campaign easel.
+    const h = .305, faceZ = -(d - .025) / 2;
+    a.block(b, 0, y + .50, faceZ - .002, 3 * h + .055, h + .040, .025, paint(0x101822, Finish.enamel, .49));
+    c.mill.print.suppliedSign(dsqubedUnit, a, b, 0, y + .50, faceZ - .017, h);
+    return;
+  }
   if (w > 1.45) {
     const u = -w * 0.37;
     const id = c.s.id;
@@ -633,6 +641,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
     case 'wall':
       if (entryReturn(c.s, i.b))
         return arcadeShelf(c.a, c.s, rotated(i.b, 0, 0, i.b.width, Math.PI), c.y, i.depth, true);
+      if (c.s.id === dsqubedUnit && !facesVoid(i.b)) return dsqubedDenimWall(c, i);
       if(c.s.id===rivageUnit && !facesVoid(i.b))return rivageWall(c,i);
       if(c.s.id===xyzUnit && !facesVoid(i.b))return xyzShoeWall(c,i);
       return facesVoid(i.b) ? showcase(c, i) : propsWall(c, i);
@@ -640,11 +649,12 @@ export function casework(c: Joinery, r: Room, i: Item) {
       return displayCabinet(c, i);
     case 'plinth':
     case 'sales':
+      if (c.s.id === dsqubedUnit) return dsqubedPlinth(c, i);
       if(c.s.id===rivageUnit)return rivagePilot(c,i);
       if(c.s.id===xyzUnit)return xyzFeature(c,i);
       return displayIsland(c, i);
     case 'mannequin':
-      return runway(c, i);
+      return c.s.id === dsqubedUnit ? dsqubedRunway(c, i) : runway(c, i);
     case 'screen': {
       if(c.s.id===lowlandsUnit)return lowlandsFence(a,i,y,true);
       if (beautyIsland(c.s)) return beautyScreen(c, i);

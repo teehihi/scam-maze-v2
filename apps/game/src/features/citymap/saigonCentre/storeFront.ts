@@ -1,3 +1,4 @@
+import { dsqubedTracks, dsqubedUnit } from './dsqubed';
 import { b2FixtureBrand } from './tenantIdentity';
 import { xyzUnit } from './xyzStage';
 import { annomCafeUnit, annomHeader, annomMarketUnit } from './annom';
@@ -646,6 +647,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
   if (s.id === 'L4-15' || s.id === 'L4-16') return teaCeiling(a, d, s, mill.print);
   if (!open) {
     a.block(b, 0, d.soffit - 0.049, depth * 0.5, w - 0.17, 0.092, depth - 0.27, st.ceiling);
+    if (s.id === dsqubedUnit) return dsqubedTracks(a, d, b, depth);
     a.block(b, 0, d.soffit - 0.127, 0.728, w - 0.56, 0.029, 0.064, st.lamp);
     for (const k of [-1, 1])
       a.block(b, k * (w * 0.5 - 0.46), d.soffit - 0.126, depth / 2, 0.067, 0.03, depth - 0.57, st.lamp);

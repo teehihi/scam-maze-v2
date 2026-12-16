@@ -1,3 +1,4 @@
+import { dsqubedScheme, dsqubedUnit } from './dsqubed';
 import { traVangScheme, traVangUnit } from './traVang';
 import { rivageScheme, rivageUnit } from './rivageTravel';
 import { xyzScheme, xyzUnit } from './xyzStage';
@@ -217,6 +218,7 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
     s.cabinetry = odd ? walnut : porcelain;
     s.floor = odd ? veneer(0xbf976d) : paint(0xafa195, Finish.carpet, 0.72);
   }
+  if (id === dsqubedUnit) return dsqubedScheme(s);
   if (id.startsWith('L1-') && form === 'island' && bodyCare(u)) {
     const shade =
       id === 'L1-41'
