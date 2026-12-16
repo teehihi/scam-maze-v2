@@ -17,6 +17,7 @@ import clefDeSoieArt from './art/clef-de-soie-l1-37.png';
 import dipticArt from './art/lot18-l1-16.png';
 import dsqubedArt from './art/lot18-l2-35.png';
 import atelierFinchArt from './art/atelier-finch-l2-15.png';
+import denyrkArt from './art/denyrk-l2-42.png';
 import irvishArt from './art/verified-b2-43.png';
 import alluverraArt from './art/alluverra-cacao-b2-22.png';
 import royalCrumbArt from './art/verified-b2-26.png';
@@ -109,6 +110,7 @@ import catinatArt from './art/catinat-v3.png';
 import lacrocsArt from './art/lacrocs-v3.png';
 import leafysArt from './art/leafys-v3.png';
 import joMelonArt from './art/jo-melon-v3.png';
+import viveloraArt from './art/vivelora-l2-43.png';
 import paulierArt from './art/paulier-l2-04.png';
 import fujiframeArt from './art/fujiframe-v3.png';
 import longjumpArt from './art/longjump-v3.png';
@@ -387,6 +389,7 @@ export function makePrintRoom(){
     'L3-03':logo(lot11L303,'',[784,3940,216,72],[0,0,2172,724],'none',.67),
     'L2-38':logo(lot11L238,'',[1040,3940,216,72],[0,0,2172,724],'none',.67),
     'L2-40':logo(lot11L240,'',[1296,3940,216,72],[0,0,2172,724],'none',.67),
+    'L2-43':logo(viveloraArt,'VIVELORA',[832,2804,108,36],[0,0,2172,724],'none',.59),
     'L2-02':logo(lot10L202,'',[528,3858,216,72],[0,0,2172,724],'none',.67),
     'L2-03':logo(lot10L203,'',[784,3858,216,72],[0,0,2172,724],'none',.67),
     'L2-04':logo(paulierArt,'PAULIER',[980,2628,120,40],[0,0,2172,724],'none',.65),
@@ -413,6 +416,7 @@ export function makePrintRoom(){
     'B1-27':logo(lot03B127,'',[1216,3140,360,120],[0,0,2172,724],'none',.67),
     'L2-39':logo(lot03L239,'',[1616,3140,360,120],[0,0,2172,724],'none',.67),
     'L2-41':logo(lot03L241,'',[16,3284,360,120],[0,0,2172,724],'none',.67),
+    'L2-42':logo(denyrkArt,'DENYRK',[948,2806,108,36],[0,0,2172,724],'none',.45),
     'L5-02':logo(lot03L502,'',[416,3284,360,121],[0,0,2164,727],'none',.67),
     'L2-31':logo(lot02L231,'',[1616,2852,360,120],[0,0,2172,724],'none',.67),
     'L2-30':logo(lot02L230,'',[16,2996,360,120],[0,0,2172,724],'none',.67),

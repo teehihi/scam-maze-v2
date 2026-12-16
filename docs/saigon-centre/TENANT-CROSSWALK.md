@@ -385,3 +385,13 @@ LA PRÉLUNE remains between these two counters. Their fittings use the existing 
 | L3-33 BAY | HOKAVEN | The [HOKA store locator](https://vn.hoka.com/pages/he-thong-cuu-hang), [Saigon Centre directory](https://shopping.saigoncentre.com.vn/en/store-directory/hoka) and [December plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/L3-100.jpg) place the real sneaker specialist at L3-11 near Mujosh and Birkenstock, but in a different succession. Game L3-33 is the analogous sports bay near MUJOLT and BURKENSTEPS, not the real L3-33 lease. A blue shoe wall and compact passive fitting gauge use the existing casework and till footprint. |
 
 Both are original in-game brands. No fixture footprint, public route or L4 garden changes.
+
+
+### L2 adjacent citywear and knit shoes
+
+| Game bay | Original identity | Branch evidence and fit |
+| --- | --- | --- |
+| L2-42 TÁM | DENYRK | The [Saigon Centre launch](https://shopping.saigoncentre.com.vn/en/happening/dkny-grand-opening-discover-the-heart-of-new-york-collection), [ACFC branch](https://www.acfc.com.vn/blog/he-thong-cua-hang-dkny-viet-nam.html) and [December L2 map](https://takashimaya-vn.com/wp-content/uploads/2026/11/L2-100.jpg) confirm DKNY L2-16 and the adjacent footwear tenant. The game bay adapts urban workwear, coats and bags on the existing fixtures; no exact fit-out photograph comparison is claimed. |
+| L2-43 CỎ | VIVELORA | The [official VIVAIA locator](https://www.vivaia.kr/en/pages/find-a-store), [exact Saigon Centre opening](https://kenh14.vn/vivaia-thuong-hieu-giay-duoc-sao-hollywood-cung-chieu-chinh-thuc-dat-chan-den-viet-nam-voi-cua-hang-dau-tien-tai-tphcm-21525042415444318.chn) and [same map](https://takashimaya-vn.com/wp-content/uploads/2026/11/L2-100.jpg) identify the knit-flat retailer at L2-16A. The game bay directly adjoins DENYRK and uses the existing fitting seat and floor-plan footprint with its own woven shoes. |
+
+The real and game leases use different IDs. The existing entrances, floor fixtures, and circulation remain.

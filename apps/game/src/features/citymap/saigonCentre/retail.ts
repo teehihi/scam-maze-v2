@@ -10,6 +10,7 @@ import type { Library } from './assemblies';
 import { b2Dining, b2FoodItem, bakeryReturn } from './b2Dining';
 import { starducksUnit } from './starducks';
 import { diningRoom } from './diningRoom';
+import { viveloraItem, viveloraUnit } from './vivelora';
 import { hokavenItem, hokavenUnit } from './hokaven';
 import { paulierItem, paulierUnit } from './paulier';
 import { moriyuzuItem, moriyuzuUnit } from './moriyuzu';
@@ -161,6 +162,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
       else if (s.id === 'L2-49' || s.id === 'L2-51') apparel(ctx, item);
       else if (s.id === paulierUnit && paulierItem(ctx,item)) continue;
       else if (s.id === moriyuzuUnit && moriyuzuItem(ctx,item)) continue;
+      else if (s.id === viveloraUnit && viveloraItem(ctx,item)) continue;
       else if (s.id === hokavenUnit && hokavenItem(ctx,item)) continue;
       else if (d.label === 'L3') familyCase(ctx, room, item);
       else if(d.label==='L4' && s.form==='portal' && item.kind==='rail') departmentRail(ctx,item);
