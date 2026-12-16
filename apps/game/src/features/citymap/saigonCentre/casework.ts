@@ -374,6 +374,21 @@ function showcase(c: Joinery, item: Item) {
     a.block(b, w * (j / n - 0.5), y + 1.51, d / 2 + 0.021, 0.021, 2.44, 0.023, st.lamp);
   }
 }
+// Reuse the approved wordmark at its original aspect ratio within a portrait
+// insert. Only the printed surface changes; the tester or divider stays put.
+function beautyCampaign(c: Joinery, b: Bay, u: number, y: number, v: number, w: number, h: number, inside = false) {
+  if (c.s.id !== 'B1-12') {
+    c.mill.print.poster(c.a, b, u, y, v, w, h, c.st.print, inside);
+    return;
+  }
+  const offset = inside ? 0.002 : -0.002;
+  c.a.face(b, u, y, v, w, h, paint(0xf6f2e5, Finish.enamel, 0.57), undefined, inside);
+  const rule = paint(0x627c42, Finish.enamel, 0.58);
+  for (const k of [-1, 1])
+    c.a.face(b, u, y + k * h * 0.376, v + offset, w * 0.78, h * 0.025, rule, undefined, inside);
+  c.mill.print.suppliedSign(c.s.id, c.a, b, u, y, v + offset * 2, Math.min(w * 0.305, h * 0.28), inside);
+}
+
 function testerBar(c: Joinery, i: Item, h: number) {
   const { b, depth: d, number: k } = i,
     { s, a, st } = c;
@@ -401,7 +416,7 @@ function testerBar(c: Joinery, i: Item, h: number) {
         );
       } else {
         a.block(b, u, h + 0.43, 0, 0.457, 0.641, 0.042, st.fascia);
-        c.mill.print.poster(a, b, u, h + 0.43, -0.023, 0.408, 0.587, st.print);
+        beautyCampaign(c, b, u, h + 0.43, -0.023, 0.408, 0.587);
       }
     } else {
       const v = (j + k + s.variant) % 3;
@@ -520,7 +535,7 @@ function displayIsland(c: Joinery, item: Item) {
     if (beauty && w > 1.79 && s.form === 'island') {
       const u = w * 0.295;
       a.block(b, u, y + h + 0.686, d * 0.25, 0.69, 1.06, 0.085, st.trim);
-      c.mill.print.poster(a, b, u, y + h + 0.706, d * 0.25 - 0.046, 0.654, 0.953, st.print);
+      beautyCampaign(c, b, u, y + h + 0.706, d * 0.25 - 0.046, 0.654, 0.953);
       a.block(
         b,
         u,
@@ -731,7 +746,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
         } else if (c.s.id === stylo.unit) {
           c.mill.print.sign(a,b,0,y+1.40,pos,b.width-.12,.235,stylo.name,0xffefd9,1,.66,k>0);
           c.mill.print.sign(a,b,0,y+1.02,pos,b.width-.18,.133,'BẠC & PHỤ KIỆN',0xffefd9,3,.50,k>0);
-        } else c.mill.print.poster(a, b, 0, y + 1.27, pos, Math.min(b.width - 0.03, 1.153), 1.651, st.print, k > 0);
+        } else beautyCampaign(c, b, 0, y + 1.27, pos, Math.min(b.width - 0.03, 1.153), 1.651, k > 0);
         for (const j of [-1, 1]) a.block(b, j * (b.width / 2 - 0.061), y + 1.06, pos, 0.032, 2.09, 0.021, st.lamp);
       }
       return;

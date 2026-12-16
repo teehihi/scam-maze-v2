@@ -1,16 +1,24 @@
-import { Atelier, axis, brass, Finish, light, paint, steel, veneer } from './atelier';
+import { Atelier, axis, brass, Finish, light, locate, paint, steel, veneer } from './atelier';
 import { type Joinery, terminal } from './casework';
-import { counter, ink, lightBox, milk, mirror, satin, spot, stone } from './displayKit';
+import { counter, ink, milk, mirror, satin, spot, stone } from './displayKit';
 import { rotated, type Item } from './fit';
 import { arc, form } from './forms';
 import type { Bay } from './geometry';
+import type { PrintRoom } from './printRoom';
 
 const root = axis(0, 0),
   merlot = paint(0x5f1f2d, Finish.enamel, 0.33),
   nubuck = paint(0xa96342, Finish.fabric, 0.63);
-const mortar = paint(0xd7bda5, Finish.stone, 0.68),
-  olive = paint(0x525543, Finish.enamel, 0.49),
-  timber = veneer(0x6e3726);
+const mortar = paint(0xe2c5bc, Finish.stone, 0.68),
+  olive = paint(0x805a61, Finish.enamel, 0.49),
+  timber = veneer(0x90625a);
+const annaUnit = 'B1-28';
+const ivory = paint(0xf1e5d9, Finish.honedTile, .59);
+const rose = paint(0xc89b98, Finish.enamel, .55);
+const fluting = paint(0xb48182, Finish.slats, .63);
+const cocoa = paint(0x52323a, Finish.enamel, .44);
+const creamLight = light(0xffe5c7,1.34);
+const garmentColors = [0xe8d0bd,0xb68287,0x766273,0x62535c,0xf1e7d8,0xa39b8c];
 const hides = [0xb45e38, 0x57182b, 0x152427, 0xc9a067, 0xeddbbe, 0xa5262c, 0x2b2738, 0x5e674f];
 const binding = [0x682f22, 0x2d1520, 0x252020, 0x805735, 0x956535, 0x63201d, 0x1e1820, 0x33322a];
 
@@ -173,6 +181,63 @@ function show(c: Joinery, b: Bay, x: number, y: number, z: number, style: number
   c.a.shade(b, x, y - 0.004, z, 0.49 * scale, 0.246 * scale, 0.53);
 }
 
+function ovalPanel(a:Atelier,b:Bay,y:number,v:number,rx:number,ry:number,skin:typeof ivory) {
+  const origin=locate(b,0,y,v);
+  for(let k=0;k<24;k++) {
+    const angle=k*Math.PI/12,next=(k+1)*Math.PI/12;
+    a.quad(origin,locate(b,Math.cos(angle)*rx,y+Math.sin(angle)*ry,v),
+      locate(b,Math.cos(next)*rx,y+Math.sin(next)*ry,v),origin,skin);
+  }
+}
+
+/** One original suspended outfit per hanger: a belted skirt/look,
+ * collarless cropped jacket, or a softly flared dress. */
+function coquelleLook(a:Atelier,index:number) {
+  const kind=index%3,cloth=paint(garmentColors[index],Finish.textile,.80);
+  const stitch=paint(garmentColors[(index+3)%garmentColors.length],Finish.textile,.83);
+  arc(a,root,0,-.024,0,.036,.034,.006,satin,8,0,Math.PI*1.8);
+  for(const side of [-1,1])a.beam([0,-.051,0],[side*.175,-.122,0],.017,.018,satin);
+  form(a,root,0,0,0,[
+    [kind===2?-1.123:kind===0?-.86:-.51,kind===2?.288:kind===0?.210:.193,.046],
+    [kind===2?-1.075:kind===0?-.81:-.47,kind===2?.292:kind===0?.217:.199,.056],
+    [kind===2?-.65:kind===0?-.58:-.42,kind===2?.230:kind===0?.185:.173,.052],
+    [kind===2?-.412:kind===0?-.38:-.30,.155,.048],
+    [-.181,.184,.058],[-.113,.157,.052],[-.087,.087,.040],
+  ],cloth,12,.48);
+  for(const side of [-1,1]) {
+    const shoulder=locate(root,side*.144,-.174,0);
+    const hem=locate(root,side*(kind===2?.228:.245),kind===2?-.316:-.399,-.021);
+    a.tube(shoulder,hem,.066,cloth,7,.0475);
+    a.beam(hem,[hem[0],hem[1]-.027,hem[2]],.043,.039,stitch);
+    a.beam([side*.066,-.094,-.04],[side*.039,-.163,-.065],.014,.014,stitch);
+  }
+  if(kind!==1) a.block(root,0,-.42,-.052,.323,.024,.018,stitch);
+  if (kind===0) {
+    a.block(root,0,-.42,-.064,.051,.029,.012,satin);
+    for(let i=1;i<=3;i++)a.beam([i*.039,-.462,-.048],[i*.059,-.836,-.053],.008,.008,stitch);
+  } else if(kind===1) {
+    a.block(root,0,-.309,-.058,.014,.29,.008,stitch);
+    for(let i=0;i<4;i++)a.round(0,-.208-i*.073,-.066,.006,.006,satin,7);
+  }
+}
+
+function coquelleEditorial(a:Atelier,b:Bay,y:number,print:PrintRoom) {
+  const w=b.width;
+  a.block(b,0,y,0,w,1.876,.076,satin);
+  a.block(b,0,y,-.026,w-.070,1.79,.035,ivory);
+  const v=-.051;
+  a.block(b,0,y+.517,v,w-.124,.398,.021,cocoa);
+  print.suppliedSign(annaUnit,a,b,0,y+.517,v-.014,Math.min(.263,(w-.16)/3));
+  for(let k=-1;k<=1;k++){
+    const u=k*w*.186, v0=v-.004;
+    arc(a,b,u,y-.137,v0,w*.143,.398,.022,rose,16);
+    const sk=w*.082;
+    a.quad(locate(b,u-sk,y-.492,v0-.007),locate(b,u+sk,y-.492,v0-.007),
+      locate(b,u+w*.036,y+.209,v0-.007),locate(b,u-w*.036,y+.209,v0-.007),k===0?cocoa:rose);
+  }
+  print.sign(a,b,0,y-.691,v-.007,w*.84,.082,'TRANG PHỤC · PHỤ KIỆN',0x623b47,1,.10);
+}
+
 function leatherWall(c: Joinery, i: Item) {
   const {
       a,
@@ -183,24 +248,26 @@ function leatherWall(c: Joinery, i: Item) {
   const w = b.width;
   const warm = light(0xffd39b, 1.34),
     back = n < 2;
-  a.block(b, 0, y + 1.675, 0.172, w, 3.274, 0.186, back ? merlot : mortar);
+  a.block(b, 0, y + 1.675, 0.172, w, 3.274, 0.186, back ? rose : ivory);
+  a.block(b,0,y+.463,.071,w-.174,.90,.025,fluting);
   a.block(b, 0, y + 0.25, 0, w, 0.483, d - 0.038, timber);
-  a.block(b, 0, y + 3.102, 0, w, 0.431, d - 0.029, back ? merlot : timber);
+  a.block(b, 0, y + 3.102, 0, w, 0.431, d - 0.029, back ? cocoa : rose);
   a.block(b, 0, y + 2.877, -0.184, w - 0.098, 0.024, 0.14, milk);
   for (const k of [-1, 1]) {
     a.block(b, k * (w / 2 - 0.048), y + 1.664, 0, 0.083, 3.319, d, satin);
     a.block(b, k * (w / 2 - 0.119), y + 1.69, -0.071, 0.027, 2.36, 0.038, warm);
   }
-  if (back) print.sign(a, b, 0, y + 3.068, -d * 0.5, w * 0.78, 0.288, 'A N N', 0xffeac5, 1, 1.3);
+  if (back) print.suppliedSign(annaUnit,a,b,0,y+3.068,-d*.5,.322);
   const accent = n % 2 === 0 ? 1 : -1;
   const pivot = w * 0.173 * accent;
   const half = (w - 0.44) * 0.5;
   const alcove = rotated(b, -accent * w * 0.308, 0, half * 0.632);
   if (n === 0 || n === 5) {
-    lightBox(a, alcove, 0, y + 1.76, 0, alcove.width, 1.876, 'ANN', satin);
+    coquelleEditorial(a,alcove,y+1.76,print);
   } else if (n === 3 || n === 4) {
-    a.block(alcove, 0, y + 1.677, 0.012, alcove.width, 2.154, 0.069, satin);
-    a.face(alcove, 0, y + 1.677, -0.025, alcove.width - 0.06, 2.098, mirror);
+    const width=alcove.width*.483;
+    ovalPanel(a,alcove,y+1.677,-.007,width,1.078,satin);
+    ovalPanel(a,alcove,y+1.677,-.021,width-.027,1.043,mirror);
   } else {
     const col = rotated(alcove, 0, -0.17, alcove.width);
     for (let j = -6; j <= 6; j++)
@@ -213,10 +280,27 @@ function leatherWall(c: Joinery, i: Item) {
   }
   a.block(b, pivot - w * 0.328 * accent, y + 1.721, 0, 0.041, 2.398, d, satin);
   const len = w * 0.597;
-  const count = back ? 3 : 4;
+  const clothes = n === 1 || n === 2 || n === 4;
+  const count = clothes ? 1 : back ? 3 : 4;
+  if(clothes) {
+    const mid=y+1.639, archW=len*.465, archY=y+2.389, trimZ=.014;
+    a.block(b,pivot,mid,.118,len,1.846,.041,ivory);
+    for(const side of [-1,1]) {
+      a.block(b,pivot+side*archW,mid,trimZ,.026,1.50,.039,satin);
+      a.block(b,pivot+side*(archW-.041),mid,trimZ-.021,.014,1.50,.027,creamLight);
+    }
+    arc(a,b,pivot,archY,trimZ,archW,.413,.025,satin,24);
+    arc(a,b,pivot,archY,trimZ-.010,archW-.041,.372,.011,creamLight,24);
+    const rail=y+2.13;
+    a.tube(locate(b,pivot-len*.428,rail,-.072),locate(b,pivot+len*.428,rail,-.072),.016,satin,8);
+    for(let j=0;j<4;j++){
+      const idx=(n+2*j)%garmentColors.length,u=pivot+(j-1.5)*len*.224;
+      c.put(`ANNA COQUELLE tailored look ${idx}`,a=>coquelleLook(a,idx),b,u,rail,-.073,.91,1,1,(j-1.5)*.30);
+    }
+  }
   for (let row = 0; row < count; row++) {
     const ht = y + 0.523 + row * (2.367 / count);
-    a.block(b, pivot, ht - 0.023, -0.104, len, 0.046, 0.405, back ? stone : timber);
+    a.block(b, pivot, ht - 0.023, -0.104, len, 0.046, 0.405, back ? ivory : stone);
     a.block(b, pivot, ht - 0.054, -0.241, len - 0.074, 0.013, 0.026, warm);
     const pieces = 3 + ((n + row) % 2);
     for (let j = 0; j < pieces; j++) {
@@ -279,9 +363,9 @@ function annWindow(c: Joinery, i: Item) {
     );
     show(c, b, u, y + 0.544 + ht, -0.093, id, k * 0.277, 1.03);
   }
-  print.sign(a, b, 0, y + 0.271, -d / 2 - 0.003, 0.923, 0.187, 'A N N', 0x37221a, 1, 0.05);
+  print.suppliedSign(annaUnit,a,b,0,y+.274,-d/2-.004,.192);
   a.block(b, x, y + 1.904, 0.182, 0.746, 0.21, 0.045, merlot);
-  print.sign(a, b, x, y + 1.904, 0.156, 0.703, 0.178, 'A N N', 0xffecd0, 1, 1.4);
+  print.suppliedSign(annaUnit,a,b,x,y+1.904,.156,.204);
   for (const side of [-1, 1]) spot(a, b, side * 0.44, c.soffit - 0.126, 0.076, -0.078, merlot);
 }
 
@@ -294,9 +378,16 @@ export function leather(c: Joinery, i: Item) {
     { b, number: n, depth: d, kind } = i;
   if (kind === 'wall') return leatherWall(c, i);
   if (kind === 'cash') {
-    counter(a, b, y, d, timber, stone, satin, 1.009, 0);
+    counter(a, b, y, d, rose, stone, satin, 1.009, 0);
     terminal(a, b, 0.404, y + 1.009, 0);
-    print.sign(a, b, 0, y + 0.552, -d * 0.5 - 0.005, 1.276, 0.289, 'A N N', 0xfff3e4, 1, 1.3);
+    const face=-d*.5+.018,w=b.width;
+    a.block(b,0,y+.434,face,w-.134,.528,.026,fluting);
+    for(let j=-6;j<=6;j++){
+      const u=j*w*.070;
+      a.block(b,u,y+.434,face-.014,.028,.513,.019,rose);
+    }
+    a.block(b,0,y+.541,face-.020,1.146,.366,.032,cocoa);
+    print.suppliedSign(annaUnit,a,b,0,y+.541,face-.039,.342);
     for (let j = 0; j < 3; j++)
       a.block(b, -0.594, y + 1.045 + 0.075 * j, 0.013, 0.478, 0.07, 0.31, j % 2 ? merlot : stone);
     return;
@@ -332,7 +423,7 @@ export function leather(c: Joinery, i: Item) {
       0.673,
     );
     show(c, side, -0.458, h + ht, -0.244, n + (k === 1 ? 7 : 5), -0.23, 1.051);
-    a.block(side, -0.704, h + 0.069, -0.438, 0.135, 0.139, 0.031, stone);
-    print.sign(a, side, -0.704, h + 0.078, -0.456, 0.12, 0.057, 'ANN', 0x471e17, 1, 0.1);
+    a.block(side,-.715,h+.051,-.438,.261,.102,.031,cocoa);
+    print.suppliedSign(annaUnit,a,side,-.715,h+.056,-.456,.076);
   }
 }

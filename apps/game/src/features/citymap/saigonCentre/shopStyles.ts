@@ -250,12 +250,12 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
     s.lamp = light(0xffe1ad, 1.7);
   }
   if (id === 'B1-28') {
-    s.fascia = paint(0x622333, Finish.enamel, 0.26);
+    s.fascia = paint(0x50313a, Finish.enamel, 0.36);
     s.glazing = glass(0xbdcece, 0.096);
-    s.floor = paint(0xdec7ab, Finish.marble, 0.319);
-    s.lining = paint(0xceb398, Finish.stone, 0.56);
-    s.end = paint(0x4d1920, Finish.slats, 0.45);
-    s.ceiling = paint(0xf4e1ce, Finish.stone, 0.72);
+    s.floor = paint(0xe1d4c7, Finish.honedTile, 0.49);
+    s.lining = paint(0xe4c4bb, Finish.stone, 0.61);
+    s.end = paint(0xc59894, Finish.slats, 0.52);
+    s.ceiling = paint(0xf1e5da, Finish.stone, 0.72);
     s.logo = 0xffecd6;
   }
   if (id === 'B1-27') {

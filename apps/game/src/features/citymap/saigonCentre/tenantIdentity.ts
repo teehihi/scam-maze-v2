@@ -54,6 +54,7 @@ export const storefrontAliases: Readonly<Record<string, string>> = {
   'B1-12': 'YVES ROCHEUX',
   'B1-13': 'CÔ SÀI THÀNH',
   'B1-32': 'MIRROR CRATE',
+  'B1-28': 'ANNA COQUELLE',
   'L5-25': "GYU SIZZLE",
   'L5-26': "PEPPER PUNCH",
   'L3-36': "GIORDANOVA LADIES",
