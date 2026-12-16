@@ -1,3 +1,4 @@
+import { mirrorCrateCheckout, mirrorCrateIsland, mirrorCrateUnit, mirrorCrateWall } from './mirrorCrate';
 import { coSaiThanhSales, coSaiThanhScreen, coSaiThanhUnit } from './coSaiThanh';
 import { golfEditorial, golfPalette, golfStock, isGolfUnit } from './golfRetail';
 import { isTravelBathUnit, lusshDisplay, lusshStock, lusshUnit, rimoraStock, rimoraUnit, travelBathCheckout, travelBathFeature } from './travelBath';
@@ -85,6 +86,7 @@ export function cashDesk(c: Joinery, i: Item) {
     c.mill.print.suppliedSign(dsqubedUnit, a, b, 0, y + .50, faceZ - .017, h);
     return;
   }
+  if (c.s.id === mirrorCrateUnit) return mirrorCrateCheckout(c,i);
   if (isTravelBathUnit(c.s.id)) return travelBathCheckout(c, i, c.s.id);
   if (isWestFashionUnit(c.s.id)) return westFashionCheckout(c, i, c.s.id);
   if (w > 1.45) {
@@ -690,6 +692,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
     case 'rail':
       return rail(c, i);
     case 'wall':
+      if (c.s.id === mirrorCrateUnit && !facesVoid(i.b)) return mirrorCrateWall(c,i);
       if (entryReturn(c.s, i.b))
         return arcadeShelf(c.a, c.s, rotated(i.b, 0, 0, i.b.width, Math.PI), c.y, i.depth, true);
       if (c.s.id === dsqubedUnit && !facesVoid(i.b)) return dsqubedDenimWall(c, i);
@@ -700,6 +703,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       return displayCabinet(c, i);
     case 'plinth':
     case 'sales':
+      if (c.s.id === mirrorCrateUnit) return mirrorCrateIsland(c,i);
       if (c.s.id === coSaiThanhUnit) return coSaiThanhSales(c, i);
       if (c.s.id === lusshUnit) return lusshDisplay(c, i);
       if (c.s.id === dsqubedUnit) return dsqubedPlinth(c, i);
