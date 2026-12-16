@@ -1,3 +1,4 @@
+import { leLoiBeautySign } from './tenantIdentity';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Atelier, axis, black, brass, clear, Finish, glass, light, locate, nickel, paint, steel, type Skin } from './atelier';
@@ -127,7 +128,9 @@ export function pedestal(a:Atelier,mill:Mill){
             if(Math.abs(v-.39)>.01||Math.abs(u)>p.width/2)continue;
             streetPier(a,p,mill,end,u-s.width*.5);
             end=u+s.width*.5;
-            mill.print.sign(a,p,u,g+4.88,-.105,Math.min(6.64,s.width*.81),.87,s.name,0xfff3d3,1,1.24);
+            if (leLoiBeautySign(s.id)) {
+              mill.print.suppliedSign(s.id,a,p,u,g+4.88,-.105,.72);
+            } else mill.print.sign(a,p,u,g+4.88,-.105,Math.min(6.64,s.width*.81),.87,s.name,0xfff3d3,1,1.24);
             for(const k of [-1,1]){
               const x=u+k*(s.width*.5-.053);
               a.block(p,x,g+2.9,-.072,.14,5.8,.35,anodized);

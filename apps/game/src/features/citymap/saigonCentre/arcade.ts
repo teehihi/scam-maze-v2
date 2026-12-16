@@ -1,3 +1,4 @@
+import { leLoiBeautySign } from './tenantIdentity';
 import { Atelier, axis, brass, black, Finish, light, locate, paint, steel, veneer, type Skin } from './atelier';
 import { carryOn } from './clothing';
 import { arc, form } from './forms';
@@ -237,7 +238,7 @@ export function leLoiWindow(a: Atelier, s: Space, b: Bay, mill: Mill, fine: bool
           else flacon(a, bay, dx, h, -0.213, s.variant + i + j + k);
         }
       }
-      if (hero) mill.print.sign(a, bay, 0, y + 2.619, -0.137, pitch - 0.29, 0.32, s.name, 0x261d1e, 1, 0.11);
+      if (hero) mill.print.sign(a, bay, 0, y + 2.619, -0.137, pitch - 0.29, 0.32, leLoiBeautySign(s.id) ? (s.displayName ?? s.name) : s.name, 0x261d1e, 1, 0.11);
     }
     a.halo(bay, 0, y + 3.12, -0.124, pitch - 0.25, 1.9, 0xffd5a2, 0.38);
     if (fine) {

@@ -52,7 +52,7 @@ The [operator lists TUMI at L1-02](https://shopping.saigoncentre.com.vn/en/store
 
 ## L2 tea salon
 
-[TWG's official Level 2 Takashimaya location](https://twgtea.com/en/locations/vietnam/twg-tea-at-takashimaya-vietnam-level-2) shows a tea salon/boutique with brass framing, tea tins, table service and a pastry counter. [Takashimaya’s event notice](https://takashimaya-vn.com/en/sweet-gift-for-you-2/) distinguishes this Level 2 salon from B2 tea retail. The game has one open tea salon on the Takashimaya row, **TRÀ VÀNG L2-08**, near the Zone B approach. This is a match by use and circulation rather than lease number or exact footprint. Keep TRÀ VÀNG's name and layout; adapt the fittings only.
+[TWG's official Level 2 Takashimaya location](https://twgtea.com/en/locations/vietnam/twg-tea-at-takashimaya-vietnam-level-2) shows a tea salon/boutique with brass framing, tea tins, table service and a pastry counter. [Takashimaya’s event notice](https://takashimaya-vn.com/en/sweet-gift-for-you-2/) distinguishes this Level 2 salon from B2 tea retail. The game has one open tea salon on the Takashimaya row, **TRÀ VÀNG L2-08**, near the Zone B approach. This is a match by use and circulation rather than lease number or exact footprint. The fitted TRÀ VÀNG layout and internal seed stay; the approved public name is TEA WORTH GOLD.
 
 ## Verified locations for approved storefront batch 01
 
@@ -204,3 +204,15 @@ The display identity does not change the shop dimensions, fixture seed or circul
 | B2-12 | SASA | TSUKOJI SUSHI | [Tsukiji Nakajima Suisan Sushi (B211)](https://takashimaya-vn.com/wp-content/uploads/2026/11/B2-100.jpg) |
 
 The display identity does not change the shop dimensions, fixture seed or circulation. These are matched analogues, not the real lease identifiers.
+
+## L1 Lê Lợi beauty frontage
+
+After the watch corner on the [December 2026 Takashimaya L1 plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/L1-100.jpg), two fragrance counters and then the skincare counter match game bays L1-05 through L1-07 in order. These are department store concessions, not numbered lease replicas.
+
+| Game bay | New identity | Reference |
+| --- | --- | --- |
+| L1-05 THẢO | L’OCCITRINE | [L’Occitane Takashimaya](https://vn.loccitane.com/pages/he-thong-cua-hang), botanical perfume and beauty counter. |
+| L1-06 CÉLESTE | XERVOIX | [Xerjoff at Takashimaya L1](https://takashimaya-vn.com/en/xerjoff-1861-collection-the-spirit-of-italy-captured-in-scent/), dedicated fragrance counter. |
+| L1-07 NỤ | ELIXELLE | [Elixir at Takashimaya](https://takashimaya-vn.com/elixir-khai-truong-cua-hang-tai-takashimaya/), skincare after the fragrance bays. |
+
+Original image-generated botanical, perfume and skincare marks use ochre, burgundy and ivory and fit the existing signage slots. No real logo, fixture, geometry, or tenant use changed.

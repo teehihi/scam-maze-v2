@@ -87,6 +87,20 @@ it('keeps the open L2 tea salon and the CNJ shops unchanged in the programme',()
   expect(programme(LEVELS[1]).find(r=>r.id==='B1-11')?.displayName).toBe('Style by CNJ');
 });
 
+it('fits the three Lê Lợi fragrance and beauty signs without changing their fitting seeds', () => {
+  const row = programme(LEVELS[2]).filter((s) => ['L1-05', 'L1-06', 'L1-07'].includes(s.id));
+  expect(row.map(({name, displayName, use}) => [name, displayName, use])).toEqual([
+    ['THẢO', 'L’OCCITRINE', 'perfume'],
+    ['CÉLESTE', 'XERVOIX', 'perfume'],
+    ['NỤ', 'ELIXELLE', 'cosmetics'],
+  ]);
+  for (const shop of row) {
+    const before = furnish({...shop, displayName: shop.name});
+    expect(furnish(shop).items).toEqual(before.items);
+    expect(furnish(shop).walls).toEqual(before.walls);
+  }
+});
+
 it('publishes the first approved signage batch without renaming fixture seeds',()=>{
   const rooms=LEVELS.flatMap(level=>programme(level));
   for(const [id,name,displayName,use] of [

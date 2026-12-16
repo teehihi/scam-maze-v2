@@ -1,4 +1,7 @@
 import lot12L208 from './art/lot12-l2-08-approved.png';
+import occitrineArt from './art/beauty-l1-05.png';
+import xervoixArt from './art/beauty-l1-06.png';
+import elixelleArt from './art/beauty-l1-07.png';
 import cnjPlaqueArt from './art/cnj-l2-34-counter-plaque.png';
 import lot12L104 from './art/lot12-l1-04-approved.png';
 import lot12L501 from './art/lot12-l5-01-approved.png';
@@ -283,6 +286,9 @@ export function makePrintRoom(){
   // Approved 3:1 panels share a padded band. Their source pixels are not redrawn.
   const cnjPlaque = logo(cnjPlaqueArt,'CNJ',[1296,4022,76,70],[350,350,552,516],'none',.36);
   const suppliedSignArt:Partial<Record<string,ReturnType<typeof logo>>>={
+    'L1-05':logo(occitrineArt,'L’OCCITRINE',[1380,4022,162,54],[0,0,2172,724],'none',.32),
+    'L1-06':logo(xervoixArt,'XERVOIX',[1552,4022,216,72],[0,0,2172,724],'none',.46),
+    'L1-07':logo(elixelleArt,'ELIXELLE',[1808,4022,216,72],[0,0,2172,724],'none',.30),
     'L2-08':logo(lot12L208,'',[1552,3940,216,72],[0,0,2172,724],'none',.67),
     'L1-04':logo(lot12L104,'',[1808,3940,216,72],[0,0,2172,724],'none',.67),
     'L5-01':logo(lot12L501,'',[16,4022,216,72],[0,0,2172,724],'none',.67),

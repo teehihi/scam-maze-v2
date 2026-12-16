@@ -1,3 +1,4 @@
+import { leLoiBeautySign } from './tenantIdentity';
 import { rivageCabinetStock, rivagePilot, rivageUnit, rivageWall } from './rivageTravel';
 import { xyzFeature, xyzShoeWall, xyzUnit } from './xyzStage';
 import { annomMarketUnit, annomSectionStock, annomShelf } from './annom';
@@ -297,7 +298,7 @@ function testerBar(c: Joinery, i: Item, h: number) {
         a.block(b, u, h + 0.097, d * 0.269, span - 0.06, 0.191, d * 0.276, st.backing);
         if (v === 2) {
           a.block(b, u, h + 0.411, d * 0.296, span - 0.13, 0.433, 0.048, st.fascia);
-          if (!(s.id==='B1-12' && c.mill.print.suppliedSign(s.id,a,b,u,h+.408,d*.296-.026,Math.min(.245,(span-.163)/3))))
+          if (!((s.id==='B1-12' || leLoiBeautySign(s.id)) && c.mill.print.suppliedSign(s.id,a,b,u,h+.408,d*.296-.026,Math.min(.245,(span-.163)/3))))
           c.mill.print.sign(
             a,
             b,
@@ -409,7 +410,7 @@ function displayIsland(c: Joinery, item: Item) {
   else if (s.id === cnjUnit) cnjCaseFace(c,item,h);
   else if (s.id === stylo.unit) styloCasePlaque(c, item, h);
   else if (w > 1 && s.form === 'island') {
-    if (!(s.id==='B1-12' && c.mill.print.suppliedSign(s.id,a,b,0,y+h*.5,-d/2+.031,Math.min(.218,w*.23))))
+    if (!((s.id==='B1-12' || leLoiBeautySign(s.id)) && c.mill.print.suppliedSign(s.id,a,b,0,y+h*.5,-d/2+.031,Math.min(.218,w*.23))))
     c.mill.print.sign(a, b, 0, y + h * 0.5, -d / 2 + 0.031, w * 0.78, 0.198, s.name, 0xfff5df, st.style, 0.75);
   }
 }

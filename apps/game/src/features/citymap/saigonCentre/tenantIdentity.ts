@@ -1,6 +1,9 @@
 // Public directory identities actually visible in the game. The internal
 // programme name and legacy variant seed still drive the original fit-out.
 export const storefrontAliases: Readonly<Record<string, string>> = {
+  'L1-05': 'L’OCCITRINE',
+  'L1-06': 'XERVOIX',
+  'L1-07': 'ELIXELLE',
   'L2-08': "TEA WORTH GOLD",
   'L1-04': "THE HOUR GLANCE",
   'L5-01': "LONG GRIN",
@@ -75,6 +78,8 @@ export const storefrontAliases: Readonly<Record<string, string>> = {
   'L4-15': 'PHÚC LƯỜI',
   'L4-16': 'PHÚC LƯỜI',
 };
+
+export const leLoiBeautySign = (id: string) => id === 'L1-05' || id === 'L1-06' || id === 'L1-07';
 
 export function tenantDisplayName(id:string, internalName:string){
   return storefrontAliases[id] ?? internalName;
