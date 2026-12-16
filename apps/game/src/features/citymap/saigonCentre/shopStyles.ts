@@ -7,6 +7,7 @@ import { isWestFashionUnit, westFashionScheme } from './westFashion';
 import { dsqubedScheme, dsqubedUnit } from './dsqubed';
 import { traVangScheme, traVangUnit } from './traVang';
 import { rivageScheme, rivageUnit } from './rivageTravel';
+import { kittyScheme, kittyUnit } from './kittyKensington';
 import { xyzScheme, xyzUnit } from './xyzStage';
 import { black, brass, Finish, glass, light, nickel, paint, porcelain, steel, veneer, type Skin } from './atelier';
 import { bodyCare, catering, garments, valuables } from './fit';
@@ -90,6 +91,7 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
   };
   if (isModernistaUnit(id)) return modernistaScheme(s,id);
   if (id === traVangUnit) return traVangScheme(s);
+  if (id === kittyUnit) return kittyScheme(s);
   if (id === rivageUnit) return rivageScheme(s);
   if (id === xyzUnit) return xyzScheme(s);
   if (id === starducksUnit) return starducksScheme(s);

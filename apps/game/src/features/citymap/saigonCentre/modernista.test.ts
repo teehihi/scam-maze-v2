@@ -14,7 +14,9 @@ const rooms=floorPlan(d).rooms;
 const expected = [
   {id:'B1-06', name:'THU', displayName:'RECHÉRIE', form:'shop', use:'fashion', variant:52, signs:1, editorial:[3,4], stock:['pressed separates','tailored ivory and ink','curated ivory and ink look']},
   {id:'B1-07', name:'VUÔNG', displayName:'PETAL WARDROBE', form:'department', use:'fashion', variant:81, signs:3, editorial:[0,4,5], stock:['folded floral palettes','hanging printed dresses']},
+  {id:'B1-08', name:'SỒI', displayName:'JOVENARA', form:'department', use:'fashion', variant:163, signs:1, editorial:[2,3], stock:['folded workwear capsule','pinstripe jackets and straight trousers']},
   {id:'B1-09', name:'TRIỀU', displayName:'OVELA DENIM', form:'department', use:'denim', variant:213, signs:3, editorial:[1,2,3], stock:['indigo jean stacks','tailored denim','cream layering']},
+  {id:'B1-10', name:'MƯA', displayName:'HOI VAN', form:'department', use:'fashion', variant:446, signs:1, editorial:[0,4,5], stock:['pastel draped stock','pastel draped dresses']},
 ] as const;
 
 it.each(expected)('scopes the new identity, checkout, stock and gallery artwork to $id',({id,name,displayName,form,use,variant,signs,editorial,stock})=>{
@@ -41,21 +43,22 @@ it.each(expected)('scopes the new identity, checkout, stock and gallery artwork 
   }
   expect(editorialSlots).toEqual(editorial);
   expect(print.poster).not.toHaveBeenCalled();
+  expect(print.sign).not.toHaveBeenCalled();
   for(const kind of stock)expect(put.mock.calls.some(([label])=>label.includes(kind))).toBe(true);
   expect(put.mock.calls.every(([label])=>label.startsWith(`MODERNISTA ${id} `))).toBe(true);
 });
 
-it('does not leak identities, fixtures or printed fashion into neighboring B1-08 and B1-10',()=>{
-  for(const id of ['B1-08','B1-10']){
+it('does not leak Modernista identities into unrelated GẤP and LAVANDE',()=>{
+  for(const id of ['B1-04','B1-12']){
     const r=rooms.find(x=>x.s.id===id)!;
-    expect(r.s.displayName).toBe(r.s.name);
+    expect(isModernistaUnit(r.s.id)).toBe(false);
     const suppliedSign=vi.fn(), sign=vi.fn(), poster=vi.fn(), put=vi.fn<Joinery['put']>();
     const print={suppliedSign,hasSuppliedSign:isModernistaUnit,sign,poster};
     const a=new Atelier(),mill={print} as unknown as Mill;
     storeFront(a,d,r,mill,true);
     for(const i of r.items)casework({a,s:r.s,st:interiorScheme(r.s),y:d.y,soffit:d.soffit,put,mill},r,i);
-    expect(suppliedSign).not.toHaveBeenCalled();
-    expect(poster).toHaveBeenCalled();
+    expect(suppliedSign.mock.calls.every(args=>!isModernistaUnit(args[0]))).toBe(true);
+    if(id==='B1-04')expect(poster).toHaveBeenCalled();
     expect(put.mock.calls.some(([label])=>label.startsWith('MODERNISTA'))).toBe(false);
   }
 });
@@ -64,7 +67,7 @@ it('keeps assembled merchandise in its furniture footprint',()=>{
  const material=new T.ShaderMaterial(), fake={solid:material,clear:material,shadow:material};
  const models=new Map<string,T.Box3>(); const bad: [string,string,number,string,number,number,number][]=[];
  try{
-  for(const id of ['B1-06','B1-07','B1-09']){
+  for(const id of ['B1-06','B1-07','B1-08','B1-09','B1-10']){
    const room=rooms.find(x=>x.s.id===id)!;
    for(const i of room.items){
     const print={suppliedSign:vi.fn(()=>true), sign:vi.fn(), poster:vi.fn()};

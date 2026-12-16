@@ -5,7 +5,8 @@ import { arc, form } from './forms';
 import { styleByCnjName } from './programme';
 import type { Scheme } from './shopStyles';
 
-export const stylo = { unit: 'B1-11', name: styleByCnjName } as const;
+// Read the programme's label when fixtures are built, after dependent modules initialise.
+export const stylo = { unit: 'B1-11', get name() { return styleByCnjName; } } as const;
 const gold = steel(0xaa7e4e, .43);
 const charcoal = paint(0x29272b, Finish.enamel, .47);
 const oyster = paint(0xf0e2cd, Finish.stone, .43);

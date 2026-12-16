@@ -1,10 +1,13 @@
 import recherieArt from './art/recherie-b1-06.png';
 import petalWardrobeArt from './art/petal-wardrobe-b1-07.png';
+import jovenaraArt from './art/jovenara-b1-08.png';
 import ovelaDenimArt from './art/ovela-denim-b1-09.png';
+import hoiVanArt from './art/hoi-van-b1-10.png';
 import annaCoquelleArt from './art/anna-coquelle-b1-28.png';
 import mirrorCrateArt from './art/mirror-crate-b1-32.png';
 import coSaiThanhArt from './art/co-sai-thanh-b1-13.png';
 import azukiSoraArt from './art/azuki-sora-b2-19.png';
+import kittyKensingtonArt from './art/kitty-kensington-b1-05.png';
 import azukiSoraMenuArt from './art/azuki-sora-b2-19-menu.png';
 import laPreluneArt from './art/lot20-l1-38.png';
 import dipticArt from './art/lot18-l1-16.png';
@@ -317,10 +320,13 @@ export function makePrintRoom(){
   const suppliedSignArt:Partial<Record<string,ReturnType<typeof logo>>>={
     'B1-06':logo(recherieArt,'RECHÉRIE',[16,2632,252,84],[0,0,2172,724],'none',.58),
     'B1-07':logo(petalWardrobeArt,'PETAL WARDROBE',[1476,2636,240,80],[0,0,2172,724],'none',.58),
+    'B1-08':logo(jovenaraArt,'JOVENARA',[1118,2492,198,66],[0,0,2172,724],'none',.58),
     'B1-09':logo(ovelaDenimArt,'OVELA DENIM',[1728,2636,240,80],[0,0,2172,724],'none',.58),
+    'B1-10':logo(hoiVanArt,'HOI VAN',[910,2492,198,66],[0,0,2172,724],'none',.58),
     'B1-28':logo(annaCoquelleArt,'ANNA COQUELLE',[720,2626,252,84],[0,0,2172,724],'none',.56),
     'B1-32':logo(mirrorCrateArt,'MIRROR CRATE',[1776,2224,252,84],[0,0,2172,724],'none',.55),
     'B1-13':logo(coSaiThanhArt,'CÔ SÀI THÀNH',[404,2452,288,96],[0,0,2172,724],'none',.44),
+    'B1-05':logo(kittyKensingtonArt,'KITTY KENSINGTON',[702,2490,198,66],[0,0,2172,724],'none',.42),
     'B2-19':logo(azukiSoraArt,'AZUKI SORA',[1400,2224,360,120],[0,0,2172,724],'none',.60),
     'L1-38':logo(laPreluneArt,'LA PRÉLUNE',[382,3842,126,42],[0,0,2172,724],'none',.26),
     'L1-16':logo(dipticArt,'DIPTIC',[1710,3506,126,42],[0,0,2172,724],'none',.46),

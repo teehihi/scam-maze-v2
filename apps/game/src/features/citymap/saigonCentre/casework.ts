@@ -7,6 +7,7 @@ import { isWestFashionUnit, westFashionCheckout, westFashionClothing, westFashio
 import { dsqubedDenimWall, dsqubedPlinth, dsqubedRunway, dsqubedUnit } from './dsqubed';
 import { leLoiBeautySign } from './tenantIdentity';
 import { rivageCabinetStock, rivagePilot, rivageUnit, rivageWall } from './rivageTravel';
+import { kittyCheckout, kittyPlinth, kittyUnit, kittyWall } from './kittyKensington';
 import { xyzFeature, xyzShoeWall, xyzUnit } from './xyzStage';
 import { annomMarketUnit, annomSectionStock, annomShelf } from './annom';
 import { lowlandsFence, lowlandsUnit } from './lowlands';
@@ -88,6 +89,7 @@ export function cashDesk(c: Joinery, i: Item) {
     return;
   }
   if (isModernistaUnit(c.s.id)) return modernistaCheckout(c,c.s.id,i);
+  if (c.s.id === kittyUnit) return kittyCheckout(c,i);
   if (c.s.id === mirrorCrateUnit) return mirrorCrateCheckout(c,i);
   if (isTravelBathUnit(c.s.id)) return travelBathCheckout(c, i, c.s.id);
   if (isWestFashionUnit(c.s.id)) return westFashionCheckout(c, i, c.s.id);
@@ -725,6 +727,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
     case 'rail':
       return rail(c, i);
     case 'wall':
+      if (c.s.id === kittyUnit && !facesVoid(i.b)) return kittyWall(c,i);
       if (c.s.id === mirrorCrateUnit && !facesVoid(i.b)) return mirrorCrateWall(c,i);
       if (entryReturn(c.s, i.b))
         return arcadeShelf(c.a, c.s, rotated(i.b, 0, 0, i.b.width, Math.PI), c.y, i.depth, true);
@@ -736,6 +739,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       return displayCabinet(c, i);
     case 'plinth':
     case 'sales':
+      if (c.s.id === kittyUnit) return kittyPlinth(c,i);
       if (c.s.id === mirrorCrateUnit) return mirrorCrateIsland(c,i);
       if (c.s.id === coSaiThanhUnit) return coSaiThanhSales(c, i);
       if (c.s.id === lusshUnit) return lusshDisplay(c, i);

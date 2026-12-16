@@ -306,3 +306,15 @@ The [December 2026 Takashimaya B1 directory](https://takashimaya-vn.com/wp-conte
 - **B1-09 TRIỀU → OVELA DENIM**: [same operator footage at 91s](https://www.youtube.com/watch?v=RDZzx16GBFM&t=91s) gives OLV’s warm wood, black rail and light feminine layers, while the [brand catalogue’s denim collections](https://www.olv.vn/collections/) support an indigo-led capsule in the existing game denim bay. The real branch is not denim-only.
 
 All three use original fictional marks. The existing functions, footprints, seed variants and neighboring bays B1-08 and B1-10 are retained.
+
+### B1 Modernista apparel and accessory bays
+
+These interpretations continue the earlier Modernista group on the [December Takashimaya B1 floor plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/B1-100.jpg). Game bays follow the approved diagonal and are not copied leases.
+
+| Game bay | Original identity | Branch evidence and fit |
+| --- | --- | --- |
+| B1-05 VIỄN | KITTY KENSINGTON | [Cath Kidston’s Takashimaya boutique](https://cathkidston.com.vn/pages/he-thong-cua-hang) and [Takashimaya’s B1 accessory campaign](https://takashimaya-vn.com/cath-kidston-back-to-school-tang-ngay-uu-dai/). Heritage floral and patterned bags suit the accessories end of the parade; palette and fixtures are fictional, not claims about an exact branch photo. |
+| B1-08 SỒI | JOVENARA | [Joven’s B1 store locator](https://joven.vn/pages/he-thong-cua-hang) and [Takashimaya’s dedicated Joven workwear collection](https://takashimaya-vn.com/basic-lounge-workwear24/). A warm, tailored workwear boutique separates this bay from its neighbors. The catalog guides the merchandise, not an exact reconstruction of the fit-out. |
+| B1-10 MƯA | HOI VAN | [Takashimaya’s Modernista in-store video at 1:04](https://www.youtube.com/watch?v=RDZzx16GBFM&t=64s). Warm wood, softer draped dresses and a blue accent differentiate the end bay. The real corner return is compressed into the existing game frontage. |
+
+The three marks are original raster artwork. Exterior sign, interior branding and staffed fixtures agree where present. The original shells, circulation and public materials stay in place.
