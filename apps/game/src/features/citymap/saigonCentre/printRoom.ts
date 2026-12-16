@@ -1,3 +1,6 @@
+import irvishArt from './art/verified-b2-43.png';
+import royalCrumbArt from './art/verified-b2-26.png';
+import ichibowlArt from './art/verified-l5-05.png';
 import rimoraArt from './art/photo-ref-l1-09.png';
 import parLonaArt from './art/photo-ref-l2-06.png';
 import hazzleGolfArt from './art/photo-ref-l2-07.png';
@@ -299,6 +302,9 @@ export function makePrintRoom(){
   // Approved 3:1 panels share a padded band. Their source pixels are not redrawn.
   const cnjPlaque = logo(cnjPlaqueArt,'CNJ',[1296,4022,76,70],[350,350,552,516],'none',.36);
   const suppliedSignArt:Partial<Record<string,ReturnType<typeof logo>>>={
+    'B2-43':logo(irvishArt,'IRVISH',[1842,3410,126,42],[0,0,2172,724],'none',.46),
+    'B2-26':logo(royalCrumbArt,'ROYAL CRUMB',[1710,3458,126,42],[0,0,2172,724],'none',.46),
+    'L5-05':logo(ichibowlArt,'RAMEN ICHIBOWL',[1842,3458,126,42],[0,0,2172,724],'none',.46),
     'L1-09':logo(rimoraArt,'RIMORA',[1182,3506,126,42],[0,0,2172,724],'none',.46),
     'L2-06':logo(parLonaArt,'PAR & LONA',[1314,3506,126,42],[0,0,2172,724],'none',.46),
     'L2-07':logo(hazzleGolfArt,'HAZZLE GOLF',[1446,3506,126,42],[0,0,2172,724],'none',.46),

@@ -134,6 +134,20 @@ it('keeps four photo-referenced storefront identities in their original fitted u
   }
 });
 
+it('keeps two pantry fixtures and the L5 ramen room in their original fitted uses', () => {
+  const rooms = [...programme(LEVELS[0]), ...programme(LEVELS[6])];
+  for (const [id,name,displayName,use] of [
+    ['B2-43', 'MUỐI', 'IRVISH', 'pantry'],
+    ['B2-26', 'QUÀ', 'ROYAL CRUMB', 'pantry'],
+    ['L5-05', 'MÌ SỢI', 'RAMEN ICHIBOWL', 'noodles'],
+  ]) {
+    const shop = rooms.find((s) => s.id === id)!;
+    expect(shop).toMatchObject({name, displayName, use});
+    expect(furnish(shop).items).toEqual(furnish({...shop, displayName:name}).items);
+    expect(furnish(shop).walls).toEqual(furnish({...shop, displayName:name}).walls);
+  }
+});
+
 it('fits the three Lê Lợi fragrance and beauty signs without changing their fitting seeds', () => {
   const row = programme(LEVELS[2]).filter((s) => ['L1-05', 'L1-06', 'L1-07'].includes(s.id));
   expect(row.map(({name, displayName, use}) => [name, displayName, use])).toEqual([

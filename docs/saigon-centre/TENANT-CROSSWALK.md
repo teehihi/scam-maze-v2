@@ -254,3 +254,13 @@ Four original ImageGen brand marks use the existing fascia mounts. Neither lugga
 | L2-25 SÁNG | ONI STRIPE | [Onitsuka Tiger Saigon Centre](https://www.onitsukatiger.com/vn/vi-vn/store-finder/cua-hang-onitsuka-tiger-saigon-centre/) and [parent company's photo](https://assets.asics.com/system/media_libraries/24944/file.pdf#page=23). Charcoal atrium edge, opposite the Tommy and Cole Haan row. |
 
 The [December 2026 L2 operator map](https://takashimaya-vn.com/wp-content/uploads/2026/11/L2-100.jpg) supports the adjacent golf concessions and atrium placement. Original ImageGen designs use the fixed shop geometry. No furniture, fit-out seeds, openings or paths changed.
+
+## Two basement pantry islands and one L5 ramen room
+
+| Game bay | Public identity | Real reference and relationship |
+| --- | --- | --- |
+| B2-43 MUỐI | IRVISH | [IRVINS B2 snack kiosk](https://shopping.saigoncentre.com.vn/vi/thuong-hieu/irvins), [actual kiosk photo](https://eatirvins.world/cdn/shop/files/saigon_center_600x.jpg?v=3759478428025967203); pantry kiosk near tea and the escalator return. |
+| B2-26 QUÀ | ROYAL CRUMB | [ROYCE Vietnam](https://roycevietnam.vn/pages/lien-he), [actual Takashimaya counter photo](https://kilala.vn/data/upload/article/2724/Royce.jpg); chocolate-gift counterpart by MAROO STATION on the [official B2 plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/B2-100.jpg). |
+| L5-05 MÌ SỢI | RAMEN ICHIBOWL | [Ramen Ichibanken](https://ichibankenramen.com.vn/en/location/?current=Saigon+Centre), [official exact-branch photo](https://5002121-s3user.vcos.cloudstorage.com.vn/ichibanken-prod/image/2025/9/10/7/hum1757489708232.jpeg). The mall's [public map](https://shopping.saigoncentre.com.vn/api/content?contentType=storeInfo&locale=en&skip=0&take=200) gives it a separate polygon within Oedo Alley; this is not inferred from the shared L5-09 suite code. |
+
+Three original ImageGen signs use existing fascia faces. Preserve the pantry shelving, the ramen kitchen and generic existing menu, all fixtures and paths. Do not apply Botejyu to the hotpot dining room or Azabu Sabo to the pastry shop without separate menu/use work.
