@@ -1,3 +1,4 @@
+import { yamareiItem, yamareiUnit } from './yamareiKeys';
 import { inningItem, inningUnit } from './urbanInning';
 import { wilvexItem, wilvexUnit } from './wilvexTennis';
 import { familyPairItem } from './blokoniqBalimiu';
@@ -428,6 +429,7 @@ function lounge(c: Joinery, i: Item) {
 
 export function familyCase(c: Joinery, r: Room, i: Item) {
   if (familyPairItem(c,i)) return;
+  if (r.s.id===yamareiUnit && yamareiItem(c,i)) return;
   if (r.s.id === inningUnit && inningItem(c,i)) return;
   if (r.s.id === wilvexUnit && wilvexItem(c,i)) return;
   if (r.s.id===norikasaUnit && i.kind==='cabinet') return norikasaCabinet(c,i);

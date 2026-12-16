@@ -1,3 +1,4 @@
+import { saobiteInk, saobiteName, saobiteUnit, saobiteYellow } from './saobite';
 import { capsuleFinishes, isCapsuleUnit, recherieCheck } from './modernista';
 import { dsqubedTracks, dsqubedUnit } from './dsqubed';
 import { b2FixtureBrand } from './tenantIdentity';
@@ -31,6 +32,7 @@ import { restaurantHead, restaurantWindow, restaurantSoffit } from './diningFron
 import { marketFront } from './diningMarket';
 import { teaCeiling } from './teaShop';
 import { esselyraUnit } from './esselyra';
+import { torenNoirUnit } from './torenNoir';
 import { armannoParfumUnit } from './armannoParfum';
 import { paulierCeiling, paulierFace, paulierUnit } from './paulier';
 import { teaBoutiqueUnit } from './teaWorthGoldBoutique';
@@ -463,8 +465,13 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
   const catinat = s.id === 'B2-23';
   const fujiframe = s.id === 'L3-50';
   const halfHeight = catinat || hermoose || bearberry ? .302 : fujiframe ? .267 : .214;
-  a.block(b, 0, upper, 0, span, halfHeight * 2, 0.26, s.id === 'L1-38' ? paint(0xa69b8d, Finish.enamel, .42) : catinat ? catinatTeal : fujiframe ? plaster : hermoose ? hermooseCopper : st.fascia);
+  a.block(b, 0, upper, 0, span, halfHeight * 2, 0.26, s.id === saobiteUnit ? saobiteYellow : s.id === 'L1-38' ? paint(0xa69b8d, Finish.enamel, .42) : catinat ? catinatTeal : fujiframe ? plaster : hermoose ? hermooseCopper : st.fascia);
   for (const sign of [-1, 1]) {
+    if (s.id === saobiteUnit) {
+      if (!mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,Math.min(.385,(span-.16)/3),sign>0))
+        mill.print.sign(a,b,0,upper,sign*.137,span-.16,.322,saobiteName,saobiteInk,3,.35,sign>0);
+      continue;
+    }
     if (bearberry) {
       mill.print.bearberryMark(a,b,-sign*.94,upper,sign*.137,.486,sign>0);
       mill.print.bearberryWord(a,b,sign*.30,upper,sign*.137,.227,sign>0);
@@ -520,6 +527,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
     if (s.id===clefUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.395,sign>0)) continue;
     if (s.id===armannoParfumUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.402,sign>0)) continue;
     if (s.id===esselyraUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.394,sign>0)) continue;
+    if (s.id===torenNoirUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.399,sign>0)) continue;
     if (['B1-12','B1-13','B2-26','B2-43','L1-38'].includes(s.id) && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,s.id==='L1-38'?.388:.365,sign>0)) continue;
     mill.print.sign(
       a,

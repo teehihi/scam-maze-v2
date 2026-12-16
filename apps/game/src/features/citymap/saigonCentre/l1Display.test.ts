@@ -191,7 +191,7 @@ describe('Lê Lợi walk and L1 shop windows', () => {
   });
 
   it('fits both detail tiers inside the street glazing and lobby shelves', () => {
-    const print = { sign: vi.fn(), poster: vi.fn(), hourGlancePoster: vi.fn(), suppliedSign: vi.fn() };
+    const print = { sign: vi.fn(), poster: vi.fn(), hourGlancePoster: vi.fn(), suppliedSign: vi.fn(), vuituoiWord: vi.fn() };
     const mill = { print } as unknown as Mill;
     for (const fine of [false, true]) {
       let shelves = 0;
@@ -216,7 +216,8 @@ describe('Lê Lợi walk and L1 shop windows', () => {
     expect(print.hourGlancePoster).toHaveBeenCalledTimes(2);
     expect(print.poster).not.toHaveBeenCalled();
     expect(print.suppliedSign.mock.calls.length).toBeGreaterThan(0);
-    expect(print.suppliedSign.mock.calls.every(([id]) => id === 'L1-04')).toBe(true);
+    expect(new Set(print.suppliedSign.mock.calls.map(([id]) => id))).toEqual(new Set(['L1-01','L1-02','L1-04']));
+    expect(print.vuituoiWord).toHaveBeenCalledTimes(2);
     expect(print.sign.mock.calls.some(([, , , , , , , label]) => label === 'MÉRIDIEN')).toBe(false);
 
   });

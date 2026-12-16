@@ -1,5 +1,6 @@
 import { isModernistaUnit, modernistaCheckout, modernistaFeature, modernistaRail, modernistaStock, recherieModel } from './modernista';
 import { mirrorCrateCheckout, mirrorCrateIsland, mirrorCrateUnit, mirrorCrateWall } from './mirrorCrate';
+import { torenCounter, torenPanel, torenNoirUnit } from './torenNoir';
 import { esselyraCounter, esselyraPanel, esselyraUnit } from './esselyra';
 import { casiqoCounter, casiqoScreen, casiqoUnit } from './casiqo';
 import { armannoParfumSales, armannoParfumUnit } from './armannoParfum';
@@ -813,6 +814,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (c.s.id === coSaiThanhUnit) return coSaiThanhSales(c, i);
       if (c.s.id === armannoParfumUnit && i.kind==='sales') return armannoParfumSales(c,i);
       if (c.s.id === esselyraUnit && i.kind==='sales') return esselyraCounter(c,i);
+      if (c.s.id === torenNoirUnit && i.kind==='sales') return torenCounter(c,i);
       if (c.s.id === lusshUnit) return lusshDisplay(c, i);
       if (c.s.id === dsqubedUnit) return dsqubedPlinth(c, i);
       if (c.s.id === 'L2-03' || c.s.id === 'L2-05') return westFashionPlinth(c, i, c.s.id);
@@ -827,6 +829,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (c.s.id === alluverraUnit) return alluverraScreen(c, i);
       if(c.s.id===lowlandsUnit)return lowlandsFence(a,i,y,true);
       if (c.s.id === esselyraUnit) return esselyraPanel(c,i);
+      if (c.s.id === torenNoirUnit) return torenPanel(c,i);
       if (c.s.id === casiqoUnit) return casiqoScreen(c,i);
       if (beautyIsland(c.s)) return beautyScreen(c, i);
       const { b, depth: d } = i;
