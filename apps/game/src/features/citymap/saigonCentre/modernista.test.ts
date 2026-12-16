@@ -48,7 +48,7 @@ it.each(expected)('scopes the new identity, checkout, stock and gallery artwork 
   expect(put.mock.calls.every(([label])=>label.startsWith(`MODERNISTA ${id} `))).toBe(true);
 });
 
-it('does not leak Modernista identities into unrelated GẤP and LAVANDE',()=>{
+it('does not leak Modernista identities into CHILVANA or LAVANDE',()=>{
   for(const id of ['B1-04','B1-12']){
     const r=rooms.find(x=>x.s.id===id)!;
     expect(isModernistaUnit(r.s.id)).toBe(false);
@@ -58,7 +58,10 @@ it('does not leak Modernista identities into unrelated GẤP and LAVANDE',()=>{
     storeFront(a,d,r,mill,true);
     for(const i of r.items)casework({a,s:r.s,st:interiorScheme(r.s),y:d.y,soffit:d.soffit,put,mill},r,i);
     expect(suppliedSign.mock.calls.every(args=>!isModernistaUnit(args[0]))).toBe(true);
-    if(id==='B1-04')expect(poster).toHaveBeenCalled();
+    if(id==='B1-04') {
+      expect(poster).not.toHaveBeenCalled();
+      expect(suppliedSign.mock.calls.some(args=>args[0]==='B1-04')).toBe(true);
+    }
     expect(put.mock.calls.some(([label])=>label.startsWith('MODERNISTA'))).toBe(false);
   }
 });

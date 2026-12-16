@@ -1,3 +1,4 @@
+import chilvanaArt from './art/chilvana-b1-04.png';
 import recherieArt from './art/recherie-b1-06.png';
 import petalWardrobeArt from './art/petal-wardrobe-b1-07.png';
 import jovenaraArt from './art/jovenara-b1-08.png';
@@ -42,6 +43,7 @@ import mujoltArt from './art/row-l3-l3-31.png';
 import mianvellArt from './art/mianvell-l3-34.png';
 import hokavenArt from './art/hokaven-l3-33.png';
 import havaterraArt from './art/havaterra-l3-29.png';
+import pleatKoviaArt from './art/pleat-kovia-l2-16.png';
 import burkenArt from './art/row-l3-l3-32.png';
 import somTamArt from './art/l5-corridor-l5-13.png';
 import diemTacArt from './art/l5-corridor-l5-15.png';
@@ -351,6 +353,7 @@ export function makePrintRoom(){
     'B1-37':logo(niospiraArt,'NIOSPIRA',[1926,2316,108,36],[0,0,2172,724],'none',.62),
     'B1-32':logo(mirrorCrateArt,'MIRROR CRATE',[1776,2224,252,84],[0,0,2172,724],'none',.55),
     'B1-13':logo(coSaiThanhArt,'CÔ SÀI THÀNH',[404,2452,288,96],[0,0,2172,724],'none',.44),
+    'B1-04':logo(chilvanaArt,'CHILVANA',[454,2194,78,26],[0,0,2172,724],'none',.53),
     'B1-05':logo(kittyKensingtonArt,'KITTY KENSINGTON',[702,2490,198,66],[0,0,2172,724],'none',.42),
     'B2-19':logo(azukiSoraArt,'AZUKI SORA',[1400,2224,360,120],[0,0,2172,724],'none',.60),
     'L1-37':logo(clefDeSoieArt,'CLEF DE SOIE',[422,2680,120,40],[0,0,2172,724],'none',.50),
@@ -376,6 +379,7 @@ export function makePrintRoom(){
     'L3-09':logo(akemoriLinenArt,'AKEMORI LINEN',[1798,2526,102,34],[0,0,2172,724],'none',.34),
     'L3-31':logo(mujoltArt,'MUJOLT',[1446,3458,126,42],[0,0,2172,724],'none',.46),
     'L3-32':logo(burkenArt,'BURKENSTEPS',[1578,3458,126,42],[0,0,2172,724],'none',.46),
+    'L2-16':logo(pleatKoviaArt,'PLEAT KOVIA',[8,3988,78,26],[0,0,2172,724],'none',.5),
     'L3-29':logo(havaterraArt,'HAVATERRA',[804,2450,90,30],[0,0,2172,724],'none',.41),
     'L3-33':logo(hokavenArt,'HOKAVEN',[588,2804,114,38],[0,0,2172,724],'none',.66),
     'L3-34':logo(mianvellArt,'MIANVELL',[356,2194,90,30],[0,0,2172,724],'none',.48),

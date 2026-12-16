@@ -435,3 +435,11 @@ The existing public aisles and L5-17 the 351F are unchanged.
 | L3-34 LAN | MIANVELL | The [current L3 directory](https://takashimaya-vn.com/wp-content/uploads/2026/11/L3-100.jpg) places Miana next to Hoka, analogous to LAN's adjacency to HOKAVEN. The [Miana Vietnam product and store information](https://miana.com.vn/m/gioi-thieu.aspx) supports distinctive mature women’s office tailoring. The new stock is original, not a reconstruction of an unverified permanent storefront photo or a commercial collection. |
 
 The existing shop layouts, wall fixtures, display supports, tills and aisle stay in place.
+
+
+### B1 occasionwear and L2 pleated fashion
+
+| Game bay | Installed identity | Evidence and retained fit |
+| --- | --- | --- |
+| B1-04 GẤP | CHILVANA | The [mall's Chileno listing](https://shopping.saigoncentre.com.vn/vi/dang-dien-ra/chileno-ton-vinh-ve-dep-nguoi-phu-nu-viet) confirms the B1 branch. The [December operator plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/B1-100.jpg) separates Chileno B1-4A and Wink Perry B1-4B. The game's wide fashion unit and glazing remain original; the dress collection is a type match, not a reconstruction of either lease or a verified current storefront. |
+| L2-16 DẢI | PLEAT KOVIA | [Saigon Centre](https://shopping.saigoncentre.com.vn/en/store-directory/pleats-kora) and its [December plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/L2-100.jpg) put Pleats Kora at real L2-14 between Maestro and Chlo.D Kenneth. [Trang Tien Plaza](https://trangtienplaza.net/brand/pleats-kora/) identifies the distinctive pleats. The game analogue is on its same-floor fashion/service return; no exact neighbours, geometry, lease number or storefront photo claimed. |

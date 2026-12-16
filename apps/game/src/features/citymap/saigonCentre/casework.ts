@@ -16,7 +16,9 @@ import { annomMarketUnit, annomSectionStock, annomShelf } from './annom';
 import { finchProxy, finchSales, finchTill, finchUnit, finchWall, finchWindow } from './atelierFinch';
 import { g2foldPlinth, g2foldRail, g2foldTill, g2foldUnit, g2foldWall, g2foldWindow } from './g2fold';
 import { skiffHost, skiffUnit } from './skiffSiam';
+import { chilvanaItem, chilvanaTill, chilvanaUnit } from './chilvana';
 import { mianvellItem, mianvellTill, mianvellUnit } from './mianvell';
+import { pleatKoviaItem, pleatKoviaTill, pleatKoviaUnit } from './pleatKovia';
 import { denyrkPlinth, denyrkRail, denyrkTill, denyrkUnit, denyrkWall, denyrkWindow } from './denyrk';
 import { alluverraScreen, alluverraShelf, alluverraUnit } from './alluverraCacao';
 import { lowlandsFence, lowlandsUnit } from './lowlands';
@@ -106,6 +108,8 @@ export function cashDesk(c: Joinery, i: Item) {
   if (c.s.id === finchUnit) return finchTill(c, i);
   if (c.s.id === denyrkUnit) return denyrkTill(c,i);
   if (c.s.id === mianvellUnit) return mianvellTill(c,i);
+  if (c.s.id === chilvanaUnit) return chilvanaTill(c,i);
+  if (c.s.id === pleatKoviaUnit) return pleatKoviaTill(c,i);
   if (c.s.id === g2foldUnit) return g2foldTill(c,i);
   if (c.s.id === skiffUnit) return skiffHost(c,i);
   if (w > 1.45) {
@@ -739,6 +743,8 @@ export function casework(c: Joinery, r: Room, i: Item) {
     if (i.kind==='plinth') return g2foldPlinth(c,i);
   }
   if (r.s.id===mianvellUnit && mianvellItem(c,i)) return;
+  if (r.s.id===chilvanaUnit && chilvanaItem(c,i)) return;
+  if (r.s.id===pleatKoviaUnit && pleatKoviaItem(c,i)) return;
   if (r.s.id===denyrkUnit) {
     if (i.kind==='wall') return denyrkWall(c,i);
     if (i.kind==='mannequin') return denyrkWindow(c,i);

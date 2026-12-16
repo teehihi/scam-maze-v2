@@ -23,7 +23,9 @@ import { traVangScheme, traVangUnit } from './traVang';
 import { finchScheme, finchUnit } from './atelierFinch';
 import { g2foldScheme, g2foldUnit } from './g2fold';
 import { skiffScheme, skiffUnit } from './skiffSiam';
+import { chilvanaScheme, chilvanaUnit } from './chilvana';
 import { mianvellScheme, mianvellUnit } from './mianvell';
+import { pleatKoviaScheme, pleatKoviaUnit } from './pleatKovia';
 import { denyrkScheme, denyrkUnit } from './denyrk';
 import { rivageScheme, rivageUnit } from './rivageTravel';
 import { homeEditorialScheme, isHomeEditorial } from './homeEditorial';
@@ -122,6 +124,8 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
   if (id === havaterraUnit) return havaterraScheme(s);
   if (id === denyrkUnit) return denyrkScheme(s);
   if (id === mianvellUnit) return mianvellScheme(s);
+  if (id === chilvanaUnit) return chilvanaScheme(s);
+  if (id === pleatKoviaUnit) return pleatKoviaScheme(s);
   if (id === viveloraUnit) return viveloraScheme(s);
   if (id === g2foldUnit) return g2foldScheme(s);
   if (id === skiffUnit) return skiffScheme(s);
