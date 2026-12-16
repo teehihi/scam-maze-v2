@@ -96,7 +96,7 @@ All four source rasters from [the approved project package](https://app.slack.co
 
 ## Verified batch 04 storefronts on B2
 
-MẠCH is the bakery on the Food Maison run before Zone A, not an island. BÒ ĐỎ is the wide grill on the pantry-side return. Leave CHẢ B2-31 because the game dining room does not have a fast-food service counter, and leave ĐẬU B2-19 because evidence for Azabu refers to a 2023 event rather than a confirmed branch footprint for the map period.
+MẠCH is the bakery on the Food Maison run before Zone A, not an island. BÒ ĐỎ is the wide grill on the pantry-side return. Leave CHẢ B2-31 because the game dining room does not have a fast-food service counter. The original batch held ĐẬU B2-19; see the later gelato fit-out below for the new branch evidence and counter design.
 
 | Game bay | Approved public name | Official branch reference |
 | --- | --- | --- |
@@ -263,7 +263,7 @@ The [December 2026 L2 operator map](https://takashimaya-vn.com/wp-content/upload
 | B2-26 QUÀ | ROYAL CRUMB | [ROYCE Vietnam](https://roycevietnam.vn/pages/lien-he), [actual Takashimaya counter photo](https://kilala.vn/data/upload/article/2724/Royce.jpg); chocolate-gift counterpart by MAROO STATION on the [official B2 plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/B2-100.jpg). |
 | L5-05 MÌ SỢI | RAMEN ICHIBOWL | [Ramen Ichibanken](https://ichibankenramen.com.vn/en/location/?current=Saigon+Centre), [official exact-branch photo](https://5002121-s3user.vcos.cloudstorage.com.vn/ichibanken-prod/image/2025/9/10/7/hum1757489708232.jpeg). The mall's [public map](https://shopping.saigoncentre.com.vn/api/content?contentType=storeInfo&locale=en&skip=0&take=200) gives it a separate polygon within Oedo Alley; this is not inferred from the shared L5-09 suite code. |
 
-Three original ImageGen signs use existing fascia faces. Preserve the pantry shelving, the ramen kitchen and generic existing menu, all fixtures and paths. Do not apply Botejyu to the hotpot dining room or Azabu Sabo to the pastry shop without separate menu/use work.
+Three original ImageGen signs use existing fascia faces. Preserve the pantry shelving, the ramen kitchen and generic existing menu, all fixtures and paths. Do not apply Botejyu to the hotpot dining room. The separate AZUKI SORA gelato fit-out below supersedes the earlier B2-19 hold.
 
 ## Fragrance and denim signs on two levels
 
@@ -277,3 +277,11 @@ Preserve both existing uses, placements and fitted objects. Assign original Imag
 ## L1 skincare island
 
 L1-38 NÉN uses **LA PRÉLUNE**, an original ImageGen identity inspired by [La Prairie’s Takashimaya L1 counter](https://takashimaya-vn.com/en/from-switzerland-to-the-world/) and the [counter photographs](https://www.luxasia.com/wp-content/uploads/2024/06/La-Prairie-launches-in-Vietnam-BW-Confidential.pdf#page=2). The photos of the installed counter anchor the warm metallic fascia and a cobalt detail; the original crescent-and-pearl device distinguishes this fictional mark. Only the two faces of the existing suspended fascia, its visible finish, and the matching fitted counter labels change. Counter positions, display fixtures and circulation stay as fitted.
+
+## AZUKI SORA gelato counter on B2
+
+| Game bay | Public identity | Real-world analogy |
+| --- | --- | --- |
+| B2-19 ĐẬU | AZUKI SORA | [Takashimaya’s December 2026 B2 floor directory](https://takashimaya-vn.com/wp-content/uploads/2026/11/B2-100.jpg) shows Azabu Sabo between Katinat and Yamazaki; the [Saigon Centre store photo](https://media.balodeplao.com/images/azabu-sabo-bldl01.jpg) shows the wood, frozen case, and matcha-forward visual language. The game chooses its dessert bay immediately next to YUMAZAKI, not the real lease numbered B2-19, and uses an original mark and illustrated menu rather than the branch’s artwork. |
+
+The matcha, black sesame and red bean panel and single-tier gelato case replace the generic pastry fit-out only in this bay. The ĐẬU furnishing seed, existing walls and aisle remain unchanged.

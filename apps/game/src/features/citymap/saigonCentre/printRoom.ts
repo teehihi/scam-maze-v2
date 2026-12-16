@@ -1,3 +1,5 @@
+import azukiSoraArt from './art/azuki-sora-b2-19.png';
+import azukiSoraMenuArt from './art/azuki-sora-b2-19-menu.png';
 import laPreluneArt from './art/lot20-l1-38.png';
 import dipticArt from './art/lot18-l1-16.png';
 import dsqubedArt from './art/lot18-l2-35.png';
@@ -304,7 +306,10 @@ export function makePrintRoom(){
   const quackovski=logo(quackovskiArt,'QUACKOVSKI',[1570,2728,448,84],[0,0,1024,193],'none',.68);
   // Approved 3:1 panels share a padded band. Their source pixels are not redrawn.
   const cnjPlaque = logo(cnjPlaqueArt,'CNJ',[1296,4022,76,70],[350,350,552,516],'none',.36);
+  // Each Azuki panel has its own padded atlas rectangle.
+  const azukiSoraMenu = logo(azukiSoraMenuArt,'',[1588,2374,432,144],[0,0,2172,724],'none',.45);
   const suppliedSignArt:Partial<Record<string,ReturnType<typeof logo>>>={
+    'B2-19':logo(azukiSoraArt,'AZUKI SORA',[1400,2224,360,120],[0,0,2172,724],'none',.60),
     'L1-38':logo(laPreluneArt,'LA PRÉLUNE',[382,3842,126,42],[0,0,2172,724],'none',.26),
     'L1-16':logo(dipticArt,'DIPTIC',[1710,3506,126,42],[0,0,2172,724],'none',.46),
     'L2-35':logo(dsqubedArt,'DSQUBED2',[1842,3506,126,42],[0,0,2172,724],'none',.46),
@@ -433,6 +438,6 @@ export function makePrintRoom(){
     a.face(b,u,y-topH/2,v,w,h-topH,skin,uv(256,111,256,561));
     suppliedSign('L1-04',a,b,u,y+h/2-topH*.58,v-.004,Math.min(topH*.68,w*.268));
   }
-  return {sheet,label,sign,poster,hourGlancePoster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,starducks,starducksMark,adistride,nyke,quackovski,annom,xyzGrandstep,lowlandsBadge,cnjPlaque,suppliedSign,hasSuppliedSign,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
+  return {sheet,label,sign,poster,hourGlancePoster,azukiSoraMenu,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,starducks,starducksMark,adistride,nyke,quackovski,annom,xyzGrandstep,lowlandsBadge,cnjPlaque,suppliedSign,hasSuppliedSign,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;

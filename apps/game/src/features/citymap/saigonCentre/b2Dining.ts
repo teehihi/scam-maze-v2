@@ -1,3 +1,4 @@
+import { azukiSoraFace, azukiSoraMenuBkg, azukiSoraPans, azukiSoraUnit } from './azukiSora';
 import { annomCafeUnit, annomCounter, annomCup, annomMenu } from './annom';
 import { lowlandsBarTrim, lowlandsBarWood, lowlandsChair, lowlandsCounter, lowlandsCup, lowlandsMenu, lowlandsUnit } from './lowlands';
 import { starducksMenu, starducksUnit } from './starducks';
@@ -387,6 +388,7 @@ function displayFood(c: Joinery, i: Item) {
     { b, depth: d } = i,
     w = b.width;
   if (w < 1.45) return cashDesk(c, i);
+  const azuki = s.id === azukiSoraUnit;
   const pastry = s.use === 'dessert' || s.use === 'bakery' || s.use === 'cafe';
   const rice = s.use === 'dining' || s.use === 'grill' || s.use === 'noodles';
   const h = pastry ? 0.757 : 0.922;
@@ -395,14 +397,14 @@ function displayFood(c: Joinery, i: Item) {
   const catinat = s.id === 'B2-23';
   const rabbits = s.id === 'B2-05';
   const lowlands = s.id === lowlandsUnit;
-  const face = lowlands ? lowlandsBarWood : beard ? paint(0xeab645, Finish.enamel, 0.42) : catinat ? walnut : rabbits ? ceramic : st.cabinetry;
+  const face = azuki ? azukiSoraFace : lowlands ? lowlandsBarWood : beard ? paint(0xeab645, Finish.enamel, 0.42) : catinat ? walnut : rabbits ? ceramic : st.cabinetry;
   a.block(b, 0, y + h / 2, 0, w - 0.047, h, d - 0.035, face);
   a.block(b, 0, y + 0.077, 0, w - 0.029, 0.142, d - 0.014, steelPan);
   a.block(b, 0, y + h + 0.036, 0, w, 0.076, d, st.top);
   a.block(b, 0, y + h - 0.041, -d * 0.5 + 0.006, w - 0.042, 0.031, 0.041, st.lamp);
   const edge = -d * 0.5 - 0.011;
   const slats = Math.min(90, Math.round(w / 0.094));
-  if (beard) {
+  if (beard || azuki) {
     a.face(b,0,y+h*0.5+0.038,edge,w-0.137,h-0.29,face);
   } else if (lowlands || s.variant % 3 !== 1) {
     for (let j = 0; j < slats; j++) {
@@ -455,22 +457,26 @@ function displayFood(c: Joinery, i: Item) {
     c.mill.print.catinat(a,b,0,y+h*.535,edge-.068,.369);
   } else {
     a.block(b, 0, y + h * 0.535, edge - 0.037, mark, 0.364, 0.051, st.fascia);
-    if (!(s.id==='B2-27' && c.mill.print.suppliedSign(s.id,a,b,0,y+h*.537,edge-.068,Math.min(.32,(mark-.12)/3))))
+    if (!((s.id==='B2-27' || azuki) && c.mill.print.suppliedSign(s.id,a,b,0,y+h*.537,edge-.068,Math.min(.32,(mark-.12)/3))))
     c.mill.print.sign(a, b, 0, y + h * 0.537, edge - 0.068, mark - 0.131, 0.247, b2FixtureBrand(s.id, s.name, 'counter'), st.logo, st.style, 0.92);
   }
   const caseSize = Math.min(w - 1.35, 6.4);
   if (caseSize < 0.59) return;
   const u = -w / 2 + 1.182 + caseSize / 2;
-  const tiers = pastry ? 3 : 1;
+  const tiers = pastry && !azuki ? 3 : 1;
   const n = Math.max(1, Math.round(caseSize / 0.932));
   const step = caseSize / n;
-  const free = pastry ? 0.839 : rice ? 0.544 : 0.52;
+  const free = azuki ? 0.50 : pastry ? 0.839 : rice ? 0.544 : 0.52;
   const v = -d * 0.447,
     depth = Math.min(0.68, d * 0.89);
   for (let t = 0; t < tiers; t++) {
     const base = height + 0.024 + t * 0.259;
     a.block(b, u, base, v + depth * 0.5, caseSize, 0.034, depth, t === 0 ? steelPan : refrigerated);
     a.block(b, u, base + 0.016, v + 0.018, caseSize, 0.018, 0.027, st.lamp);
+    if (azuki) {
+      azukiSoraPans(a,b,u,base+.016,v,caseSize,depth);
+      continue;
+    }
     for (let j = 0; j < n; j++) {
       const style = pastry ? (j + i.number + t + s.variant) % 3 : s.use === 'sushi' ? 3 : rice ? 4 : 5;
       if (rabbits && t===0) {
@@ -671,6 +677,14 @@ function barKit(c: Joinery, i: Item) {
   }
 
   if (s.form === 'food') {
+    if (s.id === azukiSoraUnit) {
+      const faceZ = -d * .5 - .065;
+      const panelH = Math.min(.57,(w-.13)/3);
+      a.block(b,0,y+2.71,faceZ, panelH*3+.085, panelH+.061,.128,azukiSoraFace);
+      a.face(b,0,y+2.71,faceZ-.071,panelH*3,panelH,azukiSoraMenuBkg);
+      c.mill.print.azukiSoraMenu(a,b,0,y+2.71,faceZ-.078,panelH);
+      return;
+    }
     const foods = s.id === 'B2-05' ? ['VANI', 'DÂU', 'SÔ CÔ LA', 'BÁNH KEM'] : menu(s.use);
     const panels = Math.min(foods.length, Math.max(1, Math.floor(w / 1.85)));
     const pitch = (w - 0.134) / panels;

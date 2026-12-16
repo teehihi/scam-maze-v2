@@ -226,7 +226,6 @@ it('exports the two approved B2 units from batch 04 without moving or reseeding 
     ["B2-18","MẠCH","YUMAZAKI"],
   ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
   expect(rooms.find(s=>s.id==='B2-31')?.displayName).toBe('CHẢ');
-  expect(rooms.find(s=>s.id==='B2-19')?.displayName).toBe('ĐẬU');
   expect(rooms.find(s=>s.id==='L5-16')?.displayName).toBe('NHÂN SÂM');
 });
 
@@ -237,7 +236,6 @@ it('exports the two approved L3 units from batch 04 without moving or reseeding 
     ["L3-37","SỌC","FIVA"],
   ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
   expect(rooms.find(s=>s.id==='B2-31')?.displayName).toBe('CHẢ');
-  expect(rooms.find(s=>s.id==='B2-19')?.displayName).toBe('ĐẬU');
   expect(rooms.find(s=>s.id==='L5-16')?.displayName).toBe('NHÂN SÂM');
 });
 
@@ -248,7 +246,6 @@ it('exports the two approved L5 units from batch 04 without moving or reseeding 
     ["L5-26","TIÊU","PEPPER PUNCH"],
   ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
   expect(rooms.find(s=>s.id==='B2-31')?.displayName).toBe('CHẢ');
-  expect(rooms.find(s=>s.id==='B2-19')?.displayName).toBe('ĐẬU');
   expect(rooms.find(s=>s.id==='L5-16')?.displayName).toBe('NHÂN SÂM');
 });
 
@@ -373,7 +370,7 @@ it('uses the approved B2 public names on the three secondary fixture marks witho
     for (const fixture of ['counter', 'menu', 'backbar', 'curtain'] as const)
       expect(b2FixtureBrand(id, room.name, fixture)).toBe(display);
   }
-  expect(b2FixtureBrand('B2-19', 'ĐẬU', 'backbar')).toBe('ĐẬU');
+  expect(b2FixtureBrand('B2-20', 'ĐỒNG', 'backbar')).toBe('ĐỒNG');
   expect(b2FixtureBrand('B2-29', 'LA MIE', 'counter')).toBe('BreadBark');
   expect(b2FixtureBrand('B2-29', 'LA MIE', 'backbar')).toBe('LA MIE');
 });
