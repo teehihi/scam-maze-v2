@@ -962,3 +962,10 @@ I checked three actual storefronts and the matching stock and registers in produ
 - Strict TypeScript check and 58 focused tests across six suites passed. The tenant pass preserves the original 858 operations, store footprints, doors, public paths and furniture placement.
 - Original 960 × 540 game stills use normal render layers and fixed viewpoints, not a player-controlled route or a performance benchmark.
 - Diagnostic build entry SHA-256: `0e0753e24c994171d9bc9bebd3d6262860cc7212bd942bc22a08df45742b6b3f`.
+
+### WAVE TIDE, STRIDE BALANCE, VALENCOURT and FREDEROW CLUB — 224/242
+
+- L3-28 has its own swimming accessories and blue marks; L3-45 offers running shoes with mesh, seam and sole variation. L3-48 uses businesswear and neutral wood, and L3-49 uses tipped-collar polos and ivy trim. Updated fascia and owned casework share the corresponding original identities. Real branch evidence and the distinction from game bay numbers are in the crosswalk.
+- Strict TypeScript and 58 targeted tests across six suites passed. This changes retail appearance only: the previously approved map, vertical circulation, geometry, routes and store layouts were not edited.
+- Original 960 × 540 normal-layer snapshots from fixed positions; not continuous gameplay or a performance result.
+- Diagnostic build entry SHA-256: `1a37170a02b854f04a1b6df713adaf2c83bca40fc84cfe5111387efcbbceba21`.

@@ -53,6 +53,10 @@ import maisonVeracielArt from './art/maison-veraciel-l1-44.png';
 import tachHourArt from './art/tach-hour-l1-31.png';
 import fairwayLineArt from './art/fairway-line-l2-44.png';
 import waveBrushArt from './art/wave-brush-b1-40.png';
+import l3Edit0Art from './art/wave-tide-l3-28.png';
+import l3Edit1Art from './art/stride-balance-l3-45.png';
+import l3Edit2Art from './art/valencourt-l3-48.png';
+import l3Edit3Art from './art/frederow-club-l3-49.png';
 import quad0Art from './art/danh-phu-watch-l2-09.png';
 import quad1Art from './art/katie-vane-l2-10.png';
 import quad2Art from './art/maxelle-studio-l2-19.png';
@@ -492,6 +496,10 @@ export function makePrintRoom(){
     'L1-31':extraLogo(tachHourArt,'TACH HOUR',56,[0,0,2172,724],.54),
     'L2-44':extraLogo(fairwayLineArt,'FAIRWAY LINE',57,[0,0,2172,724],.58),
     'B1-40':extraLogo(waveBrushArt,'WAVE BRUSH',58,[0,0,2172,724],.58),
+    'L3-28':extraLogo(l3Edit0Art,'WAVE TIDE',79,[0,0,2172,724],.59),
+    'L3-45':extraLogo(l3Edit1Art,'STRIDE BALANCE',80,[0,0,2172,724],.59),
+    'L3-48':extraLogo(l3Edit2Art,'VALENCOURT',81,[0,0,2172,724],.59),
+    'L3-49':extraLogo(l3Edit3Art,'FREDEROW CLUB',82,[0,0,2172,724],.59),
     'L2-09':extraLogo(quad0Art,'DANH PHÚ WATCH',75,[0,0,2172,724],.59),
     'L2-10':extraLogo(quad1Art,'KATIE VANE',76,[0,0,2172,724],.59),
     'L2-19':extraLogo(quad2Art,'MAXELLE STUDIO',77,[0,0,2172,724],.59),
