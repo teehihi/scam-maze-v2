@@ -990,3 +990,10 @@ I checked three actual storefronts and the matching stock and registers in produ
 - Strict TypeScript and 58 targeted tests across six suites passed. Neither public circulation nor the approved 858-operation city map changed.
 - Original 960 × 540 normal-layer stills check the brand marks and fit-out at fixed positions, not continuous gameplay.
 - Diagnostic build entry SHA-256: `dc71c75c4da2dfc971cd1468bfc2e5b75ae6748de5a05fa8188b04bd342f49bb`.
+
+### FUKUVER TEA, BẾP NHÀ QUÊ, MÂY MISONG and OASIS BOTANICS — 240/242
+
+- B2’s tea and seated home-cooking concessions now have original stock, menu presentation and coordinated signs suited to their distinct programmes. B1 MÂY MISONG and L1 OASIS BOTANICS keep their existing salon fixtures, with different product families, material palettes and consistent owned display signs. Public artwork remains untouched; neighboring brands and floor plans are not reassigned.
+- Strict TypeScript and 58 related tests across six suites passed. This updates retail visual surfaces and signs, not approved circulation, geometry, indoor routes or collision.
+- Original 960 × 540 normal-layer captures are fixed diagnostic viewpoints, not a player walkthrough or performance benchmark.
+- Diagnostic build entry SHA-256: `30185b4099aaa1694d17dd909d301f33183169aeb8e755c2a13e654a9b9dc9f6`.

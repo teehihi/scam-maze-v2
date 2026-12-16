@@ -21,7 +21,7 @@ it('keeps game unit identifiers, the ĐÁ variant and the QUÊ restaurant after 
   expect(unit.form).toBe('open');
   expect(furnish(unit).items).toEqual(furnish({...unit,name:'ĐÁ'}).items);
   expect(furnish(unit).walls).toEqual(furnish({...unit,name:'ĐÁ'}).walls);
-  expect(rooms.find(s=>s.id==='B2-15')).toMatchObject({name:'QUÊ',displayName:'QUÊ',use:'dining'});
+  expect(rooms.find(s=>s.id==='B2-15')).toMatchObject({name:'QUÊ',displayName:'BẾP NHÀ QUÊ',use:'dining'});
   expect(diningPlaces(b2).filter(p=>p.role==='seat')).toHaveLength(5);
   const rails=furnish(unit).items.filter(i=>i.kind==='screen');
   expect(rails).toHaveLength(3);

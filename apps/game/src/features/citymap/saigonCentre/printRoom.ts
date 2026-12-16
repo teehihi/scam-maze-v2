@@ -53,6 +53,10 @@ import maisonVeracielArt from './art/maison-veraciel-l1-44.png';
 import tachHourArt from './art/tach-hour-l1-31.png';
 import fairwayLineArt from './art/fairway-line-l2-44.png';
 import waveBrushArt from './art/wave-brush-b1-40.png';
+import quiet0Art from './art/fukuver-tea-b2-07.png';
+import quiet1Art from './art/bep-nha-que-b2-15.png';
+import quiet2Art from './art/may-misong-b1-21.png';
+import quiet3Art from './art/oasis-botanics-l1-29.png';
 import fine0Art from './art/loc-thinh-l1-22.png';
 import fine1Art from './art/world-facet-l1-30.png';
 import fine2Art from './art/terra-gem-l1-43.png';
@@ -508,6 +512,10 @@ export function makePrintRoom(){
     'L1-31':extraLogo(tachHourArt,'TACH HOUR',56,[0,0,2172,724],.54),
     'L2-44':extraLogo(fairwayLineArt,'FAIRWAY LINE',57,[0,0,2172,724],.58),
     'B1-40':extraLogo(waveBrushArt,'WAVE BRUSH',58,[0,0,2172,724],.58),
+    'B2-07':extraLogo(quiet0Art,'FUKUVER TEA',95,[0,0,2172,724],.59),
+    'B2-15':extraLogo(quiet1Art,'BẾP NHÀ QUÊ',96,[0,0,2172,724],.59),
+    'B1-21':extraLogo(quiet2Art,'MÂY MISONG',97,[0,0,2172,724],.59),
+    'L1-29':extraLogo(quiet3Art,'OASIS BOTANICS',98,[0,0,2172,724],.59),
     'L1-22':extraLogo(fine0Art,'LỘC THỊNH',91,[0,0,2172,724],.59),
     'L1-30':extraLogo(fine1Art,'WORLD FACET',92,[0,3,2164,721],.59),
     'L1-43':extraLogo(fine2Art,'TERRA GEM',93,[0,0,2172,724],.59),

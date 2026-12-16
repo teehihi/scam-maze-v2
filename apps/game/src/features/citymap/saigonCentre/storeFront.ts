@@ -1,3 +1,4 @@
+import { isQuietCorner } from './quietCorners';
 import { isFineDetails } from './fineDetails';
 import { isFourSide } from './fourSideConcessions';
 import { isGroundWardrobe } from './groundAndWardrobe';
@@ -512,6 +513,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
     if(isGroundWardrobe(s.id)&&mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.38,sign>0)) continue;
     if(isFourSide(s.id) && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.38,sign>0)) continue;
     if(isFineDetails(s.id)&&mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.38,sign>0)) continue;
+    if(isQuietCorner(s.id)&&mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.38,sign>0)) continue;
     if(s.id===legumiUnit){
       legumiMark(mill.print,a,b,0,upper,sign*.137,span-.14,.378,sign>0);
       continue;
@@ -665,6 +667,17 @@ function streetWindow(a: Atelier, s: Space, st: Scheme, d: Deck, mill: Mill, fin
   }
   if (!fine) return;
   if (s.id === mavemontUnit) return mavemontStreetPanels(a,outside,y,span,mill);
+  if(s.id==='L1-29'){
+    // Use the salon's existing display facing; no public artwork or salon geometry changes.
+    for(const k of [-1,1]){
+      const u=k*span*.262;
+      a.block(outside,u,y+1.98,-.059,span*.35,3.08,.045,st.lining);
+      a.block(outside,u,y+1.134,-.088,span*.318,.034,.044,st.trim);
+      mill.print.suppliedSign(s.id,a,outside,u,y+2.08,-.087,Math.min(.30,span*.10));
+    }
+    mill.print.suppliedSign(s.id,a,outside,0,y+3.904,-.098,Math.min(.52,(span-.23)/3));
+    return;
+  }
   if(s.id==='L1-21'){
     a.block(outside,0,y+2.313,-.054,span-.087,4.42,.060,st.backing);
     mill.print.suppliedSign(s.id,a,outside,0,y+3.904,-.098,Math.min(.537,(span-.25)/3));

@@ -1,3 +1,4 @@
+import { isQuietCorner, quietMark, quietStock } from './quietCorners';
 import { localSpecialistMark, localSpecialistStock } from './localSpecialists';
 import { pearlSteepBerry, pearlSteepBrewer, pearlSteepCream, pearlSteepMenu, pearlSteepName, pearlSteepTray, pearlSteepUnit, pearlSteepWood } from './pearlSteep';
 import { saobiteGold, saobiteInk, saobiteName, saobiteTray, saobiteUnit, saobiteYellow } from './saobite';
@@ -240,7 +241,9 @@ function plates(c: Joinery, i: Item) {
     }
   }
   const service = round || s.use === 'bakery' ? 2 : s.use === 'noodles' ? 0 : s.use === 'sushi' ? 1 : dark ? 3 : 4;
-  if (s.id===katsuIoriUnit) {
+  if(isQuietCorner(s.id)){
+    quietStock(c,s.id,table,0,y+.793,0,.64,i.number);
+  } else if (s.id===katsuIoriUnit) {
     const style=i.number%2;
     c.put('KATSU IORI panko tray '+style,kit=>katsuIoriTray(kit,style),table,-.347,y+.793,-.062,1,1,1,Math.PI);
     c.put('KATSU IORI panko tray '+(1-style),kit=>katsuIoriTray(kit,1-style),table,.347,y+.793,-.038,1,1,1,.05);
@@ -500,6 +503,9 @@ function displayFood(c: Joinery, i: Item) {
     c.mill.print.starducks(a,b,0,y+h*.535,edge-.068,.30);
     for (let j = 0; j < 3; j++) starducksCup(c,b,w*.5-.85+j*.17,height,.19);
     c.mill.print.sign(a,b,w*.5-1.14,y+h*.535,edge-.026,1.55,.164,'NHẬN ĐỒ UỐNG',0xffefd3,3,.4);
+  } else if(isQuietCorner(s.id)){
+    a.block(b,0,y+h*.537,edge-.036,mark,.37,.051,st.fascia);
+    quietMark(c,s.id,b,0,y+h*.537,edge-.068,mark-.095,.32);
   } else if(s.id==='B2-38'){
     a.block(b,0,y+h*.537,edge-.036,mark,.37,.051,st.fascia);
     localSpecialistMark(c.mill.print,a,'B2-38',b,0,y+h*.537,edge-.068,mark-.095,.32);
@@ -546,6 +552,10 @@ function displayFood(c: Joinery, i: Item) {
       continue;
     }
     for (let j = 0; j < n; j++) {
+      if(isQuietCorner(s.id)){
+        quietStock(c,s.id,b,u+(j-(n-1)*.5)*step,base+.023,v+depth*.51,step*.89,j+t);
+        continue;
+      }
       if(s.id==='B2-38'){
         localSpecialistStock(c,'B2-38',b,u+(j-(n-1)*.5)*step,base+.023,v+.20,step*.90,j+t);
         continue;
@@ -811,6 +821,14 @@ function barKit(c: Joinery, i: Item) {
     }
   }
 
+  if(isQuietCorner(s.id)){
+    const z=-d*.47-.070;
+    a.block(b,0,y+2.774,z+.066,w-.091,.924,.131,st.fascia);
+    quietMark(c,s.id,b,0,y+2.899,z-.006,w-.28,.40);
+    c.mill.print.sign(a,b,0,y+2.612,z-.006,Math.min(1.43,w-.27),.12,
+      s.id==='B2-07'?'TRÀ XANH · LÁ RỜI':'CƠM NHÀ · GỌI MÓN',0xffedc0,3,.36);
+    return;
+  }
   if (s.form === 'food') {
     if (pearlSteep) return pearlSteepMenu(c,b,d);
     if (s.id===hokkaiUnit) return hokkaiMenu(c,b,d);
