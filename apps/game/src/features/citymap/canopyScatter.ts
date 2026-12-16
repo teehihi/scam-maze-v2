@@ -1,6 +1,6 @@
 import {
   CustomBlending, OneFactor, OneMinusDstColorFactor, ZeroFactor, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute,
-  InstancedBufferGeometry, MathUtils, Mesh, ShaderMaterial, Vector4,
+  InstancedBufferGeometry, MathUtils, Mesh, ShaderMaterial, Vector2, Vector4,
 } from "three";
 import { AIR_FRAGMENT, AIR_SAMPLES, AIR_VERTEX, type StreetAir } from "./streetAir";
 import type { CanopyProjection } from "./canopyProjection";
@@ -69,6 +69,7 @@ export class CanopyScatter {
   private readonly flux = new InstancedBufferAttribute(new Float32Array(LIMIT), 1).setUsage(DynamicDrawUsage);
   private readonly lower = new InstancedBufferAttribute(new Float32Array(LIMIT), 1).setUsage(DynamicDrawUsage);
   private readonly sky = new Vector4();
+  private readonly cast = new Vector2();
   private readonly geometry = new InstancedBufferGeometry();
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
 
@@ -84,6 +85,7 @@ export class CanopyScatter {
     const material = new ShaderMaterial({
       uniforms: {
         uBeam: { value: this.sky },
+        uCast: { value: this.cast },
         uAirGrid: { value: air?.texture ?? null },
         uAirBounds: { value: air?.bounds ?? new Vector4() },
       },
@@ -100,6 +102,7 @@ export class CanopyScatter {
         attribute float transmitted, exitHeight;
         uniform vec4 uBeam;
         uniform vec4 uAirBounds;
+        uniform vec2 uCast;
         varying vec3 profile, airPoint;
         void main() {
           vec3 axis = vec3(-uBeam.x, 1., -uBeam.y);
@@ -111,7 +114,9 @@ export class CanopyScatter {
           airPoint = vec3(0.);
           float t = position.y;
           float span = opening.z - exitHeight;
-          vec3 foot = vec3(opening.x, 0., opening.y) + axis * exitHeight;
+          // Keep the top locked to the leaf gap as the solar angle changes.
+          vec2 intercept = opening.xy + (uBeam.xy-uCast) * (opening.z-.1);
+          vec3 foot = vec3(intercept.x, 0., intercept.y) + axis * exitHeight;
           vec3 middle = foot + axis * span * .5;
           vec3 eyeRay = middle - cameraPosition;
           float distanceM = max(.001, length(eyeRay));
@@ -163,6 +168,11 @@ export class CanopyScatter {
     this.mesh.raycast = () => {};
   }
 
+  follow(dx: number, dz: number) {
+    this.sky.x = dx;
+    this.sky.y = dz;
+  }
+
   /** Only re-evaluate openings when the solar chart or resident tile changes. */
   rebuild(
     atlas: CanopyProjection, trees: readonly StreetCrown[], walls: readonly Block[],
@@ -171,8 +181,8 @@ export class CanopyScatter {
     this.geometry.instanceCount = 0;
     if (sunY <= .095 || sunY >= .965 || !atlas.hasLeaves) return;
     const { x: dx, y: dz } = atlas.ray;
-    this.sky.x = dx;
-    this.sky.y = dz;
+    this.cast.set(dx, dz);
+    this.follow(dx, dz);
     let count = 0;
     if (this.air?.active) {
       this.air.finish(atlas);

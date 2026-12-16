@@ -25,6 +25,9 @@ export function leafCard(matrix: Matrix4): LeafCard {
 const SOURCE = 96;
 const RANGE = 24;
 const SIDE = 768;
+// Snap the lattice at the height of the mature crowns. The centre of a
+// spray then moves very little relative to the samples as the sun moves.
+const ANCHOR = 6;
 const first = (v: number) => Math.max(0, Math.ceil(v - .5));
 const last = (v: number) => Math.min(SIDE - 1, Math.floor(v - .5));
 
@@ -38,11 +41,15 @@ export class CanopyProjection {
   private readonly pixels = new Uint8Array(SIDE * SIDE * 2);
   readonly texture = new DataTexture(this.pixels, SIDE, SIDE, RGFormat);
   readonly ray = new Vector4(0, 0, RANGE, 0);
-  readonly uniforms = { uCanopyMap: { value: this.texture }, uCanopyRay: { value: this.ray } };
+  readonly shift = new Vector4();
+  readonly uniforms = {
+    uCanopyMap: { value: this.texture }, uCanopyRay: { value: this.ray }, uCanopyShift: { value: this.shift },
+  };
   readonly shader = /* glsl */ `
     uniform sampler2D uCanopyMap;
-    uniform vec4 uCanopyRay;
+    uniform vec4 uCanopyRay, uCanopyShift;
     float branchShade(vec2 uv, float y) {
+      uv += uCanopyShift.xy + uCanopyShift.zw * y;
       if (uCanopyRay.w == 0. || any(greaterThan(abs(uv - .5), vec2(.499)))) return 0.;
       vec2 sampleLeaf = texture2D(uCanopyMap, uv).rg;
       return sampleLeaf.x * smoothstep(.025, .32, sampleLeaf.y * uCanopyRay.z - y);
@@ -53,6 +60,8 @@ export class CanopyProjection {
   private ox = 0;
   private oz = 0;
   private scale = 1;
+  private originU = 0;
+  private originV = 0;
   private marked = false;
   private dirty = false;
 
@@ -97,10 +106,22 @@ export class CanopyProjection {
     if (this.marked) this.pixels.fill(0);
     this.dirty = this.marked;
     this.marked = false;
-    this.ox = left;
-    this.oz = top;
     this.scale = SIDE / span;
+    const u = dx * ANCHOR * this.scale, v = dz * ANCHOR * this.scale;
+    this.originU = (Math.round(u) - u) / SIDE;
+    this.originV = (Math.round(v) - v) / SIDE;
+    this.ox = left - this.originU * span;
+    this.oz = top - this.originV * span;
     this.ray.set(dx, dz, RANGE, 0);
+    this.follow(dx, dz);
+  }
+
+  /** Move the projected pattern with the actual solar ray between uploads.
+   * A receiver half way to the crown moves through half the ground offset. */
+  follow(dx: number, dz: number) {
+    const du = (dx - this.ray.x) * this.scale / SIDE;
+    const dv = (dz - this.ray.y) * this.scale / SIDE;
+    this.shift.set(this.originU - du * ANCHOR, this.originV - dv * ANCHOR, du, dv);
   }
 
   project(shape: TreeShape): boolean {
@@ -165,8 +186,14 @@ export class CanopyProjection {
       let v = (left + .5 - cx) * dv + (j + .5 - cz) * ax / det;
       for (let i = left; i <= right; ++i, u += du, v += dv) {
         if (Math.abs(u) >= .5 || Math.abs(v) >= .5) continue;
-        const sx = Math.floor((u + .5) * SOURCE), sy = Math.floor((v + .5) * SOURCE);
-        this.stamp((j * SIDE + i) * 2, alpha[sy * SOURCE + sx] * .88, c.y + c.uy * u - c.vy * v);
+        const fx = Math.max(0, (u + .5) * SOURCE - .5), fy = Math.max(0, (v + .5) * SOURCE - .5);
+        const sx = Math.floor(fx), sy = Math.floor(fy);
+        const stepX = sx < SOURCE - 1 ? 1 : 0;
+        const k = sy * SOURCE + sx, next = sy < SOURCE - 1 ? k + SOURCE : k;
+        const pu = fx - sx, pv = fy - sy;
+        const coverage = (1 - pv) * ((1 - pu) * alpha[k] + pu * alpha[k + stepX])
+          + pv * ((1 - pu) * alpha[next] + pu * alpha[next + stepX]);
+        this.stamp((j * SIDE + i) * 2, coverage * .88, c.y + c.uy * u - c.vy * v);
       }
     }
   }

@@ -107,8 +107,20 @@ export class StreetIrradiance {
     this.lights.uniforms.uVehicleShadow.value.set(sun.x * slope, sun.z * slope, useMap ? .22 : .91);
     const lampsOn = this.lights.uniforms.uStreetLight.value.x > .001;
     const ready = this.branches?.refresh();
-    if (!ready && left === this.bounds.x && top === this.bounds.y && useMap === this.useMap && lampsOn === this.lampsOn &&
-        (this.direction.dot(sun) > .99997 || (this.direction.y <= .04 && sun.y <= .04))) return false;
+    const dx = -sun.x / Math.max(.13, sun.y), dz = -sun.z / Math.max(.13, sun.y);
+    // At very low sun a small angular change can move the shadow by metres.
+    // Limit the approximation to about two 8 cm texels at crown height.
+    const leaves = this.branches?.hasLeaves && sun.y > .04;
+    const settled = !leaves || Math.max(Math.abs(dx - this.facadeProjection.x),
+      Math.abs(dz - this.facadeProjection.y)) < .026;
+    if (!ready && settled && left === this.bounds.x && top === this.bounds.y && useMap === this.useMap && lampsOn === this.lampsOn &&
+        (this.direction.dot(sun) > .99997 || (this.direction.y <= .04 && sun.y <= .04))) {
+      if (leaves) {
+        this.branches?.follow(dx, dz);
+        this.scatter?.follow(dx, dz);
+      }
+      return false;
+    }
 
     this.lampsOn = lampsOn;
     this.useMap = useMap;
@@ -116,7 +128,6 @@ export class StreetIrradiance {
     this.direction.copy(sun);
     this.pixels.fill(0);
     this.facade?.pixels.fill(0);
-    const dx = -sun.x / Math.max(.13, sun.y), dz = -sun.z / Math.max(.13, sun.y);
     this.facadeProjection.set(dx, dz, CROWN_HEIGHT_RANGE, 0);
     this.branches?.begin(left, top, SPAN, dx, dz);
     const air = this.scatter?.air;

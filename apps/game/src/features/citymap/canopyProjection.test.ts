@@ -63,6 +63,27 @@ describe("filtered sun through the native planes", () => {
     expect(pixel(field,-2,.25)[0]).toBe(0);
   });
 
+  it("locks the lattice to the crown and tracks the live ray without uploading another map",()=>{
+    const street = new StreetIrradiance([],[],new Texture());
+    const field=street.branches!;
+    field.setAlpha(mask);
+    street.crowns.push({x:4,z:0,height:4,rx:2,rz:2,shadowMapped:true,shape});
+    const sun=(x:number)=>new Vector3(x,1,0).normalize();
+    const uv=(y:number,x:number)=>(4-(6-y)*x+32+field.ray.x*y)/64+field.shift.x+field.shift.z*y;
+    expect(street.update(0,0,sun(.934),0,false)).toBe(true);
+    const version=field.texture.version;
+    const texel=uv(0,.934)*768;
+    expect(texel).toBeCloseTo(Math.round(texel),8);
+    expect(street.update(0,0,sun(.941),0,false)).toBe(false);
+    expect(field.texture.version).toBe(version);
+    for(const y of [0,.16,2.7,6])expect(uv(y,.941)*768).toBeCloseTo(texel,8);
+    expect(street.scatter!.mesh.material.uniforms.uBeam.value.x).toBeCloseTo(-.941,5);
+    expect(street.update(0,0,sun(.96),0,false)).toBe(true);
+    expect(field.texture.version).toBeGreaterThan(version);
+    expect(uv(0,.96)*768).toBeCloseTo(Math.round(uv(0,.96)*768),8);
+    street.dispose();
+  });
+
   it("casts upper leaves onto bark and lower leaves and retains the original light and wind hooks",()=>{
     const field = new StreetIrradiance([],[],new Texture());
     const leaves = new MeshStandardMaterial({alphaTest:.51}), bark = new MeshStandardMaterial();
