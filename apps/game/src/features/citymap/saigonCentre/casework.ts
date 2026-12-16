@@ -15,6 +15,7 @@ import { xyzFeature, xyzShoeWall, xyzUnit } from './xyzStage';
 import { annomMarketUnit, annomSectionStock, annomShelf } from './annom';
 import { finchProxy, finchSales, finchTill, finchUnit, finchWall, finchWindow } from './atelierFinch';
 import { g2foldPlinth, g2foldRail, g2foldTill, g2foldUnit, g2foldWall, g2foldWindow } from './g2fold';
+import { skiffHost, skiffUnit } from './skiffSiam';
 import { denyrkPlinth, denyrkRail, denyrkTill, denyrkUnit, denyrkWall, denyrkWindow } from './denyrk';
 import { alluverraScreen, alluverraShelf, alluverraUnit } from './alluverraCacao';
 import { lowlandsFence, lowlandsUnit } from './lowlands';
@@ -104,6 +105,7 @@ export function cashDesk(c: Joinery, i: Item) {
   if (c.s.id === finchUnit) return finchTill(c, i);
   if (c.s.id === denyrkUnit) return denyrkTill(c,i);
   if (c.s.id === g2foldUnit) return g2foldTill(c,i);
+  if (c.s.id === skiffUnit) return skiffHost(c,i);
   if (w > 1.45) {
     const u = -w * 0.37;
     const id = c.s.id;

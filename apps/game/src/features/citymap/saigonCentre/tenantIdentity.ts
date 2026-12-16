@@ -47,6 +47,7 @@ export const storefrontAliases: Readonly<Record<string, string>> = {
   'L5-23': "GENKYO SUSHI",
   'B2-11': "BAIKO KEN",
   'B2-14': "TSUKOJI GRILL",
+  'B2-16': 'MỰC ÔNG TÂM',
   'B2-12': "TSUKOJI SUSHI",
   'B1-29': "CONVERSTAR",
   'L3-01': 'MORIYUZU CAFÉ',
@@ -82,6 +83,7 @@ export const storefrontAliases: Readonly<Record<string, string>> = {
   'L3-36': "GIORDANOVA LADIES",
   'L3-37': "FIVA",
   'B2-36': "MEAT & MATE",
+  'B2-37': 'SKIFF SIAM',
   'B2-18': "YUMAZAKI",
   'B1-27': "OWNDAZE",
   'L2-39': "CHARLES & NEAT",
@@ -137,7 +139,7 @@ export function tenantDisplayName(id:string, internalName:string){
 // deliberately not passed through this resolver.
 const b2RenamedFixtureBays = new Set(['B2-11', 'B2-12', 'B2-14', 'B2-17', 'B2-18', 'B2-19', 'B2-36']);
 export function b2FixtureBrand(id: string, internalName: string, fixture: 'counter' | 'menu' | 'backbar' | 'curtain') {
-  if (fixture === 'curtain') return ['B2-11', 'B2-12', 'B2-14'].includes(id) ? tenantDisplayName(id, internalName) : internalName;
+  if (fixture === 'curtain') return ['B2-11', 'B2-12', 'B2-14', 'B2-16', 'B2-37'].includes(id) ? tenantDisplayName(id, internalName) : internalName;
   if (b2RenamedFixtureBays.has(id) ||
       (id === 'B2-29' && fixture !== 'backbar') ||
       (id === 'B2-27' && fixture === 'menu')) return tenantDisplayName(id, internalName);

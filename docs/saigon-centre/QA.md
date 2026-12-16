@@ -772,3 +772,10 @@ I checked three actual storefronts and the matching stock and registers in produ
 - Verified native 960 × 540 fixed views in /saigon with the normal camera, clear at 13:00. At y=−4.28 the fronts used (488.265, −7.440) and (506.895, −6.130) and the close views used (487.885, −0.860) and (506.895, −1.650). The exact game renderer and unchanged UI stylesheet were used in the diagnostic build; no new full production build or gameplay run is claimed.
 - Separated the G2FOLD stamp from the existing BOSSY campaign, and the KOOK KRONIK and AKEMORI LINEN stamps from the older garment campaign. No existing campaign artwork changed. Normal L3 frames checked both restored names; a structural column covers part of the Akemori icon from the selected angle, not the lettering. Automated atlas bounds now include hand-painted cells as well as supplied logos.
 - All 59 tests across nine selected suites and TypeScript passed, including the new atlas isolation check and existing L3 home fixtures.
+
+
+### B2 seated boat noodles and squid noodle counter
+
+- SKIFF SIAM keeps the three kitchen runs, host, tables and booths, with small Thai boat-noodle bowls, skewer dishes and coordinated fascia, entry curtain and backbar artwork. MỰC ÔNG TÂM keeps the original prep line and service counter, with squid hủ tíu, original brick-red signage and matching ginger-gold counter inserts. Existing floor-plan geometry, doorways and CAY are unchanged.
+- Normal /saigon diagnostic stills use exact candidate game source/art and the unchanged compiled UI stylesheet. Clear 13:00, native 960 × 540 at y=−9.08: SKIFF fascia (531.85, −11.65), interior table (538.10, −13.25), MỰC fascia (457.7615, −62.3611) and counter (456.162, −63.197). Confirmed the new SKIFF name on the original curtain and matching marks on the MỰC counter/prep run. These are fixed-camera views, not gameplay or a movement regression.
+- All 50 tests across seven selected suites and TypeScript passed, including both dedicated food fixtures, the atlas, B2 dining and plans. The diagnostic game build passed.

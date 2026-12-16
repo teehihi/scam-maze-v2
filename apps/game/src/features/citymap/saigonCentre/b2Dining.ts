@@ -24,6 +24,7 @@ import type { Bay } from './geometry';
 import type { Deck } from './plan';
 import type { Use } from './programme';
 import { b2FixtureBrand } from './tenantIdentity';
+import { skiffBackbar, skiffBackPlank, skiffBackTile, skiffLantern, skiffSeatFabric, skiffSeatWood, skiffTableSet, skiffUnit } from './skiffSiam';
 
 const b0 = axis(0, 0);
 const oak = veneer(0xb67944),
@@ -37,9 +38,9 @@ const red = paint(0x9c2c15, Finish.enamel, 0.23),
 const cane = paint(0xb57e54, Finish.fabric, 0.74);
 const inks = [0x8d3021, 0x445f4e, 0x603829, 0x354146, 0xd59c63];
 
-function chair(a: Atelier, type: number) {
-  const tone = [oak, walnut, beech, black, walnut][type % 5];
-  const cloth = paint(inks[type % 5], Finish.fabric, 0.74);
+function chair(a: Atelier, type: number, skiff = false) {
+  const tone = skiff ? skiffSeatWood : [oak, walnut, beech, black, walnut][type % 5];
+  const cloth = skiff ? skiffSeatFabric : paint(inks[type % 5], Finish.fabric, 0.74);
   const curved = type % 2 === 0;
   for (const k of [-1, 1]) {
     for (const j of [-1, 1]) {
@@ -72,7 +73,7 @@ function chair(a: Atelier, type: number) {
       0.102 + 0.151 * Math.sin((i * Math.PI) / 8),
     ];
     for (let j = 0; j < 8; j++) {
-      a.quad(bend(j, 0.697), bend(j + 1, 0.697), bend(j + 1, 0.888), bend(j, 0.888), type === 0 ? cane : cloth);
+      a.quad(bend(j, 0.697), bend(j + 1, 0.697), bend(j + 1, 0.888), bend(j, 0.888), type === 0 && !skiff ? cane : cloth);
       a.tube(bend(j, 0.892), bend(j + 1, 0.892), 0.021, tone, 5, 0.021, false);
     }
   } else {
@@ -81,11 +82,11 @@ function chair(a: Atelier, type: number) {
     if (type === 1) a.block(b0, 0, 0.72, 0.205, 0.342, 0.238, 0.061, cloth);
   }
 }
-function seatBooth(a: Atelier, type: number) {
-  const cloth = paint(inks[type % 5], Finish.fabric, 0.63);
-  a.box(0, 0.206, 0, 1.733, 0.415, 0.516, walnut);
+function seatBooth(a: Atelier, type: number, skiff = false) {
+  const cloth = skiff ? skiffSeatFabric : paint(inks[type % 5], Finish.fabric, 0.63);
+  a.box(0, 0.206, 0, 1.733, 0.415, 0.516, skiff ? skiffSeatWood : walnut);
   a.box(0, 0.428, 0, 1.828, 0.161, 0.571, cloth);
-  a.box(0, 0.681, 0.229, 1.85, 0.81, 0.184, walnut);
+  a.box(0, 0.681, 0.229, 1.85, 0.81, 0.184, skiff ? skiffBackPlank : walnut);
   for (let i = 0; i < 8; i++) {
     const x = (i - 3.5) * 0.224;
     form(
@@ -186,6 +187,7 @@ function plates(c: Joinery, i: Item) {
   const { b, depth: d } = i,
     { a, y, st, s } = c;
   const booth = i.kind === 'booth';
+  const skiff = s.id===skiffUnit;
   const tone = s.variant % 5;
   const table = rotated(b, 0, booth ? -0.028 : 0, 1.31);
   const dark = s.use === 'grill' || s.use === 'sushi';
@@ -203,15 +205,15 @@ function plates(c: Joinery, i: Item) {
   }
   for (const k of [-1, 1]) {
     if (booth && k === 1) {
-      c.put('B2 banquette ' + tone, (a) => seatBooth(a, tone), b, 0, y, 0.681);
+      c.put((skiff?'SKIFF SIAM timber booth ':'B2 banquette ') + tone, (a) => seatBooth(a, tone, skiff), b, 0, y, 0.681);
       continue;
     }
     const count = round ? 1 : 2;
     for (let j = 0; j < count; j++) {
       const u = count === 1 ? 0 : (j - 0.5) * 0.699;
       c.put(
-        (s.id===lowlandsUnit?'B2 lowlands chair ':'B2 chair ') + tone,
-        (a) => s.id===lowlandsUnit?lowlandsChair(a,tone):chair(a,tone),
+        (skiff?'SKIFF SIAM timber chair ':s.id===lowlandsUnit?'B2 lowlands chair ':'B2 chair ') + tone,
+        (a) => s.id===lowlandsUnit?lowlandsChair(a,tone):chair(a,tone,skiff),
         table,
         u,
         y,
@@ -225,7 +227,10 @@ function plates(c: Joinery, i: Item) {
     }
   }
   const service = round || s.use === 'bakery' ? 2 : s.use === 'noodles' ? 0 : s.use === 'sushi' ? 1 : dark ? 3 : 4;
-  if (s.id === annomCafeUnit) {
+  if (skiff) {
+    const edit=i.number%3;
+    c.put('SKIFF SIAM boat-noodle service '+edit,(kit)=>skiffTableSet(kit,edit),table,0,y+.793,0);
+  } else if (s.id === annomCafeUnit) {
     const ht=y+.789;
     annomCup(c,table,-.149,ht,.083);
     annomCup(c,table,.134,ht,-.067);
@@ -254,8 +259,11 @@ function plates(c: Joinery, i: Item) {
     const h = c.soffit - y;
     const bottom = 2.025 + ((i.number + s.variant) % 3) * 0.117;
     a.round(x, y + (bottom + h) / 2, z, 0.011, h - bottom, black, 5);
-    a.round(x, y + bottom + 0.077, z, 0.242, 0.18, st.trim, 12, 0.082);
-    a.round(x, y + bottom - 0.02, z, 0.151, 0.058, light(0xffdf9f, 2.56), 11);
+    if(skiff) skiffLantern(a,table,y+bottom-.01);
+    else {
+      a.round(x, y + bottom + 0.077, z, 0.242, 0.18, st.trim, 12, 0.082);
+      a.round(x, y + bottom - 0.02, z, 0.151, 0.058, light(0xffdf9f, 2.56), 11);
+    }
     if (s.use === 'grill') {
       a.round(x, y + (h + 2.53) / 2, z, 0.163, h - 2.51, nickel, 10);
       a.round(x, y + 2.416, z, 0.29, 0.272, steelPan, 12, 0.154);
@@ -606,21 +614,22 @@ function barKit(c: Joinery, i: Item) {
     w = b.width;
   const sweet = s.use === 'cafe' || s.use === 'dessert' || s.use === 'bakery' || s.use === 'tea';
   const hot = s.use === 'grill' || s.use === 'dining' || s.use === 'noodles';
+  const skiff = s.id===skiffUnit;
   const wooden = s.use === 'sushi' || sweet;
   const top = wooden ? st.top : nickel;
   const height = y + 0.942;
   const slats = Math.max(3, Math.round(w / 0.653));
-  a.block(b, 0, y + 0.464, 0, w, 0.891, d - 0.055, wooden ? walnut : steelPan);
+  a.block(b, 0, y + 0.464, 0, w, 0.891, d - 0.055, skiff ? skiffBackPlank : wooden ? walnut : steelPan);
   a.block(b, 0, height - 0.03, 0, w, 0.06, d, top);
   a.block(b, 0, y + 0.068, 0, w - 0.051, 0.132, d - 0.022, black);
-  a.block(b, 0, y + 1.643, d / 2 - 0.033, w, 1.449, 0.066, sweet ? paint(0x245647, Finish.ceramic, 0.31) : tile);
+  a.block(b, 0, y + 1.643, d / 2 - 0.033, w, 1.449, 0.066, skiff ? skiffBackTile : sweet ? paint(0x245647, Finish.ceramic, 0.31) : tile);
   const bulk = Math.min(c.soffit - y - 0.19, 3.42);
   a.block(b, 0, y + (bulk + 2.34) * 0.5, 0.071, w, bulk - 2.34, d - 0.236, st.cabinetry);
   a.block(b, 0, y + 2.317, 0.033, w, 0.046, d - 0.094, st.trim);
   a.block(b, 0, y + 2.273, -d * 0.306, w - 0.045, 0.034, 0.071, st.lamp);
   for (let j = 0; j < slats; j++) {
     const u = ((j - (slats - 1) * 0.5) * w) / slats;
-    a.block(b, u, y + 0.493, -d / 2 + 0.027, w / slats - 0.014, 0.711, 0.056, wooden ? st.cabinetry : nickel);
+    a.block(b, u, y + 0.493, -d / 2 + 0.027, w / slats - 0.014, 0.711, 0.056, skiff ? skiffSeatWood : wooden ? st.cabinetry : nickel);
     a.block(b, u, y + 0.772, -d / 2 - 0.013, 0.243, 0.028, 0.041, steelPan);
     a.block(b, u, y + 0.689, -d / 2 - 0.005, w / slats - 0.033, 0.017, 0.013, steelPan);
   }
@@ -753,6 +762,8 @@ function barKit(c: Joinery, i: Item) {
     lowlandsMenu(a,b,y,d,i.number,c.mill);
   } else if (s.id === starducksUnit) {
     if ((i.number % 2) === 0) starducksMenu(a,b,y,d,c.mill);
+  } else if (skiff) {
+    skiffBackbar(c,i);
   } else if (w > 3.23) {
     a.block(b, 0, y + 2.774, -d * 0.47, w - 0.091, 0.924, 0.131, st.fascia);
     c.mill.print.sign(

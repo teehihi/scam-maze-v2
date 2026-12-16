@@ -405,3 +405,13 @@ The real and game leases use different IDs. The existing entrances, floor fixtur
 | B1-37 NÂU | NIOSPIRA | The [mall listing](https://shopping.saigoncentre.com.vn/en/store-directory/nespresso), [brand locator](https://nespresso.vn/vn/vi/store-locator) and [August 2025 B1 reopening](https://vnexpress.net/nespresso-tro-lai-saigon-centre-voi-dien-mao-moi-4926869.html) support a capsule, machine, and tasting boutique beside the apparel space. NIOSPIRA reuses the approved seats and serves as a tasting boutique rather than a generic bakery counter. Older L1-era photos were not used as evidence of the current B1 fit-out. |
 
 Both game rooms keep their floor layout, entrances and public routes.
+
+
+### B2 Thai boat noodles and Southern Vietnamese squid noodles
+
+| Game bay | Original identity | Branch evidence and fit |
+| --- | --- | --- |
+| B2-16 TÂM | MỰC ÔNG TÂM | The [December Food Maison map](https://takashimaya-vn.com/wp-content/uploads/2026/11/B2-100.jpg) and [current Takashimaya tenant reference](https://takashimaya-vn.com/ngay-hoi-thanh-vien-giam-them-10-tren-tong-hoa-don-cung-nhieu-uu-dai-hap-dan-khac-4/) locate Hủ Tíu Mực Ông Diệm at B2. Its real counter is on the inner island; the game uses a different diagonal quick-service bay. Light rice noodles, pieces of squid and shrimp are a food/category adaptation, not an exact photographed fit-out. |
+| B2-37 THUYỀN | SKIFF SIAM | The [mall directory](https://shopping.saigoncentre.com.vn/en/store-directory) lists Boat Noodle at B2-03/04; the [exact branch build gallery](https://vietfoundation.com.vn/vi/boat-noodlesaigon-centre) and [exact branch interior and dishes](https://www.vinaspot.com/en/eat/boat-noodle-bangkok-saigon-centre) support warm timber, booths, small dark-broth Thai noodles and grilled skewers. The game room uses the existing THUYỀN fixtures, not the real numbered lease. |
+
+The redesigns distinguish queue service from seated dining and do not alter doors, circulation or neighbouring CAY.
