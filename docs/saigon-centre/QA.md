@@ -976,3 +976,10 @@ I checked three actual storefronts and the matching stock and registers in produ
 - 58 targeted tests across six suites and strict TypeScript passed. No approved map, structure, garden or public walking route was changed.
 - Original 960 × 540 normal-layer captures use fixed positions; these review retail appearance only, not a continuous route or performance measurement.
 - Diagnostic build entry SHA-256: `83fb23bed6415c59e5ad62e2e22244e35ce8b58175421b99d5f8f2220a28e1c1`.
+
+### DELSARY, LACQUART, TINY SHELF and BASICS MOTION — 232/242
+
+- The B1 luggage shop uses structured original hard cases, L2 LACQUART uses court footwear, L3 TINY SHELF stages original miniatures in the same two approved glass cabinets, and L4 BASICS MOTION has a specialist running display. LACROCS L2-17 and the lower-floor BASICS remain unchanged. The withdrawn VIÊN BI cabinet patch was not applied. No terrace or circulation work in this change.
+- Strict TypeScript and 58 focused tests across six suites passed. The floor-plan edits are label-only, not alterations to the approved map, entrances, collision or public wayfinding.
+- Original 960 × 540 stills show the game at normal render layers and fixed viewpoints; not a continuous route or hardware performance result.
+- Diagnostic build entry SHA-256: `e0099da1f330021d1f74f24711b6e0c6cd95a35e7fe06e65cb6b3969cc58743f`.

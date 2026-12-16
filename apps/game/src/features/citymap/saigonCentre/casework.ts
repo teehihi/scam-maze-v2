@@ -1,3 +1,4 @@
+import { isFourSide, fourSideMark, fourSideStock } from './fourSideConcessions';
 import { isGroundWardrobe, groundMark, groundWardrobeRail, groundWardrobeStock } from './groundAndWardrobe';
 import { isLevelThreeEdit, l3EditMark, l3EditRail, l3EditStock } from './levelThreeEdit';
 import { isIntlQuad, quadMark, quadRail, quadStock } from './internationalQuad';
@@ -164,6 +165,11 @@ export function cashDesk(c: Joinery, i: Item) {
     groundMark(c,c.s.id,b,0,y+.56,-d*.5-.014,Math.min(w-.10,1.21),height);
     return;
   }
+  if (isFourSide(c.s.id)) {
+    const height=Math.min(.224,w*.25);
+    fourSideMark(c,c.s.id,b,0,y+.56,-d*.5-.014,Math.min(w-.10,1.21),height);
+    return;
+  }
   if (c.s.id===mavemontUnit) return mavemontCheckout(c,i);
   if (isLocalSpecialist(c.s.id)) {
     localSpecialistMark(c.mill.print,a,c.s.id,b,0,y+.56,-d*.5-.014,Math.min(w-.1,1.20),.23);
@@ -299,6 +305,10 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
     }
     if (isGroundWardrobe(c.s.id)) {
       groundWardrobeStock(c,c.s.id,b,x,h,v,scaleX,r+level+j);
+      continue;
+    }
+    if (isFourSide(c.s.id)) {
+      fourSideStock(c,c.s.id,b,x,h,v,scaleX,r+level+j);
       continue;
     }
     if (c.s.id === sunwinkUnit && use === 'optics') {
@@ -526,6 +536,10 @@ function propsWall(c: Joinery, item: Item) {
         const cy=y+h*.55;
         a.face(p,0,cy,.110,pw-.052,h-.765,st.lining);
         l3EditMark(c,s.id,p,0,cy,.108,pw-.103,.31);
+      } else if (isFourSide(s.id)) {
+        const cy=y+h*.55;
+        a.face(p,0,cy,.110,pw-.052,h-.765,st.lining);
+        fourSideMark(c,s.id,p,0,cy,.108,pw-.103,.31);
       } else if (isGroundWardrobe(s.id)) {
         const cy=y+h*.55;
         a.face(p,0,cy,.110,pw-.052,h-.765,st.lining);
@@ -632,6 +646,10 @@ function showcase(c: Joinery, item: Item) {
         const z=d*.318;
         a.face(b,x,y+1.68,z,width,2.37,st.lining);
         l3EditMark(c,s.id,b,x,y+1.69,z-.003,width*.88,.39);
+      } else if (isFourSide(s.id)) {
+        const z=d*.318;
+        a.face(b,x,y+1.68,z,width,2.37,st.lining);
+        fourSideMark(c,s.id,b,x,y+1.69,z-.003,width*.88,.39);
       } else if (isGroundWardrobe(s.id)) {
         const z=d*.318;
         a.face(b,x,y+1.68,z,width,2.37,st.lining);
@@ -866,7 +884,8 @@ function displayIsland(c: Joinery, item: Item) {
       for (const k of [-1, 1]) a.block(b, u + k * 0.335, y + h + 0.669, d * 0.25, 0.032, 1.01, 0.107, st.lamp);
     }
   }
-  if (isGroundWardrobe(s.id) && w>1.03) groundMark(c,s.id,b,0,y+h*.50,-d*.5+.031,w*.75,.176);
+  if (isFourSide(s.id) && w>1.03) fourSideMark(c,s.id,b,0,y+h*.50,-d*.5+.031,w*.75,.176);
+  else if (isGroundWardrobe(s.id) && w>1.03) groundMark(c,s.id,b,0,y+h*.50,-d*.5+.031,w*.75,.176);
   else if (isLevelThreeEdit(s.id) && w>1.03) l3EditMark(c,s.id,b,0,y+h*.50,-d*.5+.031,w*.75,.176);
   else if (isIntlQuad(s.id) && w>1.03) quadMark(c,s.id,b,0,y+h*.50,-d*.5+.031,w*.75,.176);
   else if (isCrystal) swarovitCaseFace(c,item,h);
@@ -1103,6 +1122,16 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (isWestFashionUnit(c.s.id)) return westFashionRunway(c, i, c.s.id);
       return c.s.id === dsqubedUnit ? dsqubedRunway(c, i) : runway(c, i);
     case 'screen': {
+      if(isFourSide(c.s.id)){
+        const {b,depth:d}=i,w=b.width;
+        a.block(b,0,y+1.07,0,w,2.14,d,st.fascia);
+        for(const k of [-1,1]){
+          const pos=k*(d*.5+.009);
+          a.face(b,0,y+1.27,pos,w-.09,1.65,st.lining,undefined,k>0);
+          fourSideMark(c,c.s.id,b,0,y+1.34,pos+k*.002,w-.17,.29,k>0);
+        }
+        return;
+      }
       if(isGroundWardrobe(c.s.id)){
         const {b,depth:d}=i,w=b.width;
         a.block(b,0,y+1.07,0,w,2.14,d,st.fascia);

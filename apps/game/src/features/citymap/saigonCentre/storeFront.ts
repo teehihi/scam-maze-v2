@@ -1,3 +1,4 @@
+import { isFourSide } from './fourSideConcessions';
 import { isGroundWardrobe } from './groundAndWardrobe';
 import { isLocalSpecialist, localSpecialistMark } from './localSpecialists';
 import { kivaraName, kivaraUnit } from './maisonKivara';
@@ -508,6 +509,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       continue;
     }
     if(isGroundWardrobe(s.id)&&mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.38,sign>0)) continue;
+    if(isFourSide(s.id) && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.38,sign>0)) continue;
     if(s.id===legumiUnit){
       legumiMark(mill.print,a,b,0,upper,sign*.137,span-.14,.378,sign>0);
       continue;

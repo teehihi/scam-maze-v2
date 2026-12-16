@@ -204,7 +204,7 @@ it('keeps nine original furnishing seeds while installing the second artwork bat
     ["L1-17","CÔTE","KENZOO"],
     ["L1-23","NẮNG","RuNằm"],
   ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
-  expect(rooms.find(s=>s.id==='L4-20')?.displayName).toBe('NHỊP');
+  expect(rooms.find(s=>s.id==='L4-20')).toMatchObject({name:'NHỊP',displayName:'BASICS MOTION',use:'shoes'});
 });
 
 it('exports the four next approved identities without relabelling unresolved bays',()=>{

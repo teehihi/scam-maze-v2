@@ -53,6 +53,10 @@ import maisonVeracielArt from './art/maison-veraciel-l1-44.png';
 import tachHourArt from './art/tach-hour-l1-31.png';
 import fairwayLineArt from './art/fairway-line-l2-44.png';
 import waveBrushArt from './art/wave-brush-b1-40.png';
+import fourSide0Art from './art/delsary-b1-17.png';
+import fourSide1Art from './art/lacquart-l2-01.png';
+import fourSide2Art from './art/tiny-shelf-l3-11.png';
+import fourSide3Art from './art/basics-motion-l4-20.png';
 import ground0Art from './art/gent-field-club-l1-21.png';
 import ground1Art from './art/ete-roselle-l1-41.png';
 import ground2Art from './art/moscato-edit-l2-11.png';
@@ -500,6 +504,10 @@ export function makePrintRoom(){
     'L1-31':extraLogo(tachHourArt,'TACH HOUR',56,[0,0,2172,724],.54),
     'L2-44':extraLogo(fairwayLineArt,'FAIRWAY LINE',57,[0,0,2172,724],.58),
     'B1-40':extraLogo(waveBrushArt,'WAVE BRUSH',58,[0,0,2172,724],.58),
+    'B1-17':extraLogo(fourSide0Art,'DELSARY',87,[0,0,2172,724],.59),
+    'L2-01':extraLogo(fourSide1Art,'LACQUART',88,[0,0,2172,724],.59),
+    'L3-11':extraLogo(fourSide2Art,'TINY SHELF',89,[0,0,2172,724],.59),
+    'L4-20':extraLogo(fourSide3Art,'BASICS MOTION',90,[0,0,2172,724],.59),
     'L1-21':extraLogo(ground0Art,'GENT FIELD CLUB',83,[0,0,2172,724],.59),
     'L1-41':extraLogo(ground1Art,'ÉTÉ ROSELLE',84,[0,0,2172,724],.59),
     'L2-11':extraLogo(ground2Art,'MOSCATO EDIT',85,[0,0,2172,724],.59),

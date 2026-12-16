@@ -1,3 +1,4 @@
+import { fourSideMark,fourSideStock } from './fourSideConcessions';
 import { isLevelThreeEdit } from './levelThreeEdit';
 import { tamotrekItem } from './tamotrek';
 import { isArcadeSpecialist } from './arcadeSpecialists';
@@ -44,6 +45,7 @@ function range(s: Space, i: number, level: number, seed: number): FamilySet {
 }
 
 function row(c: Joinery, b: Bay, h: number, span: number, v: number, level: number, seed: number) {
+  if(c.s.id==='L3-11') return fourSideStock(c,c.s.id,b,0,h,v,span,seed+level);
   const n = Math.max(1, Math.round(span / 1.081)),
     step = span / n;
   for (let j = 0; j < n; j++) {
@@ -81,7 +83,8 @@ function wall(c: Joinery, i: Item) {
   a.block(b, 0, y + 2.716, 0, w, 0.283, d, crown);
   a.block(b, 0, y + 2.566, -d / 2 + 0.077, w, 0.016, 0.046, editorial ? st.lamp : ribbon);
   // Interrupt long runs of product with a signed alcove on alternate bays.
-  if (editorial) mill.print.suppliedSign(s.id, a, b, 0, y + 2.715, -d / 2 - .005, .243);
+  if (s.id==='L3-11') fourSideMark(c,s.id,b,0,y+2.713,-d/2-.005,w-.142,.218);
+  else if (editorial) mill.print.suppliedSign(s.id, a, b, 0, y + 2.715, -d / 2 - .005, .243);
   else mill.print.sign(a, b, 0, y + 2.714, -d / 2 - 0.005, w - 0.142, 0.216, (s.id==='L3-41' || s.id==='L3-36' || s.id==='L3-37' || s.id==='L3-32' || s.id==='L3-02' || s.id==='L3-03' ? s.displayName ?? s.name : s.name), 0xffeed3, st.style);
   for (let j = 0; j <= count; j++) {
     const x = (j - count / 2) * step;
@@ -103,7 +106,8 @@ function wall(c: Joinery, i: Item) {
           // 3:1 artwork above actual stock instead of stretching it to portrait.
           homeEditorialPanel(c,b,center,h+.88,.083,Math.min(.26,(step-.25)/3));
           row(c,rotated(b,center,0,step),h,step-.095,-.065,k,seed+1);
-        } else mill.print.poster(a, b, center, h + 0.646, 0.094, 0.78, 1.233, st.print + (i.number % 3));
+        } else if(s.id==='L3-11') fourSideMark(c,s.id,b,center,h+.646,.094,step-.17,.27);
+        else mill.print.poster(a, b, center, h + 0.646, 0.094, 0.78, 1.233, st.print + (i.number % 3));
         continue;
       }
       row(c, rotated(b, center, 0, step), h, step - 0.095, -0.065, k, seed);
@@ -140,7 +144,8 @@ function cabinet(c: Joinery, i: Item) {
   }
   a.block(b, 0, y + upper - 0.022, 0, w, 0.044, d, st.top);
   if (counter) {
-    c.mill.print.sign(a, b, 0, y + 0.437, -d / 2 + 0.036, w - 0.39, 0.25, (s.id==='L3-41' || s.id==='L3-36' || s.id==='L3-37' || s.id==='L3-32' || s.id==='L3-02' || s.id==='L3-03' ? s.displayName ?? s.name : s.name), st.logo, st.style);
+    if(s.id==='L3-11') fourSideMark(c,s.id,b,0,y+.437,-d/2+.036,w-.39,.25);
+    else c.mill.print.sign(a, b, 0, y + 0.437, -d / 2 + 0.036, w - 0.39, 0.25, (s.id==='L3-41' || s.id==='L3-36' || s.id==='L3-37' || s.id==='L3-32' || s.id==='L3-02' || s.id==='L3-03' ? s.displayName ?? s.name : s.name), st.logo, st.style);
     // A train crosses the front of the window on a shallow beech riser.
     a.block(b, 0, y + upper + 0.049, 0.097, w - 0.159, 0.098, 0.422, oak);
     row(c, b, y + upper + 0.098, w - 0.293, 0.084, 4, i.number);
