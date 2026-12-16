@@ -622,3 +622,23 @@ describe('B1 and L2 trading galleries', () => {
     }
   });
 });
+
+
+it('uses DIPTIC artwork only on its two existing fragrance campaign bays', () => {
+  const stub = canvasStub(), mill = makeStudio();
+  const panels = vi.spyOn(mill.print, 'suppliedSign');
+  const posters = vi.spyOn(mill.print, 'poster');
+  const room = floorPlan(GROUND).rooms.find((r) => r.s.id === 'L1-16')!;
+  try {
+    expect(room.s).toMatchObject({ id: 'L1-16', use: 'perfume', name: 'MOUSSE', displayName: 'DIPTIC' });
+    for (const item of room.items) {
+      const a = new Atelier();
+      casework({ a, s: room.s, st: interiorScheme(room.s), mill, y: GROUND.y, soffit: GROUND.soffit, put: () => {} }, room, item);
+    }
+    expect(posters).not.toHaveBeenCalled();
+    expect(panels.mock.calls.map(([id]) => id)).toEqual(['L1-16', 'L1-16']);
+  } finally {
+    mill.dispose();
+    stub.mockRestore();
+  }
+});

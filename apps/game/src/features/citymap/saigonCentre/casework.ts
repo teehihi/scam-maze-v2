@@ -145,6 +145,42 @@ function rail(c: Joinery, i: Item) {
   hanger(c, b, y + h, 0, w - 0.1, s.use === 'denim' ? 0 : (i.number + s.variant) % 4);
 }
 
+/** DIPTIC's existing poster bay becomes a lacquered fragrance display. */
+function dipticFeature(c: Joinery, b: Bay, d: number, h: number, edition: number) {
+  const { a, y, mill, s } = c;
+  const w = b.width - 0.099, back = d / 2 - 0.081;
+  const top = y + h - 0.20, bottom = y + 0.389;
+  const walnut = paint(0x50362b, Finish.wood, 0.53);
+  const rim = steel(0xb99a67, 0.5);
+  const jade = paint(0x26483d, Finish.enamel, 0.39, 0.10);
+  const cream = paint(0xece0c1, Finish.enamel, 0.43);
+  const amber = paint(edition % 2 ? 0x9f511c : 0x65412d, Finish.enamel, 0.22, 0.28);
+  const enamelBlack = paint(0x25221f, Finish.enamel, 0.33);
+  a.block(b, 0, (bottom + top) / 2, back + 0.023, w, top - bottom, 0.045, jade);
+  for (const k of [-1, 1])
+    a.block(b, k * (w / 2 - 0.021), (bottom + top) / 2, back - 0.007, 0.023, top - bottom - 0.11, 0.021, rim);
+  a.block(b, 0, top - 0.075, 0, w - 0.035, 0.109, Math.min(0.24, d - 0.085), walnut);
+  a.block(b, 0, top - 0.136, -0.064, w - 0.101, 0.017, 0.035, light(0xffedca, 1.21));
+  mill.print.suppliedSign(s.id, a, b, 0, top - 0.41, back - 0.014, Math.min(0.364, (w - 0.19) / 3));
+  const shelfY = bottom + 0.65;
+  a.block(b, 0, shelfY - 0.066, 0, w - 0.103, 0.132, d - 0.135, walnut);
+  a.block(b, 0, shelfY - 0.03, -d / 2 + 0.06, w - 0.126, 0.016, 0.015, rim);
+  const [x, , z] = locate(b, 0, shelfY, 0.011);
+  a.oval(x, shelfY + 0.313, z, 0.216, 0.312, 0.133, amber, 24, 12);
+  a.round(x, shelfY + 0.021, z, 0.103, 0.041, amber, 16);
+  a.round(x, shelfY + 0.63, z, 0.080, 0.069, rim, 16);
+  a.round(x, shelfY + 0.695, z, 0.111, 0.104, enamelBlack, 16);
+  const plaqueAt = shelfY + 0.29;
+  const from = locate(b, 0, plaqueAt, -0.124), to = locate(b, 0, plaqueAt, -0.132);
+  a.tube(from, to, 0.116, cream, 24);
+  mill.print.sign(a, b, 0, plaqueAt, -0.135, 0.173, 0.049, 'DIPTIC', 0x2a211a, 1, 0.31);
+  for (const k of [-1, 1]) {
+    const [cx, , cz] = locate(b, k * (w * 0.32), shelfY, -0.016);
+    a.round(cx, shelfY + 0.096, cz, 0.089, 0.192, k < 0 ? cream : enamelBlack, 18);
+    a.round(cx, shelfY + 0.194, cz, 0.079, 0.013, rim, 18);
+  }
+}
+
 function propsWall(c: Joinery, item: Item) {
   const { a, st, y, s } = c,
     { b, depth: d, use, number: i } = item,
@@ -171,6 +207,10 @@ function propsWall(c: Joinery, item: Item) {
     const poster = pattern % 5 === 1 && use !== 'market' && use !== 'books' && w > 2.3;
     if (s.id === cnjUnit && i === 0 && col === 0) {
       cnjWallSign(a,p,y,p.width,d,c.mill);
+      continue;
+    }
+    if (poster && s.id === 'L1-16') {
+      dipticFeature(c, p, d, h, pattern);
       continue;
     }
     // A campaign bay belongs to the tenant, including when the shelves use a specialty fit-out.
