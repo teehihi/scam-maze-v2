@@ -43,9 +43,11 @@ import hazzleGolfArt from './art/photo-ref-l2-07.png';
 import oniStripeArt from './art/photo-ref-l2-25.png';
 import tourlisterArt from './art/row-l3-l3-04.png';
 import carryArt from './art/row-l3-l3-05.png';
+import hurovaArt from './art/hurova-press-l3-08.png';
 import kookKronikArt from './art/kook-kronik-l3-07.png';
 import kivaferArt from './art/kivafer-l3-20.png';
 import norikasaArt from './art/norikasa-l3-19.png';
+import casiqoArt from './art/casiqo-l3-17.png';
 import koluverraArt from './art/koluverra-l3-06.png';
 import akemoriLinenArt from './art/akemori-linen-l3-09.png';
 import mujoltArt from './art/row-l3-l3-31.png';
@@ -53,6 +55,7 @@ import mianvellArt from './art/mianvell-l3-34.png';
 import hokavenArt from './art/hokaven-l3-33.png';
 import havaterraArt from './art/havaterra-l3-29.png';
 import inningArt from './art/urban-inning-l3-30.png';
+import wilvexArt from './art/wilvex-tennis-l3-18.png';
 import pleatKoviaArt from './art/pleat-kovia-l2-16.png';
 import samsonivaArt from './art/samsoniva-l4-21.png';
 import apertureBowArt from './art/aperture-bow-l2-48.png';
@@ -383,6 +386,8 @@ export function makePrintRoom(){
   // Each Azuki panel has its own padded atlas rectangle.
   const azukiSoraMenu = logo(azukiSoraMenuArt,'',[1588,2374,432,144],[0,0,2172,724],'none',.45);
   const suppliedSignArt:Partial<Record<string,ReturnType<typeof logo>>>={
+    'L3-18':extraLogo(wilvexArt,'WILVEX TENNIS',12,[0,0,2172,724],.55),
+    'L3-17':extraLogo(casiqoArt,'CASIQO',13,[0,0,2172,724],.62),
     'L3-19':extraLogo(norikasaArt,'NORIKASA',0,[0,0,2172,724],.59),
     'L2-51':extraLogo(marivekkaArt,'MARIVEKKA',8,[0,0,2172,724],.58),
     'L3-20':extraLogo(kivaferArt,'KIVAFER',10,[0,0,2172,724],.63),
@@ -421,6 +426,7 @@ export function makePrintRoom(){
     'L3-05':logo(carryArt,'A.CARRY',[1314,3458,126,42],[0,0,2172,724],'none',.46),
     'L3-06':logo(koluverraArt,'KOLUVERRA',[710,2806,114,38],[0,0,2172,724],'none',.48),
     'L3-07':logo(kookKronikArt,'KOOK KRONIK',[1688,2526,102,34],[0,0,2172,724],'none',.50),
+    'L3-08':extraLogo(hurovaArt,'HUROVA PRESS',14,[0,0,2172,724],.56),
     'L3-09':logo(akemoriLinenArt,'AKEMORI LINEN',[1798,2526,102,34],[0,0,2172,724],'none',.34),
     'L3-31':logo(mujoltArt,'MUJOLT',[1446,3458,126,42],[0,0,2172,724],'none',.46),
     'L3-32':logo(burkenArt,'BURKENSTEPS',[1578,3458,126,42],[0,0,2172,724],'none',.46),

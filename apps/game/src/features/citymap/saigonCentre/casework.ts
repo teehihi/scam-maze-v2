@@ -1,6 +1,7 @@
 import { isModernistaUnit, modernistaCheckout, modernistaFeature, modernistaRail, modernistaStock, recherieModel } from './modernista';
 import { mirrorCrateCheckout, mirrorCrateIsland, mirrorCrateUnit, mirrorCrateWall } from './mirrorCrate';
 import { esselyraCounter, esselyraPanel, esselyraUnit } from './esselyra';
+import { casiqoCounter, casiqoScreen, casiqoUnit } from './casiqo';
 import { armannoParfumSales, armannoParfumUnit } from './armannoParfum';
 import { coSaiThanhSales, coSaiThanhScreen, coSaiThanhUnit } from './coSaiThanh';
 import { clefCounter, clefUnit } from './clefDeSoie';
@@ -10,6 +11,7 @@ import { isWestFashionUnit, westFashionCheckout, westFashionClothing, westFashio
 import { dsqubedDenimWall, dsqubedPlinth, dsqubedRunway, dsqubedUnit } from './dsqubed';
 import { leLoiBeautySign } from './tenantIdentity';
 import { rivageCabinetStock, rivagePilot, rivageUnit, rivageWall } from './rivageTravel';
+import { hurovaTill, hurovaUnit } from './hurova';
 import { homeEditorialTill, isHomeEditorial } from './homeEditorial';
 import { kittyCheckout, kittyPlinth, kittyUnit, kittyWall } from './kittyKensington';
 import { xyzFeature, xyzShoeWall, xyzUnit } from './xyzStage';
@@ -111,6 +113,7 @@ export function cashDesk(c: Joinery, i: Item) {
   if (isTravelBathUnit(c.s.id)) return travelBathCheckout(c, i, c.s.id);
   if (isWestFashionUnit(c.s.id)) return westFashionCheckout(c, i, c.s.id);
   if (isHomeEditorial(c.s.id)) return homeEditorialTill(c, i);
+  if (c.s.id===hurovaUnit) return hurovaTill(c,i);
   if (c.s.id === finchUnit) return finchTill(c, i);
   if (c.s.id === denyrkUnit) return denyrkTill(c,i);
   if (c.s.id === mianvellUnit) return mianvellTill(c,i);
@@ -539,6 +542,7 @@ function displayIsland(c: Joinery, item: Item) {
     { b, depth: d, use, number: i } = item,
     w = b.width;
   if (s.id === clefUnit) return clefCounter(c,item);
+  if (s.id === casiqoUnit) return casiqoCounter(c,item);
   if (s.id === apertureBowUnit) return apertureBowCounter(c,item);
   if (beautyIsland(s) && w >= 2.7) return beautyCounter(c, item);
   const isCrystal = s.id === swarovitUnit;
@@ -809,6 +813,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (c.s.id === alluverraUnit) return alluverraScreen(c, i);
       if(c.s.id===lowlandsUnit)return lowlandsFence(a,i,y,true);
       if (c.s.id === esselyraUnit) return esselyraPanel(c,i);
+      if (c.s.id === casiqoUnit) return casiqoScreen(c,i);
       if (beautyIsland(c.s)) return beautyScreen(c, i);
       const { b, depth: d } = i;
       const catinat = c.s.id === 'B2-23';

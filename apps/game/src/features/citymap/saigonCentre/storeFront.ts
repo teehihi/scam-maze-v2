@@ -391,6 +391,9 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   return lh;
 }
 
+// Only these seven existing gallery-side lease plates carry renamed public tenants.
+const publicGalleryPlates = new Set(['L1-03', 'L1-04', 'L1-08', 'L1-09', 'L3-36', 'L3-37', 'L5-23']);
+
 function galleryWindow(
   a: Atelier,
   wall: Bay,
@@ -430,7 +433,7 @@ function galleryWindow(
       -0.116,
       Math.min(4.91, (span * 0.76) / panels),
       Math.min(cap * 0.58, 0.646),
-      s.name,
+      publicGalleryPlates.has(s.id) ? s.displayName ?? s.name : s.name,
       st.logo,
       st.style,
       st.logo < 0x777777 ? 0.084 : 1.31,
