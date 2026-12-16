@@ -14,6 +14,7 @@ import { mucOngTamItem, mucOngTamUnit } from './mucOngTam';
 import { niospiraItem, niospiraUnit } from './niospira';
 import { viveloraItem, viveloraUnit } from './vivelora';
 import { hokavenItem, hokavenUnit } from './hokaven';
+import { havaterraItem, havaterraUnit } from './havaterra';
 import { paulierItem, paulierUnit } from './paulier';
 import { moriyuzuItem, moriyuzuUnit } from './moriyuzu';
 import { coffeeWall } from './lowerArcade';
@@ -168,6 +169,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
       else if (s.id === moriyuzuUnit && moriyuzuItem(ctx,item)) continue;
       else if (s.id === viveloraUnit && viveloraItem(ctx,item)) continue;
       else if (s.id === hokavenUnit && hokavenItem(ctx,item)) continue;
+      else if (s.id === havaterraUnit && havaterraItem(ctx,item)) continue;
       else if (d.label === 'L3') familyCase(ctx, room, item);
       else if(d.label==='L4' && s.form==='portal' && item.kind==='rail') departmentRail(ctx,item);
       else if (s.id === 'L4-14') bookItem(ctx, item);

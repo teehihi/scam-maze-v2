@@ -425,3 +425,13 @@ The redesigns distinguish queue service from seated dining and do not alter door
 | L5-18 MÁT LẠNH | iGELORA | The [Saigon Centre Lê Lợi branch listing](https://shopeefood.vn/ho-chi-minh/igelato-saigon-centre-le-loi) places iGelato on L5; the [mall’s 2025 event](https://shopping.saigoncentre.com.vn/en/happening/japan-festival-booths-1) confirms the gelato product, not a current permanent lease. The game adapts the public-facing dessert island for handcrafted gelato and fruit sorbet; flavours and visual identity are original, no current real kiosk number claimed. |
 
 The existing public aisles and L5-17 the 351F are unchanged.
+
+
+### L3 summer sandals and women's tailoring
+
+| Game bay | Original identity | Branch evidence and fit |
+| --- | --- | --- |
+| L3-29 CÁT | HAVATERRA | [Saigon Centre](https://shopping.saigoncentre.com.vn/vi/thuong-hieu/havaianas) and [Maison’s store list](https://www.maisononline.vn/pages/he-thong-cua-hang) put Havaianas at real L3-32. Its [Saigon Centre collection promotion](https://havaianas.com.vn/en/pages/promotion-saigon-centre) supports a distinct bright rubber flip-flop range. The game adapts this speciality on CÁT's existing shoe-frontage fixtures within the compressed sports arcade, not in the real lease number. |
+| L3-34 LAN | MIANVELL | The [current L3 directory](https://takashimaya-vn.com/wp-content/uploads/2026/11/L3-100.jpg) places Miana next to Hoka, analogous to LAN's adjacency to HOKAVEN. The [Miana Vietnam product and store information](https://miana.com.vn/m/gioi-thieu.aspx) supports distinctive mature women’s office tailoring. The new stock is original, not a reconstruction of an unverified permanent storefront photo or a commercial collection. |
+
+The existing shop layouts, wall fixtures, display supports, tills and aisle stay in place.

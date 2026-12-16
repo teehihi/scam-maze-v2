@@ -39,7 +39,9 @@ import kookKronikArt from './art/kook-kronik-l3-07.png';
 import koluverraArt from './art/koluverra-l3-06.png';
 import akemoriLinenArt from './art/akemori-linen-l3-09.png';
 import mujoltArt from './art/row-l3-l3-31.png';
+import mianvellArt from './art/mianvell-l3-34.png';
 import hokavenArt from './art/hokaven-l3-33.png';
+import havaterraArt from './art/havaterra-l3-29.png';
 import burkenArt from './art/row-l3-l3-32.png';
 import somTamArt from './art/l5-corridor-l5-13.png';
 import diemTacArt from './art/l5-corridor-l5-15.png';
@@ -374,7 +376,9 @@ export function makePrintRoom(){
     'L3-09':logo(akemoriLinenArt,'AKEMORI LINEN',[1798,2526,102,34],[0,0,2172,724],'none',.34),
     'L3-31':logo(mujoltArt,'MUJOLT',[1446,3458,126,42],[0,0,2172,724],'none',.46),
     'L3-32':logo(burkenArt,'BURKENSTEPS',[1578,3458,126,42],[0,0,2172,724],'none',.46),
+    'L3-29':logo(havaterraArt,'HAVATERRA',[804,2450,90,30],[0,0,2172,724],'none',.41),
     'L3-33':logo(hokavenArt,'HOKAVEN',[588,2804,114,38],[0,0,2172,724],'none',.66),
+    'L3-34':logo(mianvellArt,'MIANVELL',[356,2194,90,30],[0,0,2172,724],'none',.48),
     'L5-13':logo(somTamArt,'Som Tấm Thai',[1182,3410,126,42],[0,0,2172,724],'none',.52),
     'L5-15':logo(diemTacArt,'Điểm Tức Tắc',[1314,3410,126,42],[0,0,2172,724],'none',.52),
     'L5-20':logo(jinDinArt,'Jin Din Bun',[1446,3410,126,42],[0,0,2172,724],'none',.52),
