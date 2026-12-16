@@ -902,3 +902,10 @@ I checked three actual storefronts and the matching stock and registers in produ
 - L2 MARLOW JUNCTION keeps the existing central divider and shelving and distinguishes leather stock by different stitching, leather tones and hardware. L3 STANVEIL retains all three cabinets, dedicated fascia and aisle; reusable drinkware adds independent lids, bands, loops and boxed display variants.
 - Personally reviewed eight original 960×540 screenshots from normal-layer fixed diagnostic poses: two per tenant showing permanent mark and product samples. These are still images, not a continuous route. Names or campaign graphics outside the four tenant footprints were not changed by this pass.
 - Final TypeScript and 74 tests in 11 suites passed; Vite diagnostic JS SHA-256: `b5a15cb466e1cd1db1133dd2bb691f679b21315e85ab2bf8872d458078293404`. The covered views do not certify the remaining mall, route regressions, or performance.
+
+### Beauty testers, knit displays and occasionwear
+
+- PRISM EDIT and SHIROMEI keep their existing tester and island fixtures. PRISM presents open swatch/SPF displays and a real mirror fitting; SHIROMEI presents lipstick, compacts and foundation samplers. The original tenant artwork appears on their visible owned surfaces.
+- MAISON KIVARA gives the original rails and tables independent knits and folded textiles; KIDFOLIA gives the original fixtures older-child occasionwear, jumpers and folded lines, with marks on the existing plinth and divider. No shared campaign surface or approved circulation changed.
+- Reviewed seven original 960×540 fixed camera views on the exact final bundle: PRISM from the clear north side and a tester close-up, SHIROMEI fascia and testers, KIVARA fascia and knits, and KIDFOLIA's divider and display. Rejected obscured early PRISM and KIDFOLIA angles; SHIROMEI was captured serially after a browser process ended prematurely. No moved fixture, masked layer, continuous play or FPS claim is implicit in those stills.
+- Final TypeScript and 74 targeted tests in 11 suites passed. Diagnostic JS SHA-256: `1e96911d6dce8d5247bffb24c0e1d81a7d4dbbfb68d4a420e6fd98d2bd231fda`.

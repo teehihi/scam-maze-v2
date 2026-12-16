@@ -1,4 +1,5 @@
 import { marlowScreenMarks, marlowShelf, marlowUnit } from './marlowJunction';
+import { kivaraFoldStock, kivaraName, kivaraRailStock, kivaraUnit } from './maisonKivara';
 import { leLoiPerfumePanel } from './leLoiPerfumePanels';
 import { kenzooCampaign, kenzooUnit } from './kenzooPrint';
 import { nordveltLinen, nordveltMark, nordveltUnit } from './nordvelt';
@@ -9,6 +10,7 @@ import { mirrorCrateCheckout, mirrorCrateIsland, mirrorCrateUnit, mirrorCrateWal
 import { mavemontCheckout, mavemontItem, mavemontUnit } from './mavemont';
 import { veracielCounter, veracielUnit } from './maisonVeraciel';
 import { penwickCounter, penwickPanel, penwickRoweUnit } from './penwickRowe';
+import { shiromeiCounter, shiromeiUnit } from './shiromei';
 import { crestvaneCounter, crestvaneUnit } from './crestvane';
 import { torenCounter, torenPanel, torenNoirUnit } from './torenNoir';
 import { evorianCabinet, evorianScreen, evorianUnit } from './evorian';
@@ -221,6 +223,10 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
       c.put('L3 camera kiosk stock '+edition,(a)=>cameraKioskStock(a,edition),b,x,h,v,scaleX,1,1);
       continue;
     }
+    if (c.s.id === kivaraUnit && use === 'fashion') {
+      kivaraFoldStock(c, b, x, h, v, scaleX, r + level + j);
+      continue;
+    }
     if (isModernistaUnit(c.s.id) && (use === 'fashion' || use === 'denim')) {
       modernistaStock(c,c.s.id,b,x,h,v,scaleX,r+level+j);
       continue;
@@ -269,6 +275,7 @@ function hanger(c: Joinery, b: Bay, h: number, v: number, w: number, style: numb
   const n = Math.max(1, Math.round(w / 1.14)),
     size = w / n;
   c.a.tube(locate(b, -w / 2, h, v), locate(b, w / 2, h, v), 0.019, trim, 7);
+  if (c.s.id === kivaraUnit) return kivaraRailStock(c, b, h, v, w, style);
   for (let j = 0; j < n; j++) {
     const r = (style + Math.floor(j / 2)) % 4;
     const tailored = c.s.id === 'L1-21' || golf !== undefined;
@@ -692,6 +699,12 @@ function displayIsland(c: Joinery, item: Item) {
   if (isCrystal) swarovitCaseFace(c,item,h);
   else if (s.id === cnjUnit) cnjCaseFace(c,item,h);
   else if (s.id === stylo.unit) styloCasePlaque(c, item, h);
+  else if (s.id === kivaraUnit && item.kind === 'plinth') {
+    // Reuse both original front plinth labels, at the same reveal.
+    const v = -d / 2 + .031;
+    if (!c.mill.print.suppliedSign(s.id, a, b, 0, y + h * .5, v, .198))
+      c.mill.print.sign(a, b, 0, y + h * .5, v, w * .78, .198, kivaraName, st.logo, 3, .14);
+  }
   else if (w > 1 && s.form === 'island') {
     if (!((s.id==='B1-12' || leLoiBeautySign(s.id)) && c.mill.print.suppliedSign(s.id,a,b,0,y+h*.5,-d/2+.031,Math.min(.218,w*.23))))
     c.mill.print.sign(a, b, 0, y + h * 0.5, -d / 2 + 0.031, w * 0.78, 0.198, s.name, 0xfff5df, st.style, 0.75);
@@ -891,6 +904,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (c.s.id === esselyraUnit && i.kind==='sales') return esselyraCounter(c,i);
       if (c.s.id === veracielUnit && i.kind==='sales') return veracielCounter(c,i);
       if (c.s.id === penwickRoweUnit && i.kind==='sales') return penwickCounter(c,i);
+      if (c.s.id === shiromeiUnit && i.kind==='sales') return shiromeiCounter(c,i);
       if (c.s.id === crestvaneUnit && i.kind==='sales') return crestvaneCounter(c,i);
       if (c.s.id === torenNoirUnit && i.kind==='sales') return torenCounter(c,i);
       if (c.s.id === lusshUnit) return lusshDisplay(c, i);

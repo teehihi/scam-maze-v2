@@ -3,6 +3,7 @@ import { type Plate } from './campaigns';
 import { type Joinery, terminal } from './casework';
 import { tester } from './cosmetics';
 import { botanyCounter, botanyHeader, botanyLook, botanyUnit } from './botanyRoom';
+import { prismEditCounter, prismEditHeader, prismEditLook, prismEditUnit } from './prismEdit';
 import { floatingSign, handMirror, ink, lightBox, milk, satin, spot, stone } from './displayKit';
 import { rotated, type Item } from './fit';
 import { form } from './forms';
@@ -12,7 +13,6 @@ import type { Space } from './programme';
 import type { PrintRoom } from './printRoom';
 
 const lacquer = paint(0x581e30, Finish.enamel, 0.205, 0.115);
-const coral = paint(0xb63e43, Finish.enamel, 0.319);
 const rose = steel(0xc98369, 0.245),
   oat = veneer(0xd1a670);
 const salt = paint(0xf3eee3, Finish.stone, 0.42);
@@ -20,7 +20,7 @@ const mineral = paint(0x315453, Finish.enamel, 0.26);
 const chrome = steel(0xafc8c6, 0.21);
 const base = axis(0, 0);
 const looks = {
-  'B1-30': { name: 'MÀU', trim: rose, body: lacquer, top: ink, highlight: coral, light: milk, ink: 0xffdfc8 },
+  'B1-30': prismEditLook,
   'B1-31': { name: 'BỘT', trim: satin, body: oat, top: stone, highlight: salt, light: milk, ink: 0x3f2f26 },
   'L2-53': {
     name: 'MÁT',
@@ -42,8 +42,9 @@ export function vanityFront(a: Atelier, d: Deck, s: Space, print: PrintRoom, fin
   const centre = rotated(b, 0, depth * 0.5, w);
   const y = d.y,
     top = y + (tint ? 2.71 : green ? 2.845 : 2.56);
-  const frame = green ? p.body : tint ? ink : salt;
-  if(s.id===botanyUnit)botanyHeader(a,centre,d.soffit,top,print);
+  const frame = s.id===prismEditUnit ? p.top : green ? p.body : tint ? ink : salt;
+  if(s.id===prismEditUnit)prismEditHeader(a,centre,d.soffit,top,print);
+  else if(s.id===botanyUnit)botanyHeader(a,centre,d.soffit,top,print);
   else floatingSign(
     a,
     centre,
@@ -81,7 +82,8 @@ export function vanityFront(a: Atelier, d: Deck, s: Space, print: PrintRoom, fin
     if (green) continue;
     const blade = rotated(centre, x, 0, 1.28, (side * Math.PI) / 2);
     a.block(blade, 0, top + 0.005, 0, 1.311, 0.322, 0.074, frame);
-    print.sign(a, blade, 0, top + 0.012, -0.041, 1.07, 0.24, s.name, p.ink, 1, tint ? 1.36 : 0.047);
+    if(s.id===prismEditUnit) print.suppliedSign(prismEditUnit,a,blade,0,top+.012,-.041,.239);
+    else print.sign(a, blade, 0, top + 0.012, -0.041, 1.07, 0.24, s.name, p.ink, 1, tint ? 1.36 : 0.047);
   }
 }
 
@@ -144,6 +146,7 @@ function display(c: Joinery, b: Bay, x: number, y: number, z: number, sample: nu
     c.put('Gallery testers ' + sample, (a) => tester(a, sample, c.mill.print), b, x, y, z, 0.948, 0.933, 0.824);
 }
 export function vanityCounter(c: Joinery, i: Item) {
+  if(c.s.id===prismEditUnit)return prismEditCounter(c,i);
   if(c.s.id===botanyUnit)return botanyCounter(c,i);
   const {
       a,

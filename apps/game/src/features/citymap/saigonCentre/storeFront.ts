@@ -1,3 +1,4 @@
+import { kivaraName, kivaraUnit } from './maisonKivara';
 import { threadwingIvory, threadwingMark, threadwingUnit } from './threadwing';
 import { sunwinkUnit } from './sunwinkStudio';
 import { pearlSteepBerry, pearlSteepName, pearlSteepUnit, pearlSteepWood } from './pearlSteep';
@@ -39,6 +40,7 @@ import { teaCeiling } from './teaShop';
 import { esselyraUnit } from './esselyra';
 import { veracielUnit } from './maisonVeraciel';
 import { penwickRoweUnit } from './penwickRowe';
+import { shiromeiUnit } from './shiromei';
 import { crestvaneUnit } from './crestvane';
 import { torenNoirUnit } from './torenNoir';
 import { evorianUnit } from './evorian';
@@ -59,6 +61,7 @@ import { stanveilUnit } from './stanveil';
 import { tamotrekUnit } from './tamotrek';
 import { kivaferUnit } from './kivafer';
 import { jenPelloUnit } from './jenPello';
+import { kidfoliaUnit } from './kidfolia';
 import { apertureBowUnit } from './apertureBow';
 import { hasVanity, vanityFront } from './vanity';
 import type { Mill } from './studio';
@@ -527,10 +530,16 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       for (const k of [-1,1]) a.block(b,0,upper+k*.199,sign*.12,span-.124,.012,.021,st.trim);
       continue;
     }
+    if (s.id===kidfoliaUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.395,sign>0)) continue;
     if (s.id===jenPelloUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.396,sign>0)) continue;
     if (s.id===kivaferUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.398,sign>0)) {
       const thermalRed=paint(0xac473e,Finish.enamel,.42,.10);
       for (const k of [-1,1]) a.block(b,k*span*.348,upper-.170,sign*.126,span*.187,.027,.021,thermalRed);
+      continue;
+    }
+    if (s.id === kivaraUnit) {
+      if (!mill.print.suppliedSign(s.id, a, b, 0, upper, sign * .137, .396, sign > 0))
+        mill.print.sign(a, b, 0, upper, sign * .137, span - .16, .322, kivaraName, st.logo, 3, .17, sign > 0);
       continue;
     }
     if (s.id===tamotrekUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.39,sign>0)) continue;
@@ -554,6 +563,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       continue;
     }
     if (s.id===penwickRoweUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.398,sign>0)) continue;
+    if (s.id===shiromeiUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.395,sign>0)) continue;
     if (s.id===crestvaneUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.399,sign>0)) {
       for (const k of [-1,1]) a.block(b,k*span*.295,upper-.142,sign*.123,span*.172,.015,.022,st.trim);
       continue;
