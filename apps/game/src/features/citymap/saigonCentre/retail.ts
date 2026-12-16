@@ -10,6 +10,7 @@ import type { Library } from './assemblies';
 import { b2Dining, b2FoodItem, bakeryReturn } from './b2Dining';
 import { starducksUnit } from './starducks';
 import { diningRoom } from './diningRoom';
+import { niospiraItem, niospiraUnit } from './niospira';
 import { viveloraItem, viveloraUnit } from './vivelora';
 import { hokavenItem, hokavenUnit } from './hokaven';
 import { paulierItem, paulierUnit } from './paulier';
@@ -148,7 +149,8 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
         traVangTable(ctx,item);
       }
       else if (s.id===teaBoutiqueUnit && teaBoutiqueItem(ctx,item)) continue;
-      else if (b2FoodItem(d, item) || (s.id==='B1-37' && item.kind !== 'plant')) b2Dining(ctx, item);
+      else if (s.id===niospiraUnit && niospiraItem(ctx,item)) continue;
+      else if (b2FoodItem(d,item)) b2Dining(ctx,item);
       else if (s.id === starducksUnit && (item.kind === 'kitchen' || item.kind === 'counter' || item.kind === 'table')) b2Dining(ctx,item);
       else if(s.id===waveUnit) sushiCase(ctx,item);
       else if(d.label==='L5' && s.form==='island') marketItem(ctx,item);

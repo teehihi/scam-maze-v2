@@ -14,6 +14,7 @@ import { kittyCheckout, kittyPlinth, kittyUnit, kittyWall } from './kittyKensing
 import { xyzFeature, xyzShoeWall, xyzUnit } from './xyzStage';
 import { annomMarketUnit, annomSectionStock, annomShelf } from './annom';
 import { finchProxy, finchSales, finchTill, finchUnit, finchWall, finchWindow } from './atelierFinch';
+import { g2foldPlinth, g2foldRail, g2foldTill, g2foldUnit, g2foldWall, g2foldWindow } from './g2fold';
 import { denyrkPlinth, denyrkRail, denyrkTill, denyrkUnit, denyrkWall, denyrkWindow } from './denyrk';
 import { alluverraScreen, alluverraShelf, alluverraUnit } from './alluverraCacao';
 import { lowlandsFence, lowlandsUnit } from './lowlands';
@@ -102,6 +103,7 @@ export function cashDesk(c: Joinery, i: Item) {
   if (isHomeEditorial(c.s.id)) return homeEditorialTill(c, i);
   if (c.s.id === finchUnit) return finchTill(c, i);
   if (c.s.id === denyrkUnit) return denyrkTill(c,i);
+  if (c.s.id === g2foldUnit) return g2foldTill(c,i);
   if (w > 1.45) {
     const u = -w * 0.37;
     const id = c.s.id;
@@ -726,6 +728,12 @@ export function proxyCase(a: Atelier, i: Item, y: number, st: Scheme, room: Room
 }
 export function casework(c: Joinery, r: Room, i: Item) {
   const { a, y, st } = c;
+  if (r.s.id===g2foldUnit) {
+    if (i.kind==='wall') return g2foldWall(c,i);
+    if (i.kind==='mannequin') return g2foldWindow(c,i);
+    if (i.kind==='rail') return g2foldRail(c,i);
+    if (i.kind==='plinth') return g2foldPlinth(c,i);
+  }
   if (r.s.id===denyrkUnit) {
     if (i.kind==='wall') return denyrkWall(c,i);
     if (i.kind==='mannequin') return denyrkWindow(c,i);

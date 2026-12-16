@@ -2,8 +2,10 @@ import recherieArt from './art/recherie-b1-06.png';
 import petalWardrobeArt from './art/petal-wardrobe-b1-07.png';
 import jovenaraArt from './art/jovenara-b1-08.png';
 import ovelaDenimArt from './art/ovela-denim-b1-09.png';
+import g2foldArt from './art/g2fold-b1-36.png';
 import moriyuzuArt from './art/moriyuzu-cafe-l3-01.png';
 import hoiVanArt from './art/hoi-van-b1-10.png';
+import niospiraArt from './art/niospira-b1-37.png';
 import annaCoquelleArt from './art/anna-coquelle-b1-28.png';
 import mirrorCrateArt from './art/mirror-crate-b1-32.png';
 import coSaiThanhArt from './art/co-sai-thanh-b1-13.png';
@@ -337,8 +339,10 @@ export function makePrintRoom(){
     'B1-07':logo(petalWardrobeArt,'PETAL WARDROBE',[1476,2636,240,80],[0,0,2172,724],'none',.58),
     'B1-08':logo(jovenaraArt,'JOVENARA',[1118,2492,198,66],[0,0,2172,724],'none',.58),
     'B1-09':logo(ovelaDenimArt,'OVELA DENIM',[1728,2636,240,80],[0,0,2172,724],'none',.58),
+    'B1-36':logo(g2foldArt,'G2FOLD',[276,2688,96,32],[0,0,2172,724],'none',.36),
     'B1-10':logo(hoiVanArt,'HOI VAN',[910,2492,198,66],[0,0,2172,724],'none',.58),
     'B1-28':logo(annaCoquelleArt,'ANNA COQUELLE',[720,2626,252,84],[0,0,2172,724],'none',.56),
+    'B1-37':logo(niospiraArt,'NIOSPIRA',[1926,2316,108,36],[0,0,2172,724],'none',.62),
     'B1-32':logo(mirrorCrateArt,'MIRROR CRATE',[1776,2224,252,84],[0,0,2172,724],'none',.55),
     'B1-13':logo(coSaiThanhArt,'CÔ SÀI THÀNH',[404,2452,288,96],[0,0,2172,724],'none',.44),
     'B1-05':logo(kittyKensingtonArt,'KITTY KENSINGTON',[702,2490,198,66],[0,0,2172,724],'none',.42),
@@ -362,8 +366,8 @@ export function makePrintRoom(){
     'L3-04':logo(tourlisterArt,'AMERICAN TOURLISTER',[1182,3458,126,42],[0,0,2172,724],'none',.46),
     'L3-05':logo(carryArt,'A.CARRY',[1314,3458,126,42],[0,0,2172,724],'none',.46),
     'L3-06':logo(koluverraArt,'KOLUVERRA',[710,2806,114,38],[0,0,2172,724],'none',.48),
-    'L3-07':logo(kookKronikArt,'KOOK KRONIK',[184,2068,168,56],[0,0,2172,724],'none',.50),
-    'L3-09':logo(akemoriLinenArt,'AKEMORI LINEN',[184,2134,168,56],[0,0,2172,724],'none',.34),
+    'L3-07':logo(kookKronikArt,'KOOK KRONIK',[1688,2526,102,34],[0,0,2172,724],'none',.50),
+    'L3-09':logo(akemoriLinenArt,'AKEMORI LINEN',[1798,2526,102,34],[0,0,2172,724],'none',.34),
     'L3-31':logo(mujoltArt,'MUJOLT',[1446,3458,126,42],[0,0,2172,724],'none',.46),
     'L3-32':logo(burkenArt,'BURKENSTEPS',[1578,3458,126,42],[0,0,2172,724],'none',.46),
     'L3-33':logo(hokavenArt,'HOKAVEN',[588,2804,114,38],[0,0,2172,724],'none',.66),

@@ -33,7 +33,7 @@ it('binds the two original raster marks to separated 3:1 print atlas locations o
       marks.push(draw.mock.calls.at(-1)![7]!);
     }
     expect(print.hasSuppliedSign('L3-08')).toBe(false);
-    expect(marks[0][1]).toBeGreaterThan(marks[1][3]);
+    expect(marks[0][2]).toBeLessThan(marks[1][0]);
   } finally { print.dispose(); }
 });
 

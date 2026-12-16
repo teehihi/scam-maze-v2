@@ -395,3 +395,13 @@ Both are original in-game brands. No fixture footprint, public route or L4 garde
 | L2-43 CỎ | VIVELORA | The [official VIVAIA locator](https://www.vivaia.kr/en/pages/find-a-store), [exact Saigon Centre opening](https://kenh14.vn/vivaia-thuong-hieu-giay-duoc-sao-hollywood-cung-chieu-chinh-thuc-dat-chan-den-viet-nam-voi-cua-hang-dau-tien-tai-tphcm-21525042415444318.chn) and [same map](https://takashimaya-vn.com/wp-content/uploads/2026/11/L2-100.jpg) identify the knit-flat retailer at L2-16A. The game bay directly adjoins DENYRK and uses the existing fitting seat and floor-plan footprint with its own woven shoes. |
 
 The real and game leases use different IDs. The existing entrances, floor fixtures, and circulation remain.
+
+
+### B1 office tailoring and capsule coffee
+
+| Game bay | Original identity | Branch evidence and fit |
+| --- | --- | --- |
+| B1-36 NẾP | G2FOLD | The [December plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/B1-100.jpg) puts G2000 B1-01 beside Nespresso B1-02 on the same exterior arcade. [G2000 Vietnam](https://g2000vn.com/thoi-trang-cong-so-g2000/) supports professional apparel for both men and women. The analogous game frontage carries its own office tailoring and fitted displays, not a replica of an unverified permanent storefront photo. |
+| B1-37 NÂU | NIOSPIRA | The [mall listing](https://shopping.saigoncentre.com.vn/en/store-directory/nespresso), [brand locator](https://nespresso.vn/vn/vi/store-locator) and [August 2025 B1 reopening](https://vnexpress.net/nespresso-tro-lai-saigon-centre-voi-dien-mao-moi-4926869.html) support a capsule, machine, and tasting boutique beside the apparel space. NIOSPIRA reuses the approved seats and serves as a tasting boutique rather than a generic bakery counter. Older L1-era photos were not used as evidence of the current B1 fit-out. |
+
+Both game rooms keep their floor layout, entrances and public routes.
