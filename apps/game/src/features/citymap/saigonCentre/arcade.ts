@@ -193,7 +193,8 @@ export function leLoiWindow(a: Atelier, s: Space, b: Bay, mill: Mill, fine: bool
       a.block(bay, k * (pitch * 0.5 - 0.101), y + 2.055, -0.151, 0.021, 2.83, 0.024, edge);
     }
     if (hero && watches) {
-      mill.print.poster(a, bay, 0, y + 2.08, -0.147, pitch - 0.25, 2.73, 1);
+      if (s.id === 'L1-04') mill.print.hourGlancePoster(a, bay, 0, y + 2.08, -0.147, pitch - 0.25, 2.73);
+      else mill.print.poster(a, bay, 0, y + 2.08, -0.147, pitch - 0.25, 2.73, 1);
       continue;
     }
     a.block(
@@ -223,7 +224,8 @@ export function leLoiWindow(a: Atelier, s: Space, b: Bay, mill: Mill, fine: bool
           a.block(bay, x, center + h / 2 + 0.014, -0.195, 0.153, h, 0.064, limestone);
           dial(a, bay, x, center + h, -0.242, j ? 0.099 : 0.161, j === 0);
         }
-        mill.print.sign(a, bay, 0, y + 2.677, -0.129, pitch - 0.28, 0.237, s.name, 0xffe3a7, 1, 0.49);
+        if (s.id === 'L1-04') mill.print.suppliedSign(s.id, a, bay, 0, y + 2.677, -0.129, Math.min(0.237, (pitch - 0.28) / 3));
+        else mill.print.sign(a, bay, 0, y + 2.677, -0.129, pitch - 0.28, 0.237, s.name, 0xffe3a7, 1, 0.49);
       }
     } else {
       const levels = hero ? 1 : 3;

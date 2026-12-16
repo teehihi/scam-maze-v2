@@ -37,7 +37,7 @@ describe('Lê Lợi walk and L1 shop windows', () => {
   it('leaves a single laminated canopy and an unobstructed fanlight over the Lê Lợi doors', () => {
     const { line: b } = ENTRANCES.find((e) => e.id === 'le-loi')!;
     const a = new Atelier();
-    const print = { sign: () => {}, poster: () => {} };
+    const print = { sign: () => {}, poster: () => {}, suppliedSign: () => {} };
     pedestal(a, { print } as unknown as Mill);
     const pane = new T.ShaderMaterial({ side: T.DoubleSide });
     const group = a.emit(new T.Group(), { ...studio, solid: pane, clear: pane }, 'gate');
@@ -191,7 +191,7 @@ describe('Lê Lợi walk and L1 shop windows', () => {
   });
 
   it('fits both detail tiers inside the street glazing and lobby shelves', () => {
-    const print = { sign: vi.fn(), poster: vi.fn() };
+    const print = { sign: vi.fn(), poster: vi.fn(), hourGlancePoster: vi.fn(), suppliedSign: vi.fn() };
     const mill = { print } as unknown as Mill;
     for (const fine of [false, true]) {
       let shelves = 0;
@@ -213,6 +213,12 @@ describe('Lê Lợi walk and L1 shop windows', () => {
       }
       expect(shelves).toBeGreaterThanOrEqual(4);
     }
+    expect(print.hourGlancePoster).toHaveBeenCalledTimes(2);
+    expect(print.poster).not.toHaveBeenCalled();
+    expect(print.suppliedSign.mock.calls.length).toBeGreaterThan(0);
+    expect(print.suppliedSign.mock.calls.every(([id]) => id === 'L1-04')).toBe(true);
+    expect(print.sign.mock.calls.some(([, , , , , , , label]) => label === 'MÉRIDIEN')).toBe(false);
+
   });
 
   it('supports the tester sets at the worktop and clears adjacent slots', () => {

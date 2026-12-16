@@ -425,6 +425,14 @@ export function makePrintRoom(){
   function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
     a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
   }
-  return {sheet,label,sign,poster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,starducks,starducksMark,adistride,nyke,quackovski,annom,xyzGrandstep,lowlandsBadge,cnjPlaque,suppliedSign,hasSuppliedSign,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
+  function hourGlancePoster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number){
+    // Keep the shared watch illustration. Only this window replaces the legacy title at atlas y=87.
+    const seam=111/672,topH=h*seam;
+    const skin=paint(0xffffff,Finish.sign,.39,.08,.38);
+    a.face(b,u,y+(h-topH)/2,v,w,topH,skin,uv(256,0,256,59));
+    a.face(b,u,y-topH/2,v,w,h-topH,skin,uv(256,111,256,561));
+    suppliedSign('L1-04',a,b,u,y+h/2-topH*.58,v-.004,Math.min(topH*.68,w*.268));
+  }
+  return {sheet,label,sign,poster,hourGlancePoster,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,starducks,starducksMark,adistride,nyke,quackovski,annom,xyzGrandstep,lowlandsBadge,cnjPlaque,suppliedSign,hasSuppliedSign,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;

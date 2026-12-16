@@ -615,3 +615,9 @@ NYKE was reviewed separately. [Nike](https://www.nike.com/vn/retail/s/nike-saigo
 ## CNJ L2-34: Saigon Centre counter signage reference
 
 [Saigon Centre's tenant listing](https://shopping.saigoncentre.com.vn/en/store-directory/pnj) identifies PNJ. [A photograph of the branch's jewelry counter](https://guidebold.com/guide/pnj-saigon-centre-quan-1-tp-hcm/) shows a vertical dark panel behind the counters, an upright gold mark above ivory lettering, and smaller repeats on the counter fronts. CNJ borrows that hierarchy with original PNG artwork. The game's approved L2-34 is a glazed shop rather than an open kiosk, so it retains its existing door, glass, cases, and paths, with a small matching hall identifier on the lintel. Style by CNJ B1-11 is unchanged. The real photo is a reference, not a game texture.
+
+## L1-04 watch-window lettering
+
+At Draft PR #26 base `6570f83`, the Lê Lợi display still showed the fit-out name MÉRIDIEN in the central watch poster and side-niche captions. This pass reuses the approved THE HOUR GLANCE logo on those surfaces only. The shared gallery poster, watch illustrations, display fixtures, original fit-out seed, and storefront geometry are unchanged.
+
+Compared two native 960 × 540 production-game stills at the same street pose (feet 438.025, 0.16, −45.45; yaw −2.071, pitch 0.12, clear at 13:00). Both projection matrices match. Idle eye height differs by about 0.10 mm; exposure was not locked. The old lettering is gone from the central poster and visible side niches; the small gold letters read best up close. Vite production build and 40 targeted tenant-identity and L1 display tests passed. This is a fixed-view lettering check, not a new gameplay walk, new storefront, or unrelated gallery review.
