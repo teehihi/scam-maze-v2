@@ -187,7 +187,17 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
     return lh;
   }
   const height = Math.min(0.665, cap * 0.57);
-  if (mill.print.hasSuppliedSign(s.id)) {
+  if (s.id === 'L2-07' && mill.print.hasSuppliedSign(s.id)) {
+    const artH = .44, back = s.depth - .15, signY = y + Math.min(3.24, h - .44);
+    a.block(b,0,signY,back,.035+artH*3,artH+.026,.024,paint(0x786559,Finish.enamel,.64));
+    mill.print.suppliedSign(s.id,a,b,0,signY,back-.016,artH);
+  } else if (['L1-09','L2-06','L2-25'].includes(s.id) && mill.print.hasSuppliedSign(s.id)) {
+    const artH = Math.min(s.id==='L2-25' ? .58 : .53,cap*.74,w*.20);
+    const centre = y+lh+cap*.51, u = s.id==='L2-25' ? w*.09 : 0;
+    const surface = s.id==='L1-09' ? 0x656361 : s.id==='L2-06' ? 0x696b66 : 0x222524;
+    a.block(b,u,centre,-.042,artH*3+.052,artH+.032,.024,paint(surface,Finish.enamel,.54));
+    mill.print.suppliedSign(s.id,a,b,u,centre,-.058,artH);
+  } else if (mill.print.hasSuppliedSign(s.id)) {
     const centre = y+lh+cap*.51, artH = Math.min(.72,cap*.82,w*.22);
     a.block(b,0,centre,-.039,artH*3+.091,artH+.047,.052,head);
     mill.print.suppliedSign(s.id,a,b,0,centre,-.069,artH);
@@ -395,6 +405,7 @@ function galleryWindow(
       }
       continue;
     }
+    if (s.id === 'L2-25' && mill.print.suppliedSign(s.id, a, b, u, y + height + cap * 0.5, -0.116, Math.min(cap * 0.58, 0.646))) continue;
     mill.print.sign(
       a,
       b,

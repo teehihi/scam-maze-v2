@@ -187,7 +187,7 @@ export function shoeArcade(a: Atelier, i: Item, y: number, c?: Joinery) {
         }
       }
       if (c && n % 2 === 0)
-        c.mill.print.sign(a, b, 0, y + 2.51, -0.076, 1.046, 0.242, 'S Á N G', 0x1c302d, 1, 0.086);
+        c.mill.print.suppliedSign(c.s.id, a, b, 0, y + 2.51, -0.076, 0.198);
       continue;
     }
     // Three distinct niches at the atrium side, each illuminated from
@@ -234,7 +234,7 @@ export function shoeArcade(a: Atelier, i: Item, y: number, c?: Joinery) {
       }
       if (show) {
         arc(a, b, x, top - 0.196, -0.118, 0.277, 0.277, 0.011, satin, 18, 0, Math.PI * 2);
-        if (c) c.mill.print.sign(a, b, x, top - 0.196, -0.097, 0.307, 0.321, 'S', 0x34332b, 1, 0.084);
+        if (c) c.mill.print.suppliedSign(c.s.id, a, b, x, top - 0.196, -0.097, 0.102);
       }
     }
   }

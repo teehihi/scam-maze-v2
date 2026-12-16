@@ -119,6 +119,21 @@ it('keeps both L3 footwear and luggage pairs in their original fitted uses', () 
   }
 });
 
+it('keeps four photo-referenced storefront identities in their original fitted uses', () => {
+  const rooms = [...programme(LEVELS[2]), ...programme(LEVELS[3])];
+  for (const [id,name,displayName,use] of [
+    ['L1-09', 'MÂY', 'RIMORA', 'luggage'],
+    ['L2-06', 'GOLF 09', 'PAR & LONA', 'sport'],
+    ['L2-07', 'TEE', 'HAZZLE GOLF', 'sport'],
+    ['L2-25', 'SÁNG', 'ONI STRIPE', 'shoes'],
+  ]) {
+    const shop = rooms.find((s) => s.id === id)!;
+    expect(shop).toMatchObject({name, displayName, use});
+    expect(furnish(shop).items).toEqual(furnish({...shop, displayName:name}).items);
+    expect(furnish(shop).walls).toEqual(furnish({...shop, displayName:name}).walls);
+  }
+});
+
 it('fits the three Lê Lợi fragrance and beauty signs without changing their fitting seeds', () => {
   const row = programme(LEVELS[2]).filter((s) => ['L1-05', 'L1-06', 'L1-07'].includes(s.id));
   expect(row.map(({name, displayName, use}) => [name, displayName, use])).toEqual([
@@ -225,7 +240,7 @@ it('mounts the new L2 shoe tenant alongside the existing Tommy analogue',()=>{
   const spaces=LEVELS.flatMap(level=>programme(level));
   expect(spaces.find(s=>s.id==='L2-26')).toMatchObject({name:'LÒ XO',displayName:'SOLE HAAN',use:'shoes'});
   expect(spaces.find(s=>s.id==='L2-27')?.displayName).toBe('TOMMY HILLFIGURE');
-  expect(spaces.find(s=>s.id==='L2-25')?.displayName).toBe('SÁNG');
+  expect(spaces.find(s=>s.id==='L2-25')).toMatchObject({name:'SÁNG',displayName:'ONI STRIPE',use:'shoes'});
 });
 
 it('exports the approved display identity for L4-12 and leaves existing neighbors intact',()=>{

@@ -120,7 +120,7 @@
 <circle cx="397.9" cy="556.1" r="11.2" fill="#ba7646"/>
 <text x="397.9" y="560.2" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">05</text>
 </g>
-<g><title>L2-06  GOLF 09  ·  sport</title>
+<g><title>L2-06  PAR &amp; LONA  ·  sport</title>
 <polygon points="479.7,433.4 439.2,507.8 384.7,478.1 425.3,403.7" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
 <polygon points="431.9,410.3 412.9,445 406.7,441.6 425.7,406.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="412.7,445.3 393.8,480.1 387.5,476.7 406.5,441.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -131,7 +131,7 @@
 <circle cx="432.2" cy="455.8" r="11.2" fill="#ba7646"/>
 <text x="432.2" y="459.90000000000003" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">06</text>
 </g>
-<g><title>L2-07  TEE  ·  sport</title>
+<g><title>L2-07  HAZZLE GOLF  ·  sport</title>
 <polygon points="523.5,336.7 473.1,428.9 425.7,403 476.1,310.8" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
 <polygon points="482.6,317.3 458.8,361 452.5,357.6 476.4,313.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="458.6,361.3 434.8,405 428.5,401.6 452.4,357.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -411,7 +411,7 @@
 <circle cx="1135.6" cy="1061.6" r="11.2" fill="#906f44"/>
 <text x="1135.6" y="1065.6999999999998" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">24</text>
 </g>
-<g><title>L2-25  SÁNG  ·  shoes</title>
+<g><title>L2-25  ONI STRIPE  ·  shoes</title>
 <polygon points="1107.5,973.2 865.1,973.2 865.1,940.7 1107.5,940.7" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
 <polygon points="1104.9,949.6 1057.8,949.6 1057.8,942.5 1104.9,942.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="1057.4,949.6 1010.3,949.6 1010.3,942.5 1057.4,942.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -856,9 +856,9 @@
 <text x="1482" y="501" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">05</text>
 <text x="1504" y="501" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">LABEL LAG</text>
 <text x="1482" y="526" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">06</text>
-<text x="1504" y="526" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">GOLF 09</text>
+<text x="1504" y="526" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">PAR &amp; LONA</text>
 <text x="1482" y="551" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">07</text>
-<text x="1504" y="551" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">TEE</text>
+<text x="1504" y="551" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">HAZZLE GOLF</text>
 <text x="1482" y="576" fill="#236458" font-size="11" font-weight="700" text-anchor="start">08</text>
 <text x="1504" y="576" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">TEA WORTH GOLD</text>
 <text x="1482" y="601" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">09</text>
@@ -890,7 +890,7 @@
 <text x="1482" y="926" fill="#906f44" font-size="11" font-weight="700" text-anchor="start">24</text>
 <text x="1504" y="926" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">WC</text>
 <text x="1482" y="951" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">25</text>
-<text x="1504" y="951" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">SÁNG</text>
+<text x="1504" y="951" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">ONI STRIPE</text>
 <text x="1482" y="976" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">26</text>
 <text x="1504" y="976" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">SOLE HAAN</text>
 <text x="1482" y="1001" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">27</text>

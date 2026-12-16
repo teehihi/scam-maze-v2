@@ -243,3 +243,14 @@ The [December Takashimaya L3 plan](https://takashimaya-vn.com/wp-content/uploads
 | L3-32 NHẢY | BURKENSTEPS | [Birkenstock Saigon Centre L3-15](https://maisonrmi.com/stores/birkenstock-saigon-centre), next bay from MUJOSH. |
 
 Four original ImageGen brand marks use the existing fascia mounts. Neither luggage footprint, doorway, fixture, or aisle has moved.
+
+## Four photo-referenced L1 and L2 identities
+
+| Game bay | Public identity | Real source and mount |
+| --- | --- | --- |
+| L1-09 MÂY | RIMORA | [Rimowa L1-20](https://www.rimowa.com/us/en/storedetails/ho-chi-minh-city/rimowa-store-saigon-centre-45) and [branch photo](https://bazaarvietnam.vn/wp-content/uploads/2022/03/BZ-vali-rimowa-mo-concept-store-dau-tien-o-vietnam-1.jpg). Slim over-door fascia in the Coach-side luggage row, not RIVAGE. |
+| L2-06 GOLF 09 | PAR & LONA | [Mark & Lona's Takashimaya counter](https://brand.markandlona.com/25w_vietnam_takashimaya/), gray shallow header on the smaller golf bay. |
+| L2-07 TEE | HAZZLE GOLF | [Hazzys' Takashimaya location](https://hazzys-takashimaya.com/faq) and [branch photo](https://stylemagazine.vn/wp-content/uploads/4V0A1767.jpg). Recessed warm wall sign behind the rails rather than a hanging black panel. |
+| L2-25 SÁNG | ONI STRIPE | [Onitsuka Tiger Saigon Centre](https://www.onitsukatiger.com/vn/vi-vn/store-finder/cua-hang-onitsuka-tiger-saigon-centre/) and [parent company's photo](https://assets.asics.com/system/media_libraries/24944/file.pdf#page=23). Charcoal atrium edge, opposite the Tommy and Cole Haan row. |
+
+The [December 2026 L2 operator map](https://takashimaya-vn.com/wp-content/uploads/2026/11/L2-100.jpg) supports the adjacent golf concessions and atrium placement. Original ImageGen designs use the fixed shop geometry. No furniture, fit-out seeds, openings or paths changed.

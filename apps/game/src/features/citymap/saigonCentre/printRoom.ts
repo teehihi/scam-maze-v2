@@ -1,3 +1,7 @@
+import rimoraArt from './art/photo-ref-l1-09.png';
+import parLonaArt from './art/photo-ref-l2-06.png';
+import hazzleGolfArt from './art/photo-ref-l2-07.png';
+import oniStripeArt from './art/photo-ref-l2-25.png';
 import tourlisterArt from './art/row-l3-l3-04.png';
 import carryArt from './art/row-l3-l3-05.png';
 import mujoltArt from './art/row-l3-l3-31.png';
@@ -295,6 +299,10 @@ export function makePrintRoom(){
   // Approved 3:1 panels share a padded band. Their source pixels are not redrawn.
   const cnjPlaque = logo(cnjPlaqueArt,'CNJ',[1296,4022,76,70],[350,350,552,516],'none',.36);
   const suppliedSignArt:Partial<Record<string,ReturnType<typeof logo>>>={
+    'L1-09':logo(rimoraArt,'RIMORA',[1182,3506,126,42],[0,0,2172,724],'none',.46),
+    'L2-06':logo(parLonaArt,'PAR & LONA',[1314,3506,126,42],[0,0,2172,724],'none',.46),
+    'L2-07':logo(hazzleGolfArt,'HAZZLE GOLF',[1446,3506,126,42],[0,0,2172,724],'none',.46),
+    'L2-25':logo(oniStripeArt,'ONI STRIPE',[1578,3506,126,42],[0,0,2172,724],'none',.46),
     'L3-04':logo(tourlisterArt,'AMERICAN TOURLISTER',[1182,3458,126,42],[0,0,2172,724],'none',.46),
     'L3-05':logo(carryArt,'A.CARRY',[1314,3458,126,42],[0,0,2172,724],'none',.46),
     'L3-31':logo(mujoltArt,'MUJOLT',[1446,3458,126,42],[0,0,2172,724],'none',.46),
