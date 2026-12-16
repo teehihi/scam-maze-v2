@@ -264,3 +264,12 @@ The [December 2026 L2 operator map](https://takashimaya-vn.com/wp-content/upload
 | L5-05 MÌ SỢI | RAMEN ICHIBOWL | [Ramen Ichibanken](https://ichibankenramen.com.vn/en/location/?current=Saigon+Centre), [official exact-branch photo](https://5002121-s3user.vcos.cloudstorage.com.vn/ichibanken-prod/image/2025/9/10/7/hum1757489708232.jpeg). The mall's [public map](https://shopping.saigoncentre.com.vn/api/content?contentType=storeInfo&locale=en&skip=0&take=200) gives it a separate polygon within Oedo Alley; this is not inferred from the shared L5-09 suite code. |
 
 Three original ImageGen signs use existing fascia faces. Preserve the pantry shelving, the ramen kitchen and generic existing menu, all fixtures and paths. Do not apply Botejyu to the hotpot dining room or Azabu Sabo to the pastry shop without separate menu/use work.
+
+## Fragrance and denim signs on two levels
+
+| Game bay | Public identity | Real-world analogy |
+| --- | --- | --- |
+| L1-16 MOUSSE | DIPTIC | [Diptyque Saigon Centre](https://stores.diptyqueparis.com/en_hk/saigon-centre-diptyque-saigon-centre), [exact shop photo feature](https://dep.com.vn/di-san-thu-cong-viet-nam-trong-the-gioi-mui-huong-cua-diptyque-tai-saigon-centre/). Fragrance bay around the corner from the Jo Malone / Chanel analogues. |
+| L2-35 XANH | DSQUBED2 | [Dsquared2 Saigon Centre distributor](https://www.maisononline.vn/blogs/news/dsquared2-the-new-spot-to-define-your-edge). Denim bay in the Zone A jewelry-facing group beside CNJ. |
+
+Preserve both existing uses, placements and fitted objects. Assign original ImageGen marks only to the confirmed shops.

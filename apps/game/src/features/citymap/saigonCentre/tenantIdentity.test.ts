@@ -148,6 +148,19 @@ it('keeps two pantry fixtures and the L5 ramen room in their original fitted use
   }
 });
 
+it('keeps both established uses when renaming fragrance and denim signage', () => {
+  const rooms = [...programme(LEVELS[2]), ...programme(LEVELS[3])];
+  for (const [id,name,displayName,use] of [
+    ['L1-16', 'MOUSSE', 'DIPTIC', 'perfume'],
+    ['L2-35', 'XANH', 'DSQUBED2', 'denim'],
+  ]) {
+    const shop = rooms.find((s) => s.id === id)!;
+    expect(shop).toMatchObject({name, displayName, use});
+    expect(furnish(shop).items).toEqual(furnish({...shop, displayName:name}).items);
+    expect(furnish(shop).walls).toEqual(furnish({...shop, displayName:name}).walls);
+  }
+});
+
 it('fits the three Lê Lợi fragrance and beauty signs without changing their fitting seeds', () => {
   const row = programme(LEVELS[2]).filter((s) => ['L1-05', 'L1-06', 'L1-07'].includes(s.id));
   expect(row.map(({name, displayName, use}) => [name, displayName, use])).toEqual([
