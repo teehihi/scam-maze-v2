@@ -7,6 +7,7 @@ import { isWestFashionUnit, westFashionCheckout, westFashionClothing, westFashio
 import { dsqubedDenimWall, dsqubedPlinth, dsqubedRunway, dsqubedUnit } from './dsqubed';
 import { leLoiBeautySign } from './tenantIdentity';
 import { rivageCabinetStock, rivagePilot, rivageUnit, rivageWall } from './rivageTravel';
+import { homeEditorialTill, isHomeEditorial } from './homeEditorial';
 import { kittyCheckout, kittyPlinth, kittyUnit, kittyWall } from './kittyKensington';
 import { xyzFeature, xyzShoeWall, xyzUnit } from './xyzStage';
 import { annomMarketUnit, annomSectionStock, annomShelf } from './annom';
@@ -93,6 +94,7 @@ export function cashDesk(c: Joinery, i: Item) {
   if (c.s.id === mirrorCrateUnit) return mirrorCrateCheckout(c,i);
   if (isTravelBathUnit(c.s.id)) return travelBathCheckout(c, i, c.s.id);
   if (isWestFashionUnit(c.s.id)) return westFashionCheckout(c, i, c.s.id);
+  if (isHomeEditorial(c.s.id)) return homeEditorialTill(c, i);
   if (w > 1.45) {
     const u = -w * 0.37;
     const id = c.s.id;

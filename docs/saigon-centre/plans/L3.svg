@@ -30,7 +30,7 @@
 <polygon points="1068.6,297.2 1076.5,297.2 1076.5,305.1 1068.6,305.1" fill="#596061" fill-opacity="1" stroke="none" stroke-width="1"/>
 <polygon points="1068.6,388.5 1076.5,388.5 1076.5,396.3 1068.6,396.3" fill="#596061" fill-opacity="1" stroke="none" stroke-width="1"/>
 <polygon points="1161.1,297.2 1169,297.2 1169,305.1 1161.1,305.1" fill="#596061" fill-opacity="1" stroke="none" stroke-width="1"/>
-<g><title>L3-01  BÙI  ·  cafe</title>
+<g><title>L3-01  MORIYUZU CAFÉ  ·  cafe</title>
 <polygon points="256.3,880.9 208.6,968.3 138.1,929.8 185.8,842.4" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="194.5,850.9 172.3,891.6 164.2,887.2 186.4,846.5" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="172.2,891.8 149.9,932.5 141.9,928.1 164.1,887.4" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -129,7 +129,7 @@
 <circle cx="616.9" cy="255.3" r="11.2" fill="#ba7646"/>
 <text x="616.9" y="259.40000000000003" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">06</text>
 </g>
-<g><title>L3-07  NỒI  ·  home</title>
+<g><title>L3-07  KOOK KRONIK  ·  home</title>
 <polygon points="792.7,277.7 680.9,277.7 680.9,178.9 792.7,178.9" fill="#586fb1" fill-opacity="0.21" stroke="#586fb1" stroke-width="1.6"/>
 <polygon points="790.1,187.8 737,187.8 737,180.7 790.1,180.7" fill="#586fb1" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="736.6,187.8 683.5,187.8 683.5,180.7 736.6,180.7" fill="#586fb1" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -162,7 +162,7 @@
 <circle cx="855.1" cy="228.3" r="11.2" fill="#586fb1"/>
 <text x="855.1" y="232.4" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">08</text>
 </g>
-<g><title>L3-09  MƠ ÊM  ·  bedding</title>
+<g><title>L3-09  AKEMORI LINEN  ·  bedding</title>
 <polygon points="1059.1,277.7 917.5,277.7 917.5,178.9 1059.1,178.9" fill="#586fb1" fill-opacity="0.21" stroke="#586fb1" stroke-width="1.6"/>
 <polygon points="1056.5,187.8 1011.3,187.8 1011.3,180.7 1056.5,180.7" fill="#586fb1" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="1010.9,187.8 965.7,187.8 965.7,180.7 1010.9,180.7" fill="#586fb1" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -817,7 +817,7 @@
 <text x="1482" y="49" fill="#153540" font-size="14" font-weight="700" text-anchor="start">USE</text>
 <text x="1482" y="366" fill="#153540" font-size="14" font-weight="700" text-anchor="start">UNIT INDEX</text>
 <text x="1482" y="401" fill="#236458" font-size="11" font-weight="700" text-anchor="start">01</text>
-<text x="1504" y="401" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">BÙI</text>
+<text x="1504" y="401" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">MORIYUZU CAFÉ</text>
 <text x="1482" y="426" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">02</text>
 <text x="1504" y="426" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">J!NX</text>
 <text x="1482" y="451" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">03</text>
@@ -829,11 +829,11 @@
 <text x="1482" y="526" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">06</text>
 <text x="1504" y="526" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">ĐỈNH</text>
 <text x="1482" y="551" fill="#586fb1" font-size="11" font-weight="700" text-anchor="start">07</text>
-<text x="1504" y="551" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">NỒI</text>
+<text x="1504" y="551" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">KOOK KRONIK</text>
 <text x="1482" y="576" fill="#586fb1" font-size="11" font-weight="700" text-anchor="start">08</text>
 <text x="1504" y="576" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">BÌNH</text>
 <text x="1482" y="601" fill="#586fb1" font-size="11" font-weight="700" text-anchor="start">09</text>
-<text x="1504" y="601" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">MƠ ÊM</text>
+<text x="1504" y="601" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">AKEMORI LINEN</text>
 <text x="1482" y="626" fill="#586fb1" font-size="11" font-weight="700" text-anchor="start">11</text>
 <text x="1504" y="626" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">VIÊN BI</text>
 <text x="1482" y="651" fill="#586fb1" font-size="11" font-weight="700" text-anchor="start">12</text>

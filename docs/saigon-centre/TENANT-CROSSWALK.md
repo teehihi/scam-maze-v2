@@ -318,3 +318,16 @@ These interpretations continue the earlier Modernista group on the [December Tak
 | B1-10 MƯA | HOI VAN | [Takashimaya’s Modernista in-store video at 1:04](https://www.youtube.com/watch?v=RDZzx16GBFM&t=64s). Warm wood, softer draped dresses and a blue accent differentiate the end bay. The real corner return is compressed into the existing game frontage. |
 
 The three marks are original raster artwork. Exterior sign, interior branding and staffed fixtures agree where present. The original shells, circulation and public materials stay in place.
+
+
+### L3 café and home concessions
+
+Relative positions and departments follow the [December Takashimaya L3 plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/L3-100.jpg), adapted to the fixed game bays.
+
+| Game bay | Original identity | Real branch and fit |
+| --- | --- | --- |
+| L3-01 BÙI | MORIYUZU CAFÉ | [Miyama’s Saigon Centre branch](https://shopping.saigoncentre.com.vn/en/store-directory/miyama-modern-tokyo-restaurant-cafe), [official menu](https://miyamacafe.com/menu/) and [branch lighting photographs](https://khangdyvenus.com/den-trang-tri-tai-quan-miyama-coffee.html) support the café use ahead of the eyewear gallery, pale oak, warm lattice lights, and composed desserts. The game compresses the route and does not reproduce the street view. |
+| L3-07 NỒI | KOOK KRONIK | [Kitchen Koncept L3 branch directions](https://kitchenkoncept.vn/huong-dan-tim-dia-chi-cac-chi-nhanh-kitchen-koncept) and [exact distributor branch photo](https://miir.com.vn/gioi-thieu) show warm joinery and visible stainless cookware. Bright pots, dark cast pans and cream enamel are placed inside the existing casework. |
+| L3-09 MƠ ÊM | AKEMORI LINEN | [Takashimaya’s Akemi L3 bedding collection](https://takashimaya-vn.com/en/akemi-tencel-campaign/) and the L3 household/bedding sequence support the use and placement. Soft woven linens and layered mock beds use the established fixtures, not a surveyed copy of the real shop. |
+
+Three original raster marks replace generic campaigns within the selected concessions. L3-08 BÌNH, neighbouring tenants, public circulation and architectural outlines are unchanged.

@@ -4,6 +4,7 @@ import { familySet, type FamilySet } from './familyGoods';
 import { clothingRail, sportsTable, sportsWindow, trainingWall } from './familySport';
 import { facesVoid, rotated, type Room, type Item } from './fit';
 import { form } from './forms';
+import { akemoriUnit, homeEditorialPanel, homeEditorialStock, isHomeEditorial, kookUnit } from './homeEditorial';
 import type { Bay } from './geometry';
 import type { Space } from './programme';
 
@@ -31,6 +32,15 @@ function row(c: Joinery, b: Bay, h: number, span: number, v: number, level: numb
     step = span / n;
   for (let j = 0; j < n; j++) {
     const u = (j - (n - 1) / 2) * step;
+    const editorial = c.s.id;
+    if (isHomeEditorial(editorial)) {
+      const group = (seed + (editorial === kookUnit ? level : level * 3) + j + (level % 2)) % 4;
+      const size = .90 + .04 * ((j + seed + level) % 3);
+      c.put(editorial+' stock '+group,(a)=>homeEditorialStock(a,editorial,group),
+        b,u,h,v,Math.min(step-.05,size),size,size);
+      c.a.shade(b,u,h-.008,v,Math.min(step,.92),.396,.38);
+      continue;
+    }
     const key = range(c.s, j, level, seed);
     const style = (Math.floor(j / 2) + seed + level) % 2;
     const size = 0.92 + 0.06 * ((j + seed * 3 + level) % 3);
@@ -50,14 +60,16 @@ function wall(c: Joinery, i: Item) {
   a.block(b, 0, y + 0.146, 0, w, 0.272, d - 0.034, st.cabinetry);
   const count = Math.max(1, Math.round(w / 1.835)),
     step = (w - 0.064) / count;
-  const crown = toys ? st.fascia : pine;
+  const editorial = isHomeEditorial(s.id);
+  const crown = toys || editorial ? st.fascia : pine;
   a.block(b, 0, y + 2.716, 0, w, 0.283, d, crown);
-  a.block(b, 0, y + 2.566, -d / 2 + 0.077, w, 0.016, 0.046, ribbon);
+  a.block(b, 0, y + 2.566, -d / 2 + 0.077, w, 0.016, 0.046, editorial ? st.lamp : ribbon);
   // Interrupt long runs of product with a signed alcove on alternate bays.
-  mill.print.sign(a, b, 0, y + 2.714, -d / 2 - 0.005, w - 0.142, 0.216, (s.id==='L3-41' || s.id==='L3-36' || s.id==='L3-37' || s.id==='L3-32' || s.id==='L3-02' || s.id==='L3-03' ? s.displayName ?? s.name : s.name), 0xffeed3, st.style);
+  if (editorial) mill.print.suppliedSign(s.id, a, b, 0, y + 2.715, -d / 2 - .005, .243);
+  else mill.print.sign(a, b, 0, y + 2.714, -d / 2 - 0.005, w - 0.142, 0.216, (s.id==='L3-41' || s.id==='L3-36' || s.id==='L3-37' || s.id==='L3-32' || s.id==='L3-02' || s.id==='L3-03' ? s.displayName ?? s.name : s.name), 0xffeed3, st.style);
   for (let j = 0; j <= count; j++) {
     const x = (j - count / 2) * step;
-    a.block(b, x, y + 1.419, 0, 0.062, 2.32, d, toys ? porcelain : oak);
+    a.block(b, x, y + 1.419, 0, 0.062, 2.32, d, editorial ? st.cabinetry : toys ? porcelain : oak);
     if (j === count) break;
     const center = x + step / 2;
     const seed = s.variant + i.number * 3 + j;
@@ -67,10 +79,15 @@ function wall(c: Joinery, i: Item) {
       if (accent && k > 1 && k < 4) continue;
       a.block(b, center, h - 0.019, -0.024, step - 0.061, 0.038, d - 0.093, st.top);
       a.block(b, center, h - 0.027, -d / 2 + 0.022, step - 0.061, 0.02, 0.018, st.trim);
-      a.block(b, center, h - 0.043, -d / 2 + 0.055, step - 0.109, 0.014, 0.027, ribbon);
+      a.block(b, center, h - 0.043, -d / 2 + 0.055, step - 0.109, 0.014, 0.027, editorial ? st.lamp : ribbon);
       if (k === 1 && accent) {
         a.block(b, center, h + 0.646, 0.123, step - 0.13, 1.275, 0.047, crown);
-        mill.print.poster(a, b, center, h + 0.646, 0.094, 0.78, 1.233, st.print + (i.number % 3));
+        if (editorial) {
+          // The original poster niche becomes the shop's own display. Fit the
+          // 3:1 artwork above actual stock instead of stretching it to portrait.
+          homeEditorialPanel(c,b,center,h+.88,.083,Math.min(.26,(step-.25)/3));
+          row(c,rotated(b,center,0,step),h,step-.095,-.065,k,seed+1);
+        } else mill.print.poster(a, b, center, h + 0.646, 0.094, 0.78, 1.233, st.print + (i.number % 3));
         continue;
       }
       row(c, rotated(b, center, 0, step), h, step - 0.095, -0.065, k, seed);
@@ -84,12 +101,13 @@ function cabinet(c: Joinery, i: Item) {
     w = b.width;
   const toys = s.use === 'toys',
     counter = i.kind === 'plinth';
+  const editorial = isHomeEditorial(s.id);
   const upper = counter ? 0.739 : toys ? 1.129 : 1.104;
   a.block(b, 0, y + 0.105, 0, w - 0.133, 0.184, d - 0.094, black);
   a.block(b, 0, y + (upper + 0.153) / 2, 0, w - 0.064, upper - 0.239, counter ? d - 0.083 : 0.051, st.cabinetry);
   for (const k of [-1, 1]) {
     const x = k * (w / 2 - 0.058);
-    a.block(b, x, y + (upper + 0.168) / 2, 0, 0.073, upper - 0.168, d - 0.036, toys ? st.fascia : oak);
+    a.block(b, x, y + (upper + 0.168) / 2, 0, 0.073, upper - 0.168, d - 0.036, editorial ? st.cabinetry : toys ? st.fascia : oak);
     a.block(b, x, y + (upper + 0.168) / 2, -d / 2 + 0.013, 0.043, upper - 0.189, 0.016, st.trim);
   }
   if (!counter) {
@@ -116,7 +134,7 @@ function cabinet(c: Joinery, i: Item) {
   // cap, including the opposite face of each double-sided aisle.
   if ((s.variant + i.number) % 3 === 0) {
     const riser = rotated(b, 0, 0, w * 0.754);
-    a.block(b, 0, y + upper + 0.064, 0, riser.width, 0.128, d * 0.54, toys ? st.fascia : oak);
+    a.block(b, 0, y + upper + 0.064, 0, riser.width, 0.128, d * 0.54, editorial ? st.cabinetry : toys ? st.fascia : oak);
     row(c, riser, y + upper + 0.128, riser.width - 0.053, 0, 4, i.number);
   } else {
     for (const k of [-1, 1]) {
@@ -124,21 +142,33 @@ function cabinet(c: Joinery, i: Item) {
       row(c, face, y + upper, w - 0.126, 0, 4, s.variant + i.number + k);
     }
   }
-  for (const k of [-1, 1]) a.block(b, 0, y + upper - 0.058, k * (d / 2 - 0.044), w - 0.171, 0.018, 0.036, ribbon);
+  for (const k of [-1, 1]) a.block(b, 0, y + upper - 0.058, k * (d / 2 - 0.044), w - 0.171, 0.018, 0.036, editorial ? st.lamp : ribbon);
+  if (s.id===kookUnit) {
+    // The existing timber-bin lip remains; a small maker label faces each aisle.
+    for (const k of [-1,1]){
+      const face=rotated(b,0,k*(d/2-.014),w,k===1?Math.PI:0);
+      homeEditorialPanel(c,face,0,y+upper-.104,0,.119);
+    }
+  }
 }
 
 function linen(c: Joinery, i: Item) {
-  const { a, y } = c,
+  const { a, y, s, st } = c,
     { b, depth: d } = i,
     w = b.width;
+  const editorial = s.id===akemoriUnit;
   const tone = i.number % 3;
-  const fabric = twill([0x506761, 0x8f6662, 0x858fa0][tone]);
-  const duvet = twill([0xeeebd9, 0xdfcec3, 0xe2dbd1][tone]);
-  const sheet = twill(0xf1ebdc);
+  const fabric = twill((editorial?[0x324e6a,0x7795a8,0x62758e]:[0x506761,0x8f6662,0x858fa0])[tone]);
+  const duvet = twill((editorial?[0xc2cdd3,0xd6d7cc,0xaebfc9]:[0xeeebd9,0xdfcec3,0xe2dbd1])[tone]);
+  const sheet = twill(editorial ? 0xf4f1e8 : 0xf1ebdc);
   const rx = w * 0.481,
     rz = (d - 0.174) * 0.498;
   const z = -0.078;
-  a.block(b, 0, y + 0.154, 0, w - 0.172, 0.261, d - 0.132, endgrain);
+  a.block(b, 0, y + 0.154, 0, w - 0.172, 0.261, d - 0.132, editorial ? st.cabinetry : endgrain);
+  if (editorial) {
+    homeEditorialPanel(c,b,0,y+.157,-(d-.132)/2,.123);
+    c.put('AKEMORI prepared linen '+tone,(kit)=>homeEditorialStock(kit,akemoriUnit,tone),b,0,y+.738,z-.657,.67,.54,.68);
+  }
   form(
     a,
     b,

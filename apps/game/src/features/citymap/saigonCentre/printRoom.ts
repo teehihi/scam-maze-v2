@@ -2,6 +2,7 @@ import recherieArt from './art/recherie-b1-06.png';
 import petalWardrobeArt from './art/petal-wardrobe-b1-07.png';
 import jovenaraArt from './art/jovenara-b1-08.png';
 import ovelaDenimArt from './art/ovela-denim-b1-09.png';
+import moriyuzuArt from './art/moriyuzu-cafe-l3-01.png';
 import hoiVanArt from './art/hoi-van-b1-10.png';
 import annaCoquelleArt from './art/anna-coquelle-b1-28.png';
 import mirrorCrateArt from './art/mirror-crate-b1-32.png';
@@ -21,6 +22,8 @@ import hazzleGolfArt from './art/photo-ref-l2-07.png';
 import oniStripeArt from './art/photo-ref-l2-25.png';
 import tourlisterArt from './art/row-l3-l3-04.png';
 import carryArt from './art/row-l3-l3-05.png';
+import kookKronikArt from './art/kook-kronik-l3-07.png';
+import akemoriLinenArt from './art/akemori-linen-l3-09.png';
 import mujoltArt from './art/row-l3-l3-31.png';
 import burkenArt from './art/row-l3-l3-32.png';
 import somTamArt from './art/l5-corridor-l5-13.png';
@@ -340,6 +343,8 @@ export function makePrintRoom(){
     'L2-25':logo(oniStripeArt,'ONI STRIPE',[1578,3506,126,42],[0,0,2172,724],'none',.46),
     'L3-04':logo(tourlisterArt,'AMERICAN TOURLISTER',[1182,3458,126,42],[0,0,2172,724],'none',.46),
     'L3-05':logo(carryArt,'A.CARRY',[1314,3458,126,42],[0,0,2172,724],'none',.46),
+    'L3-07':logo(kookKronikArt,'KOOK KRONIK',[184,2068,168,56],[0,0,2172,724],'none',.50),
+    'L3-09':logo(akemoriLinenArt,'AKEMORI LINEN',[184,2134,168,56],[0,0,2172,724],'none',.34),
     'L3-31':logo(mujoltArt,'MUJOLT',[1446,3458,126,42],[0,0,2172,724],'none',.46),
     'L3-32':logo(burkenArt,'BURKENSTEPS',[1578,3458,126,42],[0,0,2172,724],'none',.46),
     'L5-13':logo(somTamArt,'Som Tấm Thai',[1182,3410,126,42],[0,0,2172,724],'none',.52),
@@ -358,6 +363,7 @@ export function makePrintRoom(){
     'B2-14':logo(lot12B214,'',[784,4022,216,72],[0,0,2172,724],'none',.67),
     'B2-12':logo(lot12B212,'',[1040,4022,216,72],[0,0,2172,724],'none',.67),
     'B1-29':logo(lot11B129,'',[1808,3858,216,72],[0,0,2172,724],'none',.67),
+    'L3-01':logo(moriyuzuArt,'MORIYUZU CAFÉ',[1860,2164,150,50],[0,0,2172,724],'none',.59),
     'L3-02':logo(lot11L302,'',[528,3940,216,72],[0,0,2172,724],'none',.67),
     'L3-03':logo(lot11L303,'',[784,3940,216,72],[0,0,2172,724],'none',.67),
     'L2-38':logo(lot11L238,'',[1040,3940,216,72],[0,0,2172,724],'none',.67),
