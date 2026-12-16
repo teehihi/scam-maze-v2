@@ -149,8 +149,8 @@ export function mannequin(a: Atelier, style: number) {
   }
 }
 
-export function folded(a: Atelier, index: number, tailored = false) {
-  const sw = swatches[index % 4],
+export function folded(a: Atelier, index: number, tailored = false, palette?: readonly number[]) {
+  const sw = palette ?? swatches[index % 4],
     rng = random(index + 1);
   for (let j = 0; j < 3; j++) {
     const x = (j - 1) * 0.319;
@@ -175,8 +175,8 @@ export function folded(a: Atelier, index: number, tailored = false) {
 
 /** The model origin is the hanging bar, not the floor. One metre of rail
  * contains eight hangers with folded shoulders and shaped sleeve seams. */
-export function garmentsOnRail(a: Atelier, index: number, tailored = false) {
-  const sw = swatches[index % 4],
+export function garmentsOnRail(a: Atelier, index: number, tailored = false, palette?: readonly number[]) {
+  const sw = palette ?? swatches[index % 4],
     rng = random(index * 11 + 2);
   const jeans = index === 0;
   for (let i = 0; i < 8; i++) {

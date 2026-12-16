@@ -1,3 +1,4 @@
+import { isWestFashionUnit, westFashionCheckout, westFashionClothing, westFashionFeature, westFashionPlinth, westFashionRailMetal, westFashionRunway } from './westFashion';
 import { dsqubedDenimWall, dsqubedPlinth, dsqubedRunway, dsqubedUnit } from './dsqubed';
 import { leLoiBeautySign } from './tenantIdentity';
 import { rivageCabinetStock, rivagePilot, rivageUnit, rivageWall } from './rivageTravel';
@@ -76,6 +77,7 @@ export function cashDesk(c: Joinery, i: Item) {
     c.mill.print.suppliedSign(dsqubedUnit, a, b, 0, y + .50, faceZ - .017, h);
     return;
   }
+  if (isWestFashionUnit(c.s.id)) return westFashionCheckout(c, i, c.s.id);
   if (w > 1.45) {
     const u = -w * 0.37;
     const id = c.s.id;
@@ -90,6 +92,7 @@ export function cashDesk(c: Joinery, i: Item) {
   }
 }
 function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, len: number, r: number, level = 0) {
+  const west = use === 'fashion' && isWestFashionUnit(c.s.id) ? c.s.id : undefined;
   const n = Math.max(1, Math.round(len / 1.11)),
     w = len / n;
   for (let j = 0; j < n; j++) {
@@ -101,6 +104,11 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
     if (c.s.id === 'L3-50' && use === 'tech') {
       const edition = (r+level+j)%5;
       c.put('L3 camera kiosk stock '+edition,(a)=>cameraKioskStock(a,edition),b,x,h,v,scaleX,1,1);
+      continue;
+    }
+    if (west) {
+      c.put(`WEST folded ${west}/${style}`, kit=>folded(kit,style,false,westFashionClothing(west,style)),
+        b,x,h,v,scaleX,1,1);
       continue;
     }
     const travel = c.s.id === 'L1-09' && use === 'luggage';
@@ -126,13 +134,16 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
   }
 }
 function hanger(c: Joinery, b: Bay, h: number, v: number, w: number, style: number) {
+  const west = isWestFashionUnit(c.s.id) ? c.s.id : undefined;
+  const trim = west ? westFashionRailMetal(west) : c.st.trim;
   const n = Math.max(1, Math.round(w / 1.14)),
     size = w / n;
-  c.a.tube(locate(b, -w / 2, h, v), locate(b, w / 2, h, v), 0.019, c.st.trim, 7);
+  c.a.tube(locate(b, -w / 2, h, v), locate(b, w / 2, h, v), 0.019, trim, 7);
   for (let j = 0; j < n; j++) {
     const r = (style + Math.floor(j / 2)) % 4;
     const tailored = c.s.id === 'L1-21';
-    c.put((tailored?'GENT rail ':'clothes ') + r, (a) => garmentsOnRail(a,r,tailored), b,
+    const key = west ? `WEST rail ${west}/` : tailored ? 'GENT rail ' : 'clothes ';
+    c.put(key + r, (a) => garmentsOnRail(a,r,tailored,west ? westFashionClothing(west,r) : undefined), b,
       (j - (n - 1) / 2) * size, h, v, size, 1, 1);
   }
 }
@@ -142,10 +153,11 @@ function rail(c: Joinery, i: Item) {
     { a, y, st, s } = c,
     w = b.width;
   const h = s.use === 'kids' ? 1.29 : 1.571;
+  const trim = isWestFashionUnit(s.id) ? westFashionRailMetal(s.id) : st.trim;
   for (const k of [-1, 1]) {
     const u = k * (w / 2 - 0.054);
-    a.block(b, u, y + h / 2, 0, 0.035, h, 0.037, st.trim);
-    a.block(b, u, y + 0.07, 0, 0.033, 0.043, d * 0.76, st.trim);
+    a.block(b, u, y + h / 2, 0, 0.035, h, 0.037, trim);
+    a.block(b, u, y + 0.07, 0, 0.033, 0.043, d * 0.76, trim);
     for (const l of [-1, 1]) a.block(b, u, y + 0.044, l * d * 0.35, 0.053, 0.071, 0.061, black);
   }
   a.block(b, 0, y + 0.19, 0, w - 0.077, 0.063, d * 0.62, st.cabinetry);
@@ -203,7 +215,8 @@ function propsWall(c: Joinery, item: Item) {
   const columns = Math.max(1, Math.round(w / 1.58)),
     pitch = w / columns;
   const fill = s.id === 'L4-12' ? porcelainBay : s.id === 'L4-13' ? collectibleBay : undefined;
-  const upright = fill ? st.cabinetry : st.trim;
+  const west = isWestFashionUnit(s.id) ? s.id : undefined;
+  const upright = west ? westFashionRailMetal(west) : fill ? st.cabinetry : st.trim;
   for (let j = 0; j <= columns; j++) {
     const u = (j - columns * 0.5) * pitch;
     a.block(b, u, y + h * 0.5, 0, 0.046, h, d - 0.023, upright);
@@ -215,6 +228,10 @@ function propsWall(c: Joinery, item: Item) {
     const poster = pattern % 5 === 1 && use !== 'market' && use !== 'books' && w > 2.3;
     if (s.id === cnjUnit && i === 0 && col === 0) {
       cnjWallSign(a,p,y,p.width,d,c.mill);
+      continue;
+    }
+    if (poster && west) {
+      westFashionFeature(c, p, d, h, pattern, west);
       continue;
     }
     if (poster && s.id === 'L1-16') {
@@ -650,10 +667,12 @@ export function casework(c: Joinery, r: Room, i: Item) {
     case 'plinth':
     case 'sales':
       if (c.s.id === dsqubedUnit) return dsqubedPlinth(c, i);
+      if (c.s.id === 'L2-03' || c.s.id === 'L2-05') return westFashionPlinth(c, i, c.s.id);
       if(c.s.id===rivageUnit)return rivagePilot(c,i);
       if(c.s.id===xyzUnit)return xyzFeature(c,i);
       return displayIsland(c, i);
     case 'mannequin':
+      if (isWestFashionUnit(c.s.id)) return westFashionRunway(c, i, c.s.id);
       return c.s.id === dsqubedUnit ? dsqubedRunway(c, i) : runway(c, i);
     case 'screen': {
       if(c.s.id===lowlandsUnit)return lowlandsFence(a,i,y,true);

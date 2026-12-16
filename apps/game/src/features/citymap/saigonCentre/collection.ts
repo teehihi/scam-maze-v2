@@ -593,13 +593,13 @@ function arms(a: Atelier, style: number, offset: number, cloth: Skin, dress: boo
 }
 
 /** Six looks for the atrium-facing GENT vitrines. Feet share the y=0 datum. */
-export function windowModel(a: Atelier, style: number) {
+export function windowModel(a: Atelier, style: number, palette?: { body: number; trousers: number }) {
   const shift = offsets[style],
     offset = -shift * 0.62;
   const dress = style % 2 === 1;
-  const cloth = textile(collectionColours[style]);
+  const cloth = textile(palette?.body ?? collectionColours[style]);
   if (dress) skirt(a, style, shift, cloth);
-  legs(a, style, textile(style === 2 ? 0x3c3633 : style === 4 ? 0xd0bda4 : 0x182736), dress, shift);
+  legs(a, style, textile(palette?.trousers ?? (style === 2 ? 0x3c3633 : style === 4 ? 0xd0bda4 : 0x182736)), dress, shift);
   torso(a, style, shift, offset, cloth, dress);
   head(a, style, offset);
   arms(a, style, offset, cloth, dress);
