@@ -13,15 +13,17 @@ import {
   veneer,
   type Skin,
 } from './atelier';
-import { basin, coffeeMachine, tray } from './b2Dining';
+import { basin, tray } from './b2Dining';
 import { terminal, type Joinery } from './casework';
 import { menuCard } from './diningPrint';
 import { rotated, type Item } from './fit';
 import { form, leaf } from './forms';
+import { geloraBody, geloraCream, geloraFrame, geloraPanRack, geloraServewares } from './igelora';
 import type { Bay } from './geometry';
 import type { Deck } from './plan';
 import type { Space } from './programme';
 import type { Mill } from './studio';
+import { rootseonCard, rootseonCounter, rootseonFinish, rootseonUnit } from './rootseon';
 import { waveSoffit } from './sushiPlan';
 
 const root = axis(0, 0),
@@ -36,8 +38,9 @@ const juice = [0xe5a632, 0xad5e2b, 0xd88c5d, 0x9fab5c, 0xefaba1].map((rgb) => pa
 const glazing = glass(0xb6e9ec, 0.145);
 function colors(s: Space): [Skin, Skin] {
   if (s.use === 'bakery') return [veneer(0xa95932), paint(0x622817, Finish.enamel, 0.43)];
+  if (s.id === 'L5-18') return [geloraBody, geloraFrame];
   if (s.use === 'dessert') return [paint(0xe0aa9c, Finish.ceramic, 0.29), paint(0x682b46, Finish.enamel, 0.46)];
-  if (s.id === 'L5-16') return [veneer(0x925636), paint(0x563221, Finish.enamel, 0.45)];
+  if (s.id === rootseonUnit) return [rootseonFinish.maple, rootseonFinish.burgundy];
   return [jade, moss];
 }
 
@@ -52,7 +55,8 @@ export function marketFront(a: Atelier, d: Deck, s: Space, mill: Mill, fine: boo
   const c = low ? 0.65 : s.use === 'dessert' ? 2 : 0.612;
   const bottom = y + (low ? 2.42 : 2.65),
     span = w - 0.19;
-  const opal = s.use === 'dessert' ? light(0xffe8d8, 1.54) : amber;
+  const gelora = s.id === 'L5-18';
+  const opal = gelora ? light(0xe7fff4, 1.12) : s.use === 'dessert' ? light(0xffe8d8, 1.54) : amber;
   const height = 0.36,
     run = s.use === 'dessert' ? depth - 0.27 : s.use === 'tea' ? 0.993 : 1.24;
   const h = bottom + height;
@@ -72,9 +76,17 @@ export function marketFront(a: Atelier, d: Deck, s: Space, mill: Mill, fine: boo
   );
   for (const k of [-1, 1]) {
     const v = c - k * (run / 2 + 0.008);
-    mill.print.sign(a, b, 0, bottom + 0.178, v, w * 0.51, 0.273, s.id==='L5-17' ? 'BÁNH NGỌT' : s.name, 0xfff4d6, 3, 1.35, k < 0);
     const end = rotated(b, k * (span / 2 + 0.008), c, run, (k * Math.PI) / 2);
-    mill.print.sign(a, end, 0, bottom + 0.176, 0, run * 0.8, 0.203, s.id==='L5-17' ? 'BÁNH' : s.name, 0xfff3e6, 3, 1.75);
+    if (s.id === rootseonUnit) {
+      for (const u of [-w * .16, w * .16])
+        mill.print.suppliedSign(s.id, a, b, u, bottom + .18, v, .332, k < 0);
+      mill.print.suppliedSign(s.id, a, end, 0, bottom + .176, 0, .274);
+    } else {
+      if (!(gelora && mill.print.suppliedSign(s.id, a, b, 0, bottom + .18, v, .305, k < 0)))
+        mill.print.sign(a, b, 0, bottom + .178, v, w * .51, .273, s.id==='L5-17' ? 'BÁNH NGỌT' : s.name, 0xfff4d6, 3, 1.35, k < 0);
+      if (!(gelora && mill.print.suppliedSign(s.id, a, end, 0, bottom + .18, 0, .305)))
+        mill.print.sign(a, end, 0, bottom + .176, 0, run * .8, .203, s.id==='L5-17' ? 'BÁNH' : s.name, 0xfff3e6, 3, 1.75);
+    }
     for (const x of [-0.364, 0.364]) {
       const u = x * span;
       a.block(b, u, (back + h) / 2, c + k * run * 0.31, 0.033, back - h, 0.033, rail);
@@ -97,14 +109,29 @@ export function marketFront(a: Atelier, d: Deck, s: Space, mill: Mill, fine: boo
     const u = k * (span / 2 - 0.475),
       H = wide ? 0.83 : 0.98;
     a.block(b, u, bottom - H / 2, v, 0.536, H, 0.066, rail);
-    for (const face of [-1, 1])
-      menuCard(a, b, u, bottom - H / 2, v + face * 0.036, 0.492, H - 0.046, s.use, face > 0);
+    for (const face of [-1, 1]) {
+      if (!gelora) {
+        if (s.id === rootseonUnit)
+          rootseonCard(a, b, u, bottom - H / 2, v + face * .036, .492, H - .046, mill, face > 0);
+        else menuCard(a, b, u, bottom - H / 2, v + face * .036, .492, H - .046, s.use, face > 0);
+        continue;
+      }
+      const front = v + face * .036;
+      a.face(b, u, bottom - H / 2, front, .492, H - .046, geloraFrame, undefined, face > 0);
+      mill.print.suppliedSign(s.id, a, b, u, bottom - .206, front + face * .002, .14, face > 0);
+      const lines = k < 0 ? ['GELATO', 'SỮA • HẠT'] : ['SORBET', 'TRÁI CÂY'];
+      for (let j = 0; j < lines.length; j++) {
+        mill.print.sign(a, b, u, bottom - .431 - .114 * j, front + face * .004,
+          .397, j ? .055 : .09, lines[j], j ? 0xf5b8b7 : 0xffedd0, 3, .64, face > 0);
+      }
+    }
   }
   if (!wide) {
     const edge = rotated(b, span / 2 - 0.048, c, 0.81, Math.PI / 2);
     // A separate cut-out food graphic at the end of the suspended sign.
     a.block(edge, 0, bottom - 0.392, 0, 0.71, 0.802, 0.063, body);
-    menuCard(a, edge, 0, bottom - 0.397, -0.036, 0.646, 0.646, s.use, false, true);
+    if (s.id === rootseonUnit) rootseonCard(a, edge, 0, bottom - .397, -.036, .646, .646, mill);
+    else menuCard(a, edge, 0, bottom - 0.397, -0.036, 0.646, 0.646, s.use, false, true);
     a.block(edge, 0, bottom - 0.794, 0, 0.69, 0.023, 0.072, brass);
   }
 }
@@ -230,6 +257,7 @@ export function marketItem(c: Joinery, i: Item) {
   const pastry = s.use === 'bakery',
     tea = s.use === 'tea';
   const edge = -d / 2;
+  const gelora = s.id === 'L5-18';
   a.block(b, 0, y + 0.095, 0, w - 0.146, 0.162, d - 0.138, rail);
   form(
     a,
@@ -256,7 +284,7 @@ export function marketItem(c: Joinery, i: Item) {
       [0.012, w / 2, d / 2],
       [0.081, w / 2, d / 2],
     ],
-    solid,
+    s.id === rootseonUnit ? rootseonFinish.topWood : gelora ? geloraCream : solid,
     24,
     0.185,
   );
@@ -267,8 +295,9 @@ export function marketItem(c: Joinery, i: Item) {
       a.block(b, u, y + 0.525, t, 0.019, 0.736, 0.024, j % 3 === 0 ? bronze : cap);
     }
     a.block(b, 0, y + 0.909, t, w - 0.491, 0.026, 0.025, amber);
+    if (s.id === rootseonUnit) continue; // Plaque and artwork added on both sides by its counter finish.
     a.block(b, 0, y + 0.551, t + k * 0.019, 1.447, 0.353, 0.054, cap);
-    if (!(s.id==='L5-17' && !n && c.mill.print.suppliedSign(s.id,a,b,0,y+.553,t+k*.05,.309,k>0)))
+    if (!((gelora || (s.id==='L5-17' && !n)) && c.mill.print.suppliedSign(s.id,a,b,0,y+.553,t+k*.05,gelora ? .28 : .309,k>0)))
     c.mill.print.sign(
       a,
       b,
@@ -285,7 +314,15 @@ export function marketItem(c: Joinery, i: Item) {
     );
   }
   if (!n) terminal(a, b, -w * 0.185, top, -0.017);
-  else {
+  if (s.id === rootseonUnit) return rootseonCounter(c, i, top);
+  if (gelora) {
+    const x = (n ? -1 : 1) * w * .167;
+    caseGlass(a, b, x, top, 2.184, .726, .457);
+    geloraPanRack(a, b, x, top, !!n);
+    geloraServewares(a, b, n ? w * .281 : -w * .361, top, !!n);
+    return;
+  }
+  if (n) {
     const h = top + 0.021;
     a.block(b, w * 0.18, top + 0.01, -0.042, 1.043, 0.02, 0.413, oak);
     if (tea)
@@ -308,8 +345,8 @@ export function marketItem(c: Joinery, i: Item) {
         c.put('L5 fresh ' + k, (a) => produce(a, k), b, -0.106 + 0.411 * k, top, edge + 0.183, 0.872, 0.87, 0.855);
     } else {
       c.put(
-        s.id === 'L5-16' ? 'L5 coffee' : 'L5 sink',
-        s.id === 'L5-16' ? (a) => coffeeMachine(a, false) : basin,
+        'L5 sink',
+        basin,
         b,
         -0.836,
         top,

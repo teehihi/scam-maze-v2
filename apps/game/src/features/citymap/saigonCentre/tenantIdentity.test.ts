@@ -226,7 +226,7 @@ it('exports the two approved B2 units from batch 04 without moving or reseeding 
     ["B2-18","MẠCH","YUMAZAKI"],
   ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
   expect(rooms.find(s=>s.id==='B2-31')?.displayName).toBe('CHẢ');
-  expect(rooms.find(s=>s.id==='L5-16')?.displayName).toBe('NHÂN SÂM');
+  expect(rooms.find(s=>s.id==='L5-16')?.name).toBe('NHÂN SÂM');
 });
 
 it('exports the two approved L3 units from batch 04 without moving or reseeding either',()=>{
@@ -236,7 +236,7 @@ it('exports the two approved L3 units from batch 04 without moving or reseeding 
     ["L3-37","SỌC","FIVA"],
   ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
   expect(rooms.find(s=>s.id==='B2-31')?.displayName).toBe('CHẢ');
-  expect(rooms.find(s=>s.id==='L5-16')?.displayName).toBe('NHÂN SÂM');
+  expect(rooms.find(s=>s.id==='L5-16')?.name).toBe('NHÂN SÂM');
 });
 
 it('exports the two approved L5 units from batch 04 without moving or reseeding either',()=>{
@@ -246,7 +246,7 @@ it('exports the two approved L5 units from batch 04 without moving or reseeding 
     ["L5-26","TIÊU","PEPPER PUNCH"],
   ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
   expect(rooms.find(s=>s.id==='B2-31')?.displayName).toBe('CHẢ');
-  expect(rooms.find(s=>s.id==='L5-16')?.displayName).toBe('NHÂN SÂM');
+  expect(rooms.find(s=>s.id==='L5-16')?.name).toBe('NHÂN SÂM');
 });
 
 it('exports batch 05 meal, chocolate-counter and beauty-island identities without renaming XYZ GRANDSTEP',()=>{
@@ -277,8 +277,8 @@ it('exports the approved display identity for L4-12 and leaves existing neighbor
   const spaces=LEVELS.flatMap(level=>programme(level));
   expect(spaces.find(s=>s.id==='L4-12')).toMatchObject({name:'NHÀ',displayName:'QHOMIE'});
   expect(spaces.find(s=>s.id==='L4-13')?.displayName).toBe('PLOP MART');
-  expect(spaces.find(s=>s.id==='L5-16')?.displayName).toBe('NHÂN SÂM');
-  expect(spaces.find(s=>s.id==='L5-18')?.displayName).toBe('MÁT LẠNH');
+  expect(spaces.find(s=>s.id==='L5-16')?.name).toBe('NHÂN SÂM');
+  expect(spaces.find(s=>s.id==='L5-18')?.name).toBe('MÁT LẠNH');
   expect(spaces.find(s=>s.id==='L1-03')?.displayName).toBe('LOUIS VUITUOI');
 });
 
@@ -286,8 +286,8 @@ it('exports the approved display identity for L5-17 and leaves existing neighbor
   const spaces=LEVELS.flatMap(level=>programme(level));
   expect(spaces.find(s=>s.id==='L5-17')).toMatchObject({name:'MÂY HỒNG',displayName:'the 351F'});
   expect(spaces.find(s=>s.id==='L4-13')?.displayName).toBe('PLOP MART');
-  expect(spaces.find(s=>s.id==='L5-16')?.displayName).toBe('NHÂN SÂM');
-  expect(spaces.find(s=>s.id==='L5-18')?.displayName).toBe('MÁT LẠNH');
+  expect(spaces.find(s=>s.id==='L5-16')?.name).toBe('NHÂN SÂM');
+  expect(spaces.find(s=>s.id==='L5-18')?.name).toBe('MÁT LẠNH');
   expect(spaces.find(s=>s.id==='L1-03')?.displayName).toBe('LOUIS VUITUOI');
 });
 
@@ -295,8 +295,8 @@ it('exports the approved display identity for L1-02 and leaves existing neighbor
   const spaces=LEVELS.flatMap(level=>programme(level));
   expect(spaces.find(s=>s.id==='L1-02')).toMatchObject({name:'ESTELLE',displayName:'Christian Louboots'});
   expect(spaces.find(s=>s.id==='L4-13')?.displayName).toBe('PLOP MART');
-  expect(spaces.find(s=>s.id==='L5-16')?.displayName).toBe('NHÂN SÂM');
-  expect(spaces.find(s=>s.id==='L5-18')?.displayName).toBe('MÁT LẠNH');
+  expect(spaces.find(s=>s.id==='L5-16')?.name).toBe('NHÂN SÂM');
+  expect(spaces.find(s=>s.id==='L5-18')?.name).toBe('MÁT LẠNH');
   expect(spaces.find(s=>s.id==='L1-03')?.displayName).toBe('LOUIS VUITUOI');
 });
 
@@ -304,8 +304,8 @@ it('exports the approved display identity for L1-01 and leaves existing neighbor
   const spaces=LEVELS.flatMap(level=>programme(level));
   expect(spaces.find(s=>s.id==='L1-01')).toMatchObject({name:'CHÉRIE',displayName:'Chloué'});
   expect(spaces.find(s=>s.id==='L4-13')?.displayName).toBe('PLOP MART');
-  expect(spaces.find(s=>s.id==='L5-16')?.displayName).toBe('NHÂN SÂM');
-  expect(spaces.find(s=>s.id==='L5-18')?.displayName).toBe('MÁT LẠNH');
+  expect(spaces.find(s=>s.id==='L5-16')?.name).toBe('NHÂN SÂM');
+  expect(spaces.find(s=>s.id==='L5-18')?.name).toBe('MÁT LẠNH');
   expect(spaces.find(s=>s.id==='L1-03')?.displayName).toBe('LOUIS VUITUOI');
 });
 

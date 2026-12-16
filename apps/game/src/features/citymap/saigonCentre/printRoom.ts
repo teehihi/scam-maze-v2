@@ -3,6 +3,7 @@ import petalWardrobeArt from './art/petal-wardrobe-b1-07.png';
 import jovenaraArt from './art/jovenara-b1-08.png';
 import ovelaDenimArt from './art/ovela-denim-b1-09.png';
 import g2foldArt from './art/g2fold-b1-36.png';
+import igeloraArt from './art/igelora-l5-18.png';
 import skiffSiamArt from './art/skiff-siam-b2-37.png';
 import moriyuzuArt from './art/moriyuzu-cafe-l3-01.png';
 import hoiVanArt from './art/hoi-van-b1-10.png';
@@ -71,6 +72,7 @@ import lot09L511 from './art/lot09-l5-11-approved.png';
 import lot08L101 from './art/lot08-l1-01-approved.png';
 import lot08L102 from './art/lot08-l1-02-approved.png';
 import lot08L517 from './art/lot08-l5-17-approved.png';
+import rootseonArt from './art/rootseon-l5-16.png';
 import lot08L412 from './art/lot08-l4-12-approved.png';
 import lot07L226 from './art/lot07-l2-26-approved.png';
 import lot06L413 from './art/lot06-l4-13-approved.png';
@@ -407,7 +409,9 @@ export function makePrintRoom(){
     'L5-11':logo(lot09L511,'',[1616,3716,360,120],[0,0,2172,724],'none',.67),
     'L1-01':logo(lot08L101,'',[1216,3716,360,120],[0,0,2172,724],'none',.67),
     'L1-02':logo(lot08L102,'',[816,3716,360,120],[0,0,2172,724],'none',.67),
+    'L5-16':logo(rootseonArt,'ROOTSEON',[1908,2526,102,34],[0,0,2172,724],'none',.46),
     'L5-17':logo(lot08L517,'',[416,3716,360,120],[0,0,2172,724],'none',.67),
+    'L5-18':logo(igeloraArt,'iGELORA',[540,2194,90,30],[0,0,2172,724],'none',.51),
     'L4-12':logo(lot08L412,'',[16,3716,360,120],[0,0,2172,724],'none',.67),
     'L2-26':logo(lot07L226,'',[1616,3572,360,120],[0,0,2172,724],'none',.67),
     'L4-13':logo(lot06L413,'',[1216,3572,360,120],[0,0,2172,724],'none',.67),

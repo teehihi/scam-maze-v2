@@ -415,3 +415,13 @@ Both game rooms keep their floor layout, entrances and public routes.
 | B2-37 THUYỀN | SKIFF SIAM | The [mall directory](https://shopping.saigoncentre.com.vn/en/store-directory) lists Boat Noodle at B2-03/04; the [exact branch build gallery](https://vietfoundation.com.vn/vi/boat-noodlesaigon-centre) and [exact branch interior and dishes](https://www.vinaspot.com/en/eat/boat-noodle-bangkok-saigon-centre) support warm timber, booths, small dark-broth Thai noodles and grilled skewers. The game room uses the existing THUYỀN fixtures, not the real numbered lease. |
 
 The redesigns distinguish queue service from seated dining and do not alter doors, circulation or neighbouring CAY.
+
+
+### L5 ginseng tea and gelato kiosks
+
+| Game bay | Original identity | Branch evidence and fit |
+| --- | --- | --- |
+| L5-16 NHÂN SÂM | ROOTSEON | [Saigon Centre’s Ginseng House directory](https://shopping.saigoncentre.com.vn/en/store-directory/ginseng-house) locates the real Korean-ginseng retailer at L5-K6. The [Ginseng House tea listing](https://uat.scj.vn/tra-ca-phe/11876-9761-tra-sam-han-quoc-korean-ginseng-tea-3g50-goi.html) supports tea sachets and retail gifts. The game adapts this product category at its two original tea-island counters; no exact branch photograph or health claim is made. |
+| L5-18 MÁT LẠNH | iGELORA | The [Saigon Centre Lê Lợi branch listing](https://shopeefood.vn/ho-chi-minh/igelato-saigon-centre-le-loi) places iGelato on L5; the [mall’s 2025 event](https://shopping.saigoncentre.com.vn/en/happening/japan-festival-booths-1) confirms the gelato product, not a current permanent lease. The game adapts the public-facing dessert island for handcrafted gelato and fruit sorbet; flavours and visual identity are original, no current real kiosk number claimed. |
+
+The existing public aisles and L5-17 the 351F are unchanged.
