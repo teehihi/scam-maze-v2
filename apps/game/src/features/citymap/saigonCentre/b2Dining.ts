@@ -1,3 +1,4 @@
+import { chatefraisBackbar, chatefraisService, chatefraisTray, chatefraisUnit } from './chatefrais';
 import { azukiSoraFace, azukiSoraMenuBkg, azukiSoraPans, azukiSoraUnit } from './azukiSora';
 import { annomCafeUnit, annomCounter, annomCup, annomMenu } from './annom';
 import { lowlandsBarTrim, lowlandsBarWood, lowlandsChair, lowlandsCounter, lowlandsCup, lowlandsMenu, lowlandsUnit } from './lowlands';
@@ -25,6 +26,7 @@ import type { Deck } from './plan';
 import type { Use } from './programme';
 import { b2FixtureBrand } from './tenantIdentity';
 import { skiffBackbar, skiffBackPlank, skiffBackTile, skiffLantern, skiffSeatFabric, skiffSeatWood, skiffTableSet, skiffUnit } from './skiffSiam';
+import { trufavoBackbar, trufavoBackPlank, trufavoBackTile, trufavoHob, trufavoMise, trufavoPendant, trufavoSeatFabric, trufavoSeatWood, trufavoTableSet, trufavoUnit } from './trufavo';
 
 const b0 = axis(0, 0);
 const oak = veneer(0xb67944),
@@ -38,9 +40,9 @@ const red = paint(0x9c2c15, Finish.enamel, 0.23),
 const cane = paint(0xb57e54, Finish.fabric, 0.74);
 const inks = [0x8d3021, 0x445f4e, 0x603829, 0x354146, 0xd59c63];
 
-function chair(a: Atelier, type: number, skiff = false) {
-  const tone = skiff ? skiffSeatWood : [oak, walnut, beech, black, walnut][type % 5];
-  const cloth = skiff ? skiffSeatFabric : paint(inks[type % 5], Finish.fabric, 0.74);
+function chair(a: Atelier, type: number, skiff = false, trufavo = false) {
+  const tone = trufavo ? trufavoSeatWood : skiff ? skiffSeatWood : [oak, walnut, beech, black, walnut][type % 5];
+  const cloth = trufavo ? trufavoSeatFabric : skiff ? skiffSeatFabric : paint(inks[type % 5], Finish.fabric, 0.74);
   const curved = type % 2 === 0;
   for (const k of [-1, 1]) {
     for (const j of [-1, 1]) {
@@ -73,7 +75,7 @@ function chair(a: Atelier, type: number, skiff = false) {
       0.102 + 0.151 * Math.sin((i * Math.PI) / 8),
     ];
     for (let j = 0; j < 8; j++) {
-      a.quad(bend(j, 0.697), bend(j + 1, 0.697), bend(j + 1, 0.888), bend(j, 0.888), type === 0 && !skiff ? cane : cloth);
+      a.quad(bend(j, 0.697), bend(j + 1, 0.697), bend(j + 1, 0.888), bend(j, 0.888), type === 0 && !skiff && !trufavo ? cane : cloth);
       a.tube(bend(j, 0.892), bend(j + 1, 0.892), 0.021, tone, 5, 0.021, false);
     }
   } else {
@@ -82,11 +84,11 @@ function chair(a: Atelier, type: number, skiff = false) {
     if (type === 1) a.block(b0, 0, 0.72, 0.205, 0.342, 0.238, 0.061, cloth);
   }
 }
-function seatBooth(a: Atelier, type: number, skiff = false) {
-  const cloth = skiff ? skiffSeatFabric : paint(inks[type % 5], Finish.fabric, 0.63);
-  a.box(0, 0.206, 0, 1.733, 0.415, 0.516, skiff ? skiffSeatWood : walnut);
+function seatBooth(a: Atelier, type: number, skiff = false, trufavo = false) {
+  const cloth = trufavo ? trufavoSeatFabric : skiff ? skiffSeatFabric : paint(inks[type % 5], Finish.fabric, 0.63);
+  a.box(0, 0.206, 0, 1.733, 0.415, 0.516, trufavo ? trufavoSeatWood : skiff ? skiffSeatWood : walnut);
   a.box(0, 0.428, 0, 1.828, 0.161, 0.571, cloth);
-  a.box(0, 0.681, 0.229, 1.85, 0.81, 0.184, skiff ? skiffBackPlank : walnut);
+  a.box(0, 0.681, 0.229, 1.85, 0.81, 0.184, trufavo ? trufavoBackPlank : skiff ? skiffBackPlank : walnut);
   for (let i = 0; i < 8; i++) {
     const x = (i - 3.5) * 0.224;
     form(
@@ -188,6 +190,7 @@ function plates(c: Joinery, i: Item) {
     { a, y, st, s } = c;
   const booth = i.kind === 'booth';
   const skiff = s.id===skiffUnit;
+  const trufavo = s.id===trufavoUnit;
   const tone = s.variant % 5;
   const table = rotated(b, 0, booth ? -0.028 : 0, 1.31);
   const dark = s.use === 'grill' || s.use === 'sushi';
@@ -205,15 +208,15 @@ function plates(c: Joinery, i: Item) {
   }
   for (const k of [-1, 1]) {
     if (booth && k === 1) {
-      c.put((skiff?'SKIFF SIAM timber booth ':'B2 banquette ') + tone, (a) => seatBooth(a, tone, skiff), b, 0, y, 0.681);
+      c.put((trufavo?'TRUFAVO upholstered booth ':skiff?'SKIFF SIAM timber booth ':'B2 banquette ') + tone, (a) => seatBooth(a, tone, skiff, trufavo), b, 0, y, 0.681);
       continue;
     }
     const count = round ? 1 : 2;
     for (let j = 0; j < count; j++) {
       const u = count === 1 ? 0 : (j - 0.5) * 0.699;
       c.put(
-        (skiff?'SKIFF SIAM timber chair ':s.id===lowlandsUnit?'B2 lowlands chair ':'B2 chair ') + tone,
-        (a) => s.id===lowlandsUnit?lowlandsChair(a,tone):chair(a,tone,skiff),
+        (trufavo?'TRUFAVO bistro chair ':skiff?'SKIFF SIAM timber chair ':s.id===lowlandsUnit?'B2 lowlands chair ':'B2 chair ') + tone,
+        (a) => s.id===lowlandsUnit?lowlandsChair(a,tone):chair(a,tone,skiff,trufavo),
         table,
         u,
         y,
@@ -227,9 +230,15 @@ function plates(c: Joinery, i: Item) {
     }
   }
   const service = round || s.use === 'bakery' ? 2 : s.use === 'noodles' ? 0 : s.use === 'sushi' ? 1 : dark ? 3 : 4;
-  if (skiff) {
+  if (trufavo) {
+    const edit=i.number%3;
+    c.put('TRUFAVO pasta service '+edit,(kit)=>trufavoTableSet(kit,edit),table,0,y+.793,0);
+  } else if (skiff) {
     const edit=i.number%3;
     c.put('SKIFF SIAM boat-noodle service '+edit,(kit)=>skiffTableSet(kit,edit),table,0,y+.793,0);
+  } else if (s.id === chatefraisUnit) {
+    const taste = i.number % 2;
+    c.put('CHÂTEFRAIS plated shortcake '+taste, kit=>chatefraisService(kit,taste), table,0,y+.793,0);
   } else if (s.id === annomCafeUnit) {
     const ht=y+.789;
     annomCup(c,table,-.149,ht,.083);
@@ -259,7 +268,8 @@ function plates(c: Joinery, i: Item) {
     const h = c.soffit - y;
     const bottom = 2.025 + ((i.number + s.variant) % 3) * 0.117;
     a.round(x, y + (bottom + h) / 2, z, 0.011, h - bottom, black, 5);
-    if(skiff) skiffLantern(a,table,y+bottom-.01);
+    if(trufavo) trufavoPendant(a,table,y+bottom-.01);
+    else if(skiff) skiffLantern(a,table,y+bottom-.01);
     else {
       a.round(x, y + bottom + 0.077, z, 0.242, 0.18, st.trim, 12, 0.082);
       a.round(x, y + bottom - 0.02, z, 0.151, 0.058, light(0xffdf9f, 2.56), 11);
@@ -460,6 +470,10 @@ function displayFood(c: Joinery, i: Item) {
     c.mill.print.starducks(a,b,0,y+h*.535,edge-.068,.30);
     for (let j = 0; j < 3; j++) starducksCup(c,b,w*.5-.85+j*.17,height,.19);
     c.mill.print.sign(a,b,w*.5-1.14,y+h*.535,edge-.026,1.55,.164,'NHẬN ĐỒ UỐNG',0xffefd3,3,.4);
+  } else if (s.id === chatefraisUnit) {
+    // Mount the plaque on the original slatted front rather than behind it.
+    a.block(b,0,y+h*.536,edge-.027,1.27,.363,.032,st.fascia);
+    c.mill.print.suppliedSign(s.id,a,b,0,y+h*.537,edge-.045,.319);
   } else if (catinat) {
     a.block(b,0,y+h*.535,edge-.037,1.17,.406,.051,walnut);
     c.mill.print.catinat(a,b,0,y+h*.535,edge-.068,.369);
@@ -486,6 +500,14 @@ function displayFood(c: Joinery, i: Item) {
       continue;
     }
     for (let j = 0; j < n; j++) {
+      if (s.id === chatefraisUnit) {
+        // Same three refrigerated shelves; original iced layer cakes, sponge
+        // slices and labeled takeaway sleeves instead of the generic trays.
+        const pick=t===0?(j%2):t===1?(j%3+2):(j%2?5:4);
+        c.put('CHÂTEFRAIS chilled rack '+pick,kit=>chatefraisTray(kit,pick),
+          b,u+(j-(n-1)*.5)*step,base+.023,v+depth*.51,Math.min(1.06,step*.91),.91,.95);
+        continue;
+      }
       const style = pastry ? (j + i.number + t + s.variant) % 3 : s.use === 'sushi' ? 3 : rice ? 4 : 5;
       if (rabbits && t===0) {
         const tx=u+(j-(n-1)/2)*step;
@@ -615,21 +637,22 @@ function barKit(c: Joinery, i: Item) {
   const sweet = s.use === 'cafe' || s.use === 'dessert' || s.use === 'bakery' || s.use === 'tea';
   const hot = s.use === 'grill' || s.use === 'dining' || s.use === 'noodles';
   const skiff = s.id===skiffUnit;
+  const trufavo = s.id===trufavoUnit;
   const wooden = s.use === 'sushi' || sweet;
   const top = wooden ? st.top : nickel;
   const height = y + 0.942;
   const slats = Math.max(3, Math.round(w / 0.653));
-  a.block(b, 0, y + 0.464, 0, w, 0.891, d - 0.055, skiff ? skiffBackPlank : wooden ? walnut : steelPan);
+  a.block(b, 0, y + 0.464, 0, w, 0.891, d - 0.055, trufavo ? trufavoBackPlank : skiff ? skiffBackPlank : wooden ? walnut : steelPan);
   a.block(b, 0, height - 0.03, 0, w, 0.06, d, top);
   a.block(b, 0, y + 0.068, 0, w - 0.051, 0.132, d - 0.022, black);
-  a.block(b, 0, y + 1.643, d / 2 - 0.033, w, 1.449, 0.066, skiff ? skiffBackTile : sweet ? paint(0x245647, Finish.ceramic, 0.31) : tile);
+  a.block(b, 0, y + 1.643, d / 2 - 0.033, w, 1.449, 0.066, trufavo ? trufavoBackTile : skiff ? skiffBackTile : sweet ? paint(0x245647, Finish.ceramic, 0.31) : tile);
   const bulk = Math.min(c.soffit - y - 0.19, 3.42);
   a.block(b, 0, y + (bulk + 2.34) * 0.5, 0.071, w, bulk - 2.34, d - 0.236, st.cabinetry);
   a.block(b, 0, y + 2.317, 0.033, w, 0.046, d - 0.094, st.trim);
   a.block(b, 0, y + 2.273, -d * 0.306, w - 0.045, 0.034, 0.071, st.lamp);
   for (let j = 0; j < slats; j++) {
     const u = ((j - (slats - 1) * 0.5) * w) / slats;
-    a.block(b, u, y + 0.493, -d / 2 + 0.027, w / slats - 0.014, 0.711, 0.056, skiff ? skiffSeatWood : wooden ? st.cabinetry : nickel);
+    a.block(b, u, y + 0.493, -d / 2 + 0.027, w / slats - 0.014, 0.711, 0.056, trufavo ? trufavoSeatWood : skiff ? skiffSeatWood : wooden ? st.cabinetry : nickel);
     a.block(b, u, y + 0.772, -d / 2 - 0.013, 0.243, 0.028, 0.041, steelPan);
     a.block(b, u, y + 0.689, -d / 2 - 0.005, w / slats - 0.033, 0.017, 0.013, steelPan);
   }
@@ -642,7 +665,8 @@ function barKit(c: Joinery, i: Item) {
     const coffeeBar = (s.use === 'cafe' || s.use === 'tea') && j === 0;
     if (hob) {
       const style = (s.variant + j) % 2;
-      c.put('B2 range ' + style, (a) => brothLine(a, style), b, u, height, 0, pitch * 0.895, 1, 1);
+      if (trufavo) c.put('TRUFAVO two-pan cookline '+style,(a)=>trufavoHob(a,style),b,u,height,0,Math.min(1,pitch*.85),1,1);
+      else c.put('B2 range ' + style, (a) => brothLine(a, style), b, u, height, 0, pitch * 0.895, 1, 1);
       const rh = y + 2.13;
       a.block(b, u, rh + 0.127, 0, pitch - 0.021, 0.218, d, nickel);
       a.block(b, u, rh - 0.016, -0.051, pitch - 0.051, 0.069, d - 0.074, steelPan);
@@ -672,7 +696,8 @@ function barKit(c: Joinery, i: Item) {
     } else if (j === n - 1) c.put('B2 bar basin', basin, b, u, height, 0);
     else {
       const style = (s.variant + j) % 3;
-      c.put('B2 jar ' + style, (a) => stackKitchen(a, style), b, u, height, 0.021, pitch * 0.82);
+      if (trufavo) c.put('TRUFAVO open mise '+style,(a)=>trufavoMise(a,style),b,u,height,.014,Math.min(1,pitch*.85),1,1);
+      else c.put('B2 jar ' + style, (a) => stackKitchen(a, style), b, u, height, 0.021, pitch * 0.82);
       a.block(b, u, height + 0.014, -0.239, pitch - 0.191, 0.028, 0.162, wooden ? oak : ceramic);
     }
     for (let k = 0; k < 2; k++) {
@@ -762,6 +787,8 @@ function barKit(c: Joinery, i: Item) {
     lowlandsMenu(a,b,y,d,i.number,c.mill);
   } else if (s.id === starducksUnit) {
     if ((i.number % 2) === 0) starducksMenu(a,b,y,d,c.mill);
+  } else if (trufavo) {
+    trufavoBackbar(c,i);
   } else if (skiff) {
     skiffBackbar(c,i);
   } else if (w > 3.23) {
@@ -802,7 +829,7 @@ export function b2FoodItem(d: Deck, i: Item) {
 export function b2Dining(c: Joinery, i: Item) {
   switch (i.kind) {
     case 'kitchen':
-      return barKit(c, i);
+      return c.s.id===chatefraisUnit ? chatefraisBackbar(c,i) : barKit(c, i);
     case 'table':
     case 'booth':
       return plates(c, i);

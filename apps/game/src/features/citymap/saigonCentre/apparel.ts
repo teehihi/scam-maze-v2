@@ -18,6 +18,32 @@ const spruce = paint(0x1b413d, Finish.enamel, 0.365),
 const cloth = (rgb: number) => paint(rgb, Finish.textile, 0.74);
 const cream = paint(0xf5eedc, Finish.enamel, 0.36);
 const white = cloth(0xf6f3e7);
+
+const marivekkaUnit = 'L2-51';
+const marivekkaName = 'MARIVEKKA';
+const marivekkaDyes = [cloth(0xe4522c), cloth(0x9a2152), cloth(0xe58d49), cloth(0x602044), cloth(0x42122e)];
+// Five asymmetric cut-paper petals with triangular folds, not a repeated soft-edged poppy print.
+function marivekkaPetals(a: Atelier, map: (u: number, v: number) => ReturnType<typeof locate>, variant = 0) {
+  for (let i = 0; i < 5; i++) {
+    const theta = i * Math.PI * 2 / 5 + (variant ? -0.49 : 0.37);
+    const span = [0.79, 0.93, 0.71, 0.86, 0.68][i];
+    const point = (u: number, v: number) => map(u*Math.cos(theta)-v*Math.sin(theta),u*Math.sin(theta)+v*Math.cos(theta));
+    a.quad(point(.12,-.035),point(span*.55,-.23),point(span,-.04),point(span*.53,.09),marivekkaDyes[(i+variant)%4]);
+    a.quad(point(.12,-.035),point(span*.53,.09),point(span*.86,.21),point(span*.39,.23),marivekkaDyes[(i+1+variant)%4]);
+  }
+  a.quad(map(-.13,-.035),map(0,-.15),map(.14,.023),map(-.02,.14),marivekkaDyes[4]);
+}
+function marivekkaCloth(a: Atelier, b: Bay, u: number, y: number, v: number, w: number, h: number, inside = false) {
+  a.face(b,u,y,v,w,h,cream,undefined,inside);
+  for (const [dx,dy,r,variant] of [[-.13,.26,.38,0],[.14,-.14,.36,1],[-.24,-.34,.23,0]] as const)
+    marivekkaPetals(a,(x,s)=>locate(b,u+(dx+x*r)*w,y+(dy+s*r*.70)*h,v+(inside?.002:-.002)),variant);
+}
+function marivekkaLabel(print: PrintRoom, a: Atelier, b: Bay, u: number, y: number, v: number, w: number, h: number,
+  text: string, rgb = 0xfff8e6, style = 0, glow = 1.27, inside = false) {
+  if (!print.suppliedSign(marivekkaUnit,a,b,u,y,v,Math.min(h,w/3),inside))
+    print.sign(a,b,u,y,v,w,h,text,rgb,style,glow,inside);
+}
+
 const root = axis(0, 0);
 const dyes = [
   [0x353439, 0x4c4751, 0x715c56, 0xc59172, 0xf7d5bb, 0xf7eace, 0xe9bb8a],
@@ -29,7 +55,7 @@ const dyes = [
 /** One visible folded shoulder and skirt per hanger, gathered at the
  * waist. The end garments face into the aisle, with button placket and
  * contrast facings. No plane of pre-printed fabric crosses the fixtures. */
-function drape(a: Atelier, b: Bay, colour: Skin, length: number, long: boolean, hero: boolean, pattern: number) {
+function drape(a: Atelier, b: Bay, colour: Skin, length: number, long: boolean, hero: boolean, pattern: number, branded = false) {
   const hem = long ? 0.265 : 0.219;
   const at = (k: number, q: number, side: number, z: number) => {
     const levels = [
@@ -63,7 +89,9 @@ function drape(a: Atelier, b: Bay, colour: Skin, length: number, long: boolean, 
           at(k, r, side, 0),
           at(k + 1, r, side, 0),
           at(k + 1, l, side, 0),
-          k === 0 && hero && pattern === 3 ? white : colour,
+          branded && k < 2 && Math.abs((j - 6) + (k ? side : -side)) <= 4
+            ? marivekkaDyes[(Math.floor(j/3)+k+pattern)%marivekkaDyes.length]
+            : k === 0 && hero && pattern === 3 ? white : colour,
           [l, k, r, k + 1],
         );
       }
@@ -110,8 +138,8 @@ export function hangingRange(a: Atelier, palette: number) {
     );
   }
 }
-function heroTop(a: Atelier, palette: number) {
-  drape(a, root, cloth(dyes[palette][2]), palette === 3 ? 1.225 : 0.94, palette === 3, true, palette);
+function heroTop(a: Atelier, palette: number, branded = false) {
+  drape(a, root, branded ? cloth(0xe9dfc8) : cloth(dyes[palette][2]), palette === 3 ? 1.225 : 0.94, palette === 3, true, palette, branded);
 }
 
 function rail(c: Joinery, i: Item, sen: boolean) {
@@ -144,9 +172,12 @@ function rail(c: Joinery, i: Item, sen: boolean) {
   a.block(b, face, y + ht, 0.09, 0.77, 0.052, 0.049, trim);
   a.block(b, face, y + ht, 0.036, 0.046, 0.046, 0.224, trim);
   const tone = sen ? 3 : n === 0 ? 1 : 2;
-  c.put('Show piece ' + tone, (a) => heroTop(a, tone), b, face, y + ht, -0.028);
+  const branded = c.s.id === marivekkaUnit && n < 2;
+  c.put((branded ? 'MARIVEKKA sample ' : 'Show piece ') + tone, (a) => heroTop(a, tone, branded), b, face, y + ht, -0.028);
   a.block(b, face, y + ht + 0.131, 0.008, 0.713, 0.212, 0.06, high);
-  print.sign(a, b, face, y + ht + 0.133, -0.027, 0.625, 0.169, c.s.name, 0xfff2da, 1, 1.03);
+  if (c.s.id === marivekkaUnit)
+    marivekkaLabel(print,a,b,face,y+ht+.133,-.027,.625,.169,marivekkaName,0xfff2da,1,1.03);
+  else print.sign(a, b, face, y + ht + 0.133, -0.027, 0.625, 0.169, c.s.name, 0xfff2da, 1, 1.03);
   a.shade(b, (start + end) * 0.5, y + 0.186, 0, end - start + 0.19, 0.716, 0.53);
 }
 function card(c: Joinery, b: Bay, x: number, h: number, v: number, width: number, sen: boolean) {
@@ -156,7 +187,9 @@ function card(c: Joinery, b: Bay, x: number, h: number, v: number, width: number
   } = c;
   a.block(b, x, h + 0.094, v, width, 0.188, 0.035, sen ? spruce : red);
   a.block(b, x, h + 0.013, v, width + 0.026, 0.026, 0.111, satin);
-  print.sign(a, b, x, h + 0.105, v - 0.02, width - 0.032, 0.121, sen ? 'S E N' : 'D Á N G', 0xfff4e8, 1, 1.035);
+  if (c.s.id === marivekkaUnit)
+    marivekkaLabel(print,a,b,x,h+.105,v-.02,width-.032,.121,marivekkaName,0xfff4e8,1,1.035);
+  else print.sign(a, b, x, h + 0.105, v - 0.02, width - 0.032, 0.121, sen ? 'S E N' : 'D Á N G', 0xfff4e8, 1, 1.035);
 }
 
 /** A low runway for the looks at the two outer department corners. The
@@ -196,7 +229,17 @@ function runway(c: Joinery, i: Item, sen: boolean) {
     );
   }
   const x = right * (w / 2 - 0.416);
-  lightBox(a, b, x, plinth + 1.257, 0.19, 0.78, 1.283, sen ? 'SEN' : 'DÁNG', ink, sen ? 'SEN' : 'DÁNG');
+  if (c.s.id === marivekkaUnit) {
+    // Both visible faces of the old freestanding poster, reprinted without adding to its frame.
+    const centre = plinth + 1.257;
+    a.block(b,x,centre,.19,.78,1.283,.076,ink);
+    a.block(b,x,centre,.19,.73,1.233,.081,milk);
+    for (const inside of [false,true]) {
+      const v = .19+(inside?.042:-.042);
+      marivekkaCloth(a,b,x,centre,v,.711,1.214,inside);
+      marivekkaLabel(print,a,b,x,centre-.428,v+(inside?.005:-.005),.65,.16,marivekkaName,0x243241,1,.48,inside);
+    }
+  } else lightBox(a, b, x, plinth + 1.257, 0.19, 0.78, 1.283, sen ? 'SEN' : 'DÁNG', ink, sen ? 'SEN' : 'DÁNG');
   for (const k of [-1, 1]) {
     a.block(b, x + k * 0.339, plinth + 0.321, 0.19, 0.035, 0.642, 0.036, sen ? satin : ink);
     a.block(b, x + k * 0.34, plinth + 0.031, 0.19, 0.105, 0.062, 0.301, ink);
@@ -228,8 +271,11 @@ function runway(c: Joinery, i: Item, sen: boolean) {
     a.block(b, k * (w / 2 - 0.081), plinth + 1.076, 0.337, 0.043, 2.152, 0.046, sen ? satin : ink);
   a.block(b, 0, head, 0.337, w - 0.111, 0.053, 0.044, sen ? satin : ink);
   a.block(b, x, head, 0.314, 0.853, 0.318, 0.089, fill);
-  print.sign(a, b, x, head, 0.265, 0.746, 0.204, c.s.name, 0xffeac4, 1, 1.19);
-  print.sign(a, b, x, head, 0.364, 0.746, 0.204, c.s.name, 0xffeac4, 1, 1.19, true);
+  for (const inside of [false,true]) {
+    const v = inside ? .364 : .265;
+    if (c.s.id === marivekkaUnit) marivekkaLabel(print,a,b,x,head,v,.746,.204,marivekkaName,0xffeac4,1,1.19,inside);
+    else print.sign(a,b,x,head,v,.746,.204,c.s.name,0xffeac4,1,1.19,inside);
+  }
   a.halo(b, 0, head - 0.192, 0.282, w * 0.736, 0.393, 0xffc899, 0.121);
 }
 
@@ -294,11 +340,17 @@ function islandSpine(c: Joinery, i: Item, sen: boolean) {
     a.block(f, 0, y + 0.104, -0.06, w, 0.184, 0.034, trim);
     const x = w * 0.197;
     if (k > 0) a.block(f, x, y + 1.403, -0.062, 1.186, 2.151, 0.036, mirror);
-    else silkPanel(a, f, x, y + 1.406, sen);
+    else if (c.s.id === marivekkaUnit) {
+      a.block(f,x,y+1.406,-.072,1.318,1.944,.045,ink);
+      a.block(f,x,y+1.406,-.096,1.265,1.888,.019,milk);
+      a.block(f,x,y+1.406,-.106,1.222,1.848,.012,cream);
+      marivekkaCloth(a,f,x,y+1.406,-.114,1.21,1.832);
+    } else silkPanel(a, f, x, y + 1.406, sen);
     for (let j = 0; j < 9; j++)
       a.block(f, -w * 0.407 + j * 0.115, y + 1.357, -0.062, 0.046, 1.714, 0.038, sen ? oak : chestnut);
     a.block(f, -x, y + 1.474, -0.091, w * 0.391, 0.438, 0.026, fill);
-    print.sign(a, f, -x, y + 1.474, -0.109, w * 0.356, 0.282, sen ? 'S E N' : 'D Á N G', 0xffeedd, 1, 1.16);
+    if (c.s.id === marivekkaUnit) marivekkaLabel(print,a,f,-x,y+1.474,-.109,w*.356,.282,marivekkaName,0xffeedd,1,1.16);
+    else print.sign(a, f, -x, y + 1.474, -0.109, w * 0.356, 0.282, sen ? 'S E N' : 'D Á N G', 0xffeedd, 1, 1.16);
     a.block(f, 0, y + 2.554, -0.06, w, 0.027, 0.034, milk);
   }
 }
@@ -409,7 +461,10 @@ export function apparelFront(a: Atelier, d: Deck, s: Space, print: PrintRoom, fi
     metal = sen ? satin : ink;
   const gantry = rotated(b, 0, 0.787, w);
   const head = y + 3.121;
-  floatingSign(a, gantry, d.soffit, head, sen ? 2.317 : 3.06, 0.49, sen ? 'S E N' : 'D Á N G', print, colour);
+  if (s.id === marivekkaUnit) {
+    const brandedPrint = { ...print, sign: (...args: Parameters<PrintRoom['sign']>) => marivekkaLabel(print,...args) };
+    floatingSign(a,gantry,d.soffit,head,3.06,.49,marivekkaName,brandedPrint,colour);
+  } else floatingSign(a, gantry, d.soffit, head, sen ? 2.317 : 3.06, 0.49, sen ? 'S E N' : 'D Á N G', print, colour);
   if (!fine) return;
   a.rug(b, 0, y + 0.015, s.depth / 2, w, s.depth, veneer(sen ? 0xba8b5a : 0xc29a68));
   for (const k of [-1, 1]) {
@@ -432,7 +487,8 @@ export function apparelFront(a: Atelier, d: Deck, s: Space, print: PrintRoom, fi
   for (const k of [-1, 1]) {
     const side = rotated(b, k * (w / 2 - 0.049), v, s.depth, (k * Math.PI) / 2);
     a.block(side, 0, head + 0.026, 0, 1.61, 0.343, 0.081, colour);
-    print.sign(a, side, 0, head + 0.026, -0.045, 1.433, 0.26, s.name, 0xffecd6, 1, 1.24);
+    if (s.id === marivekkaUnit) marivekkaLabel(print,a,side,0,head+.026,-.045,1.433,.26,marivekkaName,0xffecd6,1,1.24);
+    else print.sign(a, side, 0, head + 0.026, -0.045, 1.433, 0.26, s.name, 0xffecd6, 1, 1.24);
     a.block(side, 0, head - 0.154, 0, 1.591, 0.018, 0.054, milk);
   }
 }

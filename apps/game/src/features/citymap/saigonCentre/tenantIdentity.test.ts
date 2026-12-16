@@ -225,7 +225,7 @@ it('exports the two approved B2 units from batch 04 without moving or reseeding 
     ["B2-36","BÒ ĐỎ","MEAT & MATE"],
     ["B2-18","MẠCH","YUMAZAKI"],
   ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
-  expect(rooms.find(s=>s.id==='B2-31')?.displayName).toBe('CHẢ');
+  expect(rooms.find(s=>s.id==='B2-31')?.name).toBe('CHẢ');
   expect(rooms.find(s=>s.id==='L5-16')?.name).toBe('NHÂN SÂM');
 });
 
@@ -235,7 +235,7 @@ it('exports the two approved L3 units from batch 04 without moving or reseeding 
     ["L3-36","MỊN","GIORDANOVA LADIES"],
     ["L3-37","SỌC","FIVA"],
   ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
-  expect(rooms.find(s=>s.id==='B2-31')?.displayName).toBe('CHẢ');
+  expect(rooms.find(s=>s.id==='B2-31')?.name).toBe('CHẢ');
   expect(rooms.find(s=>s.id==='L5-16')?.name).toBe('NHÂN SÂM');
 });
 
@@ -245,7 +245,7 @@ it('exports the two approved L5 units from batch 04 without moving or reseeding 
     ["L5-25","SUMI","GYU SIZZLE"],
     ["L5-26","TIÊU","PEPPER PUNCH"],
   ]) expect(rooms.find(s=>s.id===id)).toMatchObject({id,name,displayName});
-  expect(rooms.find(s=>s.id==='B2-31')?.displayName).toBe('CHẢ');
+  expect(rooms.find(s=>s.id==='B2-31')?.name).toBe('CHẢ');
   expect(rooms.find(s=>s.id==='L5-16')?.name).toBe('NHÂN SÂM');
 });
 

@@ -448,7 +448,7 @@
 <circle cx="906.7" cy="765.2" r="11.2" fill="#236458"/>
 <text x="906.7" y="769.3000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">30</text>
 </g>
-<g><title>B2-31  CHẢ  ·  dining</title>
+<g><title>B2-31  TRUFAVO  ·  dining</title>
 <polygon points="1095,636.4 1095,801.9 973.6,801.9 973.6,636.4" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="985.3,639.7 985.3,719 976.1,719 976.1,639.7" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="985.3,719.3 985.3,798.6 976.1,798.6 976.1,719.3" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -470,7 +470,7 @@
 <circle cx="1034.3" cy="719.2" r="11.2" fill="#236458"/>
 <text x="1034.3" y="723.3000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">31</text>
 </g>
-<g><title>B2-32  BÁNH  ·  bakery</title>
+<g><title>B2-32  CHÂTEFRAIS  ·  bakery</title>
 <polygon points="1150.6,729.6 1150.6,635.2 1221.1,635.2 1221.1,729.6" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="1209.4,726.3 1209.4,682.5 1218.6,682.5 1218.6,726.3" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="1209.4,682.3 1209.4,638.5 1218.6,638.5 1218.6,682.3" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -732,9 +732,9 @@
 <text x="1482" y="1101" fill="#236458" font-size="11" font-weight="700" text-anchor="start">30</text>
 <text x="1504" y="1101" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">LOWLANDS COFFEE</text>
 <text x="1482" y="1126" fill="#236458" font-size="11" font-weight="700" text-anchor="start">31</text>
-<text x="1504" y="1126" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CHẢ</text>
+<text x="1504" y="1126" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">TRUFAVO</text>
 <text x="1629" y="401" fill="#236458" font-size="11" font-weight="700" text-anchor="start">32</text>
-<text x="1651" y="401" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">BÁNH</text>
+<text x="1651" y="401" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CHÂTEFRAIS</text>
 <text x="1629" y="426" fill="#236458" font-size="11" font-weight="700" text-anchor="start">33</text>
 <text x="1651" y="426" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">KEM</text>
 <text x="1629" y="451" fill="#236458" font-size="11" font-weight="700" text-anchor="start">34</text>
