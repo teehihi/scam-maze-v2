@@ -55,7 +55,7 @@ export class CanopyProjection {
       return sampleLeaf.x * smoothstep(.025, .32, sampleLeaf.y * uCanopyRay.z - y);
     }
   `;
-  private alpha?: Uint8Array;
+  private readonly masks: Uint8Array[] = [];
   private sampled: unknown;
   private ox = 0;
   private oz = 0;
@@ -99,7 +99,22 @@ export class CanopyProjection {
 
   setAlpha(mask: Uint8Array) {
     if (mask.length !== SOURCE * SOURCE) throw new RangeError("Expected 96 × 96 canopy coverage");
-    this.alpha = mask;
+    // A single projected texel can span several source leaves. Average
+    // alpha coverage in advance instead of picking a different tiny gap
+    // every time an almost edge-on plane traverses a sample centre.
+    this.masks.length = 0;
+    this.masks.push(mask);
+    for (let n = SOURCE; n > 12; n /= 2) {
+      const smaller = new Uint8Array(n * n / 4);
+      for (let j = 0, k = 0; j < n; j += 2) {
+        for (let i = 0; i < n; i += 2) {
+          const p = j * n + i;
+          smaller[k++] = (mask[p] + mask[p+1] + mask[p+n] + mask[p+n+1] + 2) >> 2;
+        }
+      }
+      this.masks.push(smaller);
+      mask = smaller;
+    }
   }
 
   begin(left: number, top: number, span: number, dx: number, dz: number) {
@@ -125,8 +140,8 @@ export class CanopyProjection {
   }
 
   project(shape: TreeShape): boolean {
-    if (!this.alpha || !shape.cards.length) return false;
-    for (const card of shape.cards) this.leaves(card, this.alpha);
+    if (!this.masks.length || !shape.cards.length) return false;
+    for (const card of shape.cards) this.leaves(card);
     for (const limb of shape.limbs) this.branch(limb);
     return true;
   }
@@ -168,7 +183,7 @@ export class CanopyProjection {
     this.marked = true;
   }
 
-  private leaves(c: LeafCard, alpha: Uint8Array) {
+  private leaves(c: LeafCard) {
     const { x: dx, y: dz } = this.ray;
     const cx = (c.x - this.ox + c.y * dx) * this.scale;
     const cz = (c.z - this.oz + c.y * dz) * this.scale;
@@ -179,6 +194,13 @@ export class CanopyProjection {
     if (cx + w < 0 || cz + h < 0 || cx - w > SIDE || cz - h > SIDE) return;
     const det = ax * bz - az * bx;
     if (Math.abs(det) < 2) return;
+    // Choose by the actual size of the plane. Basing this on its
+    // projection would switch levels as the sun passes overhead.
+    const span = this.scale * Math.sqrt(Math.hypot(
+      c.uy * c.vz - c.uz * c.vy, c.uz * c.vx - c.ux * c.vz, c.ux * c.vy - c.uy * c.vx,
+    ));
+    const level = span < 12 ? 3 : span < 24 ? 2 : span < 48 ? 1 : 0;
+    const alpha = this.masks[level], size = SOURCE >> level;
     const du = bz / det, dv = -az / det;
     const left = first(cx - w), right = last(cx + w), bottom = last(cz + h);
     for (let j = first(cz - h); j <= bottom; ++j) {
@@ -186,10 +208,10 @@ export class CanopyProjection {
       let v = (left + .5 - cx) * dv + (j + .5 - cz) * ax / det;
       for (let i = left; i <= right; ++i, u += du, v += dv) {
         if (Math.abs(u) >= .5 || Math.abs(v) >= .5) continue;
-        const fx = Math.max(0, (u + .5) * SOURCE - .5), fy = Math.max(0, (v + .5) * SOURCE - .5);
+        const fx = Math.max(0, (u + .5) * size - .5), fy = Math.max(0, (v + .5) * size - .5);
         const sx = Math.floor(fx), sy = Math.floor(fy);
-        const stepX = sx < SOURCE - 1 ? 1 : 0;
-        const k = sy * SOURCE + sx, next = sy < SOURCE - 1 ? k + SOURCE : k;
+        const stepX = sx < size - 1 ? 1 : 0;
+        const k = sy * size + sx, next = sy < size - 1 ? k + size : k;
         const pu = fx - sx, pv = fy - sy;
         const coverage = (1 - pv) * ((1 - pu) * alpha[k] + pu * alpha[k + stepX])
           + pv * ((1 - pu) * alpha[next] + pu * alpha[next + stepX]);

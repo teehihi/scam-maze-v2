@@ -32,6 +32,25 @@ describe("filtered sun through the native planes", () => {
     expect(pixel(field,4,-.5)[0]).toBe(0);
   });
 
+  it("integrates sub-texel leaf coverage without blocking an entire shadow sample", () => {
+    const field = new CanopyProjection();
+    const fine = Uint8Array.from({ length: 96 * 96 }, (_, i) => i % 2 ? 255 : 0);
+    field.setAlpha(fine);
+    const m = new Matrix4().makeRotationX(-Math.PI/2).setPosition(4, 4, 0);
+    for (const slope of [-1, -.97, -.91]) {
+      field.begin(-32, -32, 64, slope, 0);
+      field.project({ cards: [leafCard(m)], limbs: [] });
+      field.end();
+      expect(pixel(field, 4 + slope * 4, 0)[0]).toBe(112);
+    }
+    field.setAlpha(new Uint8Array(96 * 96));
+    field.begin(-32, -32, 64, -1, 0);
+    field.project(shape);
+    field.end();
+    expect(field.hasLeaves).toBe(false);
+    field.texture.dispose();
+  });
+
   it("compounds transmittance through layers, follows sun, and clears a vacated tile", () => {
     const field = new CanopyProjection();
     field.setAlpha(mask);
