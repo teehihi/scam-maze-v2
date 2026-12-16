@@ -2,6 +2,7 @@ import { sunwinkScheme, sunwinkUnit } from './sunwinkStudio';
 import { dynaireScheme, dynaireUnit } from './dynaire';
 import { tachHourScheme, tachHourUnit } from './tachHour';
 import { fairwayScheme, fairwayUnit } from './fairwayLine';
+import { arcadeSpecialistScheme, isArcadeSpecialist } from './arcadeSpecialists';
 import { b1AtelierScheme, isB1Atelier } from './b1FashionAteliers';
 import { waveBrushScheme, waveBrushUnit } from './waveBrush';
 import { marlowScheme, marlowUnit } from './marlowJunction';
@@ -214,6 +215,7 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
   if (id === jellyHopUnit) return jellyHopScheme(s);
   if (id === tachHourUnit) return tachHourScheme(s);
   if (id === fairwayUnit) return fairwayScheme(s);
+  if(isArcadeSpecialist(id)) return arcadeSpecialistScheme(s,id);
   if (isB1Atelier(id)) return b1AtelierScheme(s,id);
   if (id === waveBrushUnit) return waveBrushScheme(s);
   if (id === prismEditUnit) return prismEditScheme(s);

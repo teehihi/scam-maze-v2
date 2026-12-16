@@ -1,4 +1,5 @@
 import { tamotrekItem } from './tamotrek';
+import { isArcadeSpecialist } from './arcadeSpecialists';
 import { mirukoItem } from './mirukoHouse';
 import { kapsumiItem } from './kapsumi';
 import { yamareiItem, yamareiUnit } from './yamareiKeys';
@@ -433,6 +434,8 @@ function lounge(c: Joinery, i: Item) {
 }
 
 export function familyCase(c: Joinery, r: Room, i: Item) {
+  // These two Level 3 concessions use their tenant stock on all existing fitting positions.
+  if (isArcadeSpecialist(r.s.id)) return casework(c,r,i);
   if (tamotrekItem(c,i)) return;
   if (mirukoItem(c,i)) return;
   if (kapsumiItem(c,i)) return;

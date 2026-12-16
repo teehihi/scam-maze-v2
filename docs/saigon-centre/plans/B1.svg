@@ -213,7 +213,7 @@
 <circle cx="565" cy="662.4" r="11.2" fill="#637e8a"/>
 <text x="565" y="666.5" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">17</text>
 </g>
-<g><title>B1-18  DA  ·  bags</title>
+<g><title>B1-18  SABLUME  ·  bags</title>
 <polygon points="708.4,609.5 637.8,609.5 637.8,542.3 708.4,542.3" fill="#637e8a" fill-opacity="0.21" stroke="#637e8a" stroke-width="1.6"/>
 <polygon points="707.3,607.7 674.2,607.7 674.2,597.1 707.3,597.1" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="674.2,544.1 707.3,544.1 707.3,554.7 674.2,554.7" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -223,7 +223,7 @@
 <circle cx="673.1" cy="575.9" r="11.2" fill="#637e8a"/>
 <text x="673.1" y="580" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">18</text>
 </g>
-<g><title>B1-19  DẠO  ·  shoes</title>
+<g><title>B1-19  CLARROW  ·  shoes</title>
 <polygon points="708.4,626.3 708.4,698.5 637.8,698.5 637.8,626.3" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
 <polygon points="706.6,627.4 706.6,661.3 696,661.3 696,627.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="639.6,661.3 639.6,627.4 650.2,627.4 650.2,661.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -624,9 +624,9 @@
 <text x="1482" y="751" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">17</text>
 <text x="1504" y="751" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">MỘC</text>
 <text x="1482" y="776" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">18</text>
-<text x="1504" y="776" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">DA</text>
+<text x="1504" y="776" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">SABLUME</text>
 <text x="1482" y="801" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">19</text>
-<text x="1504" y="801" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">DẠO</text>
+<text x="1504" y="801" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CLARROW</text>
 <text x="1482" y="826" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">20</text>
 <text x="1504" y="826" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">LOOMFIVE</text>
 <text x="1482" y="851" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">21</text>

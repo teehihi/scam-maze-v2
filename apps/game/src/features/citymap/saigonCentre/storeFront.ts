@@ -497,6 +497,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       threadwingMark(mill.print,a,b,0,upper,sign*.137,span-.16,.382,sign>0);
       continue;
     }
+    if((s.id==='B1-18'||s.id==='B1-19') && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.38,sign>0)) continue;
     if(s.id===legumiUnit){
       legumiMark(mill.print,a,b,0,upper,sign*.137,span-.14,.378,sign>0);
       continue;
