@@ -37,6 +37,7 @@ import sorinArt from './art/sushi-sorin-l5-06.png';
 import ichibowlArt from './art/verified-l5-05.png';
 import asanomoriArt from './art/asanomori-l5-07.png';
 import boteyoriArt from './art/boteyori-l5-08.png';
+import tamonariArt from './art/tamonari-udon-l5-21.png';
 import rimoraArt from './art/photo-ref-l1-09.png';
 import parLonaArt from './art/photo-ref-l2-06.png';
 import hazzleGolfArt from './art/photo-ref-l2-07.png';
@@ -45,9 +46,12 @@ import tourlisterArt from './art/row-l3-l3-04.png';
 import carryArt from './art/row-l3-l3-05.png';
 import hurovaArt from './art/hurova-press-l3-08.png';
 import kookKronikArt from './art/kook-kronik-l3-07.png';
+import jenPelloArt from './art/jen-pello-l3-22.png';
 import kivaferArt from './art/kivafer-l3-20.png';
 import norikasaArt from './art/norikasa-l3-19.png';
 import casiqoArt from './art/casiqo-l3-17.png';
+import blokoniqArt from './art/blokoniq-l3-24.png';
+import balimiuArt from './art/balimiu-kids-l3-25.png';
 import koluverraArt from './art/koluverra-l3-06.png';
 import akemoriLinenArt from './art/akemori-linen-l3-09.png';
 import mujoltArt from './art/row-l3-l3-31.png';
@@ -389,8 +393,11 @@ export function makePrintRoom(){
     'L3-18':extraLogo(wilvexArt,'WILVEX TENNIS',12,[0,0,2172,724],.55),
     'L3-17':extraLogo(casiqoArt,'CASIQO',13,[0,0,2172,724],.62),
     'L3-19':extraLogo(norikasaArt,'NORIKASA',0,[0,0,2172,724],.59),
+    'L3-24':extraLogo(blokoniqArt,'BLOKONIQ',17,[0,0,2172,724],.57),
+    'L3-25':extraLogo(balimiuArt,'BALIMIU KIDS',18,[0,0,2172,724],.56),
     'L2-51':extraLogo(marivekkaArt,'MARIVEKKA',8,[0,0,2172,724],.58),
     'L3-20':extraLogo(kivaferArt,'KIVAFER',10,[0,0,2172,724],.63),
+    'L3-22':extraLogo(jenPelloArt,'JEN PELLO',16,[0,0,2172,724],.55),
     'B1-06':logo(recherieArt,'RECHÉRIE',[16,2632,252,84],[0,0,2172,724],'none',.58),
     'B1-07':logo(petalWardrobeArt,'PETAL WARDROBE',[1476,2636,240,80],[0,0,2172,724],'none',.58),
     'B1-08':logo(jovenaraArt,'JOVENARA',[1118,2492,198,66],[0,0,2172,724],'none',.58),
@@ -418,6 +425,7 @@ export function makePrintRoom(){
     'L5-06':logo(sorinArt,'SUSHI SORIN',[1768,2316,150,50],[0,0,2172,724],'none',.63),
     'L5-07':logo(asanomoriArt,'ASANOMORI',[276,2634,138,46],[0,0,2172,724],'none',.48),
     'L5-08':extraLogo(boteyoriArt,'BOTEYORI',9,[0,0,2172,724],.63),
+    'L5-21':extraLogo(tamonariArt,'TAMONARI UDON',15,[0,0,2172,724],.62),
     'L1-09':logo(rimoraArt,'RIMORA',[1182,3506,126,42],[0,0,2172,724],'none',.46),
     'L2-06':logo(parLonaArt,'PAR & LONA',[1314,3506,126,42],[0,0,2172,724],'none',.46),
     'L2-07':logo(hazzleGolfArt,'HAZZLE GOLF',[1446,3506,126,42],[0,0,2172,724],'none',.46),

@@ -2,6 +2,7 @@ import { dinerChair } from './chairPlan';
 import { sorinTableCloth, sorinUnit } from './sushiSorin';
 import { asanomoriCover, asanomoriGlobe, asanomoriUnit } from './asanomori';
 import { boteyoriCloth, boteyoriPendant, boteyoriTableTop, boteyoriUnit, boteyoriWood } from './boteyori';
+import { tamonariCloth, tamonariPendant, tamonariUnit, tamonariWood } from './tamonari';
 import { diningCeiling } from './diningFront';
 import {
   type Atelier,
@@ -172,7 +173,9 @@ function lantern(a: Atelier, b: Bay, h: number, drop: number, grill: boolean) {
 function table(c: Joinery, i: Item) {
   const { a, y, s, st } = c,
     { b, number: n } = i;
-  const asanomori = s.id === asanomoriUnit, boteyori = s.id === boteyoriUnit;
+  const asanomori = s.id === asanomoriUnit, boteyori = s.id === boteyoriUnit, tamonari = s.id===tamonariUnit;
+  const wood = tamonari ? tamonariWood : boteyori ? boteyoriWood : undefined;
+  const cover = tamonari ? tamonariCloth : boteyori ? boteyoriCloth : undefined;
   const grill = s.use === 'grill',
     booth = i.kind === 'booth',
     tone = asanomori ? 0 : (s.variant + (booth ? 1 : 0)) % 3;
@@ -199,21 +202,21 @@ function table(c: Joinery, i: Item) {
     16,
     0.32,
   );
-  a.block(b, 0, top - 0.083, 0, 1.283, 0.045, 0.712, asanomori || boteyori ? st.cabinetry : walnut);
-  if (booth) c.put(boteyori ? 'BOTEYORI timber booth' : 'L5 booth ' + tone, (a) => wallSeat(a, tone, boteyori ? boteyoriCloth : undefined, boteyori ? boteyoriWood : undefined), b, 0, floor, 0.709);
+  a.block(b, 0, top - 0.083, 0, 1.283, 0.045, 0.712, asanomori || boteyori || tamonari ? st.cabinetry : walnut);
+  if (booth) c.put(tamonari ? 'TAMONARI UDON moss booth' : boteyori ? 'BOTEYORI timber booth' : 'L5 booth ' + tone, (a) => wallSeat(a,tone,cover,wood), b, 0, floor, 0.709);
   for (const k of [-1, 1]) {
     for (const m of [-1, 1]) {
       if (!(booth && k === 1)) {
         const { u, v, angle } = dinerChair(n, m, k);
         const sorin=s.id===sorinUnit;
-        c.put(boteyori ? 'BOTEYORI leather chair' : sorin ? 'SUSHI SORIN coral chair' : 'L5 chair ' + tone,
-          a => slingSeat(a,tone,boteyori?boteyoriCloth:sorin?sorinTableCloth:undefined,boteyori?boteyoriWood:undefined), b,u,floor,v,1,1,1,angle);
+        c.put(tamonari ? 'TAMONARI UDON moss chair' : boteyori ? 'BOTEYORI leather chair' : sorin ? 'SUSHI SORIN coral chair' : 'L5 chair ' + tone,
+          a => slingSeat(a,tone,cover??(sorin?sorinTableCloth:undefined),wood), b,u,floor,v,1,1,1,angle);
       }
       if (asanomori) {
         const u=m*.398, v=k*.209;
         asanomoriCover(c,b,u,top,v,(n+(k>0?1:0)+(m>0?1:0))%3);
         if (k<0 && m>0 && n%3===0) meal(c,b,0,top,0,.014,0);
-      } else if (boteyori && k<0 && m>0) {
+      } else if ((boteyori || tamonari) && k<0 && m>0) {
         meal(c,b,.389,top,-.179,.092,n%3);
       } else if (k < 0 && m > 0 && n % 3 === 0) {
         if (s.use === 'dining') meal(c, b, 0, top + (s.id === 'L5-12' ? 0.035 : 0), 0, 0.014, n);
@@ -245,6 +248,7 @@ function table(c: Joinery, i: Item) {
   }
   if (asanomori) asanomoriGlobe(a,b,y+diningCeiling,n);
   else if (boteyori) boteyoriPendant(a,b,y+diningCeiling,n);
+  else if (tamonari) tamonariPendant(a,b,y+diningCeiling);
   else lantern(a, b, y + diningCeiling, 1.103 + 0.051 * (n % 3), grill);
 }
 export function diningRoom(c: Joinery, r: Room, i: Item) {

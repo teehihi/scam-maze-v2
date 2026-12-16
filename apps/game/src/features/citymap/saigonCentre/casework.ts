@@ -407,7 +407,21 @@ function showcase(c: Joinery, item: Item) {
     a.block(b, x, y + h - 0.141, 0, w / n - 0.107, 0.041, 0.126, st.lamp);
     if (style === 2) {
       const width = Math.min(1.18, w / n - 0.087);
-      c.mill.print.poster(a, b, x, y + 1.68, d * 0.318, width, 2.37, st.print);
+      if (s.id === 'L3-36' || s.id === 'L3-37') {
+        // Replace only these two tenant-owned prints; the shared NẾP campaign remains intact.
+        const athletic = s.id === 'L3-37', centre = y + 1.68, face = d * 0.318;
+        const field = paint(athletic ? 0xc8d0d4 : 0x29272a, Finish.enamel, .63);
+        const trim = paint(athletic ? 0x304a63 : 0x74664d, Finish.enamel, .54);
+        a.face(b, x, centre, face, width, 2.37, field);
+        for (const side of [-1, 1]) {
+          a.face(b, x, centre + side * 0.94, face - .002, width * .82, athletic ? .028 : .014, trim);
+        }
+        const markY = centre + .045;
+        if (!c.mill.print.suppliedSign(s.id,a,b,x,markY,face-.004,Math.min(.34,width*.86/3))) {
+          c.mill.print.sign(a,b,x,markY,face-.004,width*.85,.189,s.displayName ?? s.name,
+            athletic ? 0x122d49 : 0xf8efdb,athletic ? 3 : 1,.44);
+        }
+      } else c.mill.print.poster(a, b, x, y + 1.68, d * 0.318, width, 2.37, st.print);
     } else if (s.use === 'shoes') {
       for (let j = 0; j < 4; j++) {
         const level = y + 0.491 + j * 0.482;

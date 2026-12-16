@@ -20,6 +20,7 @@ import { menuCard } from './diningPrint';
 import { sorinBackplate, sorinMeal, sorinTill, sorinUnit } from './sushiSorin';
 import { asanomoriCover, asanomoriMenu, asanomoriUnit } from './asanomori';
 import { boteyoriBackbar, boteyoriCard, boteyoriFlatTop, boteyoriMeal, boteyoriPrep, boteyoriUnit } from './boteyori';
+import { tamonariBackbar, tamonariBlancher, tamonariCard, tamonariMeal, tamonariPrep, tamonariUnit } from './tamonari';
 import { rotated, type Item } from './fit';
 import { form, leaf } from './forms';
 import type { Bay } from './geometry';
@@ -206,6 +207,7 @@ export function meal(c: Pick<Joinery, 'put' | 's'>, b: Bay, u: number, h: number
     n = (order + c.s.variant) % 3;
   if(c.s.id===sorinUnit) return sorinMeal(c,b,u,h,v,yaw,order);
   if(c.s.id===boteyoriUnit) return boteyoriMeal(c,b,u,h,v,yaw,n);
+  if(c.s.id===tamonariUnit) return tamonariMeal(c,b,u,h,v,yaw,n);
   if (c.s.id===asanomoriUnit) {
     // Seasonal personal lidded stock and an occasional original divided broth.
     if (order===0) c.put('ASANOMORI divided two broths',splitPot,b,u,h,v,1,1,1,yaw);
@@ -283,6 +285,8 @@ export function cookLine(c: Joinery, i: Item) {
   const half = w * 0.227;
   if (s.id===boteyoriUnit && n%2===1) {
     c.put('BOTEYORI cabbage and spice mise',a=>boteyoriPrep(a,n),b,-half,mid,-.031);
+  } else if (s.id===tamonariUnit && n%2===1) {
+    c.put('TAMONARI UDON tempura mise',tamonariPrep,b,-half,mid,-.033);
   } else if (hot && n % 2 === 1) {
     // The second module is a prep sink and chopping board. A second
     // extractor here would repeat the entire cook line at the same pitch.
@@ -305,8 +309,8 @@ export function cookLine(c: Joinery, i: Item) {
     }
   } else if (hot) {
     c.put(
-      s.id===boteyoriUnit ? 'BOTEYORI loaded flat-top '+n : grill ? 'L5 grill' : 'L5 stock ' + (n % 2),
-      s.id===boteyoriUnit ? (a)=>boteyoriFlatTop(a,n%3) : grill ? charcoal : (a) => brothLine(a, n % 2),
+      s.id===boteyoriUnit ? 'BOTEYORI loaded flat-top '+n : s.id===tamonariUnit ? 'TAMONARI UDON blanching baskets' : grill ? 'L5 grill' : 'L5 stock ' + (n % 2),
+      s.id===boteyoriUnit ? (a)=>boteyoriFlatTop(a,n%3) : s.id===tamonariUnit ? tamonariBlancher : grill ? charcoal : (a) => brothLine(a, n % 2),
       b,
       -half,
       mid,
@@ -340,6 +344,7 @@ export function cookLine(c: Joinery, i: Item) {
   }
   if(n===1 && s.id===sorinUnit) sorinBackplate(a,b,w,y,d,c.mill);
   if(s.id===boteyoriUnit) boteyoriBackbar(c,i);
+  else if(s.id===tamonariUnit) tamonariBackbar(c,i);
   if (n % 2 === 0) c.put('L5 sink', basin, b, half, mid, -0.045);
   else c.put('L5 kitchen ' + (n % 3), (a) => stackKitchen(a, n % 3), b, half, mid, -0.024);
   for (let j = 0; j < 2; j++) {
@@ -371,7 +376,7 @@ export function hotPass(c: Joinery, i: Item) {
   const grilled = s.use === 'grill',
     coffee = s.use === 'cafe',
     cold = s.use === 'sushi';
-  const skin = s.id===sorinUnit || s.id===boteyoriUnit ? st.fascia : grilled ? iron : coffee ? jade : cold ? wood : paint(0x8b3425, Finish.tile, 0.378);
+  const skin = s.id===sorinUnit || s.id===boteyoriUnit || s.id===tamonariUnit ? st.fascia : grilled ? iron : coffee ? jade : cold ? wood : paint(0x8b3425, Finish.tile, 0.378);
   const top = y + 1.016;
   a.block(b, 0, y + 0.092, 0, w - 0.152, 0.16, d - 0.132, black);
   a.block(b, 0, y + 0.537, 0, w - 0.034, 0.804, d - 0.046, skin);
@@ -380,13 +385,13 @@ export function hotPass(c: Joinery, i: Item) {
   a.block(b, 0, y + 0.21, edge + 0.019, w - 0.053, 0.031, 0.028, brass);
   const n = Math.floor(w / 0.163);
   for (let j = 0; j < n; j++)
-    a.block(b, (j - (n - 1) * 0.5) * 0.162, y + 0.546, edge + 0.012, 0.022, 0.724, 0.031, s.id===boteyoriUnit ? st.cabinetry : grilled ? wood : trim);
+    a.block(b, (j - (n - 1) * 0.5) * 0.162, y + 0.546, edge + 0.012, 0.022, 0.724, 0.031, s.id===boteyoriUnit || s.id===tamonariUnit ? st.cabinetry : grilled ? wood : trim);
   const left = -w * 0.337,
     right = -left;
   for (const x of [left, right]) {
     a.block(b, x, y + 0.591, edge - 0.027, 1.416, 0.378, 0.058, card);
     if(s.id===sorinUnit && x<0){ sorinTill(a,b,x,y+.594,edge-.060,mill); continue; }
-    if(s.id===boteyoriUnit && mill.print.suppliedSign(s.id,a,b,x,y+.596,edge-.065,.251)) continue;
+    if((s.id===boteyoriUnit || s.id===tamonariUnit) && mill.print.suppliedSign(s.id,a,b,x,y+.596,edge-.065,.251)) continue;
     if(s.id==='L5-23' && x<0 && mill.print.suppliedSign(s.id,a,b,x,y+.594,edge-.062,.301)) continue;
     mill.print.sign(
       a,
@@ -463,11 +468,13 @@ export function host(c: Joinery, i: Item) {
   a.block(b, 0, y + 0.56, -d / 2 + 0.002, 0.834, 0.699, 0.058, iron);
   if (s.id===asanomoriUnit) asanomoriMenu(a,b,0,y+.56,-d/2-.032,.761,.651,mill);
   else if (s.id===boteyoriUnit) boteyoriCard(a,b,0,y+.56,-d/2-.032,.761,.651,mill);
+  else if (s.id===tamonariUnit) tamonariCard(a,b,0,y+.56,-d/2-.032,.761,.651,mill);
   else menuCard(a, b, 0, y + 0.56, -d / 2 - 0.032, 0.761, 0.651, s.use, false, true);
   terminal(a, b, 0.078, y + 1.0165, 0.012);
   const edge = rotated(b, -0.285, -0.225, 0.251, 0.04);
   a.block(edge, 0, y + 1.236, 0, 0.243, 0.44, 0.031, trim);
   if (s.id===asanomoriUnit) asanomoriMenu(a,edge,0,y+1.236,-.019,.209,.411,mill);
   else if (s.id===boteyoriUnit) boteyoriCard(a,edge,0,y+1.236,-.019,.209,.411,mill);
+  else if (s.id===tamonariUnit) tamonariCard(a,edge,0,y+1.236,-.019,.209,.411,mill);
   else menuCard(a, edge, 0, y + 1.236, -0.019, 0.209, 0.411, s.use);
 }

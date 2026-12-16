@@ -42,7 +42,9 @@ import { GROUND, type Deck } from './plan';
 import type { Space } from './programme';
 import { interiorScheme, type Scheme } from './shopStyles';
 import { norikasaUnit } from './norikasa';
+import { balimiuUnit, blokoniqUnit } from './blokoniqBalimiu';
 import { kivaferUnit } from './kivafer';
+import { jenPelloUnit } from './jenPello';
 import { apertureBowUnit } from './apertureBow';
 import { hasVanity, vanityFront } from './vanity';
 import type { Mill } from './studio';
@@ -497,11 +499,14 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       for (const k of [-1,1]) a.block(b,0,upper+k*.199,sign*.12,span-.124,.012,.021,st.trim);
       continue;
     }
+    if (s.id===jenPelloUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.396,sign>0)) continue;
     if (s.id===kivaferUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.398,sign>0)) {
       const thermalRed=paint(0xac473e,Finish.enamel,.42,.10);
       for (const k of [-1,1]) a.block(b,k*span*.348,upper-.170,sign*.126,span*.187,.027,.021,thermalRed);
       continue;
     }
+    if ((s.id===blokoniqUnit || s.id===balimiuUnit) &&
+        mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.39,sign>0)) continue;
     if (s.id===norikasaUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.398,sign>0)) {
       for (const k of [-1,1]) a.block(b,0,upper+k*.199,sign*.12,span-.101,.012,.023,st.trim);
       continue;

@@ -1,5 +1,6 @@
 import { inningItem, inningUnit } from './urbanInning';
 import { wilvexItem, wilvexUnit } from './wilvexTennis';
+import { familyPairItem } from './blokoniqBalimiu';
 import { Atelier, axis, black, brass, Finish, light, paint, porcelain, steel, veneer } from './atelier';
 import { casework, type Joinery } from './casework';
 import { familySet, type FamilySet } from './familyGoods';
@@ -8,6 +9,7 @@ import { facesVoid, rotated, type Room, type Item } from './fit';
 import { form } from './forms';
 import { kivaferCabinet, kivaferUnit } from './kivafer';
 import { hurovaCabinet, hurovaUnit, hurovaWall } from './hurova';
+import { jenPelloChairStock, jenPelloChairFinishes, jenPelloPlate, jenPelloUnit } from './jenPello';
 import { norikasaCabinet, norikasaUnit } from './norikasa';
 import { koluverraDisplay, koluverraUnit, koluverraWall } from './koluverra';
 import { akemoriUnit, homeEditorialPanel, homeEditorialStock, isHomeEditorial, kookUnit } from './homeEditorial';
@@ -294,9 +296,10 @@ function linen(c: Joinery, i: Item) {
 
 // Deep curved demonstration recliners on the low L3 home island.
 // The swivel pedestal and the extended calf rests both fit the blocker.
-export function recliner(a: Atelier, tone: number) {
-  const shell = paint([0xede0c5, 0x383938, 0x96654f][tone], Finish.enamel, 0.317, 0.14);
-  const leather = paint([0x35312d, 0xb78c6d, 0x382e28][tone], Finish.fabric, 0.58);
+export function recliner(a: Atelier, tone: number, beddingDemo=false) {
+  const finishes = beddingDemo ? jenPelloChairFinishes(tone) : undefined;
+  const shell = finishes?.shell ?? paint([0xede0c5, 0x383938, 0x96654f][tone], Finish.enamel, 0.317, 0.14);
+  const leather = finishes?.pad ?? paint([0x35312d, 0xb78c6d, 0x382e28][tone], Finish.fabric, 0.58);
   const trim = steel(0xc5ac86, 0.265);
   a.round(0, 0.017, 0.109, 0.39, 0.034, black, 18, 0.381);
   a.round(0, 0.057, 0.109, 0.38, 0.046, trim, 18, 0.28);
@@ -406,28 +409,25 @@ export function recliner(a: Atelier, tone: number) {
   a.box(-0.344, 0.827, -0.239, 0.096, 0.034, 0.157, trim);
   a.box(-0.344, 0.846, -0.239, 0.081, 0.009, 0.141, black);
   a.box(-0.344, 0.851, -0.216, 0.059, 0.004, 0.066, light(0x71a5b2, 1.15));
+  if(beddingDemo)jenPelloChairStock(a,tone);
 }
 
 function lounge(c: Joinery, i: Item) {
-  const { a, y } = c,
+  const { a, y, st } = c,
     { b, depth: d } = i,
     w = b.width;
-  a.block(b, 0, y + 0.031, 0, w, 0.059, d, twill(0x6a594e));
+  a.block(b, 0, y + 0.031, 0, w, 0.059, d, st.floor);
   for (const k of [-1, 1]) {
     const u = k * w * 0.249,
       tone = (i.number + k + 1) % 3;
-    c.put('L3 recliner ' + tone, (a) => recliner(a, tone), b, u, y + 0.0605, 0, 1, 1, 1, k * 0.113);
+    c.put('JEN PELLO lounge with cushion pair ' + tone, (a) => recliner(a, tone, true), b, u, y + 0.0605, 0, 1, 1, 1, k * 0.113);
     a.shade(b, u, y + 0.052, 0, 1.414, 1.42, 0.73);
   }
-  a.block(b, 0, y + 0.116, 0, 0.417, 0.115, 0.33, black);
-  a.block(b, 0, y + 0.59, 0, 0.041, 0.87, 0.064, brass);
-  a.block(b, 0, y + 1.123, 0, 0.434, 0.561, 0.062, pine);
-  c.mill.print.sign(a, b, 0, y + 1.277, -0.036, 0.381, 0.124, (c.s.id==='L3-41' || c.s.id==='L3-36' || c.s.id==='L3-37' || c.s.id==='L3-32' || c.s.id==='L3-02' || c.s.id==='L3-03' ? c.s.displayName ?? c.s.name : c.s.name), 0xf8ecd7, 1);
-  for (let j = 0; j < 3; j++)
-    a.block(b, 0, y + 1.135 - j * 0.057, -0.035, 0.317 - j * 0.051, 0.009, 0.012, 0xe9dcd0);
+  jenPelloPlate(c,i);
 }
 
 export function familyCase(c: Joinery, r: Room, i: Item) {
+  if (familyPairItem(c,i)) return;
   if (r.s.id === inningUnit && inningItem(c,i)) return;
   if (r.s.id === wilvexUnit && wilvexItem(c,i)) return;
   if (r.s.id===norikasaUnit && i.kind==='cabinet') return norikasaCabinet(c,i);
@@ -451,7 +451,7 @@ export function familyCase(c: Joinery, r: Room, i: Item) {
   if (i.kind === 'mannequin' && use === 'sport') return sportsWindow(c, i);
   if (i.kind === 'plinth' && line) return sportsTable(c, i);
   if (i.kind === 'bed') return linen(c, i);
-  if (i.kind === 'cabinet' && r.s.id === 'L3-22') return lounge(c, i);
+  if (i.kind === 'cabinet' && r.s.id === jenPelloUnit) return lounge(c, i);
   if ((i.kind === 'cabinet' || i.kind === 'plinth') && goods) return cabinet(c, i);
   casework(c, r, i);
 }

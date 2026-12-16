@@ -3,6 +3,7 @@ import { menuCard } from './diningPrint';
 import { sorinUnit, sorinWindowMenu } from './sushiSorin';
 import { asanomoriMenu, asanomoriSoffit, asanomoriUnit } from './asanomori';
 import { boteyoriCard, boteyoriUnit } from './boteyori';
+import { tamonariCard, tamonariUnit } from './tamonari';
 import { rotated } from './fit';
 import { leaf } from './forms';
 import type { Bay } from './geometry';
@@ -25,7 +26,7 @@ export function restaurantHead(a: Atelier, d: Deck, s: Space, mill: Mill, st: Sc
     h = d.soffit - y;
   const noodle = use === 'noodles',
     grill = use === 'grill';
-  const fascia = s.id===boteyoriUnit ? st.fascia : noodle ? paint(0x892a1d, Finish.enamel, 0.385) : grill ? ebon : st.fascia;
+  const fascia = s.id===boteyoriUnit || s.id===tamonariUnit ? st.fascia : noodle ? paint(0x892a1d, Finish.enamel, 0.385) : grill ? ebon : st.fascia;
   const height = noodle ? 2.56 : grill ? 2.687 : 2.756,
     cap = diningCeiling - height;
   a.block(b, 0, y + (diningCeiling + h) / 2, 0.098, w, h - diningCeiling, 0.222, grill ? ebon : chalk);
@@ -109,7 +110,7 @@ export function restaurantWindow(
     noodle = s.use === 'noodles',
     hot = s.id === 'L5-12';
   const base = hot ? 0.732 : grill ? 0.637 : 0.418;
-  const frame = s.id===boteyoriUnit ? st.trim : noodle ? cedar : grill || hot ? ebon : st.trim;
+  const frame = s.id===boteyoriUnit || s.id===tamonariUnit ? st.trim : noodle ? cedar : grill || hot ? ebon : st.trim;
   a.block(b, 0, y + base * 0.5, 0, w, base, 0.164, st.cabinetry);
   a.face(b, 0, y + (base + height) * 0.5, 0.024, w, height - base, glass(0x9ebfba, grill ? 0.128 : 0.103));
   const n = Math.max(2, Math.round(w / (grill ? 0.944 : 1.374)));
@@ -130,6 +131,7 @@ export function restaurantWindow(
     if(s.id===sorinUnit && mill) sorinWindowMenu(a,b,x,y+1.418,v-.068,mill);
     else if (s.id===asanomoriUnit && mill) asanomoriMenu(a,b,x,y+1.418,v-.068,.767,1.548,mill);
     else if (s.id===boteyoriUnit && mill) boteyoriCard(a,b,x,y+1.418,v-.068,.767,1.548,mill);
+    else if (s.id===tamonariUnit && mill) tamonariCard(a,b,x,y+1.418,v-.068,.767,1.548,mill);
     else menuCard(a, b, x, y + 1.418, v - 0.068, 0.767, 1.548, s.use);
     for (const k of [-1, 1]) a.block(b, x + k * 0.312, y + 1.409, -0.064, 0.026, 1.616, 0.106, frame);
   }
@@ -182,7 +184,7 @@ function landscape(a: Atelier, s: Space, side: number, y: number, st: Scheme) {
   const seed = (s.variant % 19) * 0.387 + side * 1.52;
   const hot = s.use === 'grill';
   const top = y + 2.159;
-  const shade = s.id===boteyoriUnit ? [0xb38c62,0xceae78,0xa26d49,0x75503b] : hot ? [0x63312b, 0x9c5132, 0x6c382a, 0x40251f] : [0xc8b785, 0xa59970, 0x5a8272, 0x1b4945];
+  const shade = s.id===tamonariUnit ? [0xc4b498,0x8b9475,0x64745c,0x435949] : s.id===boteyoriUnit ? [0xb38c62,0xceae78,0xa26d49,0x75503b] : hot ? [0x63312b, 0x9c5132, 0x6c382a, 0x40251f] : [0xc8b785, 0xa59970, 0x5a8272, 0x1b4945];
   a.block(b, 0, top, 0, len, 1.453, 0.052, st.trim);
   a.face(b, 0, top, -0.028, len - 0.057, 1.389, paint(shade[0], Finish.fabric, 0.84));
   const sun = len * 0.227 * Math.sin(seed),
@@ -219,7 +221,7 @@ export function restaurantSoffit(a: Atelier, d: Deck, s: Space, st: Scheme) {
   if (s.id===asanomoriUnit) return asanomoriSoffit(a,s,d.y,h,st);
   const tableLight = light(s.use === 'cafe' ? 0xffe0b7 : 0xffe8cc, 1.34);
   const hot = s.use === 'grill' || s.use === 'noodles';
-  const finish = s.id===boteyoriUnit ? st.ceiling : hot ? black : chalk;
+  const finish = s.id===boteyoriUnit || s.id===tamonariUnit ? st.ceiling : hot ? black : chalk;
   a.block(b, 0, h + 0.084, depth * 0.5, w - 0.192, 0.168, depth - 0.268, finish);
   for (const sign of [-1, 1]) {
     landscape(a, s, sign, d.y, st);
