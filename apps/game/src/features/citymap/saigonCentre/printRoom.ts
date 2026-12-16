@@ -44,7 +44,11 @@ import teaBoutiqueArt from './art/tea-worth-gold-boutique-b2-21.png';
 import azukiSoraMenuArt from './art/azuki-sora-b2-19-menu.png';
 import esselyraArt from './art/esselyra-l1-42.png';
 import mavemontArt from './art/mavemont-l1-19.png';
+import dynaireArt from './art/dynaire-l1-28.png';
 import maisonVeracielArt from './art/maison-veraciel-l1-44.png';
+import tachHourArt from './art/tach-hour-l1-31.png';
+import fairwayLineArt from './art/fairway-line-l2-44.png';
+import waveBrushArt from './art/wave-brush-b1-40.png';
 import penwickArt from './art/penwick-rowe-l1-40.png';
 import shiromeiArt from './art/shiromei-l1-45.png';
 import crestvaneArt from './art/crestvane-l1-33.png';
@@ -464,6 +468,10 @@ export function makePrintRoom(){
     'B1-04':logo(chilvanaArt,'CHILVANA',[454,2194,78,26],[0,0,2172,724],'none',.53),
     'B1-05':logo(kittyKensingtonArt,'KITTY KENSINGTON',[702,2490,198,66],[0,0,2172,724],'none',.42),
     'B2-19':logo(azukiSoraArt,'AZUKI SORA',[1400,2224,360,120],[0,0,2172,724],'none',.60),
+    'L1-28':extraLogo(dynaireArt,'DYNAIRE',55,[0,0,2172,724],.58),
+    'L1-31':extraLogo(tachHourArt,'TACH HOUR',56,[0,0,2172,724],.54),
+    'L2-44':extraLogo(fairwayLineArt,'FAIRWAY LINE',57,[0,0,2172,724],.58),
+    'B1-40':extraLogo(waveBrushArt,'WAVE BRUSH',58,[0,0,2172,724],.58),
     'L1-44':extraLogo(maisonVeracielArt,'MAISON VERACIEL',41,[0,0,2172,724],.56),
     'L1-40':extraLogo(penwickArt,'PENWICK & ROWE',31,[0,0,2172,724],.55),
     'L1-45':extraLogo(shiromeiArt,'SHIROMEI',45,[0,0,2172,724],.56),

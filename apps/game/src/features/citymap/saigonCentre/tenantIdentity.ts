@@ -3,6 +3,7 @@
 export const storefrontAliases: Readonly<Record<string, string>> = {
   'L2-53': 'THE BOTANY ROOM',
   'L2-45': 'MARLOW JUNCTION',
+  'L2-44': 'FAIRWAY LINE',
   'L2-46': 'MAISON KIVARA',
   'L2-49': 'RUNFIELD EDIT',
   'B1-04': 'CHILVANA',
@@ -19,7 +20,10 @@ export const storefrontAliases: Readonly<Record<string, string>> = {
   'L1-39': 'ARMANNO PARFUM',
   'L1-40': 'PENWICK & ROWE',
   'L1-42': 'ESSELYRA',
+  'L1-28': 'DYNAIRE',
   'L1-44': 'MAISON VERACIEL',
+  'L1-31': 'TACH HOUR',
+  'B1-40': 'WAVE BRUSH',
   'L1-45': 'SHIROMEI',
   'L1-16': 'DIPTIC',
   'L2-15': 'ATELIER FINCH',

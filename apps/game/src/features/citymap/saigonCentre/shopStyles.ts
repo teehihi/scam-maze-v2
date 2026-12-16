@@ -1,4 +1,8 @@
 import { sunwinkScheme, sunwinkUnit } from './sunwinkStudio';
+import { dynaireScheme, dynaireUnit } from './dynaire';
+import { tachHourScheme, tachHourUnit } from './tachHour';
+import { fairwayScheme, fairwayUnit } from './fairwayLine';
+import { waveBrushScheme, waveBrushUnit } from './waveBrush';
 import { marlowScheme, marlowUnit } from './marlowJunction';
 import { kivaraScheme, kivaraUnit } from './maisonKivara';
 import { isModernistaUnit, modernistaScheme } from './modernista';
@@ -195,9 +199,13 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
   if (id === bosoundUnit) return bosoundScheme(s);
   if (id === katsuIoriUnit) return katsuIoriScheme(s);
   if (id === tabbyRollsUnit) return tabbyRollsScheme(s);
+  if (id === dynaireUnit) return dynaireScheme(s);
   if (id === kisaragiUnit) return kisaragiScheme(s);
   if (id === nagoleafUnit) return nagoleafScheme(s);
   if (id === jellyHopUnit) return jellyHopScheme(s);
+  if (id === tachHourUnit) return tachHourScheme(s);
+  if (id === fairwayUnit) return fairwayScheme(s);
+  if (id === waveBrushUnit) return waveBrushScheme(s);
   if (id === prismEditUnit) return prismEditScheme(s);
   if (id === apertureBowUnit) return apertureBowScheme(s);
   if (id === viveloraUnit) return viveloraScheme(s);

@@ -1,4 +1,8 @@
 import { marlowScreenMarks, marlowShelf, marlowUnit } from './marlowJunction';
+import { dynaireItem, dynaireMark, dynaireUnit } from './dynaire';
+import { tachHourFace, tachHourScreen, tachHourStock, tachHourUnit } from './tachHour';
+import { fairwayBackdrop, fairwayFoldStock, fairwayMark, fairwayRailStock, fairwayUnit } from './fairwayLine';
+import { waveBrushCounter, waveBrushUnit } from './waveBrush';
 import { kivaraFoldStock, kivaraName, kivaraRailStock, kivaraUnit } from './maisonKivara';
 import { leLoiPerfumePanel } from './leLoiPerfumePanels';
 import { kenzooCampaign, kenzooUnit } from './kenzooPrint';
@@ -183,6 +187,10 @@ export function cashDesk(c: Joinery, i: Item) {
       const width=Math.min(.53,w*.26-.05),h=(width-.036)/3;
       a.block(b,u,y+1.10,-.16,width,h+.018,.025,hopMilk);
       jellyHopMark(c.mill.print,a,b,u,y+1.10,-.178,width-.032,h);
+    } else if (id === dynaireUnit) {
+      const plate=Math.min(.57,w*.27-.062);
+      a.block(b,u,y+1.10,-.16,plate,plate/3+.027,.025,st.fascia);
+      dynaireMark(c.mill.print,a,b,u,y+1.10,-.178,plate-.041,plate/3);
     } else if (id === nordveltUnit) {
       // Rebrand the original checkout card rather than keeping unrelated campaign artwork.
       a.block(b,u,y+1.165,-.16,.25,.334,.025,nordveltLinen);
@@ -237,6 +245,10 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
       c.put('L3 camera kiosk stock '+edition,(a)=>cameraKioskStock(a,edition),b,x,h,v,scaleX,1,1);
       continue;
     }
+    if (c.s.id === fairwayUnit && use === 'fashion') {
+      fairwayFoldStock(c,b,x,h,v,scaleX,r+level+j);
+      continue;
+    }
     if (c.s.id === kivaraUnit && use === 'fashion') {
       kivaraFoldStock(c, b, x, h, v, scaleX, r + level + j);
       continue;
@@ -289,6 +301,7 @@ function hanger(c: Joinery, b: Bay, h: number, v: number, w: number, style: numb
   const n = Math.max(1, Math.round(w / 1.14)),
     size = w / n;
   c.a.tube(locate(b, -w / 2, h, v), locate(b, w / 2, h, v), 0.019, trim, 7);
+  if (c.s.id === fairwayUnit) return fairwayRailStock(c,b,h,v,w,style);
   if (c.s.id === kivaraUnit) return kivaraRailStock(c, b, h, v, w, style);
   for (let j = 0; j < n; j++) {
     const r = (style + Math.floor(j / 2)) % 4;
@@ -531,6 +544,7 @@ function showcase(c: Joinery, item: Item) {
 // Reuse the approved wordmark at its original aspect ratio within a portrait
 // insert. Only the printed surface changes; the tester or divider stays put.
 function beautyCampaign(c: Joinery, b: Bay, u: number, y: number, v: number, w: number, h: number, inside = false) {
+  if (c.s.id === fairwayUnit) return fairwayBackdrop(c,b,u,y,v,w,h,inside);
   if (c.s.id !== 'B1-12') {
     c.mill.print.poster(c.a, b, u, y, v, w, h, c.st.print, inside);
     return;
@@ -645,6 +659,7 @@ function displayCabinet(c: Joinery, item: Item) {
 }
 
 function displayIsland(c: Joinery, item: Item) {
+  if (c.s.id===waveBrushUnit) return waveBrushCounter(c,item);
   const { a, y, s, st } = c,
     { b, depth: d, use, number: i } = item,
     w = b.width;
@@ -679,11 +694,12 @@ function displayIsland(c: Joinery, item: Item) {
       a.block(b, k * (w / 2 - 0.021), boxBase + 0.207, 0, 0.021, 0.405, d, caseGlass);
     }
     if (isCrystal) swarovitStock(c,item,boxBase+.003);
+    else if (s.id === tachHourUnit) tachHourStock(c,item,boxBase+.003);
     else if (s.id === cnjUnit) cnjStock(c,item,boxBase+.003);
     else if (s.id === nacreLucentUnit) nacreLucentStock(c,item,boxBase+.003);
     else if (s.id === stylo.unit) styloStock(c, item, boxBase);
     else stock(c, use, b, 0, boxBase + 0.003, -0.105, w - 0.18, s.variant + i);
-    if (use !== 'jewels' && d > 0.821) stock(c, use, b, 0, boxBase + 0.003, 0.18, w - 0.18, s.variant + i + 1);
+    if (s.id!==tachHourUnit && use !== 'jewels' && d > 0.821) stock(c, use, b, 0, boxBase + 0.003, 0.18, w - 0.18, s.variant + i + 1);
   } else if (s.id === 'L4-12' && item.kind === 'plinth') {
     porcelainWindow(c, item, y + h + 0.059);
   } else if (beauty && s.form === 'island' && w > 1.86 && (i + s.variant) % 4 !== 1) {
@@ -712,9 +728,13 @@ function displayIsland(c: Joinery, item: Item) {
     }
   }
   if (isCrystal) swarovitCaseFace(c,item,h);
+  else if (s.id === tachHourUnit) tachHourFace(c,item,h);
   else if (s.id === cnjUnit) cnjCaseFace(c,item,h);
   else if (s.id===nacreLucentUnit) nacreLucentCasePlaque(c,item,h);
   else if (s.id === stylo.unit) styloCasePlaque(c, item, h);
+  else if (s.id===fairwayUnit && item.kind==='plinth') {
+    fairwayMark(c.mill.print,a,b,0,y+h*.5,-d/2+.031,w*.79,.225);
+  }
   else if (s.id === kivaraUnit && item.kind === 'plinth') {
     // Reuse both original front plinth labels, at the same reveal.
     const v = -d / 2 + .031;
@@ -880,6 +900,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
   if (r.s.id===softstrideUnit && softstrideItem(c,i)) return;
   if (r.s.id===samsonivaUnit && samsonivaItem(c,i)) return;
   if (r.s.id===bosoundUnit && bosoundItem(c,i)) return;
+  if (r.s.id===dynaireUnit && dynaireItem(c,i)) return;
   if (r.s.id===denyrkUnit) {
     if (i.kind==='wall') return denyrkWall(c,i);
     if (i.kind==='mannequin') return denyrkWindow(c,i);
@@ -934,6 +955,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (isWestFashionUnit(c.s.id)) return westFashionRunway(c, i, c.s.id);
       return c.s.id === dsqubedUnit ? dsqubedRunway(c, i) : runway(c, i);
     case 'screen': {
+      if (c.s.id===tachHourUnit) return tachHourScreen(c,i);
       if (c.s.id === threadwingUnit) return threadwingScreen(c,i);
       if (c.s.id === coSaiThanhUnit) return coSaiThanhScreen(c, i);
       if (c.s.id === nacreLucentUnit) return nacreLucentScreen(c,i);

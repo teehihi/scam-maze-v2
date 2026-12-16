@@ -1,5 +1,8 @@
 import { kivaraName, kivaraUnit } from './maisonKivara';
 import { nagoleafMark, nagoleafUnit } from './nagoleaf';
+import { tachHourMark, tachHourUnit } from './tachHour';
+import { fairwayMark, fairwayUnit } from './fairwayLine';
+import { waveBrushMark, waveBrushUnit } from './waveBrush';
 import { threadwingIvory, threadwingMark, threadwingUnit } from './threadwing';
 import { sunwinkUnit } from './sunwinkStudio';
 import { pearlSteepBerry, pearlSteepName, pearlSteepUnit, pearlSteepWood } from './pearlSteep';
@@ -497,6 +500,14 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       nagoleafMark(mill.print,a,b,0,upper,sign*.137,span-.16,.38,sign>0);
       continue;
     }
+    if (s.id === tachHourUnit) {
+      tachHourMark(mill.print,a,b,0,upper,sign*.137,span-.16,.382,sign>0);
+      continue;
+    }
+    if (s.id === waveBrushUnit) {
+      waveBrushMark(mill.print,a,b,0,upper,sign*.137,span-.17,.382,sign>0);
+      continue;
+    }
     if (s.id === saobiteUnit) {
       if (!mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,Math.min(.385,(span-.16)/3),sign>0))
         mill.print.sign(a,b,0,upper,sign*.137,span-.16,.322,saobiteName,saobiteInk,3,.35,sign>0);
@@ -543,6 +554,10 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
     if (s.id===kivaferUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.398,sign>0)) {
       const thermalRed=paint(0xac473e,Finish.enamel,.42,.10);
       for (const k of [-1,1]) a.block(b,k*span*.348,upper-.170,sign*.126,span*.187,.027,.021,thermalRed);
+      continue;
+    }
+    if(s.id===fairwayUnit){
+      fairwayMark(mill.print,a,b,0,upper,sign*.137,span-.16,.388,sign>0);
       continue;
     }
     if (s.id === kivaraUnit) {

@@ -384,7 +384,7 @@
 <circle cx="1205.8" cy="398.4" r="11.2" fill="#906f44"/>
 <text x="1205.8" y="402.5" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">27</text>
 </g>
-<g><title>L1-28  VỌNG  ·  home</title>
+<g><title>L1-28  DYNAIRE  ·  home</title>
 <polygon points="1160.4,527 1160.4,436.9 1251.2,436.9 1251.2,527" fill="#586fb1" fill-opacity="0.21" stroke="#586fb1" stroke-width="1.6"/>
 <polygon points="1242.3,524.4 1242.3,482.1 1249.4,482.1 1249.4,524.4" fill="#586fb1" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="1242.3,481.8 1242.3,439.5 1249.4,439.5 1249.4,481.8" fill="#586fb1" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -435,7 +435,7 @@
 <circle cx="700" cy="386" r="11.2" fill="#c08997"/>
 <text x="700" y="390.1" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">30</text>
 </g>
-<g><title>L1-31  MINUIT  ·  watch</title>
+<g><title>L1-31  TACH HOUR  ·  watch</title>
 <polygon points="545.1,401.2 545.1,322.1 589.4,322.1 589.4,401.2" fill="#c08997" fill-opacity="0.21" stroke="#c08997" stroke-width="1.6"/>
 <polygon points="546.9,400.1 546.9,362.8 557.5,362.8 557.5,400.1" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="587.6,362.8 587.6,400.1 577,400.1 577,362.8" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -661,13 +661,13 @@
 <text x="1482" y="951" fill="#906f44" font-size="11" font-weight="700" text-anchor="start">27</text>
 <text x="1504" y="951" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">WC</text>
 <text x="1482" y="976" fill="#586fb1" font-size="11" font-weight="700" text-anchor="start">28</text>
-<text x="1504" y="976" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">VỌNG</text>
+<text x="1504" y="976" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">DYNAIRE</text>
 <text x="1482" y="1001" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">29</text>
 <text x="1504" y="1001" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">OASIS</text>
 <text x="1482" y="1026" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">30</text>
 <text x="1504" y="1026" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">NGỌC</text>
 <text x="1482" y="1051" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">31</text>
-<text x="1504" y="1051" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">MINUIT</text>
+<text x="1504" y="1051" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">TACH HOUR</text>
 <text x="1482" y="1076" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">32</text>
 <text x="1504" y="1076" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">HERMOOSE</text>
 <text x="1482" y="1101" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">33</text>
