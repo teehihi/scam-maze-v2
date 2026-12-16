@@ -3,6 +3,9 @@ import { saobiteGold, saobiteInk, saobiteName, saobiteTray, saobiteUnit, saobite
 import { tabbyRollsMenu, tabbyRollsMark, tabbyRollsTray, tabbyRollsUnit } from './tabbyRolls';
 import { kisaragiName, kisaragiTray, kisaragiUnit } from './kisaragi';
 import { nagoleafMark, nagoleafTray, nagoleafUnit } from './nagoleaf';
+import { hokkaiFreezer, hokkaiMark, hokkaiMenu, hokkaiTray, hokkaiUnit } from './hokkaiSwirl';
+import { vicayaMark, vicayaMenu, vicayaTray, vicayaUnit } from './vicayaCafe';
+import { pepperBoxMenu, pepperBoxServe, pepperBoxTable, pepperBoxTile, pepperBoxUnit } from './pepperBox';
 import { chatefraisBackbar, chatefraisService, chatefraisTray, chatefraisUnit } from './chatefrais';
 import { azukiSoraFace, azukiSoraMenuBkg, azukiSoraPans, azukiSoraUnit } from './azukiSora';
 import { annomCafeUnit, annomCounter, annomCup, annomMenu } from './annom';
@@ -246,9 +249,18 @@ function plates(c: Joinery, i: Item) {
   } else if (trufavo) {
     const edit=i.number%3;
     c.put('TRUFAVO pasta service '+edit,(kit)=>trufavoTableSet(kit,edit),table,0,y+.793,0);
+  } else if(s.id===pepperBoxUnit){
+    const style=i.number%3;
+    c.put('PEPPER BOX table pot '+style,kit=>pepperBoxTable(kit,style),table,0,y+.793,0,.94,1,.94);
   } else if (skiff) {
     const edit=i.number%3;
     c.put('SKIFF SIAM boat-noodle service '+edit,(kit)=>skiffTableSet(kit,edit),table,0,y+.793,0);
+  } else if (s.id === hokkaiUnit) {
+    const pick=i.number%2;
+    c.put('HOKKAI SWIRL table set '+pick,kit=>hokkaiTray(kit,pick),table,0,y+.793,0,.91,.91,.91);
+  } else if(s.id===vicayaUnit){
+    const pick=i.number%2;
+    c.put('VICAYA CAFÉ coffee and toast '+pick,kit=>vicayaTray(kit,pick),table,0,y+.789,0,.94,.96,.94);
   } else if (s.id === chatefraisUnit) {
     const taste = i.number % 2;
     c.put('CHÂTEFRAIS plated shortcake '+taste, kit=>chatefraisService(kit,taste), table,0,y+.793,0);
@@ -485,9 +497,15 @@ function displayFood(c: Joinery, i: Item) {
     c.mill.print.starducks(a,b,0,y+h*.535,edge-.068,.30);
     for (let j = 0; j < 3; j++) starducksCup(c,b,w*.5-.85+j*.17,height,.19);
     c.mill.print.sign(a,b,w*.5-1.14,y+h*.535,edge-.026,1.55,.164,'NHẬN ĐỒ UỐNG',0xffefd3,3,.4);
+  } else if (s.id===hokkaiUnit) {
+    a.block(b,0,y+h*.537,edge-.035,mark,.381,.052,st.fascia);
+    hokkaiMark(c.mill.print,a,b,0,y+h*.537,edge-.067,mark-.093,.344);
   } else if (nagoleaf) {
     a.block(b,0,y+h*.537,edge-.037,mark,.354,.051,st.fascia);
     nagoleafMark(c.mill.print,a,b,0,y+h*.537,edge-.069,mark-.095,.31);
+  } else if (s.id===vicayaUnit) {
+    a.block(b,0,y+h*.537,edge-.036,mark,.37,.051,st.fascia);
+    vicayaMark(c.mill.print,a,b,0,y+h*.537,edge-.068,mark-.09,.326);
   } else if (s.id===tabbyRollsUnit) {
     a.block(b,0,y+h*.536,edge-.037,mark,.386,.051,st.fascia);
     tabbyRollsMark(c.mill.print,a,b,0,y+h*.536,edge-.069,mark-.105,.34);
@@ -522,10 +540,22 @@ function displayFood(c: Joinery, i: Item) {
       continue;
     }
     for (let j = 0; j < n; j++) {
+      if(s.id===hokkaiUnit){
+        const pick=(j+t)%3;
+        c.put('HOKKAI SWIRL tart service '+pick,kit=>hokkaiTray(kit,pick),b,u+(j-(n-1)*.5)*step,base+.022,
+          v+depth*.51,Math.min(.98,step/.60),.93,Math.min(1,depth/.43));
+        continue;
+      }
       if (nagoleaf) {
         const variant=(j+i.number)%3;
         c.put('NAGOLEAF matcha bar '+variant, kit=>nagoleafTray(kit,variant), b,
           u+(j-(n-1)*.5)*step,base+.023,v+depth*.51,Math.min(1,step/.64),1,Math.min(1,depth/.49));
+        continue;
+      }
+      if(s.id===vicayaUnit){
+        const pick=(j+t)%2;
+        c.put('VICAYA CAFÉ toast selection '+pick,kit=>vicayaTray(kit,pick),b,u+(j-(n-1)*.5)*step,base+.022,
+          v+depth*.51,Math.min(1,step/.60),.94,Math.min(1,depth/.41));
         continue;
       }
       if (s.id===tabbyRollsUnit) {
@@ -699,7 +729,7 @@ function barKit(c: Joinery, i: Item) {
   a.block(b, 0, y + 0.464, 0, w, 0.891, d - 0.055, pearlSteep ? pearlSteepWood : trufavo ? trufavoBackPlank : skiff ? skiffBackPlank : s.id===katsuIoriUnit ? ioriWood : wooden ? walnut : steelPan);
   a.block(b, 0, height - 0.03, 0, w, 0.06, d, top);
   a.block(b, 0, y + 0.068, 0, w - 0.051, 0.132, d - 0.022, black);
-  a.block(b, 0, y + 1.643, d / 2 - 0.033, w, 1.449, 0.066, pearlSteep ? pearlSteepCream : trufavo ? trufavoBackTile : skiff ? skiffBackTile : s.id===katsuIoriUnit ? ioriTile : sweet ? paint(0x245647, Finish.ceramic, 0.31) : tile);
+  a.block(b, 0, y + 1.643, d / 2 - 0.033, w, 1.449, 0.066, pearlSteep ? pearlSteepCream : trufavo ? trufavoBackTile : skiff ? skiffBackTile : s.id===katsuIoriUnit ? ioriTile : s.id===pepperBoxUnit ? pepperBoxTile : sweet ? paint(0x245647, Finish.ceramic, 0.31) : tile);
   const bulk = Math.min(c.soffit - y - 0.19, 3.42);
   a.block(b, 0, y + (bulk + 2.34) * 0.5, 0.071, w, bulk - 2.34, d - 0.236, st.cabinetry);
   a.block(b, 0, y + 2.317, 0.033, w, 0.046, d - 0.094, st.trim);
@@ -717,6 +747,10 @@ function barKit(c: Joinery, i: Item) {
     const oven = s.use === 'bakery' && j === 0;
     const hob = hot && (j === 1 || (j % 4 === 2 && n > 4));
     const coffeeBar = (s.use === 'cafe' || s.use === 'tea') && j === 0;
+    if (s.id===hokkaiUnit && j===0) {
+      c.put('HOKKAI SWIRL cream dispenser',hokkaiFreezer,b,u,height,-.064,Math.min(1,pitch*.88),1,1);
+      continue;
+    }
     if (hob) {
       const style = (s.variant + j) % 2;
       if (trufavo) c.put('TRUFAVO two-pan cookline '+style,(a)=>trufavoHob(a,style),b,u,height,0,Math.min(1,pitch*.85),1,1);
@@ -752,7 +786,8 @@ function barKit(c: Joinery, i: Item) {
     } else if (j === n - 1) c.put('B2 bar basin', basin, b, u, height, 0);
     else {
       const style = (s.variant + j) % 3;
-      if (trufavo) c.put('TRUFAVO open mise '+style,(a)=>trufavoMise(a,style),b,u,height,.014,Math.min(1,pitch*.85),1,1);
+      if(s.id===pepperBoxUnit)c.put('PEPPER BOX behind-counter selection '+style,kit=>pepperBoxServe(kit,style),b,u,height,-.037,Math.min(1,pitch/.66),1,1);
+      else if (trufavo) c.put('TRUFAVO open mise '+style,(a)=>trufavoMise(a,style),b,u,height,.014,Math.min(1,pitch*.85),1,1);
       else c.put('B2 jar ' + style, (a) => stackKitchen(a, style), b, u, height, 0.021, pitch * 0.82);
       a.block(b, u, height + 0.014, -0.239, pitch - 0.191, 0.028, 0.162, wooden ? oak : ceramic);
     }
@@ -768,6 +803,8 @@ function barKit(c: Joinery, i: Item) {
 
   if (s.form === 'food') {
     if (pearlSteep) return pearlSteepMenu(c,b,d);
+    if (s.id===hokkaiUnit) return hokkaiMenu(c,b,d);
+    if(s.id===vicayaUnit) return vicayaMenu(c,b,d);
     if (s.id === tabbyRollsUnit) return tabbyRollsMenu(c,b,d);
     if (s.id === azukiSoraUnit) {
       const faceZ = -d * .5 - .065;
@@ -845,6 +882,8 @@ function barKit(c: Joinery, i: Item) {
     lowlandsMenu(a,b,y,d,i.number,c.mill);
   } else if (s.id === starducksUnit) {
     if ((i.number % 2) === 0) starducksMenu(a,b,y,d,c.mill);
+  } else if (s.id===pepperBoxUnit){
+    pepperBoxMenu(c,b,d);
   } else if (trufavo) {
     trufavoBackbar(c,i);
   } else if (skiff) {

@@ -9,6 +9,10 @@ import saobiteArt from './art/saobite-b2-25.png';
 import tabbyRollsArt from './art/tabby-rolls-b2-13.png';
 import kisaragiArt from './art/kisaragi-sweets-b2-24.png';
 import nagoleafArt from './art/nagoleaf-b2-09.png';
+import legumiArt from './art/legumi-pantry-b2-08.png';
+import hokkaiArt from './art/hokkai-swirl-b2-33.png';
+import vicayaArt from './art/vicaya-cafe-b2-20.png';
+import pepperBoxArt from './art/pepper-box-b2-40.png';
 import botanyArt from './art/botany-room-l2-53.png';
 import briscoviArt from './art/briscovi-b1-22.png';
 import jacqoraArt from './art/jacqora-b1-23.png';
@@ -486,6 +490,10 @@ export function makePrintRoom(){
     'L2-35':logo(dsqubedArt,'DSQUBED2',[1842,3506,126,42],[0,0,2172,724],'none',.46),
     'B2-43':logo(irvishArt,'IRVISH',[1842,3410,126,42],[0,0,2172,724],'none',.46),
     'B2-22':logo(alluverraArt,'ALLUVERRA CACAO',[564,2676,132,44],[0,0,2172,724],'none',.42),
+    'B2-08':extraLogo(legumiArt,'LEGUMI PANTRY',59,[0,0,2172,724],.56),
+    'B2-33':extraLogo(hokkaiArt,'HOKKAI SWIRL',60,[0,0,2172,724],.54),
+    'B2-20':extraLogo(vicayaArt,'VICAYA CAFÉ',61,[0,0,2172,724],.58),
+    'B2-40':extraLogo(pepperBoxArt,'PEPPER BOX',62,[0,0,2172,724],.57),
     'B2-09':extraLogo(nagoleafArt,'NAGOLEAF MATCHA BAR',52,[0,0,2172,724],.57),
     'B2-13':extraLogo(tabbyRollsArt,'TABBY ROLLS',53,[0,0,2172,724],.59),
     'B2-24':extraLogo(kisaragiArt,'KISARAGI SWEETS',39,[0,0,2172,724],.58),

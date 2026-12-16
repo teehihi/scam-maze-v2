@@ -3,6 +3,7 @@ import { dynaireItem, dynaireMark, dynaireUnit } from './dynaire';
 import { tachHourFace, tachHourScreen, tachHourStock, tachHourUnit } from './tachHour';
 import { fairwayBackdrop, fairwayFoldStock, fairwayMark, fairwayRailStock, fairwayUnit } from './fairwayLine';
 import { waveBrushCounter, waveBrushUnit } from './waveBrush';
+import { pepperBoxMark, pepperBoxUnit } from './pepperBox';
 import { kivaraFoldStock, kivaraName, kivaraRailStock, kivaraUnit } from './maisonKivara';
 import { leLoiPerfumePanel } from './leLoiPerfumePanels';
 import { kenzooCampaign, kenzooUnit } from './kenzooPrint';
@@ -21,6 +22,7 @@ import { evorianCabinet, evorianScreen, evorianUnit } from './evorian';
 import { loomfiveCabinet, loomfiveUnit } from './loomfive';
 import { kisaragiScreen, kisaragiUnit } from './kisaragi';
 import { nagoleafScreen, nagoleafUnit } from './nagoleaf';
+import { legumiMark, legumiScreen, legumiShelf, legumiUnit } from './legumiPantry';
 import { hopMilk, jellyHopMark, jellyHopUnit } from './jellyHop';
 import { esselyraCounter, esselyraPanel, esselyraUnit } from './esselyra';
 import { casiqoCounter, casiqoScreen, casiqoUnit } from './casiqo';
@@ -142,6 +144,12 @@ export function cashDesk(c: Joinery, i: Item) {
   a.block(b, 0, y + 0.181, -d / 2 + 0.004, w - 0.041, 0.012, 0.024, st.trim);
   terminal(a, b, w * 0.13, y + 1.009, 0);
   if (c.s.id===mavemontUnit) return mavemontCheckout(c,i);
+  if(c.s.id===pepperBoxUnit){
+    const h=Math.min(.21,w*.22);
+    a.block(b,0,y+.56,-d*.5+.001,3*h+.045,h+.032,.023,st.fascia);
+    pepperBoxMark(c.mill.print,a,b,0,y+.56,-d*.5-.014,3*h,h);
+    return;
+  }
   if (c.s.id === dsqubedUnit) {
     // Full-width checkout fascia, not another unrelated campaign easel.
     const h = .305, faceZ = -(d - .025) / 2;
@@ -639,6 +647,11 @@ function displayCabinet(c: Joinery, item: Item) {
   for (const sign of [-1, 1]) {
     a.block(b, sign * (w / 2 - 0.028), y + shelf * 0.5, 0, 0.055, shelf, d, st.cabinetry);
   }
+  if(s.id===legumiUnit) for(const side of [-1,1]){
+    const face=rotated(b,0,side*(d*.5-.022),w,side>0?Math.PI:0);
+    a.block(face,0,y+1.579,0,Math.min(w-.075,1.25),.221,.023,st.fascia);
+    legumiMark(c.mill.print,a,face,0,y+1.579,-.02,Math.min(w-.12,1.2),.20);
+  }
   const n = high ? 4 : use === 'luggage' ? 2 : 3;
   for (let j = 0; j < n; j++) {
     const h = y + 0.24 + (j * (shelf - 0.24)) / n;
@@ -646,6 +659,7 @@ function displayCabinet(c: Joinery, item: Item) {
     for (const sign of [-1, 1]) {
       const p = rotated(b, 0, sign * d * 0.255, w, sign < 0 ? 0 : Math.PI);
       if(s.id===annomMarketUnit && k%4===0)annomSectionStock(c,p,h,w-.097,d*.49,Math.floor(k/4)%4,j);
+      else if(s.id===legumiUnit) legumiShelf(c,p,h,w-.097,d*.49,k+j);
       else if (s.id === marlowUnit) marlowShelf(c, p, h, w - .097, d * .49, k, j, sign);
       else if(s.id===rivageUnit)rivageCabinetStock(c,p,h,w-.097,d*.49,s.variant+k+(sign<0?0:1),j);
       else if(s.id===alluverraUnit)alluverraShelf(c,p,h,w-.097,k,sign<0?0:1,j);
@@ -955,6 +969,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (isWestFashionUnit(c.s.id)) return westFashionRunway(c, i, c.s.id);
       return c.s.id === dsqubedUnit ? dsqubedRunway(c, i) : runway(c, i);
     case 'screen': {
+      if (c.s.id===legumiUnit) return legumiScreen(c,i);
       if (c.s.id===tachHourUnit) return tachHourScreen(c,i);
       if (c.s.id === threadwingUnit) return threadwingScreen(c,i);
       if (c.s.id === coSaiThanhUnit) return coSaiThanhScreen(c, i);

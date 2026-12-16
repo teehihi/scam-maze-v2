@@ -215,7 +215,7 @@
 <circle cx="1004.1" cy="564.3" r="11.2" fill="#236458"/>
 <text x="1004.1" y="568.4" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">07</text>
 </g>
-<g><title>B2-08  MÈ  ·  pantry</title>
+<g><title>B2-08  LEGUMI PANTRY  ·  pantry</title>
 <polygon points="770.6,509.5 726.9,509.5 726.9,472.4 770.6,472.4" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="769.5,507.7 728,507.7 728,497.1 769.5,497.1" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="728,474.2 769.5,474.2 769.5,484.8 728,484.8" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -325,7 +325,7 @@
 <circle cx="553" cy="758" r="11.2" fill="#236458"/>
 <text x="553" y="762.1" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">19</text>
 </g>
-<g><title>B2-20  ĐỒNG  ·  cafe</title>
+<g><title>B2-20  VICAYA CAFÉ  ·  cafe</title>
 <polygon points="592.9,720.6 696.7,720.6 696.7,795.3 592.9,795.3" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="596.1,784.7 693.5,784.7 693.5,793.3 596.1,793.3" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="597.4,730.6 692.2,730.6 692.2,740.5 597.4,740.5" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -482,7 +482,7 @@
 <circle cx="1185.9" cy="682.4" r="11.2" fill="#236458"/>
 <text x="1185.9" y="686.5" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">32</text>
 </g>
-<g><title>B2-33  KEM  ·  dessert</title>
+<g><title>B2-33  HOKKAI SWIRL  ·  dessert</title>
 <polygon points="1150.6,805 1150.6,730.4 1221.1,730.4 1221.1,805" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="1210.5,801.8 1210.5,733.6 1219.1,733.6 1219.1,801.8" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="1160.6,800.5 1160.6,734.9 1170.5,734.9 1170.5,800.5" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -603,7 +603,7 @@
 <circle cx="968.4" cy="979.4" r="11.2" fill="#236458"/>
 <text x="968.4" y="983.5" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">39</text>
 </g>
-<g><title>B2-40  THƠM  ·  dining</title>
+<g><title>B2-40  PEPPER BOX  ·  dining</title>
 <polygon points="1030.6,926.1 1179.6,926.1 1179.6,1032.6 1030.6,1032.6" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="1033.9,1020.9 1105,1020.9 1105,1030.1 1033.9,1030.1" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="1105.2,1020.9 1176.3,1020.9 1176.3,1030.1 1105.2,1030.1" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -686,7 +686,7 @@
 <text x="1482" y="526" fill="#236458" font-size="11" font-weight="700" text-anchor="start">07</text>
 <text x="1504" y="526" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">SƯƠNG</text>
 <text x="1482" y="551" fill="#236458" font-size="11" font-weight="700" text-anchor="start">08</text>
-<text x="1504" y="551" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">MÈ</text>
+<text x="1504" y="551" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">LEGUMI PANTRY</text>
 <text x="1482" y="576" fill="#236458" font-size="11" font-weight="700" text-anchor="start">09</text>
 <text x="1504" y="576" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">NAGOLEAF MATCHA BAR</text>
 <text x="1482" y="601" fill="#236458" font-size="11" font-weight="700" text-anchor="start">10</text>
@@ -710,7 +710,7 @@
 <text x="1482" y="826" fill="#236458" font-size="11" font-weight="700" text-anchor="start">19</text>
 <text x="1504" y="826" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">AZUKI SORA</text>
 <text x="1482" y="851" fill="#236458" font-size="11" font-weight="700" text-anchor="start">20</text>
-<text x="1504" y="851" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">ĐỒNG</text>
+<text x="1504" y="851" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">VICAYA CAFÉ</text>
 <text x="1482" y="876" fill="#236458" font-size="11" font-weight="700" text-anchor="start">21</text>
 <text x="1504" y="876" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">TEA WORTH GOLD BOUTIQUE</text>
 <text x="1482" y="901" fill="#236458" font-size="11" font-weight="700" text-anchor="start">22</text>
@@ -736,7 +736,7 @@
 <text x="1629" y="401" fill="#236458" font-size="11" font-weight="700" text-anchor="start">32</text>
 <text x="1651" y="401" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CHÂTEFRAIS</text>
 <text x="1629" y="426" fill="#236458" font-size="11" font-weight="700" text-anchor="start">33</text>
-<text x="1651" y="426" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">KEM</text>
+<text x="1651" y="426" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">HOKKAI SWIRL</text>
 <text x="1629" y="451" fill="#236458" font-size="11" font-weight="700" text-anchor="start">34</text>
 <text x="1651" y="451" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">TÚI</text>
 <text x="1629" y="476" fill="#236458" font-size="11" font-weight="700" text-anchor="start">35</text>
@@ -750,7 +750,7 @@
 <text x="1629" y="576" fill="#236458" font-size="11" font-weight="700" text-anchor="start">39</text>
 <text x="1651" y="576" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">PEARL STEEP</text>
 <text x="1629" y="601" fill="#236458" font-size="11" font-weight="700" text-anchor="start">40</text>
-<text x="1651" y="601" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">THƠM</text>
+<text x="1651" y="601" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">PEPPER BOX</text>
 <text x="1629" y="626" fill="#906f44" font-size="11" font-weight="700" text-anchor="start">41</text>
 <text x="1651" y="626" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">WC</text>
 <text x="1629" y="651" fill="#236458" font-size="11" font-weight="700" text-anchor="start">43</text>

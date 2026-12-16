@@ -3,6 +3,7 @@ import { nagoleafMark, nagoleafUnit } from './nagoleaf';
 import { tachHourMark, tachHourUnit } from './tachHour';
 import { fairwayMark, fairwayUnit } from './fairwayLine';
 import { waveBrushMark, waveBrushUnit } from './waveBrush';
+import { legumiMark, legumiUnit } from './legumiPantry';
 import { threadwingIvory, threadwingMark, threadwingUnit } from './threadwing';
 import { sunwinkUnit } from './sunwinkStudio';
 import { pearlSteepBerry, pearlSteepName, pearlSteepUnit, pearlSteepWood } from './pearlSteep';
@@ -494,6 +495,10 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
   for (const sign of [-1, 1]) {
     if (s.id===threadwingUnit) {
       threadwingMark(mill.print,a,b,0,upper,sign*.137,span-.16,.382,sign>0);
+      continue;
+    }
+    if(s.id===legumiUnit){
+      legumiMark(mill.print,a,b,0,upper,sign*.137,span-.14,.378,sign>0);
       continue;
     }
     if (s.id === nagoleafUnit) {
