@@ -315,6 +315,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
             buildings: [...engine.street.streetBuildings, ...engine.boardingHouse.shadeWalls, ...houseRoofs],
             eaves: engine.street.eaves,
             crowns: engine.street.streetCrowns, leafTexture: engine.street.leafTexture, receivers, facadeReceivers: engine.street.facadeReceivers,
+            canopyReceivers: engine.street.canopyReceivers,
             streetSources: [
               ...engine.street.streetSources, ...engine.districts.streetSources,
               ...engine.boardingHouse.lightSpecs

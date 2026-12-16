@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  Matrix4, MeshStandardMaterial, ShaderLib, Texture, Vector3, type WebGLRenderer,
+  Group, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, ShaderLib, Texture, Vector3, type WebGLRenderer,
 } from "three";
 import { CanopyProjection, leafCard, type TreeShape } from "./canopyProjection";
 import { StreetIrradiance } from "./streetIrradiance";
+import { bakeStreetCanopy } from "../testbus/openworld/simulation/streetCanopy";
 
 const leaf = leafCard(new Matrix4().makeRotationX(-Math.PI/2)
   .scale(new Vector3(4, 2, 1)).setPosition(4, 4, 0));
@@ -60,6 +61,34 @@ describe("filtered sun through the native planes", () => {
     field.end();
     expect(pixel(field,-2,1)[0]).toBeGreaterThan(140);
     expect(pixel(field,-2,.25)[0]).toBe(0);
+  });
+
+  it("casts upper leaves onto bark and lower leaves and retains the original light and wind hooks",()=>{
+    const field = new StreetIrradiance([],[],new Texture());
+    const leaves = new MeshStandardMaterial({alphaTest:.51}), bark = new MeshStandardMaterial();
+    const group=new Group(), card=new PlaneGeometry(1,1);
+    group.add(new Mesh(card,leaves),new Mesh(card.clone(),bark));
+    const wind={value:.43};
+    leaves.onBeforeCompile = shader=>{shader.uniforms.wind=wind;};
+    const clock = bakeStreetCanopy(group,leaves,bark,[]);
+    for(const m of [leaves,bark]){
+      const previous=m.onBeforeCompile, key=m.customProgramCacheKey();
+      const restore=field.receiveCanopy(m);
+      const shader={ ...ShaderLib.standard, uniforms:{} } as Parameters<typeof m.onBeforeCompile>[0];
+      m.onBeforeCompile(shader,{} as WebGLRenderer);
+      expect(shader.uniforms.uCanopyNight).toBe(clock);
+      expect(shader.uniforms.uCanopyMap.value).toBe(field.branches!.texture);
+      if(m===leaves)expect(shader.uniforms.wind).toBe(wind);
+      expect(shader.fragmentShader).toContain("vFacadePoint.y + .32");
+      expect(shader.fragmentShader).not.toContain("texture2D(uFacadeLeaves");
+      expect(m.customProgramCacheKey()).not.toBe(key);
+      restore();
+      expect(m.onBeforeCompile).toBe(previous);
+      expect(m.customProgramCacheKey()).toBe(key);
+      m.dispose();
+    }
+    for(const node of group.children)(node as Mesh).geometry.dispose();
+    field.dispose();
   });
 
   it("falls back before image hydration, then shares one resource with ground and wall", () => {

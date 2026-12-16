@@ -97,7 +97,7 @@ const photoSkySampler = /* glsl */ `
   float saigonCloudRelief(vec4 deck, vec3 sun) {
     vec2 slope = sun.xz / max(.29, sun.y);
     float lit = texture2D(uCloudField, deck.xy + slope * .033).r - .5;
-    return clamp((deck.z - lit) * .28 - deck.w * .062, -.115, .127);
+    return clamp((deck.z - lit) * .20 - deck.w * .041, -.086, .11);
   }
 `;
 
@@ -255,6 +255,10 @@ const saigonSkyShader = /* glsl */ `
     vec3 daylightBeam = mix(vec3(1., .987, .962), vec3(1., .943, .816), amber);
     vec3 tint = mix(beam, daylightBeam, smoothstep(.1, .31, sun.y));
     col += max(vec3(0.), tint - col) * (1. - exp(-opticalPath * vec3(1.33, 1.12, .91)));
+    // A small circumsolar halo falls off over a few degrees. Keep the
+    // hot core distinct from broad warm scattering along a humid path.
+    float halo = lowBeam * (.66 + .28 * humidity) * exp(-24. * sunDistance);
+    col += max(vec3(0.), vec3(1., .998, .975) - col) * halo;
     col += beam * disc * direct * 1.6;
     float moon = 1.0 - smoothstep(.0045 - footprint, .0045 + footprint, length(d + sun));
     col += vec3(.78,.865,1.0) * (moon + .14 * exp(-230.0 * (1.0 + cosine))) * uNight * visible;
@@ -294,6 +298,26 @@ export function installSaigonDaySky(
   if (!original.fragmentShader.includes(output)) return () => {};
 
   const sky = original.clone();
+  // Let opaque street depth reject hidden cloud fragments. The last
+  // opaque draw still precedes rain, windows, shafts and other transparency.
+  // Always place the dome at the far plane, including for distant roofs
+  // beyond the nominal sphere radius and for reflected views.
+  const previousOrder = skyMesh.renderOrder;
+  skyMesh.renderOrder = 10000;
+  sky.depthTest = true;
+  sky.depthWrite = false;
+  sky.vertexShader = /* glsl */ `
+    varying vec3 vDir;
+    void main(){
+      vDir = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+      #ifdef USE_REVERSEDEPTHBUF
+        gl_Position.z = 0.;
+      #else
+        gl_Position.z = gl_Position.w;
+      #endif
+    }
+  `;
   const ready = { value: 0 };
   const colorLut = createSaigonSkyColorLut();
   const field = createSaigonCloudField();
@@ -359,6 +383,7 @@ export function installSaigonDaySky(
     disposed = true;
     if (skyMesh.material === sky) {
       skyMesh.material = original;
+      skyMesh.renderOrder = previousOrder;
       skyMesh.onBeforeRender = previousRender;
     }
     districts.uSkyDistricts.value.dispose();

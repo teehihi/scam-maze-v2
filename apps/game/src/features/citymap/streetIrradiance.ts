@@ -293,6 +293,18 @@ export class StreetIrradiance {
    * opaque exterior materials only; actual shadow-map casters are excluded
    * from the field when the renderer can represent their shadows directly. */
   receiveFacade(material: Material, surveyed = true) {
+    return this.receiveVertical(material, surveyed ? "survey" : "edited");
+  }
+
+  /** A curved card can move slightly relative to its projection. A larger
+   * bias keeps it out of its own shadow, while upper sprays shade the wood
+   * and leaves below. Keep transmitted light and lamp contributions intact. */
+  receiveCanopy(material: Material) {
+    if (!this.branches) return () => {};
+    return this.receiveVertical(material, "crown");
+  }
+
+  private receiveVertical(material: Material, surface: "survey" | "edited" | "crown") {
     if (!this.facade) {
       const pixels = new Uint8Array(SIDE * SIDE * 2);
       const texture = new DataTexture(pixels, SIDE, SIDE, RGFormat);
@@ -307,9 +319,10 @@ export class StreetIrradiance {
     const previousKey = material.customProgramCacheKey;
     const key = previousKey.call(material);
     const detail = this.branches;
-    const eaves = surveyed ? this.eaves : undefined;
+    const eaves = surface === "survey" ? this.eaves : undefined;
+    const crown = surface === "crown";
     material.customProgramCacheKey = () => key + (detail ? "-facade-branches-v1" : "-facade-leaf-v1")
-      + (eaves ? "-eaves-v1" : "");
+      + (eaves ? "-eaves-v1" : "") + (crown ? "-crown-depth" : "");
     material.onBeforeCompile = (shader, renderer) => {
       previous.call(material, shader, renderer);
       Object.assign(shader.uniforms, {
@@ -341,10 +354,15 @@ export class StreetIrradiance {
         float facadeFade = (1. - smoothstep(19., 27., max(facadeDistance.x, facadeDistance.y))) * uFacadeDomain.w;
         if (facadeFade > .002 && vFacadePoint.y < uFacadeProjection.z &&
             all(lessThan(abs(facadeUV - .5), vec2(.496)))) {
+          ${crown ? `
+          // A coarse crown proxy would also shadow the outer leaf surface.
+          float shade = .85 * facadeFade * branchShade(facadeUV, vFacadePoint.y + .32);
+          ` : `
           vec2 foliage = texture2D(uFacadeLeaves, facadeUV).rg;
           float stopY = foliage.y * uFacadeProjection.z;
           float shade = foliage.x * facadeFade * smoothstep(0., .70, stopY - vFacadePoint.y);
           ${detail ? "shade = max(shade, facadeFade * branchShade(facadeUV, vFacadePoint.y));" : ""}
+          `}
           reflectedLight.directDiffuse *= 1. - shade * .94;
           reflectedLight.directSpecular *= 1. - shade * .94;
         }

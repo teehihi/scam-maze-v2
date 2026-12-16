@@ -34,6 +34,7 @@ describe("visible daytime sky", () => {
       fragmentShader:"void main(){ gl_FragColor = vec4(col, 1.0); }",
     });
     const sky = new THREE.Mesh(new THREE.SphereGeometry(),original);
+    sky.renderOrder=-10;
     const texture = new THREE.Texture();
     const dispose = vi.spyOn(texture,"dispose");
     let loaded: ((t:THREE.Texture)=>void)|undefined;
@@ -46,6 +47,12 @@ describe("visible daytime sky", () => {
     const restore = installSaigonDaySky(sky,loader);
     const material=sky.material;
     expect(material).not.toBe(original);
+    expect(sky.renderOrder).toBeGreaterThan(0);
+    expect(material.transparent).toBe(false);
+    expect(material.depthTest).toBe(true);
+    expect(material.depthWrite).toBe(false);
+    expect(material.vertexShader).toContain("gl_Position.z = gl_Position.w");
+    expect(material.vertexShader).toContain("USE_REVERSEDEPTHBUF");
     expect(material.uniforms.uNight).toBe(original.uniforms.uNight);
     expect(material.uniforms.uRain).toBe(original.uniforms.uRain);
     expect(material.uniforms.uTime).toBe(original.uniforms.uTime);
@@ -76,6 +83,7 @@ describe("visible daytime sky", () => {
     const releaseHorizon = vi.spyOn(material.uniforms.uSkyDistricts.value, "dispose");
     restore();
     expect(sky.material).toBe(original);
+    expect(sky.renderOrder).toBe(-10);
     expect(dispose).toHaveBeenCalledOnce();
     expect(releaseHorizon).toHaveBeenCalledOnce();
   });

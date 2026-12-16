@@ -128,6 +128,7 @@ export interface CityLayerOptions {
     eaves?: import("./streetEaves").EaveSurvey;
     receivers: Set<THREE.Material>;
     facadeReceivers?: readonly THREE.Material[];
+    canopyReceivers?: readonly THREE.Material[];
     streetSources: StreetSource[];
     vehicles: () => readonly VehicleAgent[];
     film: () => number;
@@ -262,6 +263,7 @@ export const addCityLayer = (scene: THREE.Scene, city: City, opts: CityLayerOpti
   }
   const restoreReceivers = Array.from(opts.nativeShade?.receivers ?? [], m => skyAccess.receive(m));
   for (const m of new Set(opts.nativeShade?.facadeReceivers)) restoreReceivers.push(skyAccess.receiveFacade(m));
+  for (const m of opts.nativeShade?.canopyReceivers ?? []) restoreReceivers.push(skyAccess.receiveCanopy(m));
   const root = new THREE.Group();
   root.name = "saigon-procedural-city";
   (opts.parent ?? scene).add(root);

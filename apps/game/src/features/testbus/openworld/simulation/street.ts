@@ -1294,6 +1294,7 @@ export function buildStreet(
     parkedBays: [parkedMPV, van],
     streetCrowns, leafTexture, opaqueMasses: kit.opaqueMasses, eaves: kit.eaves, streetBuildings: [...streetBuildings, ...kit.shadeWalls], streetSources,
     facadeReceivers: [...pales, corrugated, ...kit.facadeReceivers],
+    canopyReceivers: [bark, leaves],
     draftSignIds, draftSignsReady,
     solids,
     // Bake the seed against the original authored footprints so the setback cannot reseed other parcels.
