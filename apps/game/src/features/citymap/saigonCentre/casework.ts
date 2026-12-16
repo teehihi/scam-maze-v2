@@ -1,7 +1,10 @@
+import { leLoiPerfumePanel } from './leLoiPerfumePanels';
 import { nordveltLinen, nordveltMark, nordveltUnit } from './nordvelt';
+import { threadwingIvory, threadwingScreen, threadwingShelf, threadwingUnit, threadwingWood } from './threadwing';
 import { isModernistaUnit, modernistaCheckout, modernistaFeature, modernistaRail, modernistaStock, recherieModel } from './modernista';
 import { mirrorCrateCheckout, mirrorCrateIsland, mirrorCrateUnit, mirrorCrateWall } from './mirrorCrate';
 import { mavemontCheckout, mavemontItem, mavemontUnit } from './mavemont';
+import { penwickCounter, penwickPanel, penwickRoweUnit } from './penwickRowe';
 import { torenCounter, torenPanel, torenNoirUnit } from './torenNoir';
 import { evorianCabinet, evorianScreen, evorianUnit } from './evorian';
 import { esselyraCounter, esselyraPanel, esselyraUnit } from './esselyra';
@@ -30,6 +33,7 @@ import { mianvellItem, mianvellTill, mianvellUnit } from './mianvell';
 import { pleatKoviaItem, pleatKoviaTill, pleatKoviaUnit } from './pleatKovia';
 import { briscoviItem, briscoviUnit } from './briscovi';
 import { jacqoraItem, jacqoraUnit } from './jacqora';
+import { softstrideItem, softstrideUnit } from './softstride';
 import { samsonivaItem, samsonivaTill, samsonivaUnit } from './samsoniva';
 import { bosoundItem, bosoundTill, bosoundUnit } from './bosound';
 import { apertureBowCounter, apertureBowUnit } from './apertureBow';
@@ -354,6 +358,7 @@ function propsWall(c: Joinery, item: Item) {
     if (poster && s.id !== cnjUnit) {
       const pw = Math.min(pitch - 0.19, 1.27);
       a.block(p, 0, y + h * 0.55, 0.148, pw, h - 0.69, 0.073, black);
+      if (leLoiPerfumePanel(c,p,i,y+h*.55,.109,pw-.052,h-.765)) continue;
       if (s.id === 'L1-14') {
         const g = y+h*.55;
         a.face(p,0,g,.110,pw-.052,h-.765,white);
@@ -551,8 +556,9 @@ function displayCabinet(c: Joinery, item: Item) {
   const fashion = garments(use),
     high = use === 'market' || use === 'pantry' || use === 'books';
   const shelf = high ? 1.694 : 1.255;
-  a.block(b, 0, y + 0.119, 0, w - 0.07, 0.193, d - 0.061, st.cabinetry);
-  a.block(b, 0, y + shelf / 2, 0, w - 0.08, shelf, 0.061, st.backing);
+  const threadwing = s.id === threadwingUnit;
+  a.block(b, 0, y + 0.119, 0, w - 0.07, 0.193, d - 0.061, threadwing ? threadwingWood : st.cabinetry);
+  a.block(b, 0, y + shelf / 2, 0, w - 0.08, shelf, 0.061, threadwing ? threadwingIvory : st.backing);
   for (const sign of [-1, 1]) {
     a.block(b, sign * (w / 2 - 0.028), y + shelf * 0.5, 0, 0.055, shelf, d, st.cabinetry);
   }
@@ -565,6 +571,7 @@ function displayCabinet(c: Joinery, item: Item) {
       if(s.id===annomMarketUnit && k%4===0)annomSectionStock(c,p,h,w-.097,d*.49,Math.floor(k/4)%4,j);
       else if(s.id===rivageUnit)rivageCabinetStock(c,p,h,w-.097,d*.49,s.variant+k+(sign<0?0:1),j);
       else if(s.id===alluverraUnit)alluverraShelf(c,p,h,w-.097,k,sign<0?0:1,j);
+      else if(threadwing) threadwingShelf(c,p,h,w-.097,d*.49,s.variant+k+(sign<0?0:1),j);
       else stock(c, fashion ? 'fashion' : use, p, 0, h, 0, w - 0.097, s.variant + k + (sign < 0 ? 0 : 1), j);
       if (high) a.block(p, 0, h - 0.02, -d * 0.244, w - 0.127, 0.033, 0.014, s.id===alluverraUnit ? st.trim : white);
     }
@@ -797,6 +804,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
   if (r.s.id===pleatKoviaUnit && pleatKoviaItem(c,i)) return;
   if (r.s.id===briscoviUnit && briscoviItem(c,i)) return;
   if (r.s.id===jacqoraUnit && jacqoraItem(c,i)) return;
+  if (r.s.id===softstrideUnit && softstrideItem(c,i)) return;
   if (r.s.id===samsonivaUnit && samsonivaItem(c,i)) return;
   if (r.s.id===bosoundUnit && bosoundItem(c,i)) return;
   if (r.s.id===denyrkUnit) {
@@ -837,6 +845,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (c.s.id === coSaiThanhUnit) return coSaiThanhSales(c, i);
       if (c.s.id === armannoParfumUnit && i.kind==='sales') return armannoParfumSales(c,i);
       if (c.s.id === esselyraUnit && i.kind==='sales') return esselyraCounter(c,i);
+      if (c.s.id === penwickRoweUnit && i.kind==='sales') return penwickCounter(c,i);
       if (c.s.id === torenNoirUnit && i.kind==='sales') return torenCounter(c,i);
       if (c.s.id === lusshUnit) return lusshDisplay(c, i);
       if (c.s.id === dsqubedUnit) return dsqubedPlinth(c, i);
@@ -848,12 +857,14 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (isWestFashionUnit(c.s.id)) return westFashionRunway(c, i, c.s.id);
       return c.s.id === dsqubedUnit ? dsqubedRunway(c, i) : runway(c, i);
     case 'screen': {
+      if (c.s.id === threadwingUnit) return threadwingScreen(c,i);
       if (c.s.id === coSaiThanhUnit) return coSaiThanhScreen(c, i);
       if (c.s.id === evorianUnit) return evorianScreen(c,i);
       if (c.s.id === alluverraUnit) return alluverraScreen(c, i);
       if(c.s.id===lowlandsUnit)return lowlandsFence(a,i,y,true);
       if (c.s.id === esselyraUnit) return esselyraPanel(c,i);
       if (c.s.id === torenNoirUnit) return torenPanel(c,i);
+      if (c.s.id === penwickRoweUnit) return penwickPanel(c,i);
       if (c.s.id === casiqoUnit) return casiqoScreen(c,i);
       if (beautyIsland(c.s)) return beautyScreen(c, i);
       const { b, depth: d } = i;
