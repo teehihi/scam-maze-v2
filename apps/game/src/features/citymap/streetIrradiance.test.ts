@@ -176,3 +176,13 @@ it("sends leaf shadows, not solid walls, along the facade light ray", () => {
   field.dispose();
   expect(disposed).toBe(true);
 });
+
+it("accepts an off-tile tower casting past 54 m and misses its side when the sun turns", () => {
+  const sky = new StreetIrradiance([{ x0: 73, x1: 79, z0: -2, z1: 2, heightM: 94 }], []);
+  sky.update(0, 0, morning, 0, false);
+  expect(pixel(sky, 0, 0).shade).toBeGreaterThan(200);
+  expect(pixel(sky, 0, 4).shade).toBe(0);
+  sky.update(0, 0, new Vector3(1, 1, .25).normalize(), 0, false);
+  expect(pixel(sky, 0, 0).shade).toBe(0);
+  sky.dispose();
+});

@@ -1,3 +1,4 @@
+import { collectNativeRainCovers } from "../testbus/openworld/world/cityRainShelterField";
 import { parkedBinhTayColliderKind } from "../testbus/openworld/world/binhTayIndoorStalls";
 import { overlapsBinhTayExpansion } from "../testbus/openworld/world/binhTayExpansionPlan";
 import { BINH_TAY_WORKING_HALL_SOLIDS } from "../testbus/openworld/world/binhTayWorkingHall";
@@ -292,6 +293,13 @@ it("opens the saved alley mouth and gives each boulevard sidewalk exactly one ow
     const surface=buildCitySurface(buildSaigonLayout([]),{draftPavement:activeSaigonMap("")!.pavement});
     const red=live.root.getObjectByName("boulevard-red-remainders")!;
     expect(red).toBeDefined();
+    const receivers = new Set<THREE.Material>();
+    collectNativeRainCovers([live.root], receivers);
+    for (const piece of [red, live.root.getObjectByName("boulevard-vertical-curbs")]) {
+      expect(piece).toBeInstanceOf(THREE.Mesh);
+      const { material } = piece as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+      expect(receivers.has(material), piece?.name).toBe(true);
+    }
     for (const z of [-69.9,-69,-67.8,-66.8,-65.7]) {
       for (const x of [54,56.8,60.8]) {
         expect(cast(original.root,x,z)[0]?.point.y).toBeCloseTo(CURB_HEIGHT+.004,4);

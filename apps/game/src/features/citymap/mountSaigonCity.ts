@@ -312,7 +312,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
             ...engine.districts.choLon.rainRoofs.map(r => ({...r, roofY: r.eave})),
           ],
           nativeShade: {
-            buildings: [...engine.street.streetBuildings, ...engine.boardingHouse.shadeWalls, ...houseRoofs],
+            buildings: [...engine.street.streetBuildings, ...engine.districts.shadeWalls, ...engine.boardingHouse.shadeWalls, ...houseRoofs],
             eaves: engine.street.eaves,
             crowns: engine.street.streetCrowns, leafTexture: engine.street.leafTexture, receivers, facadeReceivers: engine.street.facadeReceivers,
             canopyReceivers: engine.street.canopyReceivers,
@@ -404,9 +404,10 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       ...nearbyRoofs,
       ...houseRoofs.map(({heightM,...rect})=>({...rect,roofY:heightM})),
     ]);
+    layer.streetLighting?.addPlantings(engine.districts.shadePlantings);
     engine.atmosphere.setStreetLighting(layer.streetLighting);
     const market = engine.districts.choLon;
-    layer.streetLighting?.addFixtures(market.groundContacts);
+    layer.streetLighting?.addFixtures([...market.groundContacts, ...engine.districts.pavementContacts]);
     const updateParking = layer.streetLighting && curbsideContacts(engine.street.parkedBays,layer.streetLighting);
     updateParking?.();
     let umbrellaShade = false;
@@ -452,6 +453,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
       draftDetails.bindStreet(layer);
       draftProps=mountDraftProps(root,review,ground,software,layer.draftMovedTrees,layer.surface,
         [...city.buildings.filter(b=>!b.walkable),...protectedSolidRects,...draftDetails.solids]);
+      layer.streetLighting?.addPlantings(draftProps.shadePlantings);
       engine.citySolids.push(...draftDetails.solids,...draftProps.solids);
       const info={edits:review.editCount,overlaps:review.conflicts.length,
         pavement:review.pavement.length,parcelAndStreetIds:[...(layout?.found??[])],

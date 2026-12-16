@@ -1,4 +1,4 @@
-import { BufferGeometry, Color, Float32BufferAttribute, MathUtils, type Group, type Material } from "three";
+import { BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, MathUtils, type Group, type Material } from "three";
 import { mesh, random } from "./scene-kit";
 
 const X = .56, Z = .575;
@@ -33,7 +33,7 @@ function streetRoots(x: number,z: number,scale: number) {
 /** Reuse the former 1.12 × 1.15 m tree opening. All four rim faces, the
  * uneven earth, dry leaves and fragments of aggregate share one opaque batch.
  * Vertex colour includes small-scale contact that the street field cannot see. */
-export function treeBedGeometry(x: number, z: number, scale: number) {
+export function treeBedGeometry(x: number, z: number, scale: number, lawn = false) {
   const rand = random(Math.round(x*6581+z*11783));
   const positions: number[] = [], colors: number[] = [], uv: number[] = [], triangles: number[] = [];
   const ink = new Color();
@@ -57,11 +57,13 @@ export function treeBedGeometry(x: number, z: number, scale: number) {
       triangles.push(a[i],a[j],b[i],a[j],b[j],b[i]);
     }
   };
-  band(course(0,.147,.21),course(0,.182,.7));
-  band(course(0,.182,.75),course(.011,.193,1));
-  band(course(.011,.193,.98),course(INSIDE-.008,.193,.79));
-  band(course(INSIDE-.008,.193,.74),course(INSIDE,.182,.52));
-  band(course(INSIDE,.182,.42),course(INSIDE,.151,.16));
+  if (!lawn) {
+    band(course(0,.147,.21),course(0,.182,.7));
+    band(course(0,.182,.75),course(.011,.193,1));
+    band(course(.011,.193,.98),course(INSIDE-.008,.193,.79));
+    band(course(INSIDE-.008,.193,.74),course(INSIDE,.182,.52));
+    band(course(INSIDE,.182,.42),course(INSIDE,.151,.16));
+  }
 
   const n = 13;
   const {flare}=streetRoots(x,z,scale);
@@ -74,14 +76,17 @@ export function treeBedGeometry(x: number, z: number, scale: number) {
     const contact = .195*scale+flare(Math.atan2(u,v),.017);
     const ao = (.41+.59*MathUtils.smoothstep(edge,0,.09))
       * (.11+.89*MathUtils.smoothstep(radius-contact,-.036,.145));
-    const k = point(u,.175+.006*rand(),v,0x987353,ao*(.61+.82*rand()));
+    // A soft, irregular transition below the grass plane replaces the
+    // raised stone reveal of a pavement opening.
+    const fall = lawn ? .058 * MathUtils.smoothstep(radius + .075*rand(),.31,.51) : 0;
+    const k = point(u,.175+.006*rand()-fall,v,0x987353,ao*(.61+.82*rand()));
     if(i&&j) triangles.push(k-n-2,k-1,k-n-1,k-n-1,k-1,k);
   }
 
   // Rounded gravel and folded litter at the scale of the paving joints.
   for(let i=0; i<34; i++) {
     const u = (rand()-.5)*.81, v = (rand()-.5)*.81;
-    if (Math.hypot(u,v) < .19*scale) continue;
+    if (Math.hypot(u,v) < .19*scale || (lawn && Math.hypot(u,v) > .29)) continue;
     const blade = i<10;
     const phi = rand()*Math.PI*2, dx=Math.cos(phi), dz=Math.sin(phi);
     const len = blade ? .038+.032*rand() : .009+.015*rand();
@@ -147,14 +152,43 @@ export function treeStemGeometry(x: number, z: number, scale: number) {
   g.setAttribute("uv",new Float32BufferAttribute(uv,2));
   g.setIndex(faces);
   g.computeVertexNormals();
+  joinSeam(g,sectors,rows.length);
+  return g;
+}
+
+function joinSeam(g: BufferGeometry, sectors: number, rows: number) {
   // The first and last column wrap in texture space and share one normal.
   const n=g.getAttribute("normal");
-  for(let i=0;i<n.count;i+=sectors+1) {
+  for(let i=0;i<rows*(sectors+1);i+=sectors+1) {
     const k=i+sectors;
     const dx=n.getX(i)+n.getX(k), dy=n.getY(i)+n.getY(k), dz=n.getZ(i)+n.getZ(k);
     const length=Math.hypot(dx,dy,dz);
     n.setXYZ(i,dx/length,dy/length,dz/length);
     n.setXYZ(k,dx/length,dy/length,dz/length);
   }
+}
+
+/** The instanced fork has a straight centreline. Keep the original taper
+ * above the roots and concentrate the new rings at the soil line. The
+ * placement matrix rotates and scales this surface together with the fork. */
+export function shadeStock() {
+  const sectors = 20, rows = [3.4, 1.2, .57, .29, .125, .055, 0];
+  const g = new CylinderGeometry(.14,.24,3.4,sectors,rows.length-1);
+  g.translate(0,1.7,0);
+  const p = g.getAttribute("position"), uv = g.getAttribute("uv");
+  const {flare} = streetRoots(0,0,1);
+  for (let j=0; j<rows.length; j++) {
+    const y = rows[j];
+    for (let i=0; i<=sectors; i++) {
+      const a = 2*Math.PI*(i%sectors)/sectors;
+      const swelling = flare(a,y);
+      const radius = Math.min(.44,.24-.10*y/3.4+swelling);
+      const index = j*(sectors+1)+i;
+      p.setXYZ(index,radius*Math.sin(a),y,radius*Math.cos(a));
+      uv.setY(index,(y-.38*swelling)/3.4);
+    }
+  }
+  g.computeVertexNormals();
+  joinSeam(g,sectors,rows.length);
   return g;
 }

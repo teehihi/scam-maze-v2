@@ -1,7 +1,7 @@
 import { Box3, Group, MathUtils, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { batch } from "./scene-kit";
-import { plantStreetTree, treeBedGeometry, treeStemGeometry } from "./treeBed";
+import { plantStreetTree, shadeStock, treeBedGeometry, treeStemGeometry } from "./treeBed";
 
 describe("authored street planting bed", () => {
   it("keeps the original opening and the bevel only 33 mm above the paving", () => {
@@ -77,5 +77,45 @@ describe("authored street planting bed", () => {
     expect(root.children.find(o=>(o as Mesh).material===bark)?.userData.keepDraftNative).toBeUndefined();
     for(const node of root.children) (node as Mesh).geometry.dispose();
     soil.dispose(); bark.dispose();
+  });
+});
+
+describe("district tree apertures", () => {
+  it("sinks the bare earth below the lawn at the perimeter and keeps the ashlar rim off grass", () => {
+    const lawn=treeBedGeometry(-14,-342,1.25,true);
+    const pos=lawn.getAttribute("position");
+    let edge=0,raised=0;
+    for (let i=0;i<pos.count;i++) {
+      const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+      if (Math.max(Math.abs(x),Math.abs(z))>.468) {
+        expect(y).toBeLessThan(.15);
+        edge++;
+      }
+      if (Math.hypot(x,z)<.26 && y>.17) raised++;
+    }
+    expect(edge).toBeGreaterThan(38);
+    expect(raised).toBeGreaterThan(10);
+    expect(lawn.getAttribute("color").count).toBe(pos.count);
+    lawn.dispose();
+  });
+
+  it("keeps a continuous rotated trunk seam and the original fork and upper taper", () => {
+    const g=shadeStock();
+    const p=g.getAttribute("position"), n=g.getAttribute("normal");
+    const xyz=(i:number)=>new Vector3().fromBufferAttribute(p,i);
+    const normal=(i:number)=>new Vector3().fromBufferAttribute(n,i);
+    for (let j=0;j<7;j++) {
+      const k=21*j;
+      expect(xyz(k).distanceTo(xyz(k+20))).toBeLessThan(1e-6);
+      expect(normal(k).distanceTo(normal(k+20))).toBeLessThan(1e-6);
+      expect(normal(k).length()).toBeCloseTo(1);
+    }
+    expect(p.getY(0)).toBeCloseTo(3.4);
+    expect(p.getZ(0)).toBeCloseTo(.14);
+    const roots=Array.from({length:20},(_,i)=>xyz(126+i).length());
+    expect(Math.max(...roots)).toBeGreaterThan(.33);
+    expect(Math.max(...roots)).toBeLessThan(.445);
+    expect(Math.min(...roots)).toBeGreaterThan(.24);
+    g.dispose();
   });
 });

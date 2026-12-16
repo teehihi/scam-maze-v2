@@ -87,7 +87,7 @@ export function mountDraftProps(
   // Each light retains an identity node, but all pole geometry is rendered
   // as material batches, and lights share the already existing outdoor pool.
   mergeStaticMeshesByMaterial(lamps);
-  if (treeCount) trees.commit(group,createRealTreeBarkPBR(1,3),wind,!software,{castLeafShadow:false});
-  return { group, solids, lightSpecs, applied, unsupported, failed, ready: Promise.all(pending),
+  const shadePlantings = treeCount ? trees.commit(group,createRealTreeBarkPBR(1,3),wind,!software,{castLeafShadow:false}) : undefined;
+  return { group, solids, lightSpecs, shadePlantings, applied, unsupported, failed, ready: Promise.all(pending),
     update(time:number, night:number) { wind.uTime.value=time; lens.emissiveIntensity=1.65*night; } };
 }

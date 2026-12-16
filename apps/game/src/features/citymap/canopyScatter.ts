@@ -185,7 +185,10 @@ export class CanopyScatter {
     sheets: readonly FlatRainCover[], sunY: number,
   ) {
     this.geometry.instanceCount = 0;
-    if (sunY <= .095 || sunY >= .965 || !atlas.hasLeaves) return;
+    // The same grid shades planted foliage under roofs even with the
+    // sun too high to produce visible shafts.
+    if (this.air?.active) this.air.finish(atlas);
+    if (!atlas.hasLeaves || sunY <= .095 || sunY >= .965) return;
     const { x: dx, y: dz } = atlas.ray;
     this.cast.set(dx, dz);
     this.follow(dx, dz);
@@ -193,7 +196,6 @@ export class CanopyScatter {
     const changing = atlas.fade.value < 1;
     let count = 0;
     if (this.air?.active) {
-      this.air.finish(atlas);
       for (const [depth,weight] of AIR_SAMPLES) {
         this.root.setXYZW(count,0,0,-depth,0);
         this.flux.setX(count++,weight);

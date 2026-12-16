@@ -85,7 +85,13 @@ export function boulevardPaving(plan:DraftCityPlan, parent:T.Group, concrete:T.M
     parent.add(mesh);
   }
   return {add,wetness,finish(){
-    if(top.length)emit("boulevard-red-remainders",top,originalQ10Apron(undefined,wetness));
+    if (top.length) {
+      // Clipped native tiles and editor-owned tiles must receive the same
+      // street lighting, including the gaps around the two boulevards.
+      const apron = originalQ10Apron(undefined, wetness);
+      apron.userData.saigonGround = true;
+      emit("boulevard-red-remainders", top, apron);
+    }
     emit("boulevard-vertical-curbs",faces,concrete);
   }};
 }

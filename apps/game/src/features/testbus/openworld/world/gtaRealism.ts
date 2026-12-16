@@ -368,6 +368,8 @@ export function buildRealisticGrassField(regions: GrassRegion[], software: boole
     side: T.DoubleSide,
   });
 
+  // Keep the blades and the underlying soil on the same solar receiver.
+  mat.userData.saigonGround = true;
   // GPU rolling grass wind waves (zero CPU matrix updates!)
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = windUniforms.uTime;

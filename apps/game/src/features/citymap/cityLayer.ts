@@ -160,7 +160,7 @@ export interface CityLayer {
   root: THREE.Group;
   surface: CitySurface;
   vinfastSiteReady: boolean;
-  streetLighting: Pick<StreetIrradiance, "texture" | "bounds" | "addFixtures" | "receiveFacade">;
+  streetLighting: Pick<StreetIrradiance, "texture" | "bounds" | "addFixtures" | "addPlantings" | "receiveFacade">;
   /** One receiver for both the approved map edits and the live graph. */
   crossingPaint: THREE.MeshStandardMaterial;
   foliageAt(x: number, z: number): number;
@@ -1393,24 +1393,17 @@ const addChunked = (
         target.addShadeTree(t.x,plantedY,t.z,scale,treeLod.leafCards,crown?{
           x:Math.min(1,crown.halfWidthX/radius),z:Math.min(1,crown.halfWidthZ/radius),
         }:undefined);
-        skyAccess.crowns.push({
-          shadowMapped: target === canopyPilot,
-          x: t.x, z: t.z, height: plantedY + 4.1 * scale,
-          rx: Math.min(crown?.halfWidthX ?? radius, radius), rz: Math.min(crown?.halfWidthZ ?? radius, radius),
-        });
         renderedTreeCount += 1;
       }
       const wind = { uTime: { value: 0 }, uWind: { value: 0.55 } };
       const parkTrees = new SaigonBotanicalBatch();
       for (const tree of park.trees) if (!skipTree(tree.x,tree.z)) {
         parkTrees.addShadeTree(tree.x, 0.054, tree.z, tree.scale, treeLod.leafCards);
-        const radius = GENERATED_TREE_CROWN_RADIUS_M * tree.scale;
-        skyAccess.crowns.push({ x: tree.x, z: tree.z, height: 4.1 * tree.scale, rx: radius, rz: radius, shadowMapped: true });
       }
       if (park.trees.length) {
         const parkTreeRoot = new THREE.Group();
         parkTreeRoot.name = "saigon-park-trees";
-        parkTrees.commit(parkTreeRoot, createRealTreeBarkPBR(1, 3), wind, !SOFT_GL, { castLeafShadow: !SOFT_GL });
+        skyAccess.addPlantings(parkTrees.commit(parkTreeRoot, createRealTreeBarkPBR(1, 3), wind, !SOFT_GL, { castLeafShadow: !SOFT_GL }));
         root.add(parkTreeRoot);
       }
       const planted = new SaigonBotanicalBatch();
@@ -1425,18 +1418,18 @@ const addChunked = (
       const trees = new THREE.Group();
       trees.name = "city-trees";
       const bark=createRealTreeBarkPBR(1,3);
-      batch.commit(trees, bark, wind, treeLod.castTrunkShadow, { castLeafShadow: false });
+      skyAccess.addPlantings(batch.commit(trees, bark, wind, treeLod.castTrunkShadow, { castLeafShadow: false }));
       for (const [id,entry] of sections) {
         const fallback=new THREE.Group();
         fallback.name="classic-street-trees-"+id;
-        entry.fallback.commit(fallback,bark,wind,treeLod.castTrunkShadow,{castLeafShadow:false});
+        skyAccess.addPlantings(entry.fallback.commit(fallback,bark,wind,treeLod.castTrunkShadow,{castLeafShadow:false}));
         trees.add(fallback);
         broadleaf.push({id,trees:entry.trees,fallbacks:[fallback]});
       }
       if (canopyPilot && pilotCount) {
         const pilotTrees = new THREE.Group();
         pilotTrees.name = "thi-nghe-shadow-pilot-trees";
-        canopyPilot.commit(pilotTrees, bark, wind, treeLod.castTrunkShadow, { castLeafShadow: true });
+        skyAccess.addPlantings(canopyPilot.commit(pilotTrees, bark, wind, treeLod.castTrunkShadow, { castLeafShadow: true }));
         trees.add(pilotTrees);
       }
       root.add(trees);
@@ -1450,10 +1443,8 @@ const addChunked = (
         for (const tree of streetscape.shadeTrees) {
           if (skipTree(tree.x,tree.z)) continue;
           heroBatch.addShadeTree(tree.x, CURB_HEIGHT, tree.z, tree.scale, 20);
-          const radius = GENERATED_TREE_CROWN_RADIUS_M * tree.scale;
-          skyAccess.crowns.push({ x: tree.x, z: tree.z, height: CURB_HEIGHT + 4.1 * tree.scale, rx: radius, rz: radius });
         }
-        heroBatch.commit(heroTrees, createRealTreeBarkPBR(1, 3), wind, !SOFT_GL, { castLeafShadow: false });
+        const planting = heroBatch.commit(heroTrees, createRealTreeBarkPBR(1, 3), wind, !SOFT_GL, { castLeafShadow: false });
         for (const obj of heroTrees.children) {
           if (!(obj instanceof THREE.InstancedMesh) || !(obj.material instanceof THREE.MeshStandardMaterial)
             || obj.material.alphaTest <= 0) continue;
@@ -1468,6 +1459,7 @@ const addChunked = (
           if(obj.instanceColor)obj.instanceColor.needsUpdate=true;
           obj.computeBoundingSphere();
         }
+        skyAccess.addPlantings(planting);
         root.add(heroTrees);
         renderedTreeCount += streetscape.shadeTrees.length;
       }

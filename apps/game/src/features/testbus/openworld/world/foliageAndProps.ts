@@ -1,7 +1,8 @@
+import { palmStem } from "./palmStem";
+import { shadeTreeForm, shadeSprigGeometry, sprigFrames, sprigLengthLimit } from "./shadeTreeForm";
 import { windShelterUniforms } from "./windShelter";
 import { botanicalWind, windVertex, windField } from "./windField";
 import * as T from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 function seeded(seed: number) {
   let s = seed | 0;
@@ -140,6 +141,58 @@ function createBougainvilleaSprigTexture(hasFlowers: boolean, seed: number): T.C
   tex.colorSpace = T.SRGBColorSpace;
   tex.anisotropy = 4;
   tex.needsUpdate = true;
+  return tex;
+}
+
+/** A tree sprig is about two metres across. Paint each blade at a
+ * petiole along a curved twig so the mask reads as a branch from below.
+ * The trunk end at (256,512) is also the wind pivot and the branch joint. */
+function shadeSprigTexture() {
+  const c = makeCanvas(512, 512), ctx = c.getContext("2d")!;
+  const rng = seeded(5151);
+  const greens = [
+    ["#213f20", "#63843d"], ["#274824", "#739b40"],
+    ["#214426", "#508138"], ["#304f22", "#829d43"],
+  ];
+  const twig = (x: number, y: number, u: number, v: number, weight: number) => {
+    ctx.strokeStyle = weight > 3 ? "#534533" : "#526034";
+    ctx.lineWidth = weight;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(u, v);
+    ctx.stroke();
+  };
+  const axis = (t: number) => 256 + 24 * Math.sin(6 * t) * t;
+  ctx.lineCap = "round";
+  for (let n = 0; n < 20; n++) {
+    const t = n / 20;
+    twig(axis(t), 512 - 449 * t, axis(t + .05), 512 - 449 * (t + .05), 7 - 5.4 * t);
+  }
+  for (let i = 0; i < 13; i++) {
+    const side = i % 2 ? 1 : -1;
+    const t = .105 + (i + .4 * rng()) * .061;
+    const x = axis(t), y = 512 - 449 * t;
+    const reach = (98 + 98 * Math.sin(t * 3.63)) * (.78 + .29 * rng());
+    const rise = Math.min(y - 56, 74 + 68 * rng());
+    const steps = 7 + Math.floor(reach / 55);
+    let px = x, py = y;
+    for (let j = 1; j <= steps; j++) {
+      const k = j / steps;
+      const u = x + side * k * reach, v = y - rise * (.6 * k + .4 * k * k) - 5 * Math.sin(6 * k);
+      twig(px, py, u, v, 3.6 - k * 2.3);
+      const tilt = Math.atan2(u - px, py - v);
+      for (const facing of [-1, 1]) {
+        const [base, tip] = greens[Math.floor(4 * rng())];
+        const angle = tilt + facing * (.46 + .99 * rng()) - side * .23;
+        const length = 24 + 32 * rng();
+        drawLeaf(ctx, u, v, length, length * (.32 + .18 * rng()), angle, base, tip);
+      }
+      px = u; py = v;
+    }
+  }
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -384,8 +437,21 @@ export function fitShadeTreeWidth(matrix:T.Matrix4,x:number,z:number,width:{x:nu
   e[14]=z+(e[14]-z)*width.z;
 }
 
+interface ShadeTree {
+  x: number; y: number; z: number; scale: number; leafCards: number; width?: { x: number; z: number };
+}
+
+/** Non-owning view of the final instances, including any sidewalk width fit. */
+export interface ShadePlanting {
+  trees: readonly ShadeTree[];
+  palm?: boolean;
+  leaves: T.InstancedMesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  trunks?: T.InstancedMesh;
+  wood: readonly { start: T.Vector3; end: T.Vector3; radius: number }[];
+}
+
 export class SaigonBotanicalBatch {
-  private shadeTrees: { x: number; y: number; z: number; scale: number; leafCards: number; width?:{x:number;z:number} }[] = [];
+  private shadeTrees: ShadeTree[] = [];
   private palms: { x: number; y: number; z: number; scale: number }[] = [];
 
   addShadeTree(x: number, y: number, z: number, scale = 1, leafCards = 20, width?:{x:number;z:number}) {
@@ -403,6 +469,7 @@ export class SaigonBotanicalBatch {
     castShadow: boolean,
     options: { castLeafShadow?: boolean } = {},
   ) {
+    const plantings: ShadePlanting[] = [];
     const rng = seeded(202699);
     const dummy = new T.Object3D();
 
@@ -420,41 +487,23 @@ export class SaigonBotanicalBatch {
 
     // 1. MULTI-BRANCH SAIGON SHADE TREES (Dầu / Sao Đen) — 2 Draw Calls for ALL trees!
     if (this.shadeTrees.length > 0) {
-      // Build 1 realistic forked trunk+4-limb template geometry via mergeGeometries
-      const parts: T.BufferGeometry[] = [];
-      const mainTrunk = new T.CylinderGeometry(0.14, 0.24, 3.4, 8);
-      mainTrunk.translate(0, 1.7, 0);
-      parts.push(mainTrunk);
-      for (let b = 0; b < 4; b++) {
-        const ba = (b / 4) * Math.PI * 2 + 0.35;
-        const limb = new T.CylinderGeometry(0.045, 0.11, 2.2, 6);
-        limb.translate(0, 1.1, 0);
-        limb.rotateZ(0.52);
-        limb.rotateY(ba);
-        limb.translate(0, 2.9, 0);
-        parts.push(limb);
-      }
-      const mergedTrunk = mergeGeometries(parts, false);
-      parts.forEach((p) => p.dispose());
-
-      if (mergedTrunk) {
-        const trunkInst = new T.InstancedMesh(mergedTrunk, barkMat, this.shadeTrees.length);
-        trunkInst.castShadow = castShadow;
-        trunkInst.receiveShadow = true;
-        this.shadeTrees.forEach((t, i) => {
-          dummy.position.set(t.x, t.y, t.z);
-          dummy.rotation.set(0, rng() * Math.PI * 2, 0);
-          dummy.scale.setScalar(t.scale);
-          dummy.updateMatrix();
-          if(t.width)fitShadeTreeWidth(dummy.matrix,t.x,t.z,t.width);
-          trunkInst.setMatrixAt(i, dummy.matrix);
-        });
-        trunkInst.instanceMatrix.needsUpdate = true;
-        parent.add(trunkInst);
-      }
+      const form = shadeTreeForm();
+      const { trunk: mergedTrunk, wood } = form;
+      const trunks = new T.InstancedMesh(mergedTrunk, barkMat, this.shadeTrees.length);
+      trunks.castShadow = castShadow;
+      trunks.receiveShadow = true;
+      this.shadeTrees.forEach((t, i) => {
+        dummy.position.set(t.x, t.y, t.z);
+        dummy.rotation.set(0, rng() * Math.PI * 2, 0);
+        dummy.scale.setScalar(t.scale);
+        dummy.updateMatrix();
+        if (t.width) fitShadeTreeWidth(dummy.matrix, t.x, t.z, t.width);
+        trunks.setMatrixAt(i, dummy.matrix);
+      });
+      parent.add(trunks);
 
       // 20 layered alpha-tested botanical foliage branch-cards per shade tree (ZERO bubbles!)
-      const sprayTex = createBougainvilleaSprigTexture(false, 5151);
+      const sprayTex = shadeSprigTexture();
       const sprayMat = new T.MeshStandardMaterial({
         map: sprayTex,
         alphaTest: 0.36,
@@ -463,76 +512,46 @@ export class SaigonBotanicalBatch {
         metalness: 0.02,
       });
       applyTreeWind(sprayMat, 0.14);
-      const sprayGeo = createCurvedCardGeometry(2.15, 2.35);
+      const sprayGeo = shadeSprigGeometry();
       const totalCards = this.shadeTrees.reduce((sum, tree) => sum + tree.leafCards, 0);
       const canopyInst = new T.InstancedMesh(sprayGeo, sprayMat, totalCards);
       canopyInst.castShadow = options.castLeafShadow ?? castShadow;
       canopyInst.receiveShadow = true;
 
+      const sprig = sprigFrames(form, sprayGeo);
+      const treeMatrix = new T.Matrix4(), placed = new T.Matrix4();
       let ci = 0;
-      dummy.rotation.order = "YXZ";
-      for (const t of this.shadeTrees) {
-        const cardsPerTree = t.leafCards;
-        const lowerCount = Math.max(1, Math.round(cardsPerTree * 0.5));
-        const middleCount = Math.max(1, Math.round(cardsPerTree * 0.3));
-        const upperCount = Math.max(1, cardsPerTree - lowerCount - middleCount);
-        for (let k = 0; k < cardsPerTree; k++) {
-          const tier = k < lowerCount ? 0 : k < lowerCount + middleCount ? 1 : 2;
-          const tierStart = tier === 0 ? 0 : tier === 1 ? lowerCount : lowerCount + middleCount;
-          const tierCount = tier === 0 ? lowerCount : tier === 1 ? middleCount : upperCount;
-          const ang = ((k - tierStart) / tierCount) * Math.PI * 2 + rng() * 0.55;
-          const rad = (tier === 0 ? 1.15 : tier === 1 ? 0.72 : 0.28) * t.scale;
-          const yOff = (tier === 0 ? 3.85 : tier === 1 ? 4.65 : 5.25) * t.scale;
-          const tilt = tier === 0 ? 0.68 : tier === 1 ? 0.42 : 0.18;
-          const cs = t.scale * (0.94 + rng() * 0.36);
-
-          dummy.position.set(
-            t.x + Math.cos(ang) * rad,
-            t.y + yOff + (rng() - 0.5) * 0.35 * t.scale,
-            t.z + Math.sin(ang) * rad,
-          );
-          dummy.rotation.set(tilt + (rng() - 0.5) * 0.25, -ang + Math.PI * 0.5, (rng() - 0.5) * 0.25);
-          dummy.scale.setScalar(cs);
-          dummy.updateMatrix();
-          if(t.width)fitShadeTreeWidth(dummy.matrix,t.x,t.z,t.width);
-          canopyInst.setMatrixAt(ci++, dummy.matrix);
+      for (const [i, t] of this.shadeTrees.entries()) {
+        trunks.getMatrixAt(i, treeMatrix);
+        for (let k = 0; k < t.leafCards; k++) {
+          const { local, tint } = sprig(k, t.leafCards, rng);
+          canopyInst.setMatrixAt(ci, placed.multiplyMatrices(treeMatrix, local));
+          canopyInst.setColorAt(ci++, tint);
         }
       }
-      canopyInst.instanceMatrix.needsUpdate = true;
       parent.add(canopyInst);
+      plantings.push({ trees: this.shadeTrees, leaves: canopyInst, trunks, wood });
     }
 
     // 2. AUTHENTIC SAIGON ROYAL PALMS (Cau Vua) — Full 360° Radial Crown in 2 Draw Calls!
     if (this.palms.length > 0) {
-      const palmParts: T.BufferGeometry[] = [];
-      const lower = new T.CylinderGeometry(0.16, 0.24, 3.4, 8);
-      lower.translate(0, 1.7, 0);
-      const upper = new T.CylinderGeometry(0.11, 0.16, 2.8, 8);
-      upper.rotateZ(-0.04);
-      upper.translate(0.06, 4.7, 0);
-      palmParts.push(lower, upper);
-      const mergedPalmTrunk = mergeGeometries(palmParts, false);
-      palmParts.forEach((p) => p.dispose());
-
-      if (mergedPalmTrunk) {
-        const ptInst = new T.InstancedMesh(mergedPalmTrunk, barkMat, this.palms.length);
-        ptInst.castShadow = castShadow;
-        ptInst.receiveShadow = true;
-        this.palms.forEach((p, i) => {
-          dummy.position.set(p.x, p.y, p.z);
-          dummy.rotation.set(0, rng() * Math.PI * 2, 0);
-          dummy.scale.setScalar(p.scale);
-          dummy.updateMatrix();
-          ptInst.setMatrixAt(i, dummy.matrix);
-        });
-        ptInst.instanceMatrix.needsUpdate = true;
-        parent.add(ptInst);
-      }
+      const { geometry, material, top, wood } = palmStem();
+      const trunks = new T.InstancedMesh(geometry, material, this.palms.length);
+      trunks.castShadow = castShadow;
+      trunks.receiveShadow = true;
+      this.palms.forEach((p, i) => {
+        dummy.position.set(p.x, p.y, p.z);
+        dummy.rotation.set(0, rng() * Math.PI * 2, 0);
+        dummy.scale.setScalar(p.scale);
+        dummy.updateMatrix();
+        trunks.setMatrixAt(i, dummy.matrix);
+      });
+      parent.add(trunks);
 
       // 14 radially symmetric arching pinnate feather fronds per palm (natural olive tropical green!)
       const frondTex = createPalmFrondTexture();
       const frondMat = new T.MeshStandardMaterial({
-        color: 0x8a967a,
+        color: 0xdcecbb,
         map: frondTex,
         alphaTest: 0.32,
         side: T.DoubleSide,
@@ -540,29 +559,39 @@ export class SaigonBotanicalBatch {
         metalness: 0.02,
       });
       applyTreeWind(frondMat, 0.21);
-      const frondGeo = createCurvedCardGeometry(1.24, 3.25);
+      const frondGeo = shadeSprigGeometry(true);
       const frondsPerPalm = 14;
       const frondInst = new T.InstancedMesh(frondGeo, frondMat, this.palms.length * frondsPerPalm);
-      frondInst.castShadow = castShadow;
+      frondInst.castShadow = options.castLeafShadow ?? castShadow;
+      frondInst.receiveShadow = true;
 
       let fi = 0;
       dummy.rotation.order = "YXZ";
-      for (const p of this.palms) {
+      const stem = new T.Matrix4(), rotation = new T.Matrix4();
+      const limit = sprigLengthLimit(frondGeo);
+      for (const [i, tree] of this.palms.entries()) {
+        trunks.getMatrixAt(i, stem);
+        dummy.position.copy(top).applyMatrix4(stem);
         for (let k = 0; k < frondsPerPalm; k++) {
           const upperTier = k >= 8;
           const ang = (k / (upperTier ? 6 : 8)) * Math.PI * 2 + (upperTier ? 0.52 : 0) + (rng() - 0.5) * 0.22;
-          const tilt = upperTier ? 0.48 + rng() * 0.18 : 1.02 + rng() * 0.22;
-          const cs = p.scale * (0.92 + rng() * 0.22);
-
-          dummy.position.set(p.x + 0.12 * p.scale, p.y + 6.0 * p.scale, p.z);
+          const tilt = upperTier ? .26 + rng() * .33 : 1.09 + rng() * .32;
+          const length = .87 + rng() * .11;
           dummy.rotation.set(tilt, ang, (rng() - 0.5) * 0.12);
-          dummy.scale.setScalar(cs);
+          const room = limit(top, rotation.makeRotationFromQuaternion(dummy.quaternion));
+          dummy.scale.setScalar(tree.scale * Math.min(length, room));
           dummy.updateMatrix();
           frondInst.setMatrixAt(fi++, dummy.matrix);
         }
       }
       frondInst.instanceMatrix.needsUpdate = true;
       parent.add(frondInst);
+      plantings.push({
+        palm: true, trunks, leaves: frondInst,
+        trees: this.palms.map(p => ({ ...p, leafCards: frondsPerPalm })),
+        wood,
+      });
     }
+    return plantings;
   }
 }

@@ -31,15 +31,24 @@ export class StreetAir {
    * channel contains blocked area and blue stores coverage times height,
    * keeping small openings from producing a false, low ceiling. */
   finish(atlas: CanopyProjection) {
-    if (!this.active || !atlas.hasLeaves) return;
+    if (!this.active) return;
+    // Furniture on a street without trees still needs the wall channel.
+    if (!atlas.hasLeaves) {
+      this.texture.needsUpdate=true;
+      return;
+    }
     const src=atlas.texture.image;
     if(src.width!==this.side*3 || src.height!==src.width)throw Error("Unexpected street projection size");
-    const data=src.data as Uint8Array, pitch=src.width*4, dst=this.pixels;
+    const data=atlas.airCoverage, pitch=src.width*4, dst=this.pixels;
     for(let j=0,k=0;j<this.side;j++) {
       for(let i=0,at=j*pitch*3;i<this.side;i++,at+=12,k+=4) {
-        let area=0, height=0;
-        for(let a=at;a<=at+2*pitch;a+=pitch){
-          area+=data[a]+data[a+4]+data[a+8];
+        const mid=at+pitch, end=mid+pitch;
+        const area=data[at]+data[at+4]+data[at+8]+data[mid]+data[mid+4]+data[mid+8]
+          +data[end]+data[end+4]+data[end+8];
+        // Most of the tile is open sky. begin() has already zeroed it.
+        if (!area) continue;
+        let height=0;
+        for(let a=at;a<=end;a+=pitch) {
           height+=data[a]*data[a+1]+data[a+4]*data[a+5]+data[a+8]*data[a+9];
         }
         dst[k+1]=Math.round(area/9);

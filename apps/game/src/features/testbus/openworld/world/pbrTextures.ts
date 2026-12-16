@@ -40,12 +40,14 @@ function loadPhotoTex(
   srgb: boolean,
   repeatX = 1,
   repeatY = 1,
+  folder = "/assets/testbus/ow/images/",
 ): T.Texture {
-  const key = `${relPath}|${srgb ? 1 : 0}|${repeatX}|${repeatY}`;
+  const srcUrl = folder + relPath;
+  const key = `${srcUrl}|${srgb ? 1 : 0}|${repeatX}|${repeatY}`;
   const cached = texCache.get(key);
   if (cached) return cached;
 
-  const baseKey = `${relPath}|${srgb ? 1 : 0}`;
+  const baseKey = `${srcUrl}|${srgb ? 1 : 0}`;
   let entry = baseCache.get(baseKey);
   if (!entry) {
     const newEntry: CachedBaseTex = {
@@ -53,7 +55,6 @@ function loadPhotoTex(
       loaded: false,
       clones: [],
     };
-    const srcUrl = `/assets/testbus/ow/images/${relPath}`;
     const base = loader.load(srcUrl, (loadedTex) => {
       newEntry.loaded = true;
       loadedTex.needsUpdate = true;
@@ -453,10 +454,13 @@ export function createRealSaigonShophousePBR(
   });
 }
 
-/** Real photographic tropical tree bark PBR (from Bus Station drive-look!) */
+/** Continuous bark shared by the instanced district trees. */
 export function createRealTreeBarkPBR(repeatX = 1, repeatY = 3): T.MeshStandardMaterial {
-  const map = loadPhotoTex("drive-look/trunk-map.webp", true, repeatX, repeatY);
-  const normalMap = loadPhotoTex("drive-look/trunk-normal.webp", false, repeatX, repeatY);
+  // Use the existing continuous bark pair. The former map includes a
+  // moss boundary that repeated at fixed intervals up every branch.
+  const folder = import.meta.env.BASE_URL + "assets/saigon/textures/";
+  const map = loadPhotoTex("avenue-bark.png", true, repeatX, repeatY, folder);
+  const normalMap = loadPhotoTex("avenue-bark-normal.png", false, repeatX, repeatY, folder);
   return new T.MeshStandardMaterial({
     color: 0xbcb6ac,
     map,

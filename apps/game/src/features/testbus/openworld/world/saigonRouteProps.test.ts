@@ -3,6 +3,8 @@ import * as T from "three";
 import { describe, expect, it, vi } from "vitest";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { fitRouteProp, registerRoutePropSwap, ROUTE_MARKET_CARGO_BIKE, ROUTE_MARKET_CYCLO, type RoutePropSlot } from "./saigonRouteProps";
+import { collectNativeRainCovers } from "./cityRainShelterField";
+import { EAST_DRAINS, SOUTH_DRAINS } from "./roadDrainage";
 import { buildSaigonStreetProps, ROUTE_SIDEWALK_PROP_SLOTS } from "./saigonProps";
 import type { Solid } from "../simulation/boarding";
 import type { StreamChunk, WorldStreamer } from "./WorldStreamer";
@@ -44,6 +46,40 @@ function mockedModel(slot: RoutePropSlot) {
 }
 
 describe("main Saigon route prop placements", () => {
+  it("aligns the grates with runoff and shares street shadows with painted markings", () => {
+    const canvas: { getContext(type: "2d"): CanvasRenderingContext2D | null } = HTMLCanvasElement.prototype;
+    const spy = vi.spyOn(canvas, "getContext").mockReturnValue({
+      clearRect: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), fill: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    const group = new T.Group();
+    try {
+      const contacts = buildSaigonStreetProps(group, []);
+      expect(contacts.some(p => p.x0 < 76 && p.x1 > 76 && p.heightM > 1)).toBe(true);
+      expect(contacts.every(p => p.shadowMapped === false)).toBe(true);
+    } finally { spy.mockRestore(); }
+    const receivers = new Set<T.Material>();
+    collectNativeRainCovers([group], receivers);
+    expect([...receivers].filter(m => m.userData.saigonGround === true)).toHaveLength(3);
+    expect([...receivers].filter(m => m.userData.saigonGround === "furniture")).toHaveLength(5);
+    const grates = group.getObjectByName("saigon-curb-grates") as T.InstancedMesh<T.BufferGeometry, T.MeshStandardMaterial>;
+    expect(grates.count).toBe(EAST_DRAINS.length * 4 + SOUTH_DRAINS.length * 2);
+    expect(receivers.has(grates.material)).toBe(true);
+    expect(grates.geometry.hasAttribute("color")).toBe(true);
+    const transform = new T.Matrix4();
+    grates.geometry.computeBoundingBox();
+    for (let i = 0; i < grates.count; i++) {
+      grates.getMatrixAt(i, transform);
+      const box = grates.geometry.boundingBox!.clone().applyMatrix4(transform);
+      const centre = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3());
+      const east = i < EAST_DRAINS.length * 4;
+      expect(east ? EAST_DRAINS : SOUTH_DRAINS).toContain(east ? centre.x : centre.z);
+      expect(size.x).toBeCloseTo(east ? .78 : .42);
+      expect(size.z).toBeCloseTo(east ? .42 : .78);
+      expect(box.min.y).toBeCloseTo(0);
+      expect(box.max.y).toBeCloseTo(.012, 4);
+    }
+  });
+
   it.each(slots)("grounds $id and fits its original reserved anchor", slot => {
     const { scene, mesh } = mockedModel(slot);
     const mounted = fitRouteProp(scene, slot)!;
@@ -131,7 +167,9 @@ describe("main Saigon route prop placements", () => {
       const base: Solid[] = [], withModels: Solid[] = [];
       const register = vi.fn<(chunk: StreamChunk) => void>();
       buildSaigonStreetProps(new T.Group(), base, true);
-      buildSaigonStreetProps(new T.Group(), withModels, true, { register } as unknown as WorldStreamer);
+      const contacts = buildSaigonStreetProps(new T.Group(), withModels, true, { register } as unknown as WorldStreamer);
+      expect(contacts.some(p => ROUTE_SIDEWALK_PROP_SLOTS.some(slot =>
+        slot.x >= p.x0 && slot.x <= p.x1 && slot.z >= p.z0 && slot.z <= p.z1))).toBe(false);
       expect(withModels.slice(0, base.length)).toEqual(base);
       expect(withModels.slice(base.length)).toEqual(THREE_FEBRUARY_SHOP_PROPS.map(routePropFootprint));
       expect(register.mock.calls.map(([chunk]) => chunk.id)).toEqual([...ROUTE_SIDEWALK_PROP_SLOTS,...THREE_FEBRUARY_SHOP_PROPS].map(s => `route-prop:${s.id}`));

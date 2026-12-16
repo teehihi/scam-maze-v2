@@ -1,3 +1,6 @@
+import { treeBedGeometry } from "../simulation/treeBed";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { nativeSurveyShift } from "../../../citymap/streetRoofs";
 import type { StreetSource } from "../../../citymap/saigonStreetLights";
 import { retainRainRoof } from "./cityRainShelterField";
 import { setWaterAir, type WaterWeather } from "./waterWeather";
@@ -107,6 +110,9 @@ export interface SaigonDistricts {
   solids: Solid[];
   lightSpecs: PooledLightSpec[];
   streetSources: StreetSource[];
+  shadePlantings?: ReturnType<SaigonBotanicalBatch["commit"]>;
+  pavementContacts: ReturnType<typeof buildSaigonStreetProps>;
+  shadeWalls: readonly (Solid & { heightM: number })[];
   routeHouseLots: readonly { slot: CityBuildingAssetSlot; legacy: T.Group }[];
   /** The Chợ Lớn block: Cô Ba's stall and the two bus shelters, addressed by name, not by prompt. */
   choLon: ChoLonHandles;
@@ -251,6 +257,14 @@ export function buildSaigonDistricts(
   root.add(dynamicRoot);
 
   const solids: Solid[] = [];
+  const shadeWalls: (Solid & { heightM: number })[] = [];
+  // These shells are built outside the street generator. Include the
+  // visible volume once, independently of the near/far mesh switch.
+  const shadeBlock = (x: number, z: number, w: number, d: number, heightM: number,
+    plot?: Parameters<typeof nativeSurveyShift>[0]) => {
+    const shift = nativeSurveyShift(plot);
+    if (shift) shadeWalls.push({ ...rect(x + shift.x, z + shift.z, w, d), heightM });
+  };
   const specialtyRetail: { coffee?: SaigonCoffeeShopHandle } = {};
   const dynamicEmissives: { mat: T.MeshStandardMaterial; base: number; night: number }[] = [];
   const beacons: T.MeshBasicMaterial[] = [];
@@ -317,6 +331,10 @@ export function buildSaigonDistricts(
   const tinRoofMat = createCorrugatedTinPBR("#3c515c", "#6c3f28", 2, 2);
   // District 1 walls use real CC0 plaster / concrete scans with world-space UVs (no more stretched slabs).
   const concrete = createWorldFacadePBR("concrete_wall_007", "#b4b6b0", 3.0, 0.9);
+  // Share the scans with the walls. Only the low paving and curb faces
+  // should sample the ground projection or collect water on level faces.
+  const pavingBase = createWorldFacadePBR("concrete_wall_007", "#b4b6b0", 3.0, .9, .9, "floor");
+  pavingBase.userData.saigonGround = true;
   const travertine = createWorldFacadePBR("beige_wall_001", "#e6d9bd", 3.2, 0.8, 0.8);
   const warmLimestone = createWorldFacadePBR("clay_plaster", "#e8dcc6", 3.2, 0.8, 0.85);
   const darkGranite = createGranitePlazaPBR(4);
@@ -324,6 +342,7 @@ export function buildSaigonDistricts(
   darkGranite.roughness = 0.42;
   darkGranite.metalness = 0.12;
   const grassMat = createLushSoilGrassGroundMaterial(28, 24);
+  grassMat.userData.saigonGround = true;
   const steel = material(0x3f474d, 0.36, 0.78);
   const bronzeMetal = material(0x4b433b, 0.34, 0.72);
   const aluFin = material(0x6b747d, 0.32, 0.68);
@@ -511,9 +530,15 @@ export function buildSaigonDistricts(
     }
   };
 
+  const soil = new T.MeshStandardMaterial({map: concrete.map, vertexColors: true, roughness: .99});
+  soil.userData.saigonGround = true;
+  const openings = new Map<T.Group, T.BufferGeometry[]>();
+
   // Helper: Instanced Saigon Royal Palm or Multi-Branch Shade Tree
-  const addSaigonTree = (parent: T.Group, x: number, z: number, scale = 1, isPalm = false) => {
-    box(parent, [x, CURB_HEIGHT + 0.04, z], [1.35 * scale, 0.08, 1.35 * scale], concrete, false);
+  const addSaigonTree = (parent: T.Group, x: number, z: number, scale = 1, isPalm = false, lawn = false) => {
+    const beds = openings.get(parent) ?? [];
+    beds.push(treeBedGeometry(x,z,scale,lawn).translate(x,0,z));
+    openings.set(parent,beds);
     if (isPalm) {
       botanicalBatch.addRoyalPalm(x, CURB_HEIGHT, z, scale);
     } else {
@@ -698,6 +723,9 @@ export function buildSaigonDistricts(
         box(lodParent, [x, h + pentH * 0.5, z], [topW * 0.62, pentH, topD * 0.58], louverDark, false);
       }
     }
+    shadeBlock(x, z, pw, pd, podiumH, draftPlot);
+    shadeBlock(x, z, w, d, shaftBase + mainH, draftPlot);
+    if (hasSetback) shadeBlock(x, z, topW, topD, h, draftPlot);
     solids.push(rect(x, z, pw + 0.3, pd + 0.3));
   };
 
@@ -708,7 +736,7 @@ export function buildSaigonDistricts(
   root.add(chunkNorthView);
 
   // Inner hẻm concrete alley ground between Row 1 and Row 2 (x: 16..45, z: -52..-38.5)
-  plane(chunkNorthView, [30.25, 0.02, -45.25], [29.5, 13.8], concrete, 0, -Math.PI / 2);
+  plane(chunkNorthView, [30.25, 0.02, -45.25], [29.5, 13.8], pavingBase, 0, -Math.PI / 2);
 
   // Keep the original TestBus view. Only the city expansion has the Tôn Thất Tùng
   // road at z ≈ -29 here. Set the intact row back to leave its asphalt and sidewalk
@@ -777,6 +805,7 @@ export function buildSaigonDistricts(
 
     // 3D Vietnamese architectural relief strictly on the street-facing facade (ZERO sideways collisions!)
     addVietnameseShophouseRelief(parcel, x, z, w - 0.08, h, d, facing, i + 7, true);
+    shadeBlock(x, z, w, d, h, draftPlot);
     solids.push(footprint);
   };
 
@@ -840,7 +869,7 @@ export function buildSaigonDistricts(
 
   const nativePreview=typeof location!=="undefined" && new URLSearchParams(location.search).get("city")==="0";
   const approved=options.cityExpansion && options.useApprovedSaigonMap && !nativePreview ? activeSaigonMap() : undefined;
-  const boulevard=approved && boulevardPaving(approved,chunkEastBlvd,concrete);
+  const boulevard=approved && boulevardPaving(approved,chunkEastBlvd,pavingBase);
 
   // --- Boulevard 1: Đường 3/2 (Z ∈ [-82, -70], X ∈ [0, 128]) ---
   const lttEast1=LTT_EAST_ZEBRAS[0];
@@ -853,7 +882,7 @@ export function buildSaigonDistricts(
       const wSeg = x1 - x0;
       const cxSeg = (x0 + x1) * 0.5;
       if(boulevard){ boulevard.add(x0,x1,sz-2.2,sz+2.2,sz < -76 ? "south":"north");continue; }
-      box(chunkEastBlvd, [cxSeg, CURB_HEIGHT * 0.5, sz], [wSeg, CURB_HEIGHT, 4.4], concrete, false);
+      box(chunkEastBlvd, [cxSeg, CURB_HEIGHT * 0.5, sz], [wSeg, CURB_HEIGHT, 4.4], pavingBase, false);
       plane(chunkEastBlvd, [cxSeg, CURB_HEIGHT + 0.004, sz], [wSeg, 4.4], plazaMat, 0, -Math.PI / 2);
     }
   }
@@ -902,7 +931,7 @@ export function buildSaigonDistricts(
       if(boulevard){ boulevard.add(x0,x1,sz-2.2,sz+2.2,sz < -147 ? "south":"north");continue; }
       const wSeg = x1 - x0;
       const cxSeg = (x0 + x1) * 0.5;
-      box(chunkEastBlvd, [cxSeg, CURB_HEIGHT * 0.5, sz], [wSeg, CURB_HEIGHT, 4.4], concrete, false);
+      box(chunkEastBlvd, [cxSeg, CURB_HEIGHT * 0.5, sz], [wSeg, CURB_HEIGHT, 4.4], pavingBase, false);
       plane(chunkEastBlvd, [cxSeg, CURB_HEIGHT + 0.004, sz], [wSeg, 4.4], plazaMat, 0, -Math.PI / 2);
     }
   }
@@ -941,7 +970,7 @@ export function buildSaigonDistricts(
       if(boulevard){ boulevard.add(sx-2,sx+2,z0,z1,sx < 56 ? "east":"west");continue; }
       const len = z1 - z0;
       const cz = (z0 + z1) * 0.5;
-      box(chunkEastBlvd, [sx, CURB_HEIGHT * 0.5, cz], [4.0, CURB_HEIGHT, len], concrete, false);
+      box(chunkEastBlvd, [sx, CURB_HEIGHT * 0.5, cz], [4.0, CURB_HEIGHT, len], pavingBase, false);
       plane(chunkEastBlvd, [sx, CURB_HEIGHT + 0.004, cz], [4.0, len], plazaMat, 0, -Math.PI / 2);
     }
   }
@@ -991,7 +1020,7 @@ export function buildSaigonDistricts(
       const width = apron.x1 - apron.x0;
       const x = (apron.x0 + apron.x1) * .5;
       const edgeZ = apron.z + apron.side * (apron.width * .5 - .14);
-      box(chunkEastBlvd, [x, CURB_HEIGHT * .5, apron.z], [width, CURB_HEIGHT, apron.width], concrete, false);
+      box(chunkEastBlvd, [x, CURB_HEIGHT * .5, apron.z], [width, CURB_HEIGHT, apron.width], pavingBase, false);
       plane(chunkEastBlvd, [x, CURB_HEIGHT + .004, apron.z], [width, apron.width], plazaMat, 0, -Math.PI / 2);
       // A segmented dark sill separates the paved forecourt from the building lots.
       box(chunkEastBlvd, [x, CURB_HEIGHT + .018, edgeZ], [width, .04, .24], darkGranite, false);
@@ -1104,6 +1133,7 @@ export function buildSaigonDistricts(
         plane(parcel, [x + s * (w * .5 + .08), 3.8, z], [sw, signHeight(signM, sw, 1.2)], signM, s > 0 ? Math.PI / 2 : -Math.PI / 2);
       }
     }
+    shadeBlock(x, z, w, d, h, draftPlot);
     solids.push(rect(x, z, w + 0.2, d + 0.2));
   });
 
@@ -1174,7 +1204,7 @@ export function buildSaigonDistricts(
   }
 
   // Instanced Saigon street storytelling micro-props (arrows, stop bars, storm drains, cabinets, bins, sidewalk cafés!)
-  buildSaigonStreetProps(dynamicRoot, solids, options.cityExpansion, streamer);
+  const pavementContacts = buildSaigonStreetProps(dynamicRoot, solids, options.cityExpansion, streamer);
 
   streamer.register({
     id: "east-boulevards",
@@ -1385,13 +1415,13 @@ export function buildSaigonDistricts(
   chunkLandmark.add(lttWestMouthCover);
   const addWestRiversideSidewalk = (parent: T.Group, z0: number, z1: number) => {
     const z = (z0 + z1) / 2, depth = z1 - z0;
-    box(parent, [-15.4, CURB_HEIGHT * 0.5, z], [5.2, CURB_HEIGHT, depth], concrete, false);
+    box(parent, [-15.4, CURB_HEIGHT * 0.5, z], [5.2, CURB_HEIGHT, depth], pavingBase, false);
     plane(parent, [-15.4, CURB_HEIGHT + 0.004, z], [5.2, depth], plazaMat, 0, -Math.PI / 2);
   };
   addWestRiversideSidewalk(lttWestMouthCover, -312, -300);
   addWestRiversideSidewalk(chunkLandmark, -300, -195);
   let lttWestMouthOpen = false;
-  box(chunkLandmark, [2.6, CURB_HEIGHT * 0.5, -247.5], [5.2, CURB_HEIGHT, 105], concrete, false);
+  box(chunkLandmark, [2.6, CURB_HEIGHT * 0.5, -247.5], [5.2, CURB_HEIGHT, 105], pavingBase, false);
   plane(chunkLandmark, [2.6, CURB_HEIGHT + 0.004, -247.5], [5.2, 105], plazaMat, 0, -Math.PI / 2);
   plane(chunkLandmark, [-6.25, 0.007, -248.0], [0.12, 102], yellowPaint, 0, -Math.PI / 2);
   plane(chunkLandmark, [-6.55, 0.007, -248.0], [0.12, 102], yellowPaint, 0, -Math.PI / 2);
@@ -1412,18 +1442,18 @@ export function buildSaigonDistricts(
   addCrosswalk(chunkLandmark, 26, -306, false);
   for(const p of BEN_SONG_WALK_FLANKS) {
     const x=(p.x0+p.x1)*.5,z=(p.z0+p.z1)*.5;
-    box(chunkLandmark,[x,CURB_HEIGHT*.5,z],[p.x1-p.x0,CURB_HEIGHT,p.z1-p.z0],concrete,false);
+    box(chunkLandmark,[x,CURB_HEIGHT*.5,z],[p.x1-p.x0,CURB_HEIGHT,p.z1-p.z0],pavingBase,false);
     plane(chunkLandmark,[x,CURB_HEIGHT+.004,z],[p.x1-p.x0,p.z1-p.z0],plazaMat,0,-Math.PI/2);
   }
   {
     const {x0,x1,z0,z1}=BEN_SONG_LANDING,x=(x0+x1)*.5,z=(z0+z1)*.5;
     const landing=plane(chunkLandmark,[x,.002,z],[x1-x0,z1-z0],roadMat,0,-Math.PI/2);
     landing.name="ben-song-at-grade-landing";
-    box(benSongMouthCover,[x,CURB_HEIGHT*.5,z],[x1-x0,CURB_HEIGHT,z1-z0],concrete,false);
+    box(benSongMouthCover,[x,CURB_HEIGHT*.5,z],[x1-x0,CURB_HEIGHT,z1-z0],pavingBase,false);
     plane(benSongMouthCover,[x,CURB_HEIGHT+.004,z],[x1-x0,z1-z0],plazaMat,0,-Math.PI/2);
   }
   // North Park Promenade Sidewalk (Z ∈ [-316.4, -312], X ∈ [-18, 96])
-  box(chunkLandmark, [39, CURB_HEIGHT * 0.5, -314.2], [114, CURB_HEIGHT, 4.4], concrete, false);
+  box(chunkLandmark, [39, CURB_HEIGHT * 0.5, -314.2], [114, CURB_HEIGHT, 4.4], pavingBase, false);
   plane(chunkLandmark, [39, CURB_HEIGHT + 0.004, -314.2], [114, 4.4], plazaMat, 0, -Math.PI / 2);
 
   // Vinhomes Central Park Lawn (strictly north of promenade: X ∈ [-54, 106], Z ∈ [-400, -316.4])
@@ -1456,7 +1486,7 @@ export function buildSaigonDistricts(
     [76, -390, false],
   ];
   for (const [tx, tz, isPalm] of parkTreeCoords) {
-    addSaigonTree(chunkLandmark, tx, tz, 1.25, isPalm);
+    addSaigonTree(chunkLandmark, tx, tz, 1.25, isPalm, true);
   }
   for (let z = -292; z <= -206; z += 24) {
     addLampPost(chunkLandmark, 1.4, z, -1, 0, z === -244 || z === -292);
@@ -2516,7 +2546,21 @@ export function buildSaigonDistricts(
   }
 
   // Commit ALL instanced Saigon boulevard trees & royal palms in just 4 GPU draw calls total!
-  botanicalBatch.commit(dynamicRoot, palmBark, windUniforms, !software);
+  // Preserve the baked colour and small ground contacts. The general
+  // building batch strips vertex colours, so combine each planting row once.
+  for (const [parent,beds] of openings) {
+    const geometry = mergeGeometries(beds);
+    for (const bed of beds) bed.dispose();
+    if (!geometry) continue;
+    const row = new T.Mesh(geometry,soil);
+    row.name = "district-tree-beds";
+    row.userData.keepDraftNative = true;
+    row.receiveShadow = true;
+    parent.add(row);
+  }
+  openings.clear();
+
+  const shadePlantings = botanicalBatch.commit(dynamicRoot, palmBark, windUniforms, !software);
 
   // 3D Instanced Wind-Swaying Multi-Blade Tropical Grass Field (strictly on Vinhomes Park soil lawn north of Z=-316.4!)
   const realisticGrass = buildRealisticGrassField(
@@ -2571,7 +2615,7 @@ export function buildSaigonDistricts(
     root,
     solids,
     routeHouseLots,
-    streetSources,
+    streetSources, shadePlantings, shadeWalls, pavementContacts,
     lightSpecs: [...districtLights.map((d) => d.spec), ...(specialtyRetail.coffee?.lightSpecs ?? [])],
     choLon,
     setStreetPeopleHour: (hour:number) => {streetPeopleHour=hour;},
@@ -2679,6 +2723,8 @@ export function buildSaigonDistricts(
 
       setSaigonRoadWetness(roadMat, wetness);
       if(boulevard)boulevard.wetness.value=wetness;
+      soil.color.setScalar(1 - .38 * wetness);
+      soil.roughness = .99 - .33 * wetness;
       plazaMat.roughness = T.MathUtils.lerp(0.64, 0.16, wetness);
       plazaMat.metalness = T.MathUtils.lerp(0.08, 0.34, wetness);
 

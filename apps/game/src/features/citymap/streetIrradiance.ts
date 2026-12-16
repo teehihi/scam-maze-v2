@@ -1,3 +1,6 @@
+import { bladeLighting } from "./bladeLighting";
+import { plantingCrowns, resolvePlanting, type PlantedCrown } from "./botanicalProjection";
+import type { ShadePlanting } from "../testbus/openworld/world/foliageAndProps";
 import { buildEaveSection, EAVE_GLSL, EAVE_LIGHT, type EaveSurvey } from "./streetEaves";
 import { StreetAir } from "./streetAir";
 import { CanopyScatter } from "./canopyScatter";
@@ -36,7 +39,8 @@ export type CrownVolume = { x: number; z: number; height: number; rx: number; rz
 export type StreetCrown = CrownVolume & {
   shadowMapped?: boolean;
   shape?: TreeShape;
-  /** Measured clusters on the authored street. Generated trees use the overall volume. */
+  planted?: PlantedCrown;
+  /** Measured clusters for locating openings in nearby crowns. */
   sprays?: readonly CrownVolume[];
 };
 
@@ -61,10 +65,34 @@ export class StreetIrradiance {
   private readonly direction = new Vector3();
   private readonly buildings: readonly Block[];
   private readonly awnings: FlatRainCover[];
+  // Reuse the solar sweep as a broad phase for the narrow opening rays.
+  private readonly nearWalls: Block[] = [];
+  private readonly nearRoofs: FlatRainCover[] = [];
   private useMap?: boolean;
   private lampsOn = false;
   readonly crowns: StreetCrown[] = [];
   readonly contacts: Fixture[] = [];
+  private readonly plantReceivers = new Map<Material, () => void>();
+  private readonly airShadow = { value: 0 };
+  private readonly batches: { leaves: ShadePlanting["leaves"]; visible: boolean }[] = [];
+
+  addPlantings(batches: readonly ShadePlanting[] = []) {
+    for (const batch of batches) this.addPlanting(batch);
+  }
+
+  private addPlanting(batch: ShadePlanting) {
+    this.crowns.push(...plantingCrowns(batch, !!this.branches));
+    this.batches.push({leaves: batch.leaves, visible: true});
+    if (this.branches) {
+      const install = (m: Material, kind: "sprig" | "wood") => {
+        if (!this.plantReceivers.has(m)) this.plantReceivers.set(m, this.receiveVertical(m, kind));
+      };
+      install(batch.leaves.material, "sprig");
+      const bark = batch.trunks?.material;
+      if (bark) for (const mat of Array.isArray(bark) ? bark : [bark]) install(mat, "wood");
+    }
+    this.useMap = undefined;
+  }
 
   constructor(buildings: readonly Block[], awnings: readonly FlatRainCover[], source?: Texture, survey?: EaveSurvey) {
     if (survey) this.eaves = buildEaveSection(survey);
@@ -107,6 +135,14 @@ export class StreetIrradiance {
     this.lights.uniforms.uVehicleShadow.value.set(sun.x * slope, sun.z * slope, useMap ? .22 : .91);
     const lampsOn = this.lights.uniforms.uStreetLight.value.x > .001;
     const ready = this.branches?.refresh();
+    // A streamed model can replace a group of card trees at a fixed camera.
+    for (const group of this.batches) {
+      const visible = group.leaves.visible && group.leaves.parent?.visible !== false;
+      if (visible !== group.visible) {
+        group.visible = visible;
+        this.useMap = undefined;
+      }
+    }
     const dx = -sun.x / Math.max(.13, sun.y), dz = -sun.z / Math.max(.13, sun.y);
     // At very low sun a small angular change can move the shadow by metres.
     // Limit the approximation to about two 8 cm texels at crown height.
@@ -122,6 +158,8 @@ export class StreetIrradiance {
       return false;
     }
 
+    // A receiver mode switch also changes which previous coverage is valid.
+    const transition = this.useMap === useMap ? seconds : undefined;
     this.lampsOn = lampsOn;
     this.useMap = useMap;
     this.bounds.set(left, top, 1 / SPAN, this.bounds.w);
@@ -129,18 +167,27 @@ export class StreetIrradiance {
     this.pixels.fill(0);
     this.facade?.pixels.fill(0);
     this.facadeProjection.set(dx, dz, CROWN_HEIGHT_RANGE, 0);
-    this.branches?.begin(left, top, SPAN, dx, dz, seconds);
+    this.branches?.begin(left, top, SPAN, dx, dz, transition);
+    if (sun.y > .04) {
+      for (const tree of this.crowns) if (tree.planted) resolvePlanting(tree, left, top, SPAN, dx, dz);
+    }
     const air = this.scatter?.air;
-    air?.begin(sun.y > .095 && sun.y < .965 && this.crowns.some(tree =>
-      tree.shape && Math.abs(tree.x-left-SPAN/2) < SPAN && Math.abs(tree.z-top-SPAN/2) < SPAN));
+    const shafts = sun.y > .095 && sun.y < .965;
+    const shadeFurniture = !useMap && sun.y > .04 && this.contacts.some(f =>
+      f.shadowMapped === false && f.x1 >= left && f.x0 <= left + SPAN && f.z1 >= top && f.z0 <= top + SPAN);
+    air?.begin(shadeFurniture || (sun.y > .04 && this.crowns.some(tree =>
+      tree.shape && (shafts || (!useMap && tree.planted)) &&
+      Math.abs(tree.x-left-SPAN/2) < SPAN && Math.abs(tree.z-top-SPAN/2) < SPAN)));
+    this.nearWalls.length = this.nearRoofs.length = 0;
     for (const b of this.buildings) {
       const x0 = b.x0 - left, x1 = b.x1 - left, z0 = b.z0 - top, z1 = b.z1 - top;
-      const height = (!useMap || air?.active) && sun.y > .04 ? Math.min(b.heightM, 54) : 0;
+      const height = (!useMap || air?.active || shafts) && sun.y > .04 ? b.heightM : 0;
       const reachX = height * dx, reachZ = height * dz;
       if (x1 + Math.max(0, reachX) < -3 || x0 + Math.min(0, reachX) > SPAN + 3 ||
           z1 + Math.max(0, reachZ) < -3 || z0 + Math.min(0, reachZ) > SPAN + 3) continue;
       this.contact(x0, x1, z0, z1, 2.8, .42);
-      if (height > 0) this.sweep(x0, x1, z0, z1, reachX, reachZ, height, !useMap);
+      if (shafts) this.nearWalls.push(b);
+      if (height > 0 && (!useMap || air?.active)) this.sweep(x0, x1, z0, z1, reachX, reachZ, height, !useMap);
     }
     for (const b of this.contacts) {
       const x0 = b.x0 - left, x1 = b.x1 - left, z0 = b.z0 - top, z1 = b.z1 - top;
@@ -163,6 +210,7 @@ export class StreetIrradiance {
         this.contact(x0, x1, z0, z1, .85, .21);
       }
       if (sun.y > .04 && x1 + ax >= 0 && z1 + az >= 0 && x0 + ax <= SPAN && z0 + az <= SPAN) {
+        if (shafts) this.nearRoofs.push(b);
         this.sweep(x0 + ax, x1 + ax, z0 + az, z1 + az, 0, 0, b.roofY);
       }
     }
@@ -171,14 +219,16 @@ export class StreetIrradiance {
       const base = Math.min(.22, .047 * tree.height, tree.rx * .2, tree.rz * .2);
       // Fill the sidewalk contact without a separate transparent plane per tree.
       if (x > -1 && z > -1 && x < SPAN + 1 && z < SPAN + 1) {
-        const bed = !!tree.sprays;
+        const bed = !tree.planted && !!tree.sprays;
         this.contact(x - base, x + base, z - base, z + base, bed ? 1.1 : .62, bed ? .62 : .74);
       }
       if (sun.y <= .04) continue;
-      // On hardware the shadow map owns surface lighting. The CPU alpha
-      // chart still tells us which columns of air have a clear path to the sun.
-      if (tree.shape && (!useMap || (sun.y > .095 && sun.y < .965)) &&
-          this.branches?.project(tree.shape)) continue;
+      // Omit exactly the parts owned by the GPU depth pass on receivers.
+      // Every nearby card still contributes to the solar path through air.
+      const missing = useMap && !tree.shadowMapped
+        ? (tree.planted?.batch.trunks?.castShadow ? "leaves" : "whole") : undefined;
+      if (tree.shape && (!useMap || missing || air?.active) &&
+          this.branches?.project(tree.shape, missing)) continue;
       if (useMap && tree.shadowMapped) continue;
       const h = tree.height * .71, r = base * .73;
       if (x + Math.max(0, dx * h) >= -r && z + Math.max(0, dz * h) >= -r &&
@@ -217,7 +267,8 @@ export class StreetIrradiance {
     if (this.facade) this.facade.texture.needsUpdate = true;
     if (this.branches) {
       this.branches.end(!useMap);
-      this.scatter?.rebuild(this.branches, this.crowns, this.buildings, this.awnings, sun.y);
+      this.airShadow.value = !useMap && air?.active && (shadeFurniture || this.branches.hasLeaves) ? 1 : 0;
+      this.scatter?.rebuild(this.branches, this.crowns, this.nearWalls, this.nearRoofs, sun.y);
     }
     return true;
   }
@@ -289,6 +340,7 @@ export class StreetIrradiance {
 
   private contact(x0: number, x1: number, z0: number, z1: number, radius: number, strength: number) {
     const last = end(z1 + radius), stop = end(x1 + radius);
+    if (stop < 0 || x0 - radius > SPAN || last < 0 || z0 - radius > SPAN) return;
     for (let j = start(z0 - radius); j <= last; j++) {
       const z = (j + .5) / SCALE, dz = Math.max(0, z0 - z, z - z1);
       for (let i = start(x0 - radius); i <= stop; i++) {
@@ -315,7 +367,7 @@ export class StreetIrradiance {
     return this.receiveVertical(material, "crown");
   }
 
-  private receiveVertical(material: Material, surface: "survey" | "edited" | "crown") {
+  private receiveVertical(material: Material, surface: "survey" | "edited" | "crown" | "sprig" | "wood" | "furniture") {
     if (!this.facade) {
       const pixels = new Uint8Array(SIDE * SIDE * 2);
       const texture = new DataTexture(pixels, SIDE, SIDE, RGFormat);
@@ -331,9 +383,11 @@ export class StreetIrradiance {
     const key = previousKey.call(material);
     const detail = this.branches;
     const eaves = surface === "survey" ? this.eaves : undefined;
-    const crown = surface === "crown";
+    const planting = surface === "sprig" || surface === "wood";
+    const crown = surface === "crown" || planting;
+    const sheltered = planting || surface === "furniture";
     material.customProgramCacheKey = () => key + (detail ? "-facade-branches-v1" : "-facade-leaf-v1")
-      + (eaves ? "-eaves-v1" : "") + (crown ? "-crown-depth" : "");
+      + (eaves ? "-eaves-v1" : "") + (crown || sheltered ? "-surface-depth-" + surface : "");
     material.onBeforeCompile = (shader, renderer) => {
       previous.call(material, shader, renderer);
       Object.assign(shader.uniforms, {
@@ -343,6 +397,10 @@ export class StreetIrradiance {
       });
       if (detail) Object.assign(shader.uniforms, detail.uniforms);
       if (eaves) Object.assign(shader.uniforms, eaves);
+      if (sheltered) Object.assign(shader.uniforms, {
+        uSurfaceLight: this.lights.uniforms.uStreetLight,
+        uPlantAir: {value: this.scatter!.air!.texture}, uPlantAirStrength: this.airShadow,
+      });
       shader.vertexShader = "varying vec3 vFacadePoint;\n" + shader.vertexShader.replace("#include <project_vertex>", `
         #include <project_vertex>
         vec4 facadePoint = vec4(transformed, 1.);
@@ -354,6 +412,7 @@ export class StreetIrradiance {
       shader.fragmentShader = `varying vec3 vFacadePoint;
         uniform sampler2D uFacadeLeaves;
         uniform vec4 uFacadeDomain, uFacadeProjection;
+        ${sheltered ? "uniform sampler2D uPlantAir; uniform float uPlantAirStrength; uniform vec2 uSurfaceLight;" : ""}
         ${eaves ? EAVE_GLSL : ""}
         ${detail?.shader ?? ""}
       ` + shader.fragmentShader.replace("#include <lights_fragment_end>", `
@@ -362,6 +421,7 @@ export class StreetIrradiance {
         vec2 facadeGroundRay = vFacadePoint.xz + uFacadeProjection.xy * vFacadePoint.y;
         vec2 facadeUV = (facadeGroundRay - uFacadeDomain.xy) * uFacadeDomain.z;
         vec2 facadeDistance = abs(vFacadePoint.xz - cameraPosition.xz);
+        ${surface === "sprig" ? "float sprigSun = 1.;" : ""}
         float facadeFade = (1. - smoothstep(19., 27., max(facadeDistance.x, facadeDistance.y))) * uFacadeDomain.w;
         if (facadeFade > .002 && vFacadePoint.y < uFacadeProjection.z &&
             all(lessThan(abs(facadeUV - .5), vec2(.496)))) {
@@ -374,10 +434,39 @@ export class StreetIrradiance {
           float shade = foliage.x * facadeFade * smoothstep(0., .70, stopY - vFacadePoint.y);
           ${detail ? "shade = max(shade, facadeFade * branchShade(facadeUV, vFacadePoint.y));" : ""}
           `}
+          ${sheltered ? `
+          // Use the last opaque crossing along the sun ray. A surface
+          // above a thin awning can still receive direct light.
+          if (uPlantAirStrength > 0.) {
+            float stop = 32. * texture2D(uPlantAir, facadeUV).r;
+            shade = max(shade, facadeFade * smoothstep(.08,.52,stop - vFacadePoint.y));
+          }
+          ${surface === "sprig" ? "sprigSun = 1. - shade;" : ""}
+          ` : ""}
           reflectedLight.directDiffuse *= 1. - shade * .94;
           reflectedLight.directSpecular *= 1. - shade * .94;
         }
+        ${surface === "sprig" ? `
+          float sprigOpen = smoothstep(2.8,7.5,vFacadePoint.y) * sprigSun;
+          reflectedLight.indirectDiffuse *= mix(.72,1.,sprigOpen);
+          ${bladeLighting("sprigOpen", "sprigSun")}
+        ` : ""}
       `);
+      if (sheltered) {
+        // Exposed surfaces share the retained water film. Bark darkens
+        // more than enamel, and leaves pick up a tighter specular lobe.
+        const bark = surface === "wood";
+        shader.fragmentShader = shader.fragmentShader
+          .replace("#include <color_fragment>", `
+            #include <color_fragment>
+            float exteriorFilm = clamp(uSurfaceLight.y, 0., 1.);
+            diffuseColor.rgb *= 1. - ${bark ? ".28" : ".09"} * exteriorFilm;
+          `)
+          .replace("#include <roughnessmap_fragment>", `
+            #include <roughnessmap_fragment>
+            roughnessFactor *= 1. - ${bark ? ".20" : ".31"} * exteriorFilm;
+          `);
+      }
     };
     material.needsUpdate = true;
     return () => {
@@ -388,6 +477,8 @@ export class StreetIrradiance {
   }
 
   dispose() {
+    for (const restore of this.plantReceivers.values()) restore();
+    this.plantReceivers.clear();
     this.facade?.texture.dispose();
     this.eaves?.uStreetEaves.value.dispose();
     this.branches?.texture.dispose();
@@ -396,6 +487,11 @@ export class StreetIrradiance {
   }
 
   receive(material: Material) {
+    // A cabinet casts onto the walk. On the cabinet itself sample only
+    // overhanging geometry, never its own projected ground footprint.
+    if (this.branches && material.userData.saigonGround === "furniture") {
+      return this.receiveVertical(material, "furniture");
+    }
     const previous = material.onBeforeCompile;
     const previousKey = material.customProgramCacheKey;
     const key = previousKey.call(material);

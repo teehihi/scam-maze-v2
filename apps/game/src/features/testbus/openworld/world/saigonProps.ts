@@ -4,6 +4,7 @@
  * utility transformer boxes, public bins, sidewalk "cà phê bệt" plastic tables & stools) in ~8 GPU draw calls!
  */
 import * as T from "three";
+import { curbGrate, pavementBin, pavementCabinet, pavementStool } from "./pavementFittings";
 import { EAST_DRAINS, SOUTH_DRAINS, tireWater } from "./roadDrainage";
 import { windField } from "./windField";
 import { atThdMouth, THD_LINK_Z, THD_LINK_HALF, THD_LINK_WALK } from "./tranHungDaoLink";
@@ -94,12 +95,12 @@ export const ROUTE_SIDEWALK_PROP_SLOTS: readonly RoutePropSlot[] = [
   ROUTE_UTILITY_POLE,
 ];
 
-export function buildSaigonStreetProps(parent: T.Group, solids: Solid[], thdLink = false, streamer?: WorldStreamer): void {
-  const darkMetal = new T.MeshStandardMaterial({ color: 0x2a3034, roughness: 0.62, metalness: 0.58 });
-  const utilGray = new T.MeshStandardMaterial({ color: 0x8d928c, roughness: 0.78, metalness: 0.28 });
-  const binGreen = new T.MeshStandardMaterial({ color: 0x2c4236, roughness: 0.72, metalness: 0.25 });
-  const stoolRed = new T.MeshStandardMaterial({ color: 0x9e322c, roughness: 0.52, metalness: 0.05 });
-  const stoolBlue = new T.MeshStandardMaterial({ color: 0x285284, roughness: 0.52, metalness: 0.05 });
+export function buildSaigonStreetProps(parent: T.Group, solids: Solid[], thdLink = false, streamer?: WorldStreamer) {
+  const darkMetal = new T.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: .34 });
+  const utilGray = new T.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: .18 });
+  const binGreen = new T.MeshStandardMaterial({ vertexColors: true, roughness: .69, metalness: .05 });
+  const stoolRed = new T.MeshStandardMaterial({ color: 0x9e322c, vertexColors: true, roughness: 0.52, metalness: 0.05 });
+  const stoolBlue = new T.MeshStandardMaterial({ color: 0x285284, vertexColors: true, roughness: 0.52, metalness: 0.05 });
   const inoxTable = new T.MeshStandardMaterial({ color: 0xb8c0c6, roughness: 0.34, metalness: 0.78 });
   const stopBarMat = new T.MeshStandardMaterial({
     color: 0xb4b1a4,
@@ -125,16 +126,24 @@ export function buildSaigonStreetProps(parent: T.Group, solids: Solid[], thdLink
   const stopBars: T.Matrix4[] = [];
   const arrows: T.Matrix4[] = [];
 
-  // 1. Storm-drain curb grates along Đường 3/2, Điện Biên Phủ, Hải Triều & Park Entrance!
+  // Horizontal details receive the same ground projection as the asphalt.
+  for (const surface of [darkMetal, stopBarMat, arrowMat]) surface.userData.saigonGround = true;
+  for (const surface of [utilGray, binGreen, stoolRed, stoolBlue, inoxTable]) {
+    surface.userData.saigonGround = "furniture";
+  }
+  // A streamed replacement owns its own footprint. Project only the
+  // permanent furniture and keep these bounds out of the collision list.
+  const contacts: (Solid & { heightM: number; shadowMapped: false })[] = [];
+  const casts = (x: number, z: number) => !thdLink || !streamer ||
+    !ROUTE_SIDEWALK_PROP_SLOTS.some(slot => slot.x === x && slot.z === z);
+  const contact = (x: number, z: number, w: number, d: number, h: number) =>
+    contacts.push({ ...rect(x, z, w, d), heightM: CURB_HEIGHT + h, shadowMapped: false });
   for (const x of EAST_DRAINS) {
-    pushMatrix(drains, x, 0.015, -70.35, 0.78, 0.03, 0.42, 0);
-    pushMatrix(drains, x, 0.015, -81.65, 0.78, 0.03, 0.42, 0);
-    pushMatrix(drains, x, 0.015, -141.35, 0.78, 0.03, 0.42, 0);
-    pushMatrix(drains, x, 0.015, -152.65, 0.78, 0.03, 0.42, 0);
+    for (const z of [-70.35, -81.65, -141.35, -152.65]) pushMatrix(drains, x, 0, z, 1, 1, 1);
   }
   for (const z of SOUTH_DRAINS) {
-    if(!thdLink || !atThdMouth(z,.39))pushMatrix(drains, 50.35, 0.015, z, 0.42, 0.03, 0.78, 0);
-    pushMatrix(drains, 61.65, 0.015, z, 0.42, 0.03, 0.78, 0);
+    if (!thdLink || !atThdMouth(z, .39)) pushMatrix(drains, 50.35, 0, z, 1, 1, 1, Math.PI / 2);
+    pushMatrix(drains, 61.65, 0, z, 1, 1, 1, Math.PI / 2);
   }
 
   // 2. Road intersection stop bars & painted directional lane arrows (authentic HCMC traffic markings!)
@@ -181,6 +190,7 @@ export function buildSaigonStreetProps(parent: T.Group, solids: Solid[], thdLink
     utilityFallback.set(`${ux},${uz}`, utilBoxes.length);
     pushMatrix(utilBoxes, ux, CURB_HEIGHT + 0.62, uz, 0.72, 1.24, 0.48, 0);
     solids.push(rect(ux, uz, 0.78, 0.54));
+    if (casts(ux, uz)) contact(ux, uz, .67, .41, 1.24);
   }
 
   const binSpots: [number, number][] = [
@@ -202,6 +212,7 @@ export function buildSaigonStreetProps(parent: T.Group, solids: Solid[], thdLink
     binFallback.set(`${bx},${bz}`, bins.length);
     pushMatrix(bins, bx, CURB_HEIGHT + 0.44, bz, 0.44, 0.88, 0.44, 0);
     solids.push(rect(bx, bz, 0.48, 0.48));
+    if (casts(bx, bz)) contact(bx, bz, .38, .38, .88);
   }
 
   // 4. Authentic Saigon sidewalk "cà phê bệt / trà đá" inox tables & plastic red/blue stools tucked on wide sidewalks!
@@ -230,18 +241,27 @@ export function buildSaigonStreetProps(parent: T.Group, solids: Solid[], thdLink
     pushMatrix(stoolBucket, cx + 0.68, CURB_HEIGHT + 0.22, cz + 0.14, 0.28, 0.44, 0.28, -0.3);
     pushMatrix(stoolBucket, cx + 0.05, CURB_HEIGHT + 0.22, cz + 0.58, 0.28, 0.44, 0.28, 0.5);
     solids.push(rect(cx, cz, 0.85, 0.7));
+    if (casts(cx, cz)) {
+      contact(cx, cz, .54, .38, .54);
+      for (let j = stoolBucket.length - 3; j < stoolBucket.length; j++) {
+        const m = stoolBucket[j].elements;
+        contact(m[12], m[14], .24, .24, .44);
+      }
+    }
   }
 
   const boxGeo = new T.BoxGeometry(1, 1, 1);
   const arrowGeo = new T.PlaneGeometry(1, 1);
   arrowGeo.rotateX(-Math.PI / 2);
 
-  commitInstances(parent, boxGeo, darkMetal, drains, false);
-  const utilityBatch = commitInstances(parent, boxGeo, utilGray, utilBoxes, false);
-  const binBatch = commitInstances(parent, boxGeo, binGreen, bins, false);
+  const grate = commitInstances(parent, curbGrate(), darkMetal, drains);
+  if (grate) grate.name = "saigon-curb-grates";
+  const utilityBatch = commitInstances(parent, pavementCabinet(), utilGray, utilBoxes, false);
+  const binBatch = commitInstances(parent, pavementBin(), binGreen, bins, false);
   const tableBatch = commitInstances(parent, boxGeo, inoxTable, tables, false);
-  const redBatch = commitInstances(parent, boxGeo, stoolRed, redStools, false);
-  const blueBatch = commitInstances(parent, boxGeo, stoolBlue, blueStools, false);
+  const stool = pavementStool();
+  const redBatch = commitInstances(parent, stool, stoolRed, redStools, false);
+  const blueBatch = commitInstances(parent, stool, stoolBlue, blueStools, false);
   if (thdLink && streamer) {
     const hidden = new T.Matrix4().makeScale(0, 0, 0);
     const hide = (mesh: T.InstancedMesh | null, from: number, count: number) => {
@@ -268,6 +288,7 @@ export function buildSaigonStreetProps(parent: T.Group, solids: Solid[], thdLink
   }
   commitInstances(parent, boxGeo, stopBarMat, stopBars, false);
   commitInstances(parent, arrowGeo, arrowMat, arrows, false);
+  return contacts;
 }
 
 /** Reuse one instanced draw for both traffic systems. Each rear wheel samples
