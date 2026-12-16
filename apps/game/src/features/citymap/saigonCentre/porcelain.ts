@@ -174,6 +174,25 @@ export function porcelainBay(c: Joinery, b: Bay, depth: number, h: number, patte
   }
 }
 
+/** A homeware vignette instead of the generic campaign print. */
+export function porcelainFeature(c: Joinery, b: Bay, depth: number, h: number, pattern: number) {
+  const { a, y, put, st, mill, s } = c;
+  const w = b.width - 0.105, bottom = y + 0.389, top = y + h - 0.16;
+  const back = depth / 2 - 0.083;
+  roundedReveal(a, b, bottom, top, depth, st.cabinetry);
+  a.face(b, 0, (bottom + top) / 2, back, w, top - bottom,
+    paint(0xe8dfca, Finish.displayBack, 0.58), [0, 0, 1, 1]);
+  mill.print.suppliedSign(s.id, a, b, 0, top - 0.34, back - 0.004, Math.min(0.30, (w - 0.11) / 3));
+  for (let j = 0; j < 2; j++) {
+    const at = bottom + 0.24 + j * 0.76;
+    a.block(b, 0, at - 0.051, 0, w, 0.102, depth - 0.115, st.top);
+    a.block(b, 0, at + 0.57, -depth / 2 + 0.115, w - 0.17, 0.022, 0.043, warm);
+    const edition = (pattern + j * 2) % 5;
+    const scale = Math.min(0.91, (w - 0.085) / 1.12, (depth - 0.07) / 0.54);
+    put('L4 porcelain service ' + edition, (p) => service(p, edition), b, 0, at, 0, scale, scale, scale);
+  }
+}
+
 export function porcelainWindow({ a, put }: Joinery, { b, number }: Item, at: number) {
   // The paired pedestals stay behind the glass within the fitted plinth.
   const tall = number % 2 === 0;

@@ -16,8 +16,8 @@ import { beautyCounter, beautyIsland, beautyScreen, beautySilhouette } from './c
 import { informationDesk } from './concourse';
 import { folded, garmentsOnRail, mannequin } from './clothing';
 import { windowModel } from './collection';
-import { collectibleBay } from './collectibles';
-import { porcelainBay, porcelainWindow } from './porcelain';
+import { collectibleBay, collectibleFeature } from './collectibles';
+import { porcelainBay, porcelainFeature, porcelainWindow } from './porcelain';
 import { bodyCare, facesVoid, garments, rotated, valuables, type Item, type Room } from './fit';
 import type { Bay } from './geometry';
 import { shoeArcade } from './footwear';
@@ -69,8 +69,16 @@ export function cashDesk(c: Joinery, i: Item) {
   a.block(b, 0, y + 0.181, -d / 2 + 0.004, w - 0.041, 0.012, 0.024, st.trim);
   terminal(a, b, w * 0.13, y + 1.009, 0);
   if (w > 1.45) {
-    a.block(b, -w * 0.37, y + 1.165, -0.16, 0.25, 0.334, 0.025, st.fascia);
-    c.mill.print.poster(a, b, -w * 0.37, y + 1.165, -0.175, 0.215, 0.312, st.print);
+    const u = -w * 0.37;
+    const id = c.s.id;
+    if (id === 'L4-12' || id === 'L4-13') {
+      // The checkout card is part of the same tenant as the wall display.
+      a.block(b, u, y + 1.095, -0.16, 0.25, 0.166, 0.025, st.fascia);
+      c.mill.print.suppliedSign(id, a, b, u, y + 1.104, -0.175, 0.073);
+    } else {
+      a.block(b, u, y + 1.165, -0.16, 0.25, 0.334, 0.025, st.fascia);
+      c.mill.print.poster(a, b, u, y + 1.165, -0.175, 0.215, 0.312, st.print);
+    }
   }
 }
 function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, len: number, r: number, level = 0) {
@@ -163,6 +171,15 @@ function propsWall(c: Joinery, item: Item) {
     const poster = pattern % 5 === 1 && use !== 'market' && use !== 'books' && w > 2.3;
     if (s.id === cnjUnit && i === 0 && col === 0) {
       cnjWallSign(a,p,y,p.width,d,c.mill);
+      continue;
+    }
+    // A campaign bay belongs to the tenant, including when the shelves use a specialty fit-out.
+    if (poster && s.id === 'L4-13') {
+      collectibleFeature(c, p, d, h, pattern);
+      continue;
+    }
+    if (poster && s.id === 'L4-12') {
+      porcelainFeature(c, p, d, h, pattern);
       continue;
     }
     if (poster && s.id !== cnjUnit) {

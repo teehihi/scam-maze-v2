@@ -193,12 +193,14 @@ it('keeps the two L4 gift displays inside each existing fitting and on their sup
   const studio = mill.floor(d);
   const bounds = new Map<string, T.Box3>();
   const styles = new Set<number>();
+  const posters = vi.spyOn(mill.print, 'poster');
+  const signs = vi.spyOn(mill.print, 'suppliedSign');
   try {
     for (const id of ['L4-12', 'L4-13']) {
       const room = floorPlan(d).rooms.find((r) => r.s.id === id)!;
       const { s } = room, st = interiorScheme(s);
       for (const item of room.items) {
-        if (item.kind !== 'wall' && item.kind !== 'plinth') continue;
+        if (item.kind !== 'wall' && item.kind !== 'plinth' && item.kind !== 'cash') continue;
         const a = new Atelier();
         const supports: T.Vector3[] = [];
         const put: AddKit = (key, build, b, u, at, v, w = 1, h = 1, depth = 1, turn = 0) => {
@@ -232,6 +234,9 @@ it('keeps the two L4 gift displays inside each existing fitting and on their sup
         }
       }
     }
+    expect(posters).not.toHaveBeenCalled();
+    expect(signs.mock.calls.map(([id]) => id)).toContain('L4-12');
+    expect(signs.mock.calls.map(([id]) => id)).toContain('L4-13');
     expect(styles.has(Finish.displayBack)).toBe(true);
     expect(bounds.has('L4 window cups')).toBe(true);
     expect(bounds.has('L4 porcelain service 0')).toBe(true);

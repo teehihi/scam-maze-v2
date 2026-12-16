@@ -104,6 +104,26 @@ export function collectibleBay(c: Joinery, b: Bay, depth: number, h: number, pat
     a.tube(locate(b, k * half, top - 0.107, 0), locate(b, k * half, top - 0.107, back), 0.023, rim, 8);
 }
 
+/** Original toys and the approved fascia art, inside the former poster bay. */
+export function collectibleFeature(c: Joinery, b: Bay, depth: number, h: number, pattern: number) {
+  const { a, y, put, mill, s } = c;
+  const w = b.width - 0.064, top = y + h - 0.19, base = y + 0.69;
+  const back = depth / 2 - 0.09;
+  const lilac = paint(0xd8c7e6, Finish.enamel, 0.48);
+  const grape = paint(0x503b70, Finish.enamel, 0.43);
+  a.block(b, 0, (y + 0.39 + top) / 2, back + 0.015, w, top - y - 0.39, 0.029, lilac);
+  a.block(b, 0, base - 0.139, 0.01, w - 0.081, 0.278, depth - 0.113, grape);
+  a.block(b, 0, base - 0.023, 0.01, w - 0.056, 0.046, depth - 0.09, chrome);
+  a.block(b, 0, top - 0.075, 0, w - 0.047, 0.071, Math.min(0.29, depth - 0.075), grape);
+  a.block(b, 0, top - 0.118, -0.065, w - 0.111, 0.015, 0.043, white);
+  const mark = Math.min((w - 0.125) / 3, 0.39);
+  mill.print.suppliedSign(s.id, a, b, 0, top - 0.36, back - 0.004, mark);
+  mill.print.sign(a, b, 0, top - 0.77, back - 0.004, w - 0.165, 0.128, 'RADIO CLUB', 0x3c254f, 3, 0.52);
+  const style = pattern % 2 === 0 ? 3 : 1;
+  const scale = Math.min(2.55, (depth - 0.085) / 0.292, (w - 0.11) / 0.315);
+  put('L4 radio ' + style, (p) => radio(p, style), b, 0, base, 0.014, scale, scale, scale);
+}
+
 export function collectorLights(a: Atelier, { front: b, depth }: Space, soffit: number) {
   // Existing track lights flank the centreline. A dark reveal separates
   // three overlapping discs from each rectangular ceiling panel.
