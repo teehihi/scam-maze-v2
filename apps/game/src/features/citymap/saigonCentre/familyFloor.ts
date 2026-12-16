@@ -4,6 +4,7 @@ import { familySet, type FamilySet } from './familyGoods';
 import { clothingRail, sportsTable, sportsWindow, trainingWall } from './familySport';
 import { facesVoid, rotated, type Room, type Item } from './fit';
 import { form } from './forms';
+import { koluverraDisplay, koluverraUnit, koluverraWall } from './koluverra';
 import { akemoriUnit, homeEditorialPanel, homeEditorialStock, isHomeEditorial, kookUnit } from './homeEditorial';
 import type { Bay } from './geometry';
 import type { Space } from './programme';
@@ -422,6 +423,10 @@ function lounge(c: Joinery, i: Item) {
 }
 
 export function familyCase(c: Joinery, r: Room, i: Item) {
+  if (r.s.id===koluverraUnit) {
+    if (i.kind==='wall') return koluverraWall(c,i);
+    if (i.kind==='sales') return koluverraDisplay(c,i);
+  }
   const use = r.s.use;
   const line = use === 'sport' || use === 'shoes';
   const goods = use === 'home' || use === 'toys' || use === 'bedding';

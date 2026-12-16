@@ -30,8 +30,10 @@ import oniStripeArt from './art/photo-ref-l2-25.png';
 import tourlisterArt from './art/row-l3-l3-04.png';
 import carryArt from './art/row-l3-l3-05.png';
 import kookKronikArt from './art/kook-kronik-l3-07.png';
+import koluverraArt from './art/koluverra-l3-06.png';
 import akemoriLinenArt from './art/akemori-linen-l3-09.png';
 import mujoltArt from './art/row-l3-l3-31.png';
+import hokavenArt from './art/hokaven-l3-33.png';
 import burkenArt from './art/row-l3-l3-32.png';
 import somTamArt from './art/l5-corridor-l5-13.png';
 import diemTacArt from './art/l5-corridor-l5-15.png';
@@ -357,10 +359,12 @@ export function makePrintRoom(){
     'L2-25':logo(oniStripeArt,'ONI STRIPE',[1578,3506,126,42],[0,0,2172,724],'none',.46),
     'L3-04':logo(tourlisterArt,'AMERICAN TOURLISTER',[1182,3458,126,42],[0,0,2172,724],'none',.46),
     'L3-05':logo(carryArt,'A.CARRY',[1314,3458,126,42],[0,0,2172,724],'none',.46),
+    'L3-06':logo(koluverraArt,'KOLUVERRA',[710,2806,114,38],[0,0,2172,724],'none',.48),
     'L3-07':logo(kookKronikArt,'KOOK KRONIK',[184,2068,168,56],[0,0,2172,724],'none',.50),
     'L3-09':logo(akemoriLinenArt,'AKEMORI LINEN',[184,2134,168,56],[0,0,2172,724],'none',.34),
     'L3-31':logo(mujoltArt,'MUJOLT',[1446,3458,126,42],[0,0,2172,724],'none',.46),
     'L3-32':logo(burkenArt,'BURKENSTEPS',[1578,3458,126,42],[0,0,2172,724],'none',.46),
+    'L3-33':logo(hokavenArt,'HOKAVEN',[588,2804,114,38],[0,0,2172,724],'none',.66),
     'L5-13':logo(somTamArt,'Som Tấm Thai',[1182,3410,126,42],[0,0,2172,724],'none',.52),
     'L5-15':logo(diemTacArt,'Điểm Tức Tắc',[1314,3410,126,42],[0,0,2172,724],'none',.52),
     'L5-20':logo(jinDinArt,'Jin Din Bun',[1446,3410,126,42],[0,0,2172,724],'none',.52),

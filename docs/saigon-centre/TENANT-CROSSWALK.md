@@ -375,3 +375,13 @@ Original logos and fitted merchandise make each space distinctive. The leases, e
 | L1-39 AMBRE | ARMANNO PARFUM | The [same operator plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/L1-100.jpg) and the [actual Armani Beauty branch fit-out](https://asapdnb.com/armani-beauty-store-at-takashimaya-hcmc/) support a distinct fragrance counter with charcoal, ivory and an oxblood accent. This is separate from ARMANNO EXCHANGE. |
 
 LA PRÉLUNE remains between these two counters. Their fittings use the existing footprints, with no change to the Lê Lợi route or public circulation.
+
+
+### L3 outdoor gear and running specialist
+
+| Game bay | Original identity | Branch evidence and fit |
+| --- | --- | --- |
+| L3-06 ĐỈNH | KOLUVERRA | The [Columbia locator and branch photo](https://columbia.vn/pages/danh-sach-cua-hang), [Takashimaya L3 confirmation](https://takashimaya-vn.com/columbia-sam-do-he-nhan-qua-cuc-chat/) and [December L3 plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/L3-100.jpg) show a technical outdoor concession near the luggage section. The compressed game bay follows A.CARRY before household goods, with original built-in cabinets refitted for jackets, boot displays and packs. |
+| L3-33 BAY | HOKAVEN | The [HOKA store locator](https://vn.hoka.com/pages/he-thong-cuu-hang), [Saigon Centre directory](https://shopping.saigoncentre.com.vn/en/store-directory/hoka) and [December plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/L3-100.jpg) place the real sneaker specialist at L3-11 near Mujosh and Birkenstock, but in a different succession. Game L3-33 is the analogous sports bay near MUJOLT and BURKENSTEPS, not the real L3-33 lease. A blue shoe wall and compact passive fitting gauge use the existing casework and till footprint. |
+
+Both are original in-game brands. No fixture footprint, public route or L4 garden changes.
