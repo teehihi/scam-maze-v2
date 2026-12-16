@@ -76,6 +76,6 @@ for(let j=0;j<normalSize;j++)for(let i=0;i<normalSize;i++){
   normals[k+2]=Math.round(127.5+m);
 }
 const fingerprint=createHash("sha256").update(rgb).update(normals).digest("hex");
-const base="public/assets/saigon/textures/avenue-bark";
+const base="public/assets/testbus/ow/images/drive-look/avenue-bark";
 writeLightAtlas(base+".png",rgb,size,fingerprint);
 writeLightAtlas(base+"-normal.png",normals,normalSize,fingerprint);

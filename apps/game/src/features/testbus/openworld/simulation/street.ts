@@ -287,8 +287,7 @@ export function buildStreet(
   const darkMetal = material(0x333a37, 0.58, 0.46);
   const wire = material(0x24282a, 0.86);
   const trunkMap=(normal=false)=>{
-    const path="assets/saigon/textures/avenue-bark"+(normal?"-normal":"")+".png";
-    const t=loader.load(import.meta.env.BASE_URL+path);
+    const t=loader.load(asset(normal ? "drive-look/avenue-bark-normal.png" : "drive-look/avenue-bark.png"));
     if(!normal)t.colorSpace=T.SRGBColorSpace;
     t.wrapS=t.wrapT=T.RepeatWrapping;
     t.anisotropy=4;

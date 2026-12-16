@@ -1,6 +1,7 @@
-import { MeshStandardMaterial, ShaderLib, type WebGLRenderer } from "three";
+import { readFileSync } from "node:fs";
+import { MeshStandardMaterial, NoColorSpace, ShaderLib, SRGBColorSpace, type WebGLRenderer } from "three";
 import { expect, it } from "vitest";
-import { injectTropicalWeathering, SAIGON_SHADER_UNIFORMS } from "./pbrTextures";
+import { createRealTreeBarkPBR, injectTropicalWeathering, SAIGON_SHADER_UNIFORMS } from "./pbrTextures";
 import { groundShelterUniforms } from "./groundShelter";
 
 function build(mode: "wall" | "floor", scale?: number) {
@@ -34,4 +35,25 @@ it("keeps the material film and roof fields live across rain and wind changes", 
   expect(wall.uniforms.uSaigonStanding).toBeUndefined();
   expect(tile.uniforms.uSaigonStanding).toBe(SAIGON_SHADER_UNIFORMS.uStandingWater);
   expect(tile.uniforms.uSurfaceWind).toBeUndefined();
+});
+
+it("reuses the two street bark images across repeat variants without sharing their UV scales", () => {
+  const original = createRealTreeBarkPBR(1, 1);
+  const branches = createRealTreeBarkPBR(1, 3);
+  const second = createRealTreeBarkPBR(1, 3);
+  for (const [slot, file, size, colorSpace] of [
+    ["map", "avenue-bark.png", 512, SRGBColorSpace],
+    ["normalMap", "avenue-bark-normal.png", 256, NoColorSpace],
+  ] as const) {
+    const texture = branches[slot]!;
+    expect(texture).toBe(second[slot]);
+    expect(texture.source).toBe(original[slot]!.source);
+    expect(texture.repeat.toArray()).toEqual([1, 3]);
+    expect(original[slot]!.repeat.toArray()).toEqual([1, 1]);
+    expect(texture.colorSpace).toBe(colorSpace);
+    expect(texture.userData.src).toBe("/assets/testbus/ow/images/drive-look/" + file);
+    const png = readFileSync("public" + texture.userData.src);
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size, size]);
+  }
+  for (const material of [original, branches, second]) material.dispose();
 });
