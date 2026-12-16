@@ -1,5 +1,7 @@
 import { type Atelier, black, brass, Finish, glass, light, locate, paint, steel, veneer } from './atelier';
 import { menuCard } from './diningPrint';
+import { sorinUnit, sorinWindowMenu } from './sushiSorin';
+import { asanomoriMenu, asanomoriSoffit, asanomoriUnit } from './asanomori';
 import { rotated } from './fit';
 import { leaf } from './forms';
 import type { Bay } from './geometry';
@@ -98,6 +100,7 @@ export function restaurantWindow(
   height: number,
   st: Scheme,
   fine: boolean,
+  mill?: Mill,
 ) {
   const w = b.width,
     grill = s.use === 'grill',
@@ -123,9 +126,12 @@ export function restaurantWindow(
       v = -0.116;
     a.block(b, x, y + 1.418, v, 0.857, 1.65, 0.099, ebon);
     a.block(b, x, y + 1.418, v - 0.056, 0.803, 1.594, 0.016, gold);
-    menuCard(a, b, x, y + 1.418, v - 0.068, 0.767, 1.548, s.use);
+    if(s.id===sorinUnit && mill) sorinWindowMenu(a,b,x,y+1.418,v-.068,mill);
+    else if (s.id===asanomoriUnit && mill) asanomoriMenu(a,b,x,y+1.418,v-.068,.767,1.548,mill);
+    else menuCard(a, b, x, y + 1.418, v - 0.068, 0.767, 1.548, s.use);
     for (const k of [-1, 1]) a.block(b, x + k * 0.312, y + 1.409, -0.064, 0.026, 1.616, 0.106, frame);
   }
+  if (s.id === asanomoriUnit) return; // keep the original display glazing open to the timber-and-opal interior
   if (hot || tea || s.use === 'dining') {
     // Wire rails and planted pots hang inside the window. Vary the drop
     // along the bay so the view into the dining room stays open.
@@ -208,6 +214,7 @@ function landscape(a: Atelier, s: Space, side: number, y: number, st: Scheme) {
 export function restaurantSoffit(a: Atelier, d: Deck, s: Space, st: Scheme) {
   const { front: b, width: w, depth } = s,
     h = d.y + diningCeiling;
+  if (s.id===asanomoriUnit) return asanomoriSoffit(a,s,d.y,h,st);
   const tableLight = light(s.use === 'cafe' ? 0xffe0b7 : 0xffe8cc, 1.34);
   const hot = s.use === 'grill' || s.use === 'noodles';
   const finish = hot ? black : chalk;

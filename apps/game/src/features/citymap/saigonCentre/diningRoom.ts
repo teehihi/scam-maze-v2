@@ -1,4 +1,6 @@
 import { dinerChair } from './chairPlan';
+import { sorinTableCloth, sorinUnit } from './sushiSorin';
+import { asanomoriCover, asanomoriGlobe, asanomoriUnit } from './asanomori';
 import { diningCeiling } from './diningFront';
 import {
   type Atelier,
@@ -12,6 +14,7 @@ import {
   porcelain,
   steel,
   veneer,
+  type Skin,
   type V3,
 } from './atelier';
 import { casework, type Joinery } from './casework';
@@ -31,7 +34,7 @@ const cloth = [0x8d2c20, 0x275843, 0xb56c25].map((v) => paint(v, Finish.textile,
 
 // A broad lumbar roll on a bent timber sling. The apron and four shoes
 // terminate at the same floor as the upholstered wall bench.
-export function slingSeat(a: Atelier, tone: number) {
+export function slingSeat(a: Atelier, tone: number, skin: Skin = cloth[tone]) {
   for (const k of [-1, 1])
     for (const t of [-1, 1]) {
       a.tube([0.213 * k, 0.016, 0.209 * t], [0.182 * k, 0.428, 0.164 * t], 0.016, walnut, 6, 0.025);
@@ -49,7 +52,7 @@ export function slingSeat(a: Atelier, tone: number) {
       [0.451, 0.225, 0.218],
       [0.467, 0.201, 0.196],
     ],
-    cloth[tone],
+    skin,
     12,
     0.46,
   );
@@ -67,7 +70,7 @@ export function slingSeat(a: Atelier, tone: number) {
         side(j + 1, 0.596, v),
         side(j + 1, height(j + 1), v),
         side(j, height(j), v),
-        cloth[tone],
+        skin,
       );
     for (const h of [0.599, height(j)])
       a.tube(at(j, h), at(j + 1, h === 0.599 ? h : height(j + 1)), 0.022, walnut, 6, 0.022, false);
@@ -169,9 +172,10 @@ function lantern(a: Atelier, b: Bay, h: number, drop: number, grill: boolean) {
 function table(c: Joinery, i: Item) {
   const { a, y, s, st } = c,
     { b, number: n } = i;
+  const asanomori = s.id === asanomoriUnit;
   const grill = s.use === 'grill',
     booth = i.kind === 'booth',
-    tone = (s.variant + (booth ? 1 : 0)) % 3;
+    tone = asanomori ? 0 : (s.variant + (booth ? 1 : 0)) % 3;
   const floor = y + 0.012,
     top = floor + 0.759;
   for (const k of [-1, 1]) {
@@ -195,15 +199,21 @@ function table(c: Joinery, i: Item) {
     16,
     0.32,
   );
-  a.block(b, 0, top - 0.083, 0, 1.283, 0.045, 0.712, walnut);
+  a.block(b, 0, top - 0.083, 0, 1.283, 0.045, 0.712, asanomori ? st.cabinetry : walnut);
   if (booth) c.put('L5 booth ' + tone, (a) => wallSeat(a, tone), b, 0, floor, 0.709);
   for (const k of [-1, 1]) {
     for (const m of [-1, 1]) {
       if (!(booth && k === 1)) {
         const { u, v, angle } = dinerChair(n, m, k);
-        c.put('L5 chair ' + tone, (a) => slingSeat(a, tone), b, u, floor, v, 1, 1, 1, angle);
+        const sorin=s.id===sorinUnit;
+        c.put(sorin ? 'SUSHI SORIN coral chair' : 'L5 chair ' + tone,
+          a => slingSeat(a,tone,sorin?sorinTableCloth:undefined), b,u,floor,v,1,1,1,angle);
       }
-      if (k < 0 && m > 0 && n % 3 === 0) {
+      if (asanomori) {
+        const u=m*.398, v=k*.209;
+        asanomoriCover(c,b,u,top,v,(n+(k>0?1:0)+(m>0?1:0))%3);
+        if (k<0 && m>0 && n%3===0) meal(c,b,0,top,0,.014,0);
+      } else if (k < 0 && m > 0 && n % 3 === 0) {
         if (s.use === 'dining') meal(c, b, 0, top + (s.id === 'L5-12' ? 0.035 : 0), 0, 0.014, n);
         else if (s.use === 'cafe') c.put('L5 iced tea 2', (a) => tumbler(a, 2), b, m * 0.384, top, -0.192);
         else meal(c, b, m * 0.392, top, -0.192, 0.064, Math.floor(n / 3));
@@ -222,7 +232,7 @@ function table(c: Joinery, i: Item) {
         );
     }
   }
-  if (n % 3 === 2 && n % 4 !== 1) c.put('L5 iced tea 2', (a) => tumbler(a, 2), b, 0.396, top, 0.224);
+  if (!asanomori && n % 3 === 2 && n % 4 !== 1) c.put('L5 iced tea 2', (a) => tumbler(a, 2), b, 0.396, top, 0.224);
   if (grill || s.id === 'L5-12') {
     // Flush clay and steel griddle between the four covers.
     a.round(...locate(b, 0, top + 0.006, 0), 0.151, 0.012, black, 14);
@@ -230,7 +240,8 @@ function table(c: Joinery, i: Item) {
     for (let j = -3; j <= 3; j++)
       a.block(b, 0.032 * j, top + 0.025, 0, 0.019, 0.008, 0.228 - 0.009 * j * j, frame);
   }
-  lantern(a, b, y + diningCeiling, 1.103 + 0.051 * (n % 3), grill);
+  if (asanomori) asanomoriGlobe(a,b,y+diningCeiling,n);
+  else lantern(a, b, y + diningCeiling, 1.103 + 0.051 * (n % 3), grill);
 }
 export function diningRoom(c: Joinery, r: Room, i: Item) {
   switch (i.kind) {

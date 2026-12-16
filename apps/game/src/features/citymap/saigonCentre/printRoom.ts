@@ -15,7 +15,9 @@ import dipticArt from './art/lot18-l1-16.png';
 import dsqubedArt from './art/lot18-l2-35.png';
 import irvishArt from './art/verified-b2-43.png';
 import royalCrumbArt from './art/verified-b2-26.png';
+import sorinArt from './art/sushi-sorin-l5-06.png';
 import ichibowlArt from './art/verified-l5-05.png';
+import asanomoriArt from './art/asanomori-l5-07.png';
 import rimoraArt from './art/photo-ref-l1-09.png';
 import parLonaArt from './art/photo-ref-l2-06.png';
 import hazzleGolfArt from './art/photo-ref-l2-07.png';
@@ -337,6 +339,8 @@ export function makePrintRoom(){
     'B2-43':logo(irvishArt,'IRVISH',[1842,3410,126,42],[0,0,2172,724],'none',.46),
     'B2-26':logo(royalCrumbArt,'ROYAL CRUMB',[1710,3458,126,42],[0,0,2172,724],'none',.46),
     'L5-05':logo(ichibowlArt,'RAMEN ICHIBOWL',[1842,3458,126,42],[0,0,2172,724],'none',.46),
+    'L5-06':logo(sorinArt,'SUSHI SORIN',[1768,2316,150,50],[0,0,2172,724],'none',.63),
+    'L5-07':logo(asanomoriArt,'ASANOMORI',[276,2634,138,46],[0,0,2172,724],'none',.48),
     'L1-09':logo(rimoraArt,'RIMORA',[1182,3506,126,42],[0,0,2172,724],'none',.46),
     'L2-06':logo(parLonaArt,'PAR & LONA',[1314,3506,126,42],[0,0,2172,724],'none',.46),
     'L2-07':logo(hazzleGolfArt,'HAZZLE GOLF',[1446,3506,126,42],[0,0,2172,724],'none',.46),

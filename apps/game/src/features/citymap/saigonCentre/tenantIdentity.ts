@@ -13,6 +13,8 @@ export const storefrontAliases: Readonly<Record<string, string>> = {
   'B2-43': 'IRVISH',
   'B2-26': 'ROYAL CRUMB',
   'L5-05': 'RAMEN ICHIBOWL',
+  'L5-06': 'SUSHI SORIN',
+  'L5-07': 'ASANOMORI',
   'L1-09': 'RIMORA',
   'L2-06': 'PAR & LONA',
   'L2-07': 'HAZZLE GOLF',

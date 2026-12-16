@@ -331,3 +331,15 @@ Relative positions and departments follow the [December Takashimaya L3 plan](htt
 | L3-09 MƠ ÊM | AKEMORI LINEN | [Takashimaya’s Akemi L3 bedding collection](https://takashimaya-vn.com/en/akemi-tencel-campaign/) and the L3 household/bedding sequence support the use and placement. Soft woven linens and layered mock beds use the established fixtures, not a surveyed copy of the real shop. |
 
 Three original raster marks replace generic campaigns within the selected concessions. L3-08 BÌNH, neighbouring tenants, public circulation and architectural outlines are unchanged.
+
+
+### L5 Japanese dining return
+
+These neighbouring game rooms adapt the Japanese dining cluster; they are not numbered lease copies. Keep TSUKI and GENKYO SUSHI separate.
+
+| Game bay | Original identity | Real branch and fit |
+| --- | --- | --- |
+| L5-06 KIKU | SUSHI SORIN | [Oedo Alley’s Saigon Centre listing](https://shopping.saigoncentre.com.vn/en/store-directory/oedo-alley-japanese-food-village) lists Sushi Sen, also documented by [JETRO](https://japan-food.jetro.go.jp/library/aboutsupporter/restaurant/Southeast_Asia/Vietnam202405.pdf#page=3). The historic branch used belt service, but the game's own fitted sushi counter, plated dishes and seating are retained; no new belt or train is implied. |
+| L5-07 LỒNG ĐÈN | ASANOMORI | [Asanoha’s official L5-09 branch](https://asanoha.com.vn/location/) specialises in Japanese hotpot. [Valor Studio’s photographs of this branch](https://www.valor.studio/portfolio/asanoha-restaurant) credit its pale timber, warm opal light and patterned screens to Red5studio and Takahiro, supporting the in-game finish and tabletop interpretation. The existing divided-broth tables and seating stay in place. |
+
+Original ImageGen logos and distinct furnishing finishes were applied inside existing leases. No neighbouring shop, approved architecture, passage or collision plan changed.

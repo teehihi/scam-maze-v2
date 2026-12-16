@@ -608,7 +608,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
   if (s.id === starducksUnit) starducksFront(a,d,s,mill,fine);
   for (const { b: f, kind, depth: t } of walls) {
     if (kind === 'window') {
-      if(restaurant) restaurantWindow(a, f, s, y, lintel, st, fine);
+      if(restaurant) restaurantWindow(a, f, s, y, lintel, st, fine, mill);
       else glazing(a, f, y, lintel, st, fine, food);
       continue;
     }

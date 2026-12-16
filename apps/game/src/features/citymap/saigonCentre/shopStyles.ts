@@ -6,6 +6,8 @@ import { isTravelBathUnit, travelBathScheme } from './travelBath';
 import { isWestFashionUnit, westFashionScheme } from './westFashion';
 import { dsqubedScheme, dsqubedUnit } from './dsqubed';
 import { moriyuzuScheme, moriyuzuUnit } from './moriyuzu';
+import { sorinScheme, sorinUnit } from './sushiSorin';
+import { asanomoriScheme, asanomoriUnit } from './asanomori';
 import { traVangScheme, traVangUnit } from './traVang';
 import { rivageScheme, rivageUnit } from './rivageTravel';
 import { homeEditorialScheme, isHomeEditorial } from './homeEditorial';
@@ -92,7 +94,9 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
     print: bodyCare(u) ? [0, 5, 6][v % 3] : valuables(u) && odd ? 7 : watchPrint(u),
   };
   if (isModernistaUnit(id)) return modernistaScheme(s,id);
+  if (id === asanomoriUnit) return asanomoriScheme(s);
   if (id === traVangUnit) return traVangScheme(s);
+  if (id === sorinUnit) return sorinScheme(s);
   if (id === moriyuzuUnit) return moriyuzuScheme(s);
   if (id === kittyUnit) return kittyScheme(s);
   if (id === rivageUnit) return rivageScheme(s);

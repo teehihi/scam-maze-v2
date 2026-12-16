@@ -17,6 +17,8 @@ import { basin, brothLine, coffeeMachine, stackKitchen } from './b2Dining';
 import { terminal, type Joinery } from './casework';
 import { diningCeiling } from './diningFront';
 import { menuCard } from './diningPrint';
+import { sorinBackplate, sorinMeal, sorinTill, sorinUnit } from './sushiSorin';
+import { asanomoriCover, asanomoriMenu, asanomoriUnit } from './asanomori';
 import { rotated, type Item } from './fit';
 import { form, leaf } from './forms';
 import type { Bay } from './geometry';
@@ -201,6 +203,13 @@ function charcoal(a: Atelier) {
 export function meal(c: Pick<Joinery, 'put' | 's'>, b: Bay, u: number, h: number, v: number, yaw = 0, order = 0) {
   const use = c.s.use,
     n = (order + c.s.variant) % 3;
+  if(c.s.id===sorinUnit) return sorinMeal(c,b,u,h,v,yaw,order);
+  if (c.s.id===asanomoriUnit) {
+    // Seasonal personal lidded stock and an occasional original divided broth.
+    if (order===0) c.put('ASANOMORI divided two broths',splitPot,b,u,h,v,1,1,1,yaw);
+    else asanomoriCover(c,b,u,h,v,n,true);
+    return;
+  }
   if (use === 'sushi') {
     c.put('L5 tasting ' + n, (a) => sashimi(a, n), b, u, h, v, 0.92, 0.92, 0.92, yaw);
   } else if (use === 'grill' && n) {
@@ -325,6 +334,7 @@ export function cookLine(c: Joinery, i: Item) {
     a.block(b, -half, y + 1.525, 0, w * 0.45, 0.069, 0.794, wood);
     for (const k of [-1, 1]) a.block(b, -half + k * w * 0.215, y + 1.236, -0.371, 0.028, 0.577, 0.028, brass);
   }
+  if(n===1 && s.id===sorinUnit) sorinBackplate(a,b,w,y,d,c.mill);
   if (n % 2 === 0) c.put('L5 sink', basin, b, half, mid, -0.045);
   else c.put('L5 kitchen ' + (n % 3), (a) => stackKitchen(a, n % 3), b, half, mid, -0.024);
   for (let j = 0; j < 2; j++) {
@@ -356,7 +366,7 @@ export function hotPass(c: Joinery, i: Item) {
   const grilled = s.use === 'grill',
     coffee = s.use === 'cafe',
     cold = s.use === 'sushi';
-  const skin = grilled ? iron : coffee ? jade : cold ? wood : paint(0x8b3425, Finish.tile, 0.378);
+  const skin = s.id===sorinUnit ? st.fascia : grilled ? iron : coffee ? jade : cold ? wood : paint(0x8b3425, Finish.tile, 0.378);
   const top = y + 1.016;
   a.block(b, 0, y + 0.092, 0, w - 0.152, 0.16, d - 0.132, black);
   a.block(b, 0, y + 0.537, 0, w - 0.034, 0.804, d - 0.046, skin);
@@ -370,6 +380,7 @@ export function hotPass(c: Joinery, i: Item) {
     right = -left;
   for (const x of [left, right]) {
     a.block(b, x, y + 0.591, edge - 0.027, 1.416, 0.378, 0.058, card);
+    if(s.id===sorinUnit && x<0){ sorinTill(a,b,x,y+.594,edge-.060,mill); continue; }
     if(s.id==='L5-23' && x<0 && mill.print.suppliedSign(s.id,a,b,x,y+.594,edge-.062,.301)) continue;
     mill.print.sign(
       a,
@@ -436,7 +447,7 @@ export function hotPass(c: Joinery, i: Item) {
 }
 
 export function host(c: Joinery, i: Item) {
-  const { a, y, st, s } = c,
+  const { a, y, st, s, mill } = c,
     { b, depth: d } = i;
   const w = b.width;
   a.block(b, 0, y + 0.098, 0, w - 0.121, 0.164, d - 0.126, iron);
@@ -444,9 +455,11 @@ export function host(c: Joinery, i: Item) {
   a.block(b, 0, y + 0.982, 0, w, 0.069, d, st.top);
   a.block(b, 0, y + 0.932, -d / 2 + 0.029, w - 0.047, 0.027, 0.023, lit);
   a.block(b, 0, y + 0.56, -d / 2 + 0.002, 0.834, 0.699, 0.058, iron);
-  menuCard(a, b, 0, y + 0.56, -d / 2 - 0.032, 0.761, 0.651, s.use, false, true);
+  if (s.id===asanomoriUnit) asanomoriMenu(a,b,0,y+.56,-d/2-.032,.761,.651,mill);
+  else menuCard(a, b, 0, y + 0.56, -d / 2 - 0.032, 0.761, 0.651, s.use, false, true);
   terminal(a, b, 0.078, y + 1.0165, 0.012);
   const edge = rotated(b, -0.285, -0.225, 0.251, 0.04);
   a.block(edge, 0, y + 1.236, 0, 0.243, 0.44, 0.031, trim);
-  menuCard(a, edge, 0, y + 1.236, -0.019, 0.209, 0.411, s.use);
+  if (s.id===asanomoriUnit) asanomoriMenu(a,edge,0,y+1.236,-.019,.209,.411,mill);
+  else menuCard(a, edge, 0, y + 1.236, -0.019, 0.209, 0.411, s.use);
 }
