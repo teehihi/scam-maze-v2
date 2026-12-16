@@ -264,6 +264,55 @@ void main(){
     if(!band)micro=micro.yx;
     bump=.023;
   #endif
+  #ifdef SC_WEST_HALL
+  }else if(kind==38){
+    // One painted sprig per UV period. Follow the turn of the pot and
+    // the radial sections of the dish, filtering out detail at a distance.
+    vec2 px=fwidth(uv);
+    vec2 q=vec2(fract(uv.x)-.5,uv.y-.5);
+    float aa=clamp(.6*max(px.x,px.y),.009,.115);
+    float stem=aaLine(q.y-.15*sin(6.283185*q.x),.037,aa);
+    vec2 leaf=vec2(abs(q.x+.023)-.227,q.y+.64*q.x);
+    float blade=length(leaf*vec2(5.7,10.));
+    float bloom=1.-smoothstep(.87-aa*7.,1.1+aa*7.,blade);
+    float border=smoothstep(.407-aa,.407+aa,abs(q.y));
+    float cover=max(border,max(stem,bloom));
+    cover=mix(cover,.364,smoothstep(.16,.56,max(px.x,px.y)));
+    rgb=mix(vec3(.984,.961,.888),rgb*(.96+.14*grain.r),cover);
+    bump=.004;
+  }else if(kind==39){
+    // Light falls off across the actual shelf opening. Leave a narrow
+    // contact shadow at the sill and a pair of pools at the side spots.
+    float side=abs(uv.x-.5);
+    float edge=smoothstep(.34,.51,side);
+    float spot=beam(side-.397,112.)*beam(uv.y-.52,18.);
+    float pool=beam(uv.y-.73,6.);
+    rgb*=.59+.29*smoothstep(.0,.21,uv.y)-.23*edge;
+    glow+=.034+.31*pool+1.46*spot;
+    bump=.003;
+  }else if(kind==40){
+    // Printed cartons echo the tuning dial and the two pilot lights.
+    vec2 q=uv-.5;
+    float aa=clamp(.55*length(fwidth(uv)),.005,.067);
+    float stripe=aaLine(q.y+.61*q.x-.295,.126,aa);
+    float dial=length(q*vec2(1.,1.25));
+    float ring=aaLine(dial-.32,.024,aa);
+    float screen=1.-smoothstep(.24-aa,.24+aa,length(q*vec2(.91,1.73)));
+    float lamps=aaLine(length(vec2(abs(q.x)-.106,q.y*1.25)),.049,aa);
+    rgb=mix(rgb,vec3(.991,.89,.612),.79*max(stripe,ring));
+    rgb=mix(rgb,vec3(.024,.045,.091),screen);
+    rgb=mix(rgb,vec3(.93,.984,1.),lamps);
+    bump=.005;
+  }else if(kind==41){
+    // L4-13 porcelain tile, 600 mm modules with a 2 mm grout joint.
+    vec2 size=vec2(.6),cell=uv/size,foot=fwidth(uv);
+    float joint=jointCoverage(cell,size,foot,.002);
+    float bevel=jointCoverage(cell,size,foot,.004)-joint;
+    float batch=rand2(floor(cell)+4.31)-.5;
+    rgb*=(.974+.058*batch+.129*(grain.r-.5))*(1.-.53*joint-.106*bevel);
+    rough+=.04*batch+.31*joint;
+    bump=.006;
+  #endif
   }else if(kind==4||kind==21){
     vec2 marks=texture2D(uNoise,uv*vec2(.052,2.87)).ag-.5;
     rough+=marks.x*.087;

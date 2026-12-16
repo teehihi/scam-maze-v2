@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AddKit } from './assemblies';
 import { familyCase } from './familyFloor';
 import { hangingRange } from './apparel';
-import { Atelier, discardBatch, Finish } from './atelier';
+import { Atelier, discardBatch, Finish, locate, yawOf } from './atelier';
+import { casework } from './casework';
 import { interiorScheme } from './shopStyles';
 import { teaCeiling, teaItem } from './teaShop';
 import { campaignLibrary } from './campaigns';
@@ -181,6 +182,62 @@ it('hangs the approved pair just below the middle L4 lintel with headroom', () =
         method.mockClear();
       }
     }
+  } finally {
+    mill.dispose();
+    stub.mockRestore();
+  }
+});
+
+it('keeps the two L4 gift displays inside each existing fitting and on their supports', () => {
+  const stub = canvasStub(), mill = makeStudio(), d = LEVELS[5];
+  const studio = mill.floor(d);
+  const bounds = new Map<string, T.Box3>();
+  const styles = new Set<number>();
+  try {
+    for (const id of ['L4-12', 'L4-13']) {
+      const room = floorPlan(d).rooms.find((r) => r.s.id === id)!;
+      const { s } = room, st = interiorScheme(s);
+      for (const item of room.items) {
+        if (item.kind !== 'wall' && item.kind !== 'plinth') continue;
+        const a = new Atelier();
+        const supports: T.Vector3[] = [];
+        const put: AddKit = (key, build, b, u, at, v, w = 1, h = 1, depth = 1, turn = 0) => {
+          if (!bounds.has(key)) bounds.set(key, boxOf(build));
+          const pos = locate(b, u, at, v);
+          const mat = new T.Matrix4().makeRotationY(yawOf(b) + turn);
+          mat.scale(new T.Vector3(w, h, depth)).setPosition(...pos);
+          const box = bounds.get(key)!.clone().applyMatrix4(mat);
+          expect(box.min.y, key).toBeCloseTo(at, 5);
+          for (const x of [box.min.x, box.max.x]) for (const z of [box.min.z, box.max.z]) {
+            const [across, along] = project(item.b, x, z);
+            expect(Math.abs(across), key).toBeLessThan(item.b.width / 2);
+            expect(Math.abs(along), key).toBeLessThan(item.depth / 2);
+          }
+          supports.push(new T.Vector3(...pos));
+        };
+        casework({ a, s, st, put, mill, y: d.y, soffit: d.soffit }, room, item);
+        const group = a.emit(new T.Group(), studio, 'test case');
+        try {
+          const mesh = group.children.find((o) => o instanceof T.Mesh && o.material === studio.solid) as T.Mesh;
+          const { traits } = mesh.geometry.attributes;
+          for (let j = 0; j < traits.count; j++) styles.add(traits.getX(j));
+          const down = new T.Vector3(0, -1, 0);
+          for (const p of supports) {
+            p.y += 0.002;
+            const hit = new T.Raycaster(p, down, 0, 0.004).intersectObject(mesh, false)[0];
+            expect(hit?.distance, id + ' at ' + p.toArray()).toBeCloseTo(0.002, 4);
+          }
+        } finally {
+          discardBatch(group);
+        }
+      }
+    }
+    expect(styles.has(Finish.displayBack)).toBe(true);
+    expect(bounds.has('L4 window cups')).toBe(true);
+    expect(bounds.has('L4 porcelain service 0')).toBe(true);
+    expect(bounds.has('L4 porcelain service 3')).toBe(true);
+    expect(bounds.has('L4 radio 0')).toBe(true);
+    expect(bounds.has('L4 cartons 0')).toBe(true);
   } finally {
     mill.dispose();
     stub.mockRestore();

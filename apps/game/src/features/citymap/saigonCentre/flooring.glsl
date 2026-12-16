@@ -75,6 +75,9 @@ vec3 terrazzoChip(vec2 q){
 }
 #endif
 
+#ifdef SC_WEST_HALL
+uniform vec4 uPorcelain;
+#endif
 #if defined(SC_DINING) || defined(SC_WEST_HALL)
 #ifdef SC_DINING
 // Half width, near and far limits in the bar's coordinate system.
@@ -86,7 +89,9 @@ bool timberBay(vec3 p){
   return abs(b.x)<uOakBay.x && b.y>uOakBay.y && b.y<uOakBay.z;
   #else
   vec2 book=bookPoint(p);
-  return (book.y>.01&&inShop(book,uBooks))||inShop(loungePoint(p),uLounge)||inShop(p.xz-uBrew.xy,uBrew);
+  vec2 china=(p.zx-uPorcelain.yx)*vec2(1.,-1.);
+  return (book.y>.01&&inShop(book,uBooks))||inShop(china,uPorcelain)||
+         inShop(loungePoint(p),uLounge)||inShop(p.xz-uBrew.xy,uBrew);
   #endif
 }
 

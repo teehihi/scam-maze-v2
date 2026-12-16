@@ -16,6 +16,8 @@ import { beautyCounter, beautyIsland, beautyScreen, beautySilhouette } from './c
 import { informationDesk } from './concourse';
 import { folded, garmentsOnRail, mannequin } from './clothing';
 import { windowModel } from './collection';
+import { collectibleBay } from './collectibles';
+import { porcelainBay, porcelainWindow } from './porcelain';
 import { bodyCare, facesVoid, garments, rotated, valuables, type Item, type Room } from './fit';
 import type { Bay } from './geometry';
 import { shoeArcade } from './footwear';
@@ -148,9 +150,11 @@ function propsWall(c: Joinery, item: Item) {
   a.block(b, 0, y + h - 0.139, -d * 0.32, w - 0.073, 0.044, 0.071, st.lamp);
   const columns = Math.max(1, Math.round(w / 1.58)),
     pitch = w / columns;
+  const fill = s.id === 'L4-12' ? porcelainBay : s.id === 'L4-13' ? collectibleBay : undefined;
+  const upright = fill ? st.cabinetry : st.trim;
   for (let j = 0; j <= columns; j++) {
     const u = (j - columns * 0.5) * pitch;
-    a.block(b, u, y + h * 0.5, 0, 0.046, h, d - 0.023, st.trim);
+    a.block(b, u, y + h * 0.5, 0, 0.046, h, d - 0.023, upright);
   }
   for (let col = 0; col < columns; col++) {
     const x = (col - (columns - 1) * 0.5) * pitch,
@@ -176,6 +180,10 @@ function propsWall(c: Joinery, item: Item) {
         c.mill.print.chanelleWord(a,p,0,g-.275,.106,Math.min(.151,(pw-.14)/7));
         c.mill.print.sign(a,p,0,g-.53,.105,pw-.15,.11,'THỬ HƯƠNG',0xe8d9c1,3,.50);
       } else c.mill.print.poster(a, p, 0, y + h * 0.55, 0.109, pw - 0.052, h - 0.765, st.print);
+      continue;
+    }
+    if (fill) {
+      fill(c, p, d, h, pattern);
       continue;
     }
     if (fashion && pattern % 3 !== 1) {
@@ -381,6 +389,8 @@ function displayIsland(c: Joinery, item: Item) {
     else if (s.id === stylo.unit) styloStock(c, item, boxBase);
     else stock(c, use, b, 0, boxBase + 0.003, -0.105, w - 0.18, s.variant + i);
     if (use !== 'jewels' && d > 0.821) stock(c, use, b, 0, boxBase + 0.003, 0.18, w - 0.18, s.variant + i + 1);
+  } else if (s.id === 'L4-12' && item.kind === 'plinth') {
+    porcelainWindow(c, item, y + h + 0.059);
   } else if (beauty && s.form === 'island' && w > 1.86 && (i + s.variant) % 4 !== 1) {
     testerBar(c, item, y + h + 0.062);
   } else {

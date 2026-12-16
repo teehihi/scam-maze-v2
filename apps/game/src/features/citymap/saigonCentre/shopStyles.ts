@@ -284,6 +284,21 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
       s.trim = steel(0xe5ad56, 0.313);
     }
   }
+  // The neighbouring L4 bays keep their approved fascia and door trim.
+  if (id === 'L4-12') {
+    s.cabinetry = paint(0xcab89f, Finish.enamel, 0.38);
+    s.top = veneer(0xe1bc84);
+    s.lining = s.end = paint(0xefe4d2, Finish.enamel, 0.67);
+    s.floor = paint(0xd8b382, Finish.wood, 0.54);
+    s.glazing = paint(0xd3e0dd, Finish.railGlass, 0.23, 0.08, 0.12);
+  } else if (id === 'L4-13') {
+    s.ceiling = paint(0x18171b, Finish.enamel, 0.78);
+    s.lining = s.end = paint(0xe9e4d5, Finish.enamel, 0.61);
+    s.floor = paint(0xebe7da, Finish.honedTile, 0.39);
+    s.top = paint(0xd4d5d6, Finish.brushedBand, 0.34, 0.45);
+    s.cabinetry = paint(0xb5b4b0, Finish.brushedRail, 0.39, 0.37);
+    s.glazing = paint(0xd3e0dd, Finish.railGlass, 0.23, 0.08, 0.12);
+  }
   if (id === 'L3-28') {
     // SÓNG: warm timber inside a restrained graphite storefront, with
     // light concrete behind the dark exposed tracks. Keep the lease line.

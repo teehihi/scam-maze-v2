@@ -16,6 +16,7 @@ import { waveProxy } from './sushiFront';
 import { sushiCase } from './sushiService';
 import { familyCase } from './familyFloor';
 import { bookItem, distantBooks } from './bookShop';
+import { collectorLights } from './collectibles';
 import { teaItem } from './teaShop';
 import { casework, proxyCase } from './casework';
 import { floorPlan, type Item, type Room } from './fit';
@@ -116,6 +117,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
       batch = library.batch(studio);
     for (const room of t.fronts) {
       storeFront(a, d, room, mill, close);
+      if (close && room.s.id === 'L4-13') collectorLights(a, room.s, d.soffit);
       if (room.s.id === 'B2-29') {
         bakeryReturn(a, room, d.y, mill, close);
         if(close) coffeeWall(a, room, d.y, mill);

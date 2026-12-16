@@ -92,6 +92,13 @@ describe('Acoustics registered to the public mall', () => {
     expect(atrium.room).toBe('atrium');
     expect(atrium.tail).toBeGreaterThan(peak.tail * 2);
   });
+  it('matches the L4 homewares boards and collectible shop tiles to the floor underfoot', () => {
+    const d = LEVELS[5];
+    for (const [id, finish] of [['L4-12', 'wood'], ['L4-13', 'stone']]) {
+      const space = programme(d).find((s) => s.id === id)!;
+      expect(listener(feet(...point(space.front, 0, 1.52), d.y))?.surface).toBe(finish);
+    }
+  });
   it('changes footsteps at the scalloped TSUKI threshold', () => {
     const unit = programme(LEVELS[6]).find((s) => s.id === waveUnit)!;
     for (const u of [-5, 0, 5]) {

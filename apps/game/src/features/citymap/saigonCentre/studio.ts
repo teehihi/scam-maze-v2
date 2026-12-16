@@ -102,7 +102,7 @@ export function makeStudio(){
     }
     if(!exterior && deck.label==='L4'){
       const rooms=programme(deck);
-      for(const [key,id] of [['uBooks','L4-14'],['uLounge','L4-15'],['uBrew','L4-16']]){
+      for(const [key,id] of [['uPorcelain','L4-12'],['uBooks','L4-14'],['uLounge','L4-15'],['uBrew','L4-16']]){
         const s=rooms.find(room=>room.id===id)!;
         local[key]={value:new T.Vector4(s.front.x,s.front.z,s.width,s.depth)};
       }
