@@ -1,3 +1,4 @@
+import { golfEditorial, golfPalette, golfStock, isGolfUnit } from './golfRetail';
 import { isTravelBathUnit, lusshDisplay, lusshStock, lusshUnit, rimoraStock, rimoraUnit, travelBathCheckout, travelBathFeature } from './travelBath';
 import { isWestFashionUnit, westFashionCheckout, westFashionClothing, westFashionFeature, westFashionPlinth, westFashionRailMetal, westFashionRunway } from './westFashion';
 import { dsqubedDenimWall, dsqubedPlinth, dsqubedRunway, dsqubedUnit } from './dsqubed';
@@ -120,6 +121,10 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
       c.put('L3 camera kiosk stock '+edition,(a)=>cameraKioskStock(a,edition),b,x,h,v,scaleX,1,1);
       continue;
     }
+    if (isGolfUnit(c.s.id) && (use === 'sport' || use === 'fashion' || use === 'shoes')) {
+      golfStock(c, c.s.id, b, x, h, v, scaleX, r + level + j);
+      continue;
+    }
     if (west) {
       c.put(`WEST folded ${west}/${style}`, kit=>folded(kit,style,false,westFashionClothing(west,style)),
         b,x,h,v,scaleX,1,1);
@@ -154,15 +159,16 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
 }
 function hanger(c: Joinery, b: Bay, h: number, v: number, w: number, style: number) {
   const west = isWestFashionUnit(c.s.id) ? c.s.id : undefined;
+  const golf = isGolfUnit(c.s.id) ? c.s.id : undefined;
   const trim = west ? westFashionRailMetal(west) : c.st.trim;
   const n = Math.max(1, Math.round(w / 1.14)),
     size = w / n;
   c.a.tube(locate(b, -w / 2, h, v), locate(b, w / 2, h, v), 0.019, trim, 7);
   for (let j = 0; j < n; j++) {
     const r = (style + Math.floor(j / 2)) % 4;
-    const tailored = c.s.id === 'L1-21';
-    const key = west ? `WEST rail ${west}/` : tailored ? 'GENT rail ' : 'clothes ';
-    c.put(key + r, (a) => garmentsOnRail(a,r,tailored,west ? westFashionClothing(west,r) : undefined), b,
+    const tailored = c.s.id === 'L1-21' || golf !== undefined;
+    const key = west ? `WEST rail ${west}/` : golf ? `GOLF ${golf} apparel rail ` : tailored ? 'GENT rail ' : 'clothes ';
+    c.put(key + r, (a) => garmentsOnRail(a,r,tailored,west ? westFashionClothing(west,r) : golf ? golfPalette(golf) : undefined), b,
       (j - (n - 1) / 2) * size, h, v, size, 1, 1);
   }
 }
@@ -247,6 +253,10 @@ function propsWall(c: Joinery, item: Item) {
     const poster = pattern % 5 === 1 && use !== 'market' && use !== 'books' && w > 2.3;
     if (s.id === cnjUnit && i === 0 && col === 0) {
       cnjWallSign(a,p,y,p.width,d,c.mill);
+      continue;
+    }
+    if (poster && isGolfUnit(s.id)) {
+      golfEditorial(c,p,d,h,i+col*2,s.id);
       continue;
     }
     if (poster && isTravelBathUnit(s.id)) {
