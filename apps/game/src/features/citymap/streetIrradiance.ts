@@ -196,8 +196,8 @@ export class StreetIrradiance {
       }
       if (b.heightM && (!useMap || b.shadowMapped === false) && sun.y > .04) {
         const ax = b.heightM*dx, az = b.heightM*dz;
-        if (x1+Math.max(0,ax) >= 0 && z1+Math.max(0,az) >= 0 &&
-            x0+Math.min(0,ax) <= SPAN && z0+Math.min(0,az) <= SPAN) {
+        if (x1+Math.max(0,ax) >= -1 && z1+Math.max(0,az) >= -1 &&
+            x0+Math.min(0,ax) <= SPAN + 1 && z0+Math.min(0,az) <= SPAN + 1) {
           this.sweep(x0,x1,z0,z1,ax,az);
         }
       }
@@ -209,7 +209,7 @@ export class StreetIrradiance {
       if (x1 >= -1 && z1 >= -1 && x0 <= SPAN + 1 && z0 <= SPAN + 1) {
         this.contact(x0, x1, z0, z1, .85, .21);
       }
-      if (sun.y > .04 && x1 + ax >= 0 && z1 + az >= 0 && x0 + ax <= SPAN && z0 + az <= SPAN) {
+      if (sun.y > .04 && x1 + ax >= -1 && z1 + az >= -1 && x0 + ax <= SPAN + 1 && z0 + az <= SPAN + 1) {
         if (shafts) this.nearRoofs.push(b);
         this.sweep(x0 + ax, x1 + ax, z0 + az, z1 + az, 0, 0, b.roofY);
       }
@@ -316,23 +316,64 @@ export class StreetIrradiance {
     }
   }
 
-  // Intersect each scanline with the swept footprint, including diagonal solar azimuths.
+  // The swept box is the intersection of an axis-aligned rectangle and
+  // a strip parallel to the ray. Its three pairs of edges let us filter
+  // just the fringe while leaving the large, fully shaded spans opaque.
   private sweep(x0: number, x1: number, z0: number, z1: number, dx: number, dz: number, height = 0, ground = true) {
     const air = height && this.scatter?.air?.active ? this.scatter.air.pixels : undefined;
-    const last = end(z1 + Math.max(0, dz));
-    for (let j = start(z0 + Math.min(0, dz)); j <= last; j++) {
+    const minX = x0 + Math.min(dx, 0), maxX = x1 + Math.max(dx, 0);
+    const minZ = z0 + Math.min(dz, 0), maxZ = z1 + Math.max(dz, 0);
+    const diagonal = Math.abs(dx) > 1e-6 && Math.abs(dz) > 1e-6;
+    const slope = diagonal ? dx / dz : 0;
+    const nx = 1 / Math.sqrt(1 + slope * slope);
+    // A cell on either side keeps the bilinear reconstruction nearly
+    // linear through the midpoint. Only walls and roofs carry a height.
+    // Keep the centre sample intact on thin trunks and small fixtures.
+    const half = 1 / SCALE;
+    // The sun spans about 0.53 degrees. Limit distant towers to three
+    // cells of additional spread, tapering to zero at ground contact.
+    const spread = ground && height ? Math.min(.75, .00465 * Math.sqrt(height*height + dx*dx + dz*dz)) : 0;
+    const pad = ground && height ? Math.sqrt(half*half + spread*spread) : 0;
+    const sidePad = pad / nx;
+    const last = end(maxZ + pad);
+    for (let j = start(minZ - pad); j <= last; j++) {
       const z = (j + .5) / SCALE;
-      const a = dz === 0 ? 0 : Math.max(0, (z - (dz > 0 ? z1 : z0)) / dz);
-      const b = dz === 0 ? 1 : Math.min(1, (z - (dz > 0 ? z0 : z1)) / dz);
-      const stop = end(x1 + dx * (dx > 0 ? b : a));
-      for (let i = start(x0 + dx * (dx > 0 ? a : b)); i <= stop; i++) {
-        const k = 4 * (j * SIDE + i);
-        if (ground) this.pixels[k] = 242;
-        if (air) {
-          // Topmost intersection with the wall or a horizontal sheet.
+      const low = diagonal ? x0 + slope * (z - (slope > 0 ? z1 : z0)) : -Infinity;
+      const high = diagonal ? x1 + slope * (z - (slope > 0 ? z0 : z1)) : Infinity;
+      const depth = Math.min(z - minZ, maxZ - z);
+      const upto = dz === 0 ? 1 : Math.min(1, (z - (dz > 0 ? z0 : z1)) / dz);
+      const row = 4 * j * SIDE;
+
+      // Use real intersections for the air above the street, never the
+      // fade on the ground. Hardware shadows still need these heights.
+      if (air && depth >= 0) {
+        const stop = end(Math.min(maxX, high));
+        for (let i = start(Math.max(minX, low)); i <= stop; i++) {
           const x = (i + .5) / SCALE;
-          const exit = dx === 0 ? b : Math.min(b,(x - (dx > 0 ? x0 : x1)) / dx);
-          air[k] = Math.max(air[k],Math.min(255,Math.round(height * exit * (255/32))));
+          const exit = dx === 0 ? upto : Math.min(upto, (x - (dx > 0 ? x0 : x1)) / dx);
+          const k = row + 4 * i;
+          air[k] = Math.max(air[k], Math.min(255, Math.round(height * exit * (255/32))));
+        }
+      }
+      if (!ground) continue;
+      const first = start(Math.max(minX - pad, low - sidePad));
+      const stop = end(Math.min(maxX + pad, high + sidePad));
+      const left = start(Math.max(minX + pad, low + sidePad));
+      const right = depth < pad ? -1 : end(Math.min(maxX - pad, high - sidePad));
+      for (let i = left; i <= right; i++) this.pixels[row + 4 * i] = 242;
+      if (!pad) continue;
+      for (let i = first; i <= stop; i++) {
+        if (i === left && i <= right) { i = right; continue; }
+        const k = row + 4 * i;
+        if (this.pixels[k] === 242) continue;
+        const x = (i + .5) / SCALE;
+        const dist = Math.min(x - minX, maxX - x, depth, nx * Math.min(x - low, high - x));
+        const exit = dx === 0 ? upto : Math.min(upto, (x - (dx > 0 ? x0 : x1)) / dx);
+        const radius = spread * Math.max(0, exit);
+        const fraction = dist / Math.sqrt(half*half + radius*radius);
+        if (fraction > -1) {
+          const shade = Math.min(242, Math.round(121 * (1 + fraction)));
+          this.pixels[k] = Math.max(this.pixels[k], shade);
         }
       }
     }

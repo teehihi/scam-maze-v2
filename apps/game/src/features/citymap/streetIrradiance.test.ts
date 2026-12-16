@@ -31,6 +31,49 @@ it("projects across the road away from the sun and leaves corners open", () => {
   expect(pixel(sky, -2.1, 0).contact).toBeGreaterThan(pixel(sky, -3, 0).contact);
 });
 
+// Bilinear filtering at receiver positions between two world-locked cells.
+function sampleShade(sky: StreetIrradiance, x: number, z: number) {
+  const u = 4 * x - .5, v = 4 * z - .5;
+  const left = Math.floor(u), top = Math.floor(v);
+  const f = u - left, g = v - top;
+  const row = (j: number) => {
+    const a = pixel(sky, (left + .5) / 4, (j + .5) / 4).shade;
+    const b = pixel(sky, (left + 1.5) / 4, (j + .5) / 4).shade;
+    return a + (b - a) * f;
+  };
+  return row(top) * (1 - g) + row(top + 1) * g;
+}
+
+it("keeps the half-light edge on the caster ray at every sub-cell offset", () => {
+  const sky = new StreetIrradiance([block], []);
+  for (const dx of [-1, 1]) for (const dz of [-.63, .63]) {
+    sky.update(0, 0, new Vector3(-dx, 1, -dz).normalize(), 0, false);
+    // Start from the corner whose outward normal is perpendicular to the ray.
+    for (let i = 0; i <= 48; i++) {
+      const t = 2 + i / 6;
+      const x = dx * (2 + t), z = -Math.sign(dz) + dz * t;
+      expect(Math.abs(sampleShade(sky, x, z) - 121)).toBeLessThan(3);
+      expect(sampleShade(sky, x, z + Math.sign(dz))).toBe(242);
+      expect(sampleShade(sky, x, z - Math.sign(dz))).toBe(0);
+    }
+  }
+  sky.dispose();
+});
+
+it("widens the sun fringe with height and stays continuous when the light field moves", () => {
+  const sky = new StreetIrradiance([{ ...block, heightM: 38 }], []);
+  sky.update(0, 0, morning, 0, false);
+  const far = pixel(sky, -23, 1.15).shade;
+  expect(far).toBeGreaterThan(pixel(sky, -3, 1.15).shade);
+  expect(far).toBeLessThan(121);
+  sky.update(-7, 6, morning, .1, false);
+  expect(pixel(sky, -23, 1.15).shade).toBe(far);
+  sky.update(-7, 6, new Vector3(0, 1, 0), 0, false);
+  expect(pixel(sky, -23, 1.15).shade).toBe(0);
+  expect(sampleShade(sky, 2, 0)).toBeCloseTo(121, 0);
+  sky.dispose();
+});
+
 it("distinguishes a suspended awning from a solid, and ignores walkable lots", () => {
   const sky = new StreetIrradiance([{ ...block, walkable: true }], [{ ...footprint, roofY: 4 }]);
   sky.update(0, 0, morning, 0, false);
