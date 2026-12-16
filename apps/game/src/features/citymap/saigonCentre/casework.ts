@@ -99,6 +99,13 @@ export function cashDesk(c: Joinery, i: Item) {
       const width = Math.min(0.52, w * 0.26 - 0.05);
       a.block(b, u, y + 1.094, -0.16, width, 0.17, 0.025, board);
       c.mill.print[mark](a, b, u, y + 1.094, -0.178, (width - 0.032) / aspect);
+    } else if (id === 'B1-29' || id === xyzUnit) {
+      // Keep the footwear counters and POS unchanged; only the old
+      // campaign card becomes a low plaque in the same tabletop slot.
+      const width = Math.min(.52,w*.26-.05), h = (width-.038)/3;
+      a.block(b,u,y+1.10,-.16,width,.18,.025,st.fascia);
+      if(id===xyzUnit) c.mill.print.xyzGrandstep(a,b,u,y+1.10,-.178,h);
+      else c.mill.print.suppliedSign(id,a,b,u,y+1.10,-.178,h);
     } else if (id === 'L4-12' || id === 'L4-13') {
       // The checkout card is part of the same tenant as the wall display.
       a.block(b, u, y + 1.095, -0.16, 0.25, 0.166, 0.025, st.fascia);
