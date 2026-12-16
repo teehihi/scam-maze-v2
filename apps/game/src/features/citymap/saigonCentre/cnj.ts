@@ -1,4 +1,4 @@
-import { type Atelier, axis, Finish, light, locate, nickel, paint, porcelain, steel } from './atelier';
+import { type Atelier, axis, Finish, light, nickel, paint, porcelain, steel } from './atelier';
 import type { Joinery } from './casework';
 import type { Item } from './fit';
 import { arc, form } from './forms';
@@ -8,6 +8,8 @@ import type { Mill } from './studio';
 
 export const cnjUnit = 'L2-34';
 export const cnjNavy = paint(0x182944, Finish.enamel, .49);
+// Warm dark mounting plate, distinct from the neighboring B1 sign system.
+const plaque = paint(0x231b19, Finish.enamel, .64);
 const ink = paint(0x1b202b, Finish.enamel, .44);
 const pale = paint(0xe6decf, Finish.fabric, .68);
 const gold = steel(0xc69545, .36);
@@ -21,29 +23,24 @@ export function cnjScheme(s: Scheme): Scheme {
   };
 }
 
+// The Saigon Centre reference is an open jewelry counter: a stacked gold mark
+// over ivory letters on a dark upright board, not a wide announcement banner.
 export function cnjLockup(a: Atelier, b: Bay, u: number, y: number, v: number, size: number, mill: Mill) {
-  mill.print.cnjIvoryWordmark(a, b, u, y, v, size * .83);
+  mill.print.cnjPlaque(a, b, u, y, v, size);
 }
 
-/** Flat PNG artwork on the existing stone lintel, with no protruding icon. */
 export function cnjEntranceSign(a: Atelier, b: Bay, y: number, cap: number, mill: Mill) {
-  mill.print.cnjWordmark(a, b, 0, y, -.041, Math.min(.64, cap * .76));
+  // Keep a small hall identifier because our approved bay has a lintel and glass.
+  const h = Math.min(.68, cap * .86), w = h * 76 / 70;
+  a.block(b, 0, y, -.044, w + .035, h + .026, .022, plaque);
+  cnjLockup(a, b, 0, y, -.058, h, mill);
 }
 
-export function cnjWallSign(a: Atelier,b: Bay,y: number,w: number,depth: number,mill: Mill) {
-  const width = Math.min(1.34,w-.17), h = 1.78, v = -depth*.5+.075;
-  const bottom = y+.53, radius = Math.min(.25,width*.24);
-  a.block(b,0,bottom+radius+(h-radius)*.5,v,width,h-radius,.075,cnjNavy);
-  // The bottom follows a round arc, restrained within the back display.
-  const center=locate(b,0,bottom+radius,v-.041);
-  for(let j=0;j<12;j++){
-    const pt=(i:number)=>{
-      const t=Math.PI*i/12;return locate(b,-width*.5*Math.cos(t),bottom+radius-radius*Math.sin(t),v-.041);
-    };
-    a.quad(pt(j+1),pt(j),center,center,cnjNavy);
-  }
-  cnjLockup(a,b,0,bottom+1.06,v-.044,.31,mill);
-  mill.print.sign(a,b,0,bottom+.39,v-.044,width-.18,.12,'TRANG SỨC',0xf5dfad,3,.3);
+export function cnjWallSign(a: Atelier, b: Bay, y: number, w: number, depth: number, mill: Mill) {
+  const width = Math.min(1.34, w - .17), h = 1.78, v = -depth * .5 + .075;
+  const bottom = y + .53;
+  a.block(b, 0, bottom + h * .5, v, width, h, .075, plaque);
+  cnjLockup(a, b, 0, bottom + h * .55, v - .044, Math.min(.88, width * .68), mill);
 }
 
 export function cnjTray(a: Atelier,n: number) {
@@ -79,6 +76,6 @@ export function cnjCaseFace(c: Joinery,i: Item,h: number) {
   const pos=-depth*.5+.019, w=b.width;
   a.block(b,0,y+h*.10,pos,w-.10,.049,.028,gold);
   a.block(b,0,y+h*.61,pos,w-.12,.019,.018,gold);
-  a.block(b,0,y+h*.40,pos,.68,.32,.025,cnjNavy);
-  cnjLockup(a,b,0,y+h*.37,pos-.017,.13,mill);
+  a.block(b,0,y+h*.40,pos,.68,.32,.025,plaque);
+  cnjLockup(a,b,0,y+h*.40,pos-.017,.22,mill);
 }
