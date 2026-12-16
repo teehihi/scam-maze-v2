@@ -1,3 +1,4 @@
+import { isTravelBathUnit, lusshDisplay, lusshStock, lusshUnit, rimoraStock, rimoraUnit, travelBathCheckout, travelBathFeature } from './travelBath';
 import { isWestFashionUnit, westFashionCheckout, westFashionClothing, westFashionFeature, westFashionPlinth, westFashionRailMetal, westFashionRunway } from './westFashion';
 import { dsqubedDenimWall, dsqubedPlinth, dsqubedRunway, dsqubedUnit } from './dsqubed';
 import { leLoiBeautySign } from './tenantIdentity';
@@ -77,6 +78,7 @@ export function cashDesk(c: Joinery, i: Item) {
     c.mill.print.suppliedSign(dsqubedUnit, a, b, 0, y + .50, faceZ - .017, h);
     return;
   }
+  if (isTravelBathUnit(c.s.id)) return travelBathCheckout(c, i, c.s.id);
   if (isWestFashionUnit(c.s.id)) return westFashionCheckout(c, i, c.s.id);
   if (w > 1.45) {
     const u = -w * 0.37;
@@ -111,13 +113,18 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
         b,x,h,v,scaleX,1,1);
       continue;
     }
-    const travel = c.s.id === 'L1-09' && use === 'luggage';
-    if (travel || (use === 'bags' && (c.s.id === 'L1-03' || c.s.id === 'L1-08'))) {
-      // The double-faced cabinets under the windows have less headroom
-      // than the tall wall bays. Keep every extended handle below the lip.
-      const mix = (r + level + j) % 4;
-      c.put('L1 ' + use + ' bay ' + mix, (a) => lobbyStock(a, mix, travel),
-        b, x, h, v, scaleX, travel ? 0.69 : 0.72, 1);
+    const mix = (r + level + j) % 4;
+    if (c.s.id === rimoraUnit && use === 'luggage') {
+      rimoraStock(c, b, x, h, v, scaleX, mix);
+      continue;
+    }
+    if (c.s.id === lusshUnit && bodyCare(use)) {
+      lusshStock(c, b, x, h, v, scaleX, r + Math.floor(j / 2), level);
+      continue;
+    }
+    if (use === 'bags' && (c.s.id === 'L1-03' || c.s.id === 'L1-08')) {
+      c.put('L1 ' + use + ' bay ' + mix, (a) => lobbyStock(a, mix, false),
+        b, x, h, v, scaleX, .72, 1);
       continue;
     }
     c.put(
@@ -228,6 +235,10 @@ function propsWall(c: Joinery, item: Item) {
     const poster = pattern % 5 === 1 && use !== 'market' && use !== 'books' && w > 2.3;
     if (s.id === cnjUnit && i === 0 && col === 0) {
       cnjWallSign(a,p,y,p.width,d,c.mill);
+      continue;
+    }
+    if (poster && isTravelBathUnit(s.id)) {
+      travelBathFeature(c, p, d, h, pattern, s.id);
       continue;
     }
     if (poster && west) {
@@ -666,6 +677,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       return displayCabinet(c, i);
     case 'plinth':
     case 'sales':
+      if (c.s.id === lusshUnit) return lusshDisplay(c, i);
       if (c.s.id === dsqubedUnit) return dsqubedPlinth(c, i);
       if (c.s.id === 'L2-03' || c.s.id === 'L2-05') return westFashionPlinth(c, i, c.s.id);
       if(c.s.id===rivageUnit)return rivagePilot(c,i);
