@@ -6,7 +6,7 @@ import { rotated, type Item } from './fit';
 import { makeShoe } from './footwear';
 import { arc, form } from './forms';
 import type { Bay } from './geometry';
-import { frameTray } from './optics';
+import { sunwinkStock, sunwinkUnit } from './sunwinkStudio';
 
 const cocoa = veneer(0x824632),
   sable = steel(0x332c29, 0.38),
@@ -133,11 +133,15 @@ function shoeBay(c: Joinery, i: Item) {
 }
 
 function frames(c: Joinery, b: Bay, x: number, h: number, v: number, n: number, sx: number, yaw = 0) {
-  const style = n % 4;
-  c.put('MẮT • optical tray ' + style, (a) => frameTray(a, style), b, x, h, v, sx, 1, 1, yaw);
+  sunwinkStock(c, b, x, h, v, sx, n, yaw);
+}
+function sunwinkDisplayMark(c: Joinery, b: Bay, u: number, y: number, v: number, w: number, h: number) {
+  const { a, st, mill: { print } } = c;
+  if (!print.suppliedSign(sunwinkUnit, a, b, u, y, v, Math.min(h, w / 3)))
+    print.sign(a, b, u, y, v, w, Math.min(h, .155), 'SUNWINK STUDIO', st.logo, 3, .8);
 }
 function optician(c: Joinery, i: Item) {
-  const { a, y, s } = c,
+  const { a, y } = c,
     { b, depth: d, number: n } = i,
     w = b.width;
   if (i.kind === 'wall') {
@@ -161,7 +165,7 @@ function optician(c: Joinery, i: Item) {
         frames(c, b, x, height, -0.073, n + j + t, (pitch - 0.195) / 1.036);
       }
       if (n === 0 || n === 3)
-        c.mill.print.sign(a, b, x, y + 2.509, 0.114, pitch * 0.69, 0.174, s.name, 0x211d1a, 3, 0.08);
+        sunwinkDisplayMark(c, b, x, y + 2.509, 0.114, pitch * 0.69, 0.174);
     }
     return;
   }
@@ -187,7 +191,7 @@ function optician(c: Joinery, i: Item) {
     a.block(post, k * 0.614, y + 1.592, -0.058, 0.021, 2.018, 0.034, champagne);
   }
   a.block(post, 0, y + 1.859, -0.102, 0.177, 0.036, 0.028, ice);
-  c.mill.print.sign(a, post, 0, y + 1.261, -0.062, 0.861, 0.31, s.name, 0xffecdf, 1, 0.957);
+  sunwinkDisplayMark(c, post, 0, y + 1.261, -0.062, 0.861, 0.286);
   a.face(post, 0, y + 1.561, 0.061, 1.115, 1.738, mirror, undefined, true);
   const u = -sign * 0.666;
   for (const k of [-1, 1]) a.block(b, u + k * 0.612, y + 1.371, 0, 0.034, 1.596, 0.041, brass);
@@ -202,7 +206,7 @@ function optician(c: Joinery, i: Item) {
 
 export function galleryDisplay(c: Joinery, i: Item) {
   if (i.kind !== 'wall' && i.kind !== 'plinth' && i.kind !== 'sales') return false;
-  if (c.s.id === 'L3-13') optician(c, i);
+  if (c.s.id === sunwinkUnit) optician(c, i);
   else if ((c.s.id === 'L2-20' || c.s.id === 'B1-34') && i.kind !== 'sales') {
     if (i.kind === 'plinth') shoeWindow(c, i);
     else shoeBay(c, i);

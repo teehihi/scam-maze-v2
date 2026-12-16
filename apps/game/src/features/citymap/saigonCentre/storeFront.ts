@@ -1,4 +1,5 @@
 import { threadwingIvory, threadwingMark, threadwingUnit } from './threadwing';
+import { sunwinkUnit } from './sunwinkStudio';
 import { pearlSteepBerry, pearlSteepName, pearlSteepUnit, pearlSteepWood } from './pearlSteep';
 import { mavemontStreetPanels, mavemontUnit } from './mavemont';
 import { nordveltLinen, nordveltMark, nordveltUnit } from './nordvelt';
@@ -37,8 +38,10 @@ import { marketFront } from './diningMarket';
 import { teaCeiling } from './teaShop';
 import { esselyraUnit } from './esselyra';
 import { penwickRoweUnit } from './penwickRowe';
+import { crestvaneUnit } from './crestvane';
 import { torenNoirUnit } from './torenNoir';
 import { evorianUnit } from './evorian';
+import { loomfiveUnit } from './loomfive';
 import { armannoParfumUnit } from './armannoParfum';
 import { paulierCeiling, paulierFace, paulierUnit } from './paulier';
 import { teaBoutiqueUnit } from './teaWorthGoldBoutique';
@@ -343,7 +346,7 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
       -0.041,
       Math.min(w * 0.83, 6.78),
       height,
-      s.id===pearlSteepUnit ? pearlSteepName : s.name,
+      s.id===pearlSteepUnit ? pearlSteepName : s.id === sunwinkUnit ? s.displayName ?? s.name : s.name,
       st.logo,
       st.style,
       st.logo < 0x777777 ? 0.07 : 1.29,
@@ -544,7 +547,12 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
     if (s.id===armannoParfumUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.402,sign>0)) continue;
     if (s.id===esselyraUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.394,sign>0)) continue;
     if (s.id===penwickRoweUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.398,sign>0)) continue;
+    if (s.id===crestvaneUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.399,sign>0)) {
+      for (const k of [-1,1]) a.block(b,k*span*.295,upper-.142,sign*.123,span*.172,.015,.022,st.trim);
+      continue;
+    }
     if (s.id===torenNoirUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.399,sign>0)) continue;
+    if (s.id===loomfiveUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.396,sign>0)) continue;
     if (s.id===evorianUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.396,sign>0)) continue;
     if (['B1-12','B1-13','B2-26','B2-43','L1-38'].includes(s.id) && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,s.id==='L1-38'?.388:.365,sign>0)) continue;
     mill.print.sign(
@@ -750,7 +758,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
         else if (s.id === 'L1-14') mill.print.joMelon(a,sign,0,y+2.665,-0.048,.28);
         else if (s.id === 'L2-17') mill.print.lacrocsMark(a,sign,0,y+2.665,-0.048,.29);
         else if (s.id === 'L1-15') mill.print.bossy(a,sign,0,y+2.665,-0.048,.19);
-        else mill.print.sign(a, sign, 0, y + 2.665, -0.048, 0.692, 0.367, s.name.slice(0, 2), st.logo, st.style, 1.37);
+        else mill.print.sign(a, sign, 0, y + 2.665, -0.048, 0.692, 0.367, s.id === sunwinkUnit ? 'SW' : s.name.slice(0, 2), st.logo, st.style, 1.37);
       }
     }
   }

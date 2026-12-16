@@ -1,12 +1,16 @@
 import { leLoiPerfumePanel } from './leLoiPerfumePanels';
+import { kenzooCampaign, kenzooUnit } from './kenzooPrint';
 import { nordveltLinen, nordveltMark, nordveltUnit } from './nordvelt';
 import { threadwingIvory, threadwingScreen, threadwingShelf, threadwingUnit, threadwingWood } from './threadwing';
+import { sunwinkCampaign, sunwinkStock, sunwinkUnit } from './sunwinkStudio';
 import { isModernistaUnit, modernistaCheckout, modernistaFeature, modernistaRail, modernistaStock, recherieModel } from './modernista';
 import { mirrorCrateCheckout, mirrorCrateIsland, mirrorCrateUnit, mirrorCrateWall } from './mirrorCrate';
 import { mavemontCheckout, mavemontItem, mavemontUnit } from './mavemont';
 import { penwickCounter, penwickPanel, penwickRoweUnit } from './penwickRowe';
+import { crestvaneCounter, crestvaneUnit } from './crestvane';
 import { torenCounter, torenPanel, torenNoirUnit } from './torenNoir';
 import { evorianCabinet, evorianScreen, evorianUnit } from './evorian';
+import { loomfiveCabinet, loomfiveUnit } from './loomfive';
 import { esselyraCounter, esselyraPanel, esselyraUnit } from './esselyra';
 import { casiqoCounter, casiqoScreen, casiqoUnit } from './casiqo';
 import { armannoParfumSales, armannoParfumUnit } from './armannoParfum';
@@ -100,6 +104,20 @@ export function terminal(a: Atelier, b: Bay, u: number, h: number, v: number) {
   a.block(p, -0.36, h + 0.154, -0.085, 0.144, 0.064, 0.042, porcelain);
 }
 
+const charlesNeatUnit = 'L2-39';
+const charlesNeatPanels: ReadonlySet<number> = new Set([1, 2, 3, 6, 7]);
+const charlesNeatIvory = paint(0xf0e2ca, Finish.enamel, .61);
+
+/** Keep the old portrait substrate, then fit—not stretch—the existing
+ * three-to-one mark inside it. The tiny POS uses the same exact mark. */
+function charlesNeatCampaign(c: Joinery, b: Bay, u: number, y: number, v: number, w: number, h: number) {
+  const { a, mill: { print } } = c;
+  const logoH = Math.min(w * .88 / 3, h * .58);
+  a.face(b, u, y, v, w, h, charlesNeatIvory);
+  if (!print.suppliedSign(charlesNeatUnit, a, b, u, y, v - .002, logoH))
+    print.sign(a, b, u, y, v - .002, logoH * 3, logoH * .56, 'CHARLES & NEAT', 0x292426, 3, .12);
+}
+
 export function cashDesk(c: Joinery, i: Item) {
   const { a, y, st } = c,
     { b, depth: d } = i,
@@ -157,6 +175,11 @@ export function cashDesk(c: Joinery, i: Item) {
       a.block(b,u,y+1.10,-.16,width,.18,.025,st.fascia);
       if(id===xyzUnit) c.mill.print.xyzGrandstep(a,b,u,y+1.10,-.178,h);
       else c.mill.print.suppliedSign(id,a,b,u,y+1.10,-.178,h);
+    } else if (id === sunwinkUnit) {
+      // Use the old point-of-sale card footprint, not another fixture.
+      a.block(b, u, y + 1.095, -0.16, 0.25, 0.165, 0.025, st.fascia);
+      if (!c.mill.print.suppliedSign(id, a, b, u, y + 1.106, -0.175, 0.073))
+        c.mill.print.sign(a, b, u, y + 1.106, -0.175, 0.211, 0.065, 'SUNWINK', st.logo, 3, 0.14);
     } else if (id === 'L4-12' || id === 'L4-13') {
       // The checkout card is part of the same tenant as the wall display.
       a.block(b, u, y + 1.095, -0.16, 0.25, 0.166, 0.025, st.fascia);
@@ -168,6 +191,10 @@ export function cashDesk(c: Joinery, i: Item) {
       if (id === cnjUnit) cnjLockup(a,b,u,y+1.165,-0.175,.192,c.mill);
       else if (id === 'L1-04')
         c.mill.print.hourGlancePoster(a,b,u,y+1.165,-.175,.215,.312);
+      else if (id===kenzooUnit)
+        kenzooCampaign(a,b,u,y+1.165,-.175,.215,.312,c.mill);
+      else if (id === charlesNeatUnit && i.number === 13)
+        charlesNeatCampaign(c, b, u, y + 1.165, -0.175, 0.215, 0.312);
       else c.mill.print.poster(a, b, u, y + 1.165, -0.175, 0.215, 0.312, st.print);
     }
   }
@@ -182,6 +209,10 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
     const scaleX = Math.min(w, 1.34);
     const knit = c.s.id === 'L1-21' && use === 'fashion';
     const x = u + (j - (n - 1) * 0.5) * w;
+    if (c.s.id === sunwinkUnit && use === 'optics') {
+      sunwinkStock(c, b, x, h, v, scaleX, r + level + j);
+      continue;
+    }
     if (c.s.id === 'L3-50' && use === 'tech') {
       const edition = (r+level+j)%5;
       c.put('L3 camera kiosk stock '+edition,(a)=>cameraKioskStock(a,edition),b,x,h,v,scaleX,1,1);
@@ -326,6 +357,10 @@ function propsWall(c: Joinery, item: Item) {
       cnjWallSign(a,p,y,p.width,d,c.mill);
       continue;
     }
+    if (s.id === sunwinkUnit && (poster || (i === 0 && col === Math.floor(columns / 2)))) {
+      sunwinkCampaign(c, p, d, h, pattern + i);
+      continue;
+    }
     if (poster && isModernistaUnit(s.id)) {
       modernistaFeature(c,s.id,p,d,h,pattern);
       continue;
@@ -370,10 +405,14 @@ function propsWall(c: Joinery, item: Item) {
         c.mill.print.chanelleMark(a,p,0,g+.22,.107,Math.min(.59,(pw-.14)/1.25));
         c.mill.print.chanelleWord(a,p,0,g-.275,.106,Math.min(.151,(pw-.14)/7));
         c.mill.print.sign(a,p,0,g-.53,.105,pw-.15,.11,'THỬ HƯƠNG',0xe8d9c1,3,.50);
+      } else if (s.id===kenzooUnit) {
+        kenzooCampaign(a,p,0,y+h*.55,.109,pw-.052,h-.765,c.mill);
       } else if (s.id === 'L1-04') {
         // The owner already has a street version of this exact watch graphic.
         // Apply it here without modifying the shared public gallery artwork.
         c.mill.print.hourGlancePoster(a,p,0,y+h*.55,.109,pw-.052,h-.765);
+      } else if (s.id === charlesNeatUnit && charlesNeatPanels.has(i)) {
+        charlesNeatCampaign(c, p, 0, y + h * 0.55, 0.109, pw - 0.052, h - 0.765);
       } else c.mill.print.poster(a, p, 0, y + h * 0.55, 0.109, pw - 0.052, h - 0.765, st.print);
       continue;
     }
@@ -836,6 +875,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if(c.s.id===xyzUnit && !facesVoid(i.b))return xyzShoeWall(c,i);
       return facesVoid(i.b) ? showcase(c, i) : propsWall(c, i);
     case 'cabinet':
+      if(c.s.id===loomfiveUnit)return loomfiveCabinet(c,i);
       return c.s.id===evorianUnit ? evorianCabinet(c,i) : displayCabinet(c, i);
     case 'plinth':
     case 'sales':
@@ -846,6 +886,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (c.s.id === armannoParfumUnit && i.kind==='sales') return armannoParfumSales(c,i);
       if (c.s.id === esselyraUnit && i.kind==='sales') return esselyraCounter(c,i);
       if (c.s.id === penwickRoweUnit && i.kind==='sales') return penwickCounter(c,i);
+      if (c.s.id === crestvaneUnit && i.kind==='sales') return crestvaneCounter(c,i);
       if (c.s.id === torenNoirUnit && i.kind==='sales') return torenCounter(c,i);
       if (c.s.id === lusshUnit) return lusshDisplay(c, i);
       if (c.s.id === dsqubedUnit) return dsqubedPlinth(c, i);
