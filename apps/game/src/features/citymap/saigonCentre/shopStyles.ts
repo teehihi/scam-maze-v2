@@ -1,3 +1,4 @@
+import { isFineDetails, fineScheme } from './fineDetails';
 import { isFourSide, fourSideScheme } from './fourSideConcessions';
 import { isGroundWardrobe, groundWardrobeScheme } from './groundAndWardrobe';
 import { isLevelThreeEdit, levelThreeScheme } from './levelThreeEdit';
@@ -227,6 +228,7 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
   if (isLevelThreeEdit(id)) return levelThreeScheme(s,id);
   if (isGroundWardrobe(id)) return groundWardrobeScheme(s,id);
   if (isFourSide(id)) return fourSideScheme(s,id);
+  if (isFineDetails(id)) return fineScheme(s,id);
   if (id === waveBrushUnit) return waveBrushScheme(s);
   if (id === prismEditUnit) return prismEditScheme(s);
   if (id === apertureBowUnit) return apertureBowScheme(s);

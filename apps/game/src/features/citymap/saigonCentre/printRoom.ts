@@ -53,6 +53,10 @@ import maisonVeracielArt from './art/maison-veraciel-l1-44.png';
 import tachHourArt from './art/tach-hour-l1-31.png';
 import fairwayLineArt from './art/fairway-line-l2-44.png';
 import waveBrushArt from './art/wave-brush-b1-40.png';
+import fine0Art from './art/loc-thinh-l1-22.png';
+import fine1Art from './art/world-facet-l1-30.png';
+import fine2Art from './art/terra-gem-l1-43.png';
+import fine3Art from './art/mot-tea-atelier-l5-19.png';
 import fourSide0Art from './art/delsary-b1-17.png';
 import fourSide1Art from './art/lacquart-l2-01.png';
 import fourSide2Art from './art/tiny-shelf-l3-11.png';
@@ -504,6 +508,10 @@ export function makePrintRoom(){
     'L1-31':extraLogo(tachHourArt,'TACH HOUR',56,[0,0,2172,724],.54),
     'L2-44':extraLogo(fairwayLineArt,'FAIRWAY LINE',57,[0,0,2172,724],.58),
     'B1-40':extraLogo(waveBrushArt,'WAVE BRUSH',58,[0,0,2172,724],.58),
+    'L1-22':extraLogo(fine0Art,'LỘC THỊNH',91,[0,0,2172,724],.59),
+    'L1-30':extraLogo(fine1Art,'WORLD FACET',92,[0,3,2164,721],.59),
+    'L1-43':extraLogo(fine2Art,'TERRA GEM',93,[0,0,2172,724],.59),
+    'L5-19':extraLogo(fine3Art,'MỘT TEA ATELIER',94,[0,0,2172,724],.59),
     'B1-17':extraLogo(fourSide0Art,'DELSARY',87,[0,0,2172,724],.59),
     'L2-01':extraLogo(fourSide1Art,'LACQUART',88,[0,0,2172,724],.59),
     'L3-11':extraLogo(fourSide2Art,'TINY SHELF',89,[0,0,2172,724],.59),

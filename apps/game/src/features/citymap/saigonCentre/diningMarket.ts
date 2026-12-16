@@ -1,3 +1,4 @@
+import { fineStock } from './fineDetails';
 import {
   Atelier,
   axis,
@@ -81,6 +82,9 @@ export function marketFront(a: Atelier, d: Deck, s: Space, mill: Mill, fine: boo
       for (const u of [-w * .16, w * .16])
         mill.print.suppliedSign(s.id, a, b, u, bottom + .18, v, .332, k < 0);
       mill.print.suppliedSign(s.id, a, end, 0, bottom + .176, 0, .274);
+    } else if (low) {
+      mill.print.suppliedSign(s.id,a,b,0,bottom+.18,v,.302,k<0);
+      mill.print.suppliedSign(s.id,a,end,0,bottom+.176,0,Math.min(run*.79/3,.26));
     } else {
       if (!(gelora && mill.print.suppliedSign(s.id, a, b, 0, bottom + .18, v, .305, k < 0)))
         mill.print.sign(a, b, 0, bottom + .178, v, w * .51, .273, s.id==='L5-17' ? 'BÁNH NGỌT' : s.name, 0xfff4d6, 3, 1.35, k < 0);
@@ -297,7 +301,8 @@ export function marketItem(c: Joinery, i: Item) {
     a.block(b, 0, y + 0.909, t, w - 0.491, 0.026, 0.025, amber);
     if (s.id === rootseonUnit) continue; // Plaque and artwork added on both sides by its counter finish.
     a.block(b, 0, y + 0.551, t + k * 0.019, 1.447, 0.353, 0.054, cap);
-    if (!((gelora || (s.id==='L5-17' && !n)) && c.mill.print.suppliedSign(s.id,a,b,0,y+.553,t+k*.05,gelora ? .28 : .309,k>0)))
+    if (s.id==='L5-19') c.mill.print.suppliedSign(s.id,a,b,0,y+.553,t+k*.050,.282,k>0);
+    else if (!((gelora || (s.id==='L5-17' && !n)) && c.mill.print.suppliedSign(s.id,a,b,0,y+.553,t+k*.05,gelora ? .28 : .309,k>0)))
     c.mill.print.sign(
       a,
       b,
@@ -339,6 +344,7 @@ export function marketItem(c: Joinery, i: Item) {
   }
   if (tea) {
     if (!n) {
+      if(s.id==='L5-19') fineStock(c,s.id,b,-w*.18,top,edge+.159,.72,n);
       for (let j = 0; j < 3; j++)
         c.put('L5 infusion ' + j, (a) => carafe(a, j), b, 0.353 + 0.367 * j, top, -0.017);
       for (let k = 0; k < 2; k++)
@@ -368,7 +374,8 @@ export function marketItem(c: Joinery, i: Item) {
           );
       const flag = rotated(b, w * 0.361, -0.305, 0.42, -0.22);
       a.block(flag, 0, top + 0.177, 0, 0.289, 0.354, 0.027, cap);
-      menuCard(a, flag, 0, top + 0.177, -0.016, 0.262, 0.315, s.use, false, true);
+      if(s.id==='L5-19') c.mill.print.suppliedSign(s.id,a,flag,0,top+.177,-.016,.087);
+      else menuCard(a, flag, 0, top + 0.177, -0.016, 0.262, 0.315, s.use, false, true);
     }
   } else {
     const x = (n ? -1 : 1) * w * 0.167;

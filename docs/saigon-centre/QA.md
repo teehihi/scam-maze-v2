@@ -983,3 +983,10 @@ I checked three actual storefronts and the matching stock and registers in produ
 - Strict TypeScript and 58 focused tests across six suites passed. The floor-plan edits are label-only, not alterations to the approved map, entrances, collision or public wayfinding.
 - Original 960 × 540 stills show the game at normal render layers and fixed viewpoints; not a continuous route or hardware performance result.
 - Diagnostic build entry SHA-256: `e0099da1f330021d1f74f24711b6e0c6cd95a35e7fe06e65cb6b3969cc58743f`.
+
+### LỘC THỊNH, WORLD FACET, TERRA GEM and MỘT TEA ATELIER — 236/242
+
+- The three L1 jewelry treatments use distinct original gold, dark faceted, and natural-stone palettes with their existing cabinet placements. Game locations are interpretations, not real lease codes. L5 MỘT interprets Hội An herbal-tea presentation in its existing stall, without asserting a Saigon Centre branch or adding the separate unreleased cup asset.
+- Strict TypeScript and 58 targeted tests across six suites passed. Neither public circulation nor the approved 858-operation city map changed.
+- Original 960 × 540 normal-layer stills check the brand marks and fit-out at fixed positions, not continuous gameplay.
+- Diagnostic build entry SHA-256: `dc71c75c4da2dfc971cd1468bfc2e5b75ae6748de5a05fa8188b04bd342f49bb`.
