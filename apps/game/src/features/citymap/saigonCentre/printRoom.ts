@@ -1,3 +1,7 @@
+import tourlisterArt from './art/row-l3-l3-04.png';
+import carryArt from './art/row-l3-l3-05.png';
+import mujoltArt from './art/row-l3-l3-31.png';
+import burkenArt from './art/row-l3-l3-32.png';
 import somTamArt from './art/l5-corridor-l5-13.png';
 import diemTacArt from './art/l5-corridor-l5-15.png';
 import jinDinArt from './art/l5-corridor-l5-20.png';
@@ -291,6 +295,10 @@ export function makePrintRoom(){
   // Approved 3:1 panels share a padded band. Their source pixels are not redrawn.
   const cnjPlaque = logo(cnjPlaqueArt,'CNJ',[1296,4022,76,70],[350,350,552,516],'none',.36);
   const suppliedSignArt:Partial<Record<string,ReturnType<typeof logo>>>={
+    'L3-04':logo(tourlisterArt,'AMERICAN TOURLISTER',[1182,3458,126,42],[0,0,2172,724],'none',.46),
+    'L3-05':logo(carryArt,'A.CARRY',[1314,3458,126,42],[0,0,2172,724],'none',.46),
+    'L3-31':logo(mujoltArt,'MUJOLT',[1446,3458,126,42],[0,0,2172,724],'none',.46),
+    'L3-32':logo(burkenArt,'BURKENSTEPS',[1578,3458,126,42],[0,0,2172,724],'none',.46),
     'L5-13':logo(somTamArt,'Som Tấm Thai',[1182,3410,126,42],[0,0,2172,724],'none',.52),
     'L5-15':logo(diemTacArt,'Điểm Tức Tắc',[1314,3410,126,42],[0,0,2172,724],'none',.52),
     'L5-20':logo(jinDinArt,'Jin Din Bun',[1446,3410,126,42],[0,0,2172,724],'none',.52),

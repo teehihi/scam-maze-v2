@@ -104,6 +104,21 @@ it('keeps L5 dining and grill fit-outs when supplying five documented signs', ()
   expect(rooms.find((s) => s.id === 'L5-14')?.displayName).toBe('TSUKI');
 });
 
+it('keeps both L3 footwear and luggage pairs in their original fitted uses', () => {
+  const rooms = programme(LEVELS[4]);
+  for (const [id,name,displayName,use] of [
+    ['L3-04', 'TÀU', 'AMERICAN TOURLISTER', 'luggage'],
+    ['L3-05', 'RƠI', 'A.CARRY', 'luggage'],
+    ['L3-31', 'GỌNG', 'MUJOLT', 'optics'],
+    ['L3-32', 'NHẢY', 'BURKENSTEPS', 'shoes'],
+  ]) {
+    const shop = rooms.find((s) => s.id === id)!;
+    expect(shop).toMatchObject({name, displayName, use});
+    expect(furnish(shop).items).toEqual(furnish({...shop, displayName:name}).items);
+    expect(furnish(shop).walls).toEqual(furnish({...shop, displayName:name}).walls);
+  }
+});
+
 it('fits the three Lê Lợi fragrance and beauty signs without changing their fitting seeds', () => {
   const row = programme(LEVELS[2]).filter((s) => ['L1-05', 'L1-06', 'L1-07'].includes(s.id));
   expect(row.map(({name, displayName, use}) => [name, displayName, use])).toEqual([

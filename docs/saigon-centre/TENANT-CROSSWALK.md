@@ -230,3 +230,16 @@ These original PNGs reference the branch frontage or interior palette without re
 | L5-24 CƠM | Kang Hơi | [Chang Kang Kung L5-01](https://changkangkung.com/chi-nhanh/chang-kang-kung-saigon-centre), next to the Gyu Shige analogue GYU SIZZLE. |
 
 KATSU is intentionally unchanged: the game counter serves noodles, while the real neighboring concept specializes in breaded cutlets.
+
+## L3 luggage and footwear-gallery pairings
+
+The [December Takashimaya L3 plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/L3-100.jpg) shows the luggage concessions adjoining the JINS/GAP sequence. In the compressed game plan J!NX and GASP are followed by the two separate luggage bays. The mall pair MUJOSH and Birkenstock matches similarly adjacent eyewear and footwear bays in the game. These are circulation and use analogues; they are not a copied lease survey.
+
+| Game bay | Public identity | Reference |
+| --- | --- | --- |
+| L3-04 TÀU | AMERICAN TOURLISTER | [American Tourister Takashimaya](https://americantourister.vn/pages/he-thong-cua-hang), luggage concession. |
+| L3-05 RƠI | A.CARRY | [ace. international retailer locator](https://www.ace-dot.com/store/global.php), neighboring luggage concession. |
+| L3-31 GỌNG | MUJOLT | [MUJOSH Saigon Centre L3-14](https://maisonrmi.com/stores/mujosh-saigon-centre), eyewear bay beside footwear. |
+| L3-32 NHẢY | BURKENSTEPS | [Birkenstock Saigon Centre L3-15](https://maisonrmi.com/stores/birkenstock-saigon-centre), next bay from MUJOSH. |
+
+Four original ImageGen brand marks use the existing fascia mounts. Neither luggage footprint, doorway, fixture, or aisle has moved.
