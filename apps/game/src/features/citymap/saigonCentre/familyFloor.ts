@@ -1,9 +1,11 @@
+import { inningItem, inningUnit } from './urbanInning';
 import { Atelier, axis, black, brass, Finish, light, paint, porcelain, steel, veneer } from './atelier';
 import { casework, type Joinery } from './casework';
 import { familySet, type FamilySet } from './familyGoods';
 import { clothingRail, sportsTable, sportsWindow, trainingWall } from './familySport';
 import { facesVoid, rotated, type Room, type Item } from './fit';
 import { form } from './forms';
+import { kivaferCabinet, kivaferUnit } from './kivafer';
 import { norikasaCabinet, norikasaUnit } from './norikasa';
 import { koluverraDisplay, koluverraUnit, koluverraWall } from './koluverra';
 import { akemoriUnit, homeEditorialPanel, homeEditorialStock, isHomeEditorial, kookUnit } from './homeEditorial';
@@ -424,7 +426,9 @@ function lounge(c: Joinery, i: Item) {
 }
 
 export function familyCase(c: Joinery, r: Room, i: Item) {
+  if (r.s.id === inningUnit && inningItem(c,i)) return;
   if (r.s.id===norikasaUnit && i.kind==='cabinet') return norikasaCabinet(c,i);
+  if (r.s.id===kivaferUnit && i.kind==='cabinet') return kivaferCabinet(c,i);
   if (r.s.id===koluverraUnit) {
     if (i.kind==='wall') return koluverraWall(c,i);
     if (i.kind==='sales') return koluverraDisplay(c,i);

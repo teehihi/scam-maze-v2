@@ -1,6 +1,7 @@
 import { dinerChair } from './chairPlan';
 import { sorinTableCloth, sorinUnit } from './sushiSorin';
 import { asanomoriCover, asanomoriGlobe, asanomoriUnit } from './asanomori';
+import { boteyoriCloth, boteyoriPendant, boteyoriTableTop, boteyoriUnit, boteyoriWood } from './boteyori';
 import { diningCeiling } from './diningFront';
 import {
   type Atelier,
@@ -34,10 +35,10 @@ const cloth = [0x8d2c20, 0x275843, 0xb56c25].map((v) => paint(v, Finish.textile,
 
 // A broad lumbar roll on a bent timber sling. The apron and four shoes
 // terminate at the same floor as the upholstered wall bench.
-export function slingSeat(a: Atelier, tone: number, skin: Skin = cloth[tone]) {
+export function slingSeat(a: Atelier, tone: number, skin: Skin = cloth[tone], timber: Skin = walnut) {
   for (const k of [-1, 1])
     for (const t of [-1, 1]) {
-      a.tube([0.213 * k, 0.016, 0.209 * t], [0.182 * k, 0.428, 0.164 * t], 0.016, walnut, 6, 0.025);
+      a.tube([0.213 * k, 0.016, 0.209 * t], [0.182 * k, 0.428, 0.164 * t], 0.016, timber, 6, 0.025);
       a.round(0.213 * k, 0.009, 0.209 * t, 0.017, 0.018, frame, 7);
     }
   form(
@@ -57,7 +58,7 @@ export function slingSeat(a: Atelier, tone: number, skin: Skin = cloth[tone]) {
     0.46,
   );
   const at = (j: number, h: number): V3 => [j * 0.0465, h, 0.245 + 0.047 * (h - 0.67) - 0.0049 * j * j];
-  for (const k of [-1, 1]) a.tube([k * 0.182, 0.401, 0.164], at(k * 4.15, 0.819), 0.02, walnut, 7, 0.025);
+  for (const k of [-1, 1]) a.tube([k * 0.182, 0.401, 0.164], at(k * 4.15, 0.819), 0.02, timber, 7, 0.025);
   for (let j = -5; j < 5; j++) {
     const height = (t: number) => 0.858 - 0.0026 * t * t;
     const side = (t: number, h: number, dz: number): V3 => {
@@ -73,16 +74,15 @@ export function slingSeat(a: Atelier, tone: number, skin: Skin = cloth[tone]) {
         skin,
       );
     for (const h of [0.599, height(j)])
-      a.tube(at(j, h), at(j + 1, h === 0.599 ? h : height(j + 1)), 0.022, walnut, 6, 0.022, false);
+      a.tube(at(j, h), at(j + 1, h === 0.599 ? h : height(j + 1)), 0.022, timber, 6, 0.022, false);
   }
-  for (const j of [-5, 5]) a.tube(at(j, 0.599), at(j, 0.796), 0.023, walnut, 7);
+  for (const j of [-5, 5]) a.tube(at(j, 0.599), at(j, 0.796), 0.023, timber, 7);
 }
-function wallSeat(a: Atelier, tone: number) {
-  const material = cloth[tone];
-  a.box(0, 0.201, 0, 1.736, 0.371, 0.482, walnut);
+function wallSeat(a: Atelier, tone: number, material: Skin = cloth[tone], timber: Skin = walnut) {
+  a.box(0, 0.201, 0, 1.736, 0.371, 0.482, timber);
   a.box(0, 0.048, 0, 1.729, 0.063, 0.489, black);
   a.box(0, 0.455, 0.244, 1.804, 0.886, 0.054, frame);
-  a.box(0, 0.936, 0.238, 1.804, 0.099, 0.086, walnut);
+  a.box(0, 0.936, 0.238, 1.804, 0.099, 0.086, timber);
   a.box(0, 0.119, -0.247, 1.705, 0.019, 0.019, warm);
   for (const k of [-1, 1]) {
     const u = k * 0.443;
@@ -119,7 +119,7 @@ function wallSeat(a: Atelier, tone: number) {
       0.38,
     );
     for (const m of [-1, 0, 1])
-      a.tube([u + m * 0.226, 0.691, 0.054], [u + m * 0.226, 0.691, 0.031], 0.014, walnut, 6);
+      a.tube([u + m * 0.226, 0.691, 0.054], [u + m * 0.226, 0.691, 0.031], 0.014, timber, 6);
   }
 }
 function covered(a: Atelier) {
@@ -172,7 +172,7 @@ function lantern(a: Atelier, b: Bay, h: number, drop: number, grill: boolean) {
 function table(c: Joinery, i: Item) {
   const { a, y, s, st } = c,
     { b, number: n } = i;
-  const asanomori = s.id === asanomoriUnit;
+  const asanomori = s.id === asanomoriUnit, boteyori = s.id === boteyoriUnit;
   const grill = s.use === 'grill',
     booth = i.kind === 'booth',
     tone = asanomori ? 0 : (s.variant + (booth ? 1 : 0)) % 3;
@@ -199,20 +199,22 @@ function table(c: Joinery, i: Item) {
     16,
     0.32,
   );
-  a.block(b, 0, top - 0.083, 0, 1.283, 0.045, 0.712, asanomori ? st.cabinetry : walnut);
-  if (booth) c.put('L5 booth ' + tone, (a) => wallSeat(a, tone), b, 0, floor, 0.709);
+  a.block(b, 0, top - 0.083, 0, 1.283, 0.045, 0.712, asanomori || boteyori ? st.cabinetry : walnut);
+  if (booth) c.put(boteyori ? 'BOTEYORI timber booth' : 'L5 booth ' + tone, (a) => wallSeat(a, tone, boteyori ? boteyoriCloth : undefined, boteyori ? boteyoriWood : undefined), b, 0, floor, 0.709);
   for (const k of [-1, 1]) {
     for (const m of [-1, 1]) {
       if (!(booth && k === 1)) {
         const { u, v, angle } = dinerChair(n, m, k);
         const sorin=s.id===sorinUnit;
-        c.put(sorin ? 'SUSHI SORIN coral chair' : 'L5 chair ' + tone,
-          a => slingSeat(a,tone,sorin?sorinTableCloth:undefined), b,u,floor,v,1,1,1,angle);
+        c.put(boteyori ? 'BOTEYORI leather chair' : sorin ? 'SUSHI SORIN coral chair' : 'L5 chair ' + tone,
+          a => slingSeat(a,tone,boteyori?boteyoriCloth:sorin?sorinTableCloth:undefined,boteyori?boteyoriWood:undefined), b,u,floor,v,1,1,1,angle);
       }
       if (asanomori) {
         const u=m*.398, v=k*.209;
         asanomoriCover(c,b,u,top,v,(n+(k>0?1:0)+(m>0?1:0))%3);
         if (k<0 && m>0 && n%3===0) meal(c,b,0,top,0,.014,0);
+      } else if (boteyori && k<0 && m>0) {
+        meal(c,b,.389,top,-.179,.092,n%3);
       } else if (k < 0 && m > 0 && n % 3 === 0) {
         if (s.use === 'dining') meal(c, b, 0, top + (s.id === 'L5-12' ? 0.035 : 0), 0, 0.014, n);
         else if (s.use === 'cafe') c.put('L5 iced tea 2', (a) => tumbler(a, 2), b, m * 0.384, top, -0.192);
@@ -233,7 +235,8 @@ function table(c: Joinery, i: Item) {
     }
   }
   if (!asanomori && n % 3 === 2 && n % 4 !== 1) c.put('L5 iced tea 2', (a) => tumbler(a, 2), b, 0.396, top, 0.224);
-  if (grill || s.id === 'L5-12') {
+  if (boteyori) boteyoriTableTop(a,b,top);
+  else if (grill || s.id === 'L5-12') {
     // Flush clay and steel griddle between the four covers.
     a.round(...locate(b, 0, top + 0.006, 0), 0.151, 0.012, black, 14);
     a.round(...locate(b, 0, top + 0.016, 0), 0.126, 0.012, copper, 14);
@@ -241,6 +244,7 @@ function table(c: Joinery, i: Item) {
       a.block(b, 0.032 * j, top + 0.025, 0, 0.019, 0.008, 0.228 - 0.009 * j * j, frame);
   }
   if (asanomori) asanomoriGlobe(a,b,y+diningCeiling,n);
+  else if (boteyori) boteyoriPendant(a,b,y+diningCeiling,n);
   else lantern(a, b, y + diningCeiling, 1.103 + 0.051 * (n % 3), grill);
 }
 export function diningRoom(c: Joinery, r: Room, i: Item) {

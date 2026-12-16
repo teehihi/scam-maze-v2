@@ -280,19 +280,14 @@ export function beautyCounter(c: Joinery, item: Item) {
       a.block(b, u, top + h / 2, rear, width, h, 0.189, st.fascia);
       a.block(b, u, top + h + 0.007, rear, width, 0.014, 0.193, st.trim);
       if (j % 3 === 1 || type === 3) {
-        if (!(s.id === 'L1-38' && mill.print.suppliedSign(s.id,a,b,u,top+h*.53,rear-.096,Math.min(.105,(width-.079)/3)))) mill.print.sign(
-          a,
-          b,
-          u,
-          top + h * 0.53,
-          rear - 0.096,
-          width - 0.079,
-          0.107,
-          s.name,
-          st.logo,
-          st.style,
-          0.59,
-        );
+        const plaqueWidth = width - 0.079, plaqueY = top + h * 0.53, plaqueV = rear - 0.096;
+        if (s.id === 'L1-35') {
+          mill.print.bearberryWord(a,b,u,plaqueY,plaqueV,Math.min(.105,plaqueWidth*47/340));
+        } else if (!(s.id === 'L1-38' && mill.print.suppliedSign(s.id,a,b,u,plaqueY,plaqueV,Math.min(.105,plaqueWidth/3)))) {
+          // The full HERMOOSE crest is unreadable at this height; keep its existing larger case-face artwork.
+          mill.print.sign(a,b,u,plaqueY,plaqueV,plaqueWidth,.107,s.id==='L1-32' ? s.displayName ?? s.name : s.name,
+            st.logo,st.style,.59);
+        }
         for (let k = -1; k <= 1; k++)
           c.put(
             'beauty flacon ' + (k + 1),
