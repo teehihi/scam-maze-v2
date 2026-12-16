@@ -59,6 +59,8 @@ export const storefrontAliases: Readonly<Record<string, string>> = {
   'B2-15': 'BẾP NHÀ QUÊ',
   'B1-21': 'MÂY MISONG',
   'L1-29': 'OASIS BOTANICS',
+  'L3-27': 'FLEXSTRIDE LAB',
+  'L3-46': 'SUPERSIDE SPORT',
   'B1-40': 'WAVE BRUSH',
   'L1-45': 'SHIROMEI',
   'L1-16': 'DIPTIC',

@@ -1,3 +1,4 @@
+import { isLastSportBay, lastSportMark, lastSportStock } from './lastSportBays';
 import { isQuietCorner, quietMark, quietStock } from './quietCorners';
 import { isFineDetails, fineMark, fineStock } from './fineDetails';
 import { isFourSide, fourSideMark, fourSideStock } from './fourSideConcessions';
@@ -182,6 +183,11 @@ export function cashDesk(c: Joinery, i: Item) {
     quietMark(c,c.s.id,b,0,y+.56,-d*.5-.014,Math.min(w-.10,1.21),height);
     return;
   }
+  if (isLastSportBay(c.s.id)) {
+    const height=Math.min(.224,w*.25);
+    lastSportMark(c,c.s.id,b,0,y+.56,-d*.5-.014,Math.min(w-.10,1.21),height);
+    return;
+  }
   if (c.s.id===mavemontUnit) return mavemontCheckout(c,i);
   if (isLocalSpecialist(c.s.id)) {
     localSpecialistMark(c.mill.print,a,c.s.id,b,0,y+.56,-d*.5-.014,Math.min(w-.1,1.20),.23);
@@ -331,6 +337,10 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
       quietStock(c,c.s.id,b,x,h,v,scaleX,r+level+j);
       continue;
     }
+    if (isLastSportBay(c.s.id)) {
+      lastSportStock(c,c.s.id,b,x,h,v,scaleX,r+level+j);
+      continue;
+    }
     if (c.s.id === sunwinkUnit && use === 'optics') {
       sunwinkStock(c, b, x, h, v, scaleX, r + level + j);
       continue;
@@ -411,6 +421,12 @@ function hanger(c: Joinery, b: Bay, h: number, v: number, w: number, style: numb
   if(c.s.id==='L2-19'||c.s.id==='L2-21')return quadRail(c,c.s.id,b,h,v,w,style);
   if(c.s.id==='L3-48'||c.s.id==='L3-49')return l3EditRail(c,c.s.id,b,h,v,w,style);
   if(c.s.id==='L1-21'||c.s.id==='L2-11'||c.s.id==='L2-52')return groundWardrobeRail(c,c.s.id,b,h,v,w,style);
+  if(c.s.id==='L3-27'){
+    const y=h-.29;
+    c.a.block(b,0,y-.017,v,w-.038,.025,.263,c.st.top);
+    lastSportStock(c,c.s.id,b,0,y,v,w-.12,style);
+    return;
+  }
   if (c.s.id === fairwayUnit) return fairwayRailStock(c,b,h,v,w,style);
   if (c.s.id === kivaraUnit) return kivaraRailStock(c, b, h, v, w, style);
   for (let j = 0; j < n; j++) {
@@ -556,6 +572,10 @@ function propsWall(c: Joinery, item: Item) {
         const cy=y+h*.55;
         a.face(p,0,cy,.110,pw-.052,h-.765,st.lining);
         l3EditMark(c,s.id,p,0,cy,.108,pw-.103,.31);
+      } else if (isLastSportBay(s.id)) {
+        const cy=y+h*.55;
+        a.face(p,0,cy,.110,pw-.052,h-.765,st.lining);
+        lastSportMark(c,s.id,p,0,cy,.108,pw-.103,.31);
       } else if (isQuietCorner(s.id)) {
         const cy=y+h*.55;
         a.face(p,0,cy,.110,pw-.052,h-.765,st.lining);
@@ -674,6 +694,10 @@ function showcase(c: Joinery, item: Item) {
         const z=d*.318;
         a.face(b,x,y+1.68,z,width,2.37,st.lining);
         l3EditMark(c,s.id,b,x,y+1.69,z-.003,width*.88,.39);
+      } else if (isLastSportBay(s.id)) {
+        const z=d*.318;
+        a.face(b,x,y+1.68,z,width,2.37,st.lining);
+        lastSportMark(c,s.id,b,x,y+1.69,z-.003,width*.88,.39);
       } else if (isQuietCorner(s.id)) {
         const z=d*.318;
         a.face(b,x,y+1.68,z,width,2.37,st.lining);
@@ -920,7 +944,8 @@ function displayIsland(c: Joinery, item: Item) {
       for (const k of [-1, 1]) a.block(b, u + k * 0.335, y + h + 0.669, d * 0.25, 0.032, 1.01, 0.107, st.lamp);
     }
   }
-  if (isQuietCorner(s.id) && w>1.03) quietMark(c,s.id,b,0,y+h*.50,-d*.5+.031,w*.75,.176);
+  if (isLastSportBay(s.id) && w>1.03) lastSportMark(c,s.id,b,0,y+h*.50,-d*.5+.031,w*.75,.176);
+  else if (isQuietCorner(s.id) && w>1.03) quietMark(c,s.id,b,0,y+h*.50,-d*.5+.031,w*.75,.176);
   else if (isFineDetails(s.id) && w>1.03) fineMark(c,s.id,b,0,y+h*.50,-d*.5+.031,w*.75,.176);
   else if (isFourSide(s.id) && w>1.03) fourSideMark(c,s.id,b,0,y+h*.50,-d*.5+.031,w*.75,.176);
   else if (isGroundWardrobe(s.id) && w>1.03) groundMark(c,s.id,b,0,y+h*.50,-d*.5+.031,w*.75,.176);
@@ -1160,6 +1185,16 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (isWestFashionUnit(c.s.id)) return westFashionRunway(c, i, c.s.id);
       return c.s.id === dsqubedUnit ? dsqubedRunway(c, i) : runway(c, i);
     case 'screen': {
+      if(isLastSportBay(c.s.id)){
+        const {b,depth:d}=i,w=b.width;
+        a.block(b,0,y+1.07,0,w,2.14,d,st.fascia);
+        for(const k of [-1,1]){
+          const pos=k*(d*.5+.009);
+          a.face(b,0,y+1.27,pos,w-.09,1.65,st.lining,undefined,k>0);
+          lastSportMark(c,c.s.id,b,0,y+1.34,pos+k*.002,w-.17,.29,k>0);
+        }
+        return;
+      }
       if(isQuietCorner(c.s.id)){
         const {b,depth:d}=i,w=b.width;
         a.block(b,0,y+1.07,0,w,2.14,d,st.fascia);

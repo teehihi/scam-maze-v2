@@ -1,3 +1,4 @@
+import { isLastSportBay } from './lastSportBays';
 import { isQuietCorner } from './quietCorners';
 import { isFineDetails } from './fineDetails';
 import { isFourSide } from './fourSideConcessions';
@@ -514,6 +515,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
     if(isFourSide(s.id) && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.38,sign>0)) continue;
     if(isFineDetails(s.id)&&mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.38,sign>0)) continue;
     if(isQuietCorner(s.id)&&mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.38,sign>0)) continue;
+    if(isLastSportBay(s.id)&&mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.38,sign>0)) continue;
     if(s.id===legumiUnit){
       legumiMark(mill.print,a,b,0,upper,sign*.137,span-.14,.378,sign>0);
       continue;

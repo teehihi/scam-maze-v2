@@ -1,3 +1,4 @@
+import { isLastSportBay } from './lastSportBays';
 import { fourSideMark,fourSideStock } from './fourSideConcessions';
 import { isLevelThreeEdit } from './levelThreeEdit';
 import { tamotrekItem } from './tamotrek';
@@ -441,7 +442,7 @@ function lounge(c: Joinery, i: Item) {
 
 export function familyCase(c: Joinery, r: Room, i: Item) {
   // These two Level 3 concessions use their tenant stock on all existing fitting positions.
-  if (isArcadeSpecialist(r.s.id)||isLevelThreeEdit(r.s.id)) return casework(c,r,i);
+  if (isArcadeSpecialist(r.s.id)||isLevelThreeEdit(r.s.id)||isLastSportBay(r.s.id)) return casework(c,r,i);
   if (tamotrekItem(c,i)) return;
   if (mirukoItem(c,i)) return;
   if (kapsumiItem(c,i)) return;

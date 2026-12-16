@@ -53,6 +53,8 @@ import maisonVeracielArt from './art/maison-veraciel-l1-44.png';
 import tachHourArt from './art/tach-hour-l1-31.png';
 import fairwayLineArt from './art/fairway-line-l2-44.png';
 import waveBrushArt from './art/wave-brush-b1-40.png';
+import lastSport0Art from './art/flexstride-lab-l3-27.png';
+import lastSport1Art from './art/superside-sport-l3-46.png';
 import quiet0Art from './art/fukuver-tea-b2-07.png';
 import quiet1Art from './art/bep-nha-que-b2-15.png';
 import quiet2Art from './art/may-misong-b1-21.png';
@@ -512,6 +514,8 @@ export function makePrintRoom(){
     'L1-31':extraLogo(tachHourArt,'TACH HOUR',56,[0,0,2172,724],.54),
     'L2-44':extraLogo(fairwayLineArt,'FAIRWAY LINE',57,[0,0,2172,724],.58),
     'B1-40':extraLogo(waveBrushArt,'WAVE BRUSH',58,[0,0,2172,724],.58),
+    'L3-27':extraLogo(lastSport0Art,'FLEXSTRIDE LAB',99,[0,0,2172,724],.59),
+    'L3-46':extraLogo(lastSport1Art,'SUPERSIDE SPORT',100,[0,0,2172,724],.59),
     'B2-07':extraLogo(quiet0Art,'FUKUVER TEA',95,[0,0,2172,724],.59),
     'B2-15':extraLogo(quiet1Art,'BẾP NHÀ QUÊ',96,[0,0,2172,724],.59),
     'B1-21':extraLogo(quiet2Art,'MÂY MISONG',97,[0,0,2172,724],.59),

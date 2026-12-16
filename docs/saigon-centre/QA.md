@@ -997,3 +997,10 @@ I checked three actual storefronts and the matching stock and registers in produ
 - Strict TypeScript and 58 related tests across six suites passed. This updates retail visual surfaces and signs, not approved circulation, geometry, indoor routes or collision.
 - Original 960 × 540 normal-layer captures are fixed diagnostic viewpoints, not a player walkthrough or performance benchmark.
 - Diagnostic build entry SHA-256: `30185b4099aaa1694d17dd909d301f33183169aeb8e755c2a13e654a9b9dc9f6`.
+
+### FLEXSTRIDE LAB and SUPERSIDE SPORT — 242/242 modeled retail units
+
+- L3-27 FLEXSTRIDE LAB uses original sports-support packaging and accessories; L3-46 SUPERSIDE SPORT retains its broader sport assortment, with original equipment and apparel presentation. Both use matching customer-facing marks on the tenant-owned fascia, counters and interior displays, with public campaign surfaces unchanged.
+- The tracked 242 retail units have identities across B2 (38), B1 (35), L1 (39), L2 (47), L3 (46), L4 (13) and L5 (24). This is the identity inventory plus scoped visual checks, not a claim that every object, full-mall traversal or visual line item has been finally accepted.
+- Strict TypeScript and 59 related tests across seven suites passed, including the original 858-operation map check. Physical layout, public paths, escalators and the L4 garden are unchanged by this pass. Two 960 × 540 original normal-layer tenant images use fixed diagnostic viewpoints, not a gameplay recording or performance benchmark.
+- Diagnostic build entry SHA-256: `84b875e63953dbe1a47b547d5bedd7361fc40ecfac42699df69fb9b459fa1d18`.
