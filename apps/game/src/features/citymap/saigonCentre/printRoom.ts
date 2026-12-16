@@ -53,6 +53,10 @@ import maisonVeracielArt from './art/maison-veraciel-l1-44.png';
 import tachHourArt from './art/tach-hour-l1-31.png';
 import fairwayLineArt from './art/fairway-line-l2-44.png';
 import waveBrushArt from './art/wave-brush-b1-40.png';
+import atelier0Art from './art/bagami-b1-15.png';
+import atelier1Art from './art/cromello-b1-25.png';
+import atelier2Art from './art/pazelle-b1-26.png';
+import atelier3Art from './art/melisse-atelier-b1-33.png';
 import penwickArt from './art/penwick-rowe-l1-40.png';
 import shiromeiArt from './art/shiromei-l1-45.png';
 import crestvaneArt from './art/crestvane-l1-33.png';
@@ -476,6 +480,10 @@ export function makePrintRoom(){
     'L1-31':extraLogo(tachHourArt,'TACH HOUR',56,[0,0,2172,724],.54),
     'L2-44':extraLogo(fairwayLineArt,'FAIRWAY LINE',57,[0,0,2172,724],.58),
     'B1-40':extraLogo(waveBrushArt,'WAVE BRUSH',58,[0,0,2172,724],.58),
+    'B1-15':extraLogo(atelier0Art,'BAGAMI',63,[0,0,2172,724],.59),
+    'B1-25':extraLogo(atelier1Art,'CROMELLO',64,[0,0,2172,724],.59),
+    'B1-26':extraLogo(atelier2Art,'PAZELLE',65,[0,0,2172,724],.59),
+    'B1-33':extraLogo(atelier3Art,'MELISSE ATELIER',66,[0,0,2172,724],.59),
     'L1-44':extraLogo(maisonVeracielArt,'MAISON VERACIEL',41,[0,0,2172,724],.56),
     'L1-40':extraLogo(penwickArt,'PENWICK & ROWE',31,[0,0,2172,724],.55),
     'L1-45':extraLogo(shiromeiArt,'SHIROMEI',45,[0,0,2172,724],.56),

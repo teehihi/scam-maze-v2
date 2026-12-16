@@ -183,7 +183,7 @@
 <circle cx="749.8" cy="495.5" r="11.2" fill="#637e8a"/>
 <text x="749.8" y="499.6" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">14</text>
 </g>
-<g><title>B1-15  ĐÔNG  ·  bags</title>
+<g><title>B1-15  BAGAMI  ·  bags</title>
 <polygon points="609.1,516.9 528.9,516.9 528.9,476.2 609.1,476.2" fill="#637e8a" fill-opacity="0.21" stroke="#637e8a" stroke-width="1.6"/>
 <polygon points="608,515.1 570.1,515.1 570.1,504.5 608,504.5" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="570.1,478 608,478 608,488.6 570.1,488.6" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -283,7 +283,7 @@
 <circle cx="518.2" cy="764.7" r="11.2" fill="#ba7646"/>
 <text x="518.2" y="768.8000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">24</text>
 </g>
-<g><title>B1-25  MER  ·  bags</title>
+<g><title>B1-25  CROMELLO  ·  bags</title>
 <polygon points="552.4,733.3 625.3,733.3 625.3,796.1 552.4,796.1" fill="#637e8a" fill-opacity="0.21" stroke="#637e8a" stroke-width="1.6"/>
 <polygon points="555,787.2 588.7,787.2 588.7,794.3 555,794.3" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="589,787.2 622.7,787.2 622.7,794.3 589,794.3" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -294,7 +294,7 @@
 <circle cx="588.9" cy="764.7" r="11.2" fill="#637e8a"/>
 <text x="588.9" y="768.8000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">25</text>
 </g>
-<g><title>B1-26  FLEUR  ·  shoes</title>
+<g><title>B1-26  PAZELLE  ·  shoes</title>
 <polygon points="626.1,733.3 696.3,733.3 696.3,796.1 626.1,796.1" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
 <polygon points="628.7,787.2 661,787.2 661,794.3 628.7,794.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="661.4,787.2 693.7,787.2 693.7,794.3 661.4,794.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -399,7 +399,7 @@
 <circle cx="1105.5" cy="734.1" r="11.2" fill="#c08997"/>
 <text x="1105.5" y="738.2" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">32</text>
 </g>
-<g><title>B1-33  GÓT  ·  shoes</title>
+<g><title>B1-33  MELISSE ATELIER  ·  shoes</title>
 <polygon points="1211.2,776.1 1144.9,776.1 1144.9,692.1 1211.2,692.1" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
 <polygon points="1208.6,701 1178.2,701 1178.2,693.9 1208.6,693.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="1177.9,701 1147.5,701 1147.5,693.9 1177.9,693.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -618,7 +618,7 @@
 <text x="1482" y="676" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">14</text>
 <text x="1504" y="676" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">EVORIAN LEATHER</text>
 <text x="1482" y="701" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">15</text>
-<text x="1504" y="701" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">ĐÔNG</text>
+<text x="1504" y="701" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">BAGAMI</text>
 <text x="1482" y="726" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">16</text>
 <text x="1504" y="726" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">NACRE LUCENT</text>
 <text x="1482" y="751" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">17</text>
@@ -638,9 +638,9 @@
 <text x="1482" y="926" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">24</text>
 <text x="1504" y="926" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">SOFTSTRIDE</text>
 <text x="1482" y="951" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">25</text>
-<text x="1504" y="951" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">MER</text>
+<text x="1504" y="951" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CROMELLO</text>
 <text x="1482" y="976" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">26</text>
-<text x="1504" y="976" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">FLEUR</text>
+<text x="1504" y="976" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">PAZELLE</text>
 <text x="1482" y="1001" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">27</text>
 <text x="1504" y="1001" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">OWNDAZE</text>
 <text x="1482" y="1026" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">28</text>
@@ -654,7 +654,7 @@
 <text x="1482" y="1126" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">32</text>
 <text x="1504" y="1126" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">MIRROR CRATE</text>
 <text x="1629" y="401" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">33</text>
-<text x="1651" y="401" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">GÓT</text>
+<text x="1651" y="401" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">MELISSE ATELIER</text>
 <text x="1629" y="426" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">34</text>
 <text x="1651" y="426" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">JELLY HOP</text>
 <text x="1629" y="451" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">35</text>

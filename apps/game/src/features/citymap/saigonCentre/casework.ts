@@ -1,6 +1,7 @@
 import { marlowScreenMarks, marlowShelf, marlowUnit } from './marlowJunction';
 import { dynaireItem, dynaireMark, dynaireUnit } from './dynaire';
 import { tachHourFace, tachHourScreen, tachHourStock, tachHourUnit } from './tachHour';
+import { b1AtelierScreen, b1AtelierSign, b1AtelierStock, isB1Atelier } from './b1FashionAteliers';
 import { fairwayBackdrop, fairwayFoldStock, fairwayMark, fairwayRailStock, fairwayUnit } from './fairwayLine';
 import { waveBrushCounter, waveBrushUnit } from './waveBrush';
 import { pepperBoxMark, pepperBoxUnit } from './pepperBox';
@@ -199,6 +200,10 @@ export function cashDesk(c: Joinery, i: Item) {
       const plate=Math.min(.57,w*.27-.062);
       a.block(b,u,y+1.10,-.16,plate,plate/3+.027,.025,st.fascia);
       dynaireMark(c.mill.print,a,b,u,y+1.10,-.178,plate-.041,plate/3);
+    } else if (isB1Atelier(id)) {
+      const width=Math.min(.48,w*.26-.05);
+      a.block(b,u,y+1.10,-.16,width,.175,.025,st.lining);
+      b1AtelierSign(c,id,b,u,y+1.10,-.177,width-.027,.14);
     } else if (id === nordveltUnit) {
       // Rebrand the original checkout card rather than keeping unrelated campaign artwork.
       a.block(b,u,y+1.165,-.16,.25,.334,.025,nordveltLinen);
@@ -244,6 +249,10 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
     const scaleX = Math.min(w, 1.34);
     const knit = c.s.id === 'L1-21' && use === 'fashion';
     const x = u + (j - (n - 1) * 0.5) * w;
+    if (isB1Atelier(c.s.id) && (use==='shoes'||use==='bags')) {
+      b1AtelierStock(c,c.s.id,b,x,h,v,scaleX,r+level+j);
+      continue;
+    }
     if (c.s.id === sunwinkUnit && use === 'optics') {
       sunwinkStock(c, b, x, h, v, scaleX, r + level + j);
       continue;
@@ -450,6 +459,10 @@ function propsWall(c: Joinery, item: Item) {
         c.mill.print.chanelleMark(a,p,0,g+.22,.107,Math.min(.59,(pw-.14)/1.25));
         c.mill.print.chanelleWord(a,p,0,g-.275,.106,Math.min(.151,(pw-.14)/7));
         c.mill.print.sign(a,p,0,g-.53,.105,pw-.15,.11,'THỬ HƯƠNG',0xe8d9c1,3,.50);
+      } else if (isB1Atelier(s.id)) {
+        const cy=y+h*.55;
+        a.face(p,0,cy,.110,pw-.052,h-.765,st.lining);
+        b1AtelierSign(c,s.id,p,0,cy,.108,pw-.103,.31);
       } else if (s.id===kenzooUnit) {
         kenzooCampaign(a,p,0,y+h*.55,.109,pw-.052,h-.765,c.mill);
       } else if (s.id === 'L1-04') {
@@ -532,6 +545,10 @@ function showcase(c: Joinery, item: Item) {
           c.mill.print.sign(a,b,x,markY,face-.004,width*.85,.189,s.displayName ?? s.name,
             athletic ? 0x122d49 : 0xf8efdb,athletic ? 3 : 1,.44);
         }
+      } else if (isB1Atelier(s.id)) {
+        const z=d*.318;
+        a.face(b,x,y+1.68,z,width,2.37,st.lining);
+        b1AtelierSign(c,s.id,b,x,y+1.69,z-.003,width*.88,.40);
       } else c.mill.print.poster(a, b, x, y + 1.68, d * 0.318, width, 2.37, st.print);
     } else if (s.use === 'shoes') {
       for (let j = 0; j < 4; j++) {
@@ -746,6 +763,9 @@ function displayIsland(c: Joinery, item: Item) {
   else if (s.id === cnjUnit) cnjCaseFace(c,item,h);
   else if (s.id===nacreLucentUnit) nacreLucentCasePlaque(c,item,h);
   else if (s.id === stylo.unit) styloCasePlaque(c, item, h);
+  else if(isB1Atelier(s.id) && s.form==='island' && w>1) {
+    b1AtelierSign(c,s.id,b,0,y+h*.5,-d/2+.031,w*.78,.198);
+  }
   else if (s.id===fairwayUnit && item.kind==='plinth') {
     fairwayMark(c.mill.print,a,b,0,y+h*.5,-d/2+.031,w*.79,.225);
   }
@@ -970,6 +990,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       return c.s.id === dsqubedUnit ? dsqubedRunway(c, i) : runway(c, i);
     case 'screen': {
       if (c.s.id===legumiUnit) return legumiScreen(c,i);
+      if (isB1Atelier(c.s.id)) return b1AtelierScreen(c,c.s.id,i);
       if (c.s.id===tachHourUnit) return tachHourScreen(c,i);
       if (c.s.id === threadwingUnit) return threadwingScreen(c,i);
       if (c.s.id === coSaiThanhUnit) return coSaiThanhScreen(c, i);

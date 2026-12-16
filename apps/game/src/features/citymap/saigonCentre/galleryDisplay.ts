@@ -1,3 +1,4 @@
+import { b1AtelierShoe, b1AtelierSign } from './b1FashionAteliers';
 import { nordveltLinen, nordveltMark, nordveltShoe, nordveltSlate, nordveltSteel, nordveltUnit, nordveltWood } from './nordvelt';
 import { hopBlush, hopMilk, hopPlum, jellyHopMark, jellyHopShoe, jellyHopUnit } from './jellyHop';
 import { brass, Finish, glass, light, locate, paint, porcelain, steel, veneer } from './atelier';
@@ -24,9 +25,10 @@ function shoeWindow(c: Joinery, i: Item) {
     { b, depth: d, number: n } = i,
     w = b.width;
   const glazed = n % 2 === 0;
+  const atelier=s.id==='B1-26'||s.id==='B1-33';
   const nordvelt = s.id===nordveltUnit;
   const hop=s.id===jellyHopUnit;
-  const trim = hop ? hopBlush : nordvelt ? nordveltSteel : sable, panel = hop ? hopMilk : nordvelt ? nordveltLinen : ink;
+  const trim = atelier ? c.st.trim : hop ? hopBlush : nordvelt ? nordveltSteel : sable, panel = atelier ? c.st.lining : hop ? hopMilk : nordvelt ? nordveltLinen : ink;
   a.block(b, 0, y + 0.088, 0, w - 0.092, 0.156, d - 0.069, sable);
   a.block(b, 0, y + 0.262, 0, w, 0.234, d, panel);
   a.block(b, 0, y + 0.385, 0, w - 0.014, 0.035, d - 0.011, trim);
@@ -53,7 +55,8 @@ function shoeWindow(c: Joinery, i: Item) {
       a.block(b, k * (r - 0.057), y + 1.064, 0.194, 0.025, 1.286, 0.018, ice);
       a.block(b, k * (r - 0.099), y + 1.053, 0.089, 0.028, 1.31, 0.028, trim);
     }
-    if(hop) jellyHopMark(c.mill.print,a,b,0,high+.147,.185,r*1.367,.155);
+    if(s.id==='B1-26'||s.id==='B1-33') b1AtelierSign(c,s.id,b,0,high+.147,.185,r*1.367,.155);
+    else if(hop) jellyHopMark(c.mill.print,a,b,0,high+.147,.185,r*1.367,.155);
     else if (nordvelt) nordveltMark(c.mill.print,a,b,0,high+.147,.185,r*1.367,.154);
     else c.mill.print.sign(a, b, 0, high + 0.147, 0.185, r * 1.367, 0.154, s.name, 0xfff1bf, 3, 1.21);
     a.face(b, 0, y + 1.047, 0.289, r * 1.72, 1.134, mirror, undefined, true);
@@ -96,7 +99,10 @@ function shoeWindow(c: Joinery, i: Item) {
   }
 }
 function displayLast(c: Joinery, b: Bay, x: number, y: number, v: number, id: number, angle: number) {
-  if(c.s.id===jellyHopUnit) c.put('JELLY HOP molded shoe '+id,kit=>jellyHopShoe(kit,id),b,x,y,v,1,1,1,angle);
+  const idOfTenant=c.s.id;
+  if(idOfTenant==='B1-26'||idOfTenant==='B1-33')
+    c.put((idOfTenant==='B1-26'?'PAZELLE':'MELISSE ATELIER')+' footwear '+id,kit=>b1AtelierShoe(kit,idOfTenant,id),b,x,y,v,1,1,1,angle);
+  else if(c.s.id===jellyHopUnit) c.put('JELLY HOP molded shoe '+id,kit=>jellyHopShoe(kit,id),b,x,y,v,1,1,1,angle);
   else if(c.s.id===nordveltUnit) c.put('NORDVELT comfort shoe '+id,kit=>nordveltShoe(kit,id),b,x,y,v,1,1,1,angle);
   else c.put('Last ' + id, (a) => makeShoe(a, id), b, x, y, v, 1, 1, 1, angle);
   c.a.shade(b, x, y + 0.001, v, 0.316, 0.154, 0.413);
@@ -107,30 +113,32 @@ function shoeBay(c: Joinery, i: Item) {
     w = b.width;
   const nordvelt = s.id===nordveltUnit;
   const hop=s.id===jellyHopUnit;
-  const accent = hop ? hopPlum : nordvelt ? nordveltSlate : ink;
+  const atelier=s.id==='B1-26'||s.id==='B1-33';
+  const accent = atelier ? c.st.backing : hop ? hopPlum : nordvelt ? nordveltSlate : ink;
   a.block(b, 0, y + 1.452, d * 0.5 - 0.056, w, 2.904, 0.106, accent);
-  a.block(b, 0, y + 0.205, 0, w, 0.404, d, hop ? hopBlush : nordvelt ? nordveltWood : cocoa);
+  a.block(b, 0, y + 0.205, 0, w, 0.404, d, atelier ? c.st.cabinetry : hop ? hopBlush : nordvelt ? nordveltWood : cocoa);
   a.block(b, 0, y + 0.407, 0, w, 0.038, d, porcelain);
   a.block(b, 0, y + 2.863, 0, w, 0.093, d, sable);
   const width = (w - 0.13) / 3;
   for (let k = -1; k <= 1; k++) {
     const u = width * k;
     const edge = width - 0.052;
-    a.block(b, u, y + 1.609, 0.156, edge, 2.349, 0.061, hop ? (k ? hopMilk : hopBlush) : nordvelt ? nordveltLinen : k === 0 ? shell : sable);
+    a.block(b, u, y + 1.609, 0.156, edge, 2.349, 0.061, atelier ? (k ? c.st.lining : c.st.fascia) : hop ? (k ? hopMilk : hopBlush) : nordvelt ? nordveltLinen : k === 0 ? shell : sable);
     a.block(b, u, y + 2.748, -0.112, edge, 0.037, 0.197, ice);
     if (k === 0 && n % 3 === 2) {
       a.face(b, u, y + 1.605, 0.121, edge - 0.074, 2.198, mirror);
       continue;
     }
     if (!k && n < 2) {
-      if(hop) jellyHopMark(c.mill.print,a,b,u,y+2.321,.119,edge-.135,.185);
+      if(s.id==='B1-26'||s.id==='B1-33') b1AtelierSign(c,s.id,b,u,y+2.321,.119,edge-.135,.185);
+      else if(hop) jellyHopMark(c.mill.print,a,b,u,y+2.321,.119,edge-.135,.185);
       else if (nordvelt) nordveltMark(c.mill.print,a,b,u,y+2.321,.119,edge-.135,.185);
       else c.mill.print.sign(a, b, u, y + 2.321, 0.119, edge - 0.135, 0.185, s.name, 0x2f2021, 1, 0.14);
     }
     const levels = k === 0 ? 3 : 5;
     for (let l = 0; l < levels; l++) {
       const h = y + 0.645 + l * (k ? 0.403 : 0.489);
-      a.block(b, u, h - 0.023, -0.072, edge - 0.065, 0.046, 0.431, hop ? (k ? hopBlush : hopPlum) : nordvelt ? (k ? nordveltWood : nordveltSlate) : k ? cocoa : sable);
+      a.block(b, u, h - 0.023, -0.072, edge - 0.065, 0.046, 0.431, atelier ? c.st.top : hop ? (k ? hopBlush : hopPlum) : nordvelt ? (k ? nordveltWood : nordveltSlate) : k ? cocoa : sable);
       a.block(b, u, h - 0.057, -0.222, edge - 0.082, 0.022, 0.029, ice);
       for (const t of [-1, 1])
         displayLast(c, b, u + 0.188 * t, h, -0.063, (n + l + 2 + k * 2 + (t + 1) / 2) % 6, 0.434 * t);

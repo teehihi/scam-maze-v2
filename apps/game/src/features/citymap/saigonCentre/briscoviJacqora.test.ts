@@ -33,7 +33,8 @@ describe('B1 soft travel / hand-finished footwear',()=>{
     expect(trip.items[4].b.z).toBeCloseTo(14.17,4);
     expect(shoe.items[4].b.z).toBeCloseTo(13.842,4);
     expect(shoe.s.entry).toBeCloseTo(4.669,4);
-    expect(find('B1-24').s.displayName).toBe('BƯỚC');
+    // The neighbor retains its deterministic BƯỚC programme seed; its later tenant pass owns the visible name.
+    expect(find('B1-24').s).toMatchObject({name:'BƯỚC',displayName:'SOFTSTRIDE'});
   });
 
   it('uses BRISCOVI only on existing island fixtures, including both campaign faces',()=>{
