@@ -1,4 +1,5 @@
 import pearlSteepArt from './art/pearl-steep-b2-39.png';
+import nordveltArt from './art/nordvelt-l2-20.png';
 import saobiteArt from './art/saobite-b2-25.png';
 import botanyArt from './art/botany-room-l2-53.png';
 import briscoviArt from './art/briscovi-b1-22.png';
@@ -13,6 +14,7 @@ import ovelaDenimArt from './art/ovela-denim-b1-09.png';
 import g2foldArt from './art/g2fold-b1-36.png';
 import igeloraArt from './art/igelora-l5-18.png';
 import skiffSiamArt from './art/skiff-siam-b2-37.png';
+import katsuIoriArt from './art/katsu-iori-b2-10.png';
 import trufavoArt from './art/trufavo-b2-31.png';
 import moriyuzuArt from './art/moriyuzu-cafe-l3-01.png';
 import hoiVanArt from './art/hoi-van-b1-10.png';
@@ -28,6 +30,7 @@ import kittyKensingtonArt from './art/kitty-kensington-b1-05.png';
 import teaBoutiqueArt from './art/tea-worth-gold-boutique-b2-21.png';
 import azukiSoraMenuArt from './art/azuki-sora-b2-19-menu.png';
 import esselyraArt from './art/esselyra-l1-42.png';
+import mavemontArt from './art/mavemont-l1-19.png';
 import torenNoirArt from './art/toren-noir-l1-36.png';
 import armannoParfumArt from './art/armanno-parfum-l1-39.png';
 import laPreluneArt from './art/lot20-l1-38.png';
@@ -57,6 +60,7 @@ import kivaferArt from './art/kivafer-l3-20.png';
 import norikasaArt from './art/norikasa-l3-19.png';
 import yamareiArt from './art/yamarei-keys-l3-16.png';
 import casiqoArt from './art/casiqo-l3-17.png';
+import tamotrekArt from './art/tamotrek-l3-23.png';
 import blokoniqArt from './art/blokoniq-l3-24.png';
 import balimiuArt from './art/balimiu-kids-l3-25.png';
 import koluverraArt from './art/koluverra-l3-06.png';
@@ -403,6 +407,7 @@ export function makePrintRoom(){
     'L3-17':extraLogo(casiqoArt,'CASIQO',13,[0,0,2172,724],.62),
     'L3-16':extraLogo(yamareiArt,'YAMAREI KEYS',21,[0,0,2172,724],.52),
     'L3-19':extraLogo(norikasaArt,'NORIKASA',0,[0,0,2172,724],.59),
+    'L3-23':extraLogo(tamotrekArt,'TAMOTREK',28,[0,0,2172,724],.56),
     'L3-24':extraLogo(blokoniqArt,'BLOKONIQ',17,[0,0,2172,724],.57),
     'L3-25':extraLogo(balimiuArt,'BALIMIU KIDS',18,[0,0,2172,724],.56),
     'L2-50':extraLogo(thanhNhipArt,'THÀNH NHỊP',20,[0,0,2172,724],.58),
@@ -470,6 +475,7 @@ export function makePrintRoom(){
     'L1-04':logo(lot12L104,'',[1808,3940,216,72],[0,0,2172,724],'none',.67),
     'L5-01':logo(lot12L501,'',[16,4022,216,72],[0,0,2172,724],'none',.67),
     'L5-23':logo(lot12L523,'',[272,4022,216,72],[0,0,2172,724],'none',.67),
+    'B2-10':extraLogo(katsuIoriArt,'KATSU IORI',27,[0,0,2172,724],.59),
     'B2-11':logo(lot12B211,'',[528,4022,216,72],[0,0,2172,724],'none',.67),
     'B2-14':logo(lot12B214,'',[784,4022,216,72],[0,0,2172,724],'none',.67),
     'B2-16':logo(mucOngTamArt,'MỰC ÔNG TÂM',[1578,2526,102,34],[0,0,2172,724],'none',.67),
@@ -486,6 +492,7 @@ export function makePrintRoom(){
     'L2-03':logo(lot10L203,'',[784,3858,216,72],[0,0,2172,724],'none',.67),
     'L2-04':logo(paulierArt,'PAULIER',[980,2628,120,40],[0,0,2172,724],'none',.65),
     'L2-05':logo(lot10L205,'',[1040,3858,216,72],[0,0,2172,724],'none',.67),
+    'L2-20':extraLogo(nordveltArt,'NORDVELT',30,[0,0,2172,724],.57),
     'L2-22':logo(lot10L222,'',[1296,3858,216,72],[0,0,2170,725],'none',.67),
     'L2-33':logo(lot10L233,'',[1552,3858,216,72],[0,0,2172,724],'none',.67),
     'L5-12':logo(lot09L512,'',[16,3860,360,120],[0,0,2172,724],'none',.67),
@@ -527,6 +534,7 @@ export function makePrintRoom(){
     'B1-22':extraLogo(briscoviArt,'BRISCOVI',6,[0,0,2172,724],.60),
     'B1-23':extraLogo(jacqoraArt,'JACQORA',7,[0,0,2172,724],.60),
     'L4-19':logo(lot02L419,'',[16,3140,360,120],[0,0,2172,724],'none',.67),
+    'L1-19':extraLogo(mavemontArt,'MAVEMONT',29,[0,0,2172,724],.57),
     'L1-17':logo(lot02L117,'',[416,3140,360,120],[0,0,2172,724],'none',.67),
     'L1-23':logo(lot02L123,'',[816,3140,360,120],[0,0,2172,724],'none',.67),
     'B2-29':logo(breadbarkArt,'',[16,2852,360,120],[0,0,2172,724],'none',.66),

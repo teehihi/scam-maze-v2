@@ -1,4 +1,6 @@
 import { pearlSteepBerry, pearlSteepName, pearlSteepUnit, pearlSteepWood } from './pearlSteep';
+import { mavemontStreetPanels, mavemontUnit } from './mavemont';
+import { nordveltLinen, nordveltMark, nordveltUnit } from './nordvelt';
 import { saobiteInk, saobiteName, saobiteUnit, saobiteYellow } from './saobite';
 import { capsuleFinishes, isCapsuleUnit, recherieCheck } from './modernista';
 import { dsqubedTracks, dsqubedUnit } from './dsqubed';
@@ -47,6 +49,7 @@ import type { Space } from './programme';
 import { interiorScheme, type Scheme } from './shopStyles';
 import { norikasaUnit } from './norikasa';
 import { balimiuUnit, blokoniqUnit } from './blokoniqBalimiu';
+import { tamotrekUnit } from './tamotrek';
 import { kivaferUnit } from './kivafer';
 import { jenPelloUnit } from './jenPello';
 import { apertureBowUnit } from './apertureBow';
@@ -217,6 +220,10 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
     mill.print.suppliedSign(s.id,a,b,u,centre,-.058,artH);
   } else if (s.id === moriyuzuUnit) {
     moriyuzuFascia(a,s,mill,y,lh,cap);
+  } else if (s.id === nordveltUnit) {
+    const artH=Math.min(.72,cap*.82,w*.22), centre=y+lh+cap*.51;
+    a.block(b,0,centre,-.039,artH*3+.091,artH+.047,.052,nordveltLinen);
+    nordveltMark(mill.print,a,b,0,centre,-.069,artH*3,artH);
   } else if (s.id === paulierUnit) {
     paulierFace(a,s,mill,y,lh,cap);
   } else if (mill.print.hasSuppliedSign(s.id)) {
@@ -514,6 +521,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       for (const k of [-1,1]) a.block(b,k*span*.348,upper-.170,sign*.126,span*.187,.027,.021,thermalRed);
       continue;
     }
+    if (s.id===tamotrekUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.39,sign>0)) continue;
     if ((s.id===blokoniqUnit || s.id===balimiuUnit) &&
         mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.39,sign>0)) continue;
     if (s.id===norikasaUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.398,sign>0)) {
@@ -581,6 +589,7 @@ function streetWindow(a: Atelier, s: Space, st: Scheme, d: Deck, mill: Mill, fin
     a.block(outside, k * (span * 0.5 - 0.18), y + 1.96, -0.065, 0.031, 3.69, 0.046, st.lamp);
   }
   if (!fine) return;
+  if (s.id === mavemontUnit) return mavemontStreetPanels(a,outside,y,span,mill);
   const n = span > 7 ? 3 : 1;
   for (let i = 0; i < n; i++) {
     const u = ((i - (n - 1) / 2) * span) / 3.2;

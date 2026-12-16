@@ -5,6 +5,7 @@ import { azukiSoraFace, azukiSoraMenuBkg, azukiSoraPans, azukiSoraUnit } from '.
 import { annomCafeUnit, annomCounter, annomCup, annomMenu } from './annom';
 import { lowlandsBarTrim, lowlandsBarWood, lowlandsChair, lowlandsCounter, lowlandsCup, lowlandsMenu, lowlandsUnit } from './lowlands';
 import { starducksMenu, starducksUnit } from './starducks';
+import { ioriTile, ioriWood, katsuIoriBackbar, katsuIoriPendant, katsuIoriTray, katsuIoriUnit } from './katsuIori';
 import {
   Atelier,
   axis,
@@ -232,7 +233,11 @@ function plates(c: Joinery, i: Item) {
     }
   }
   const service = round || s.use === 'bakery' ? 2 : s.use === 'noodles' ? 0 : s.use === 'sushi' ? 1 : dark ? 3 : 4;
-  if (trufavo) {
+  if (s.id===katsuIoriUnit) {
+    const style=i.number%2;
+    c.put('KATSU IORI panko tray '+style,kit=>katsuIoriTray(kit,style),table,-.347,y+.793,-.062,1,1,1,Math.PI);
+    c.put('KATSU IORI panko tray '+(1-style),kit=>katsuIoriTray(kit,1-style),table,.347,y+.793,-.038,1,1,1,.05);
+  } else if (trufavo) {
     const edit=i.number%3;
     c.put('TRUFAVO pasta service '+edit,(kit)=>trufavoTableSet(kit,edit),table,0,y+.793,0);
   } else if (skiff) {
@@ -272,6 +277,7 @@ function plates(c: Joinery, i: Item) {
     a.round(x, y + (bottom + h) / 2, z, 0.011, h - bottom, black, 5);
     if(trufavo) trufavoPendant(a,table,y+bottom-.01);
     else if(skiff) skiffLantern(a,table,y+bottom-.01);
+    else if(s.id===katsuIoriUnit)katsuIoriPendant(a,table,y+bottom-.02);
     else {
       a.round(x, y + bottom + 0.077, z, 0.242, 0.18, st.trim, 12, 0.082);
       a.round(x, y + bottom - 0.02, z, 0.151, 0.058, light(0xffdf9f, 2.56), 11);
@@ -660,17 +666,17 @@ function barKit(c: Joinery, i: Item) {
   const top = wooden ? st.top : nickel;
   const height = y + 0.942;
   const slats = Math.max(3, Math.round(w / 0.653));
-  a.block(b, 0, y + 0.464, 0, w, 0.891, d - 0.055, pearlSteep ? pearlSteepWood : trufavo ? trufavoBackPlank : skiff ? skiffBackPlank : wooden ? walnut : steelPan);
+  a.block(b, 0, y + 0.464, 0, w, 0.891, d - 0.055, pearlSteep ? pearlSteepWood : trufavo ? trufavoBackPlank : skiff ? skiffBackPlank : s.id===katsuIoriUnit ? ioriWood : wooden ? walnut : steelPan);
   a.block(b, 0, height - 0.03, 0, w, 0.06, d, top);
   a.block(b, 0, y + 0.068, 0, w - 0.051, 0.132, d - 0.022, black);
-  a.block(b, 0, y + 1.643, d / 2 - 0.033, w, 1.449, 0.066, pearlSteep ? pearlSteepCream : trufavo ? trufavoBackTile : skiff ? skiffBackTile : sweet ? paint(0x245647, Finish.ceramic, 0.31) : tile);
+  a.block(b, 0, y + 1.643, d / 2 - 0.033, w, 1.449, 0.066, pearlSteep ? pearlSteepCream : trufavo ? trufavoBackTile : skiff ? skiffBackTile : s.id===katsuIoriUnit ? ioriTile : sweet ? paint(0x245647, Finish.ceramic, 0.31) : tile);
   const bulk = Math.min(c.soffit - y - 0.19, 3.42);
   a.block(b, 0, y + (bulk + 2.34) * 0.5, 0.071, w, bulk - 2.34, d - 0.236, st.cabinetry);
   a.block(b, 0, y + 2.317, 0.033, w, 0.046, d - 0.094, st.trim);
   a.block(b, 0, y + 2.273, -d * 0.306, w - 0.045, 0.034, 0.071, st.lamp);
   for (let j = 0; j < slats; j++) {
     const u = ((j - (slats - 1) * 0.5) * w) / slats;
-    a.block(b, u, y + 0.493, -d / 2 + 0.027, w / slats - 0.014, 0.711, 0.056, trufavo ? trufavoSeatWood : skiff ? skiffSeatWood : wooden ? st.cabinetry : nickel);
+    a.block(b, u, y + 0.493, -d / 2 + 0.027, w / slats - 0.014, 0.711, 0.056, trufavo ? trufavoSeatWood : skiff ? skiffSeatWood : s.id===katsuIoriUnit ? ioriWood : wooden ? st.cabinetry : nickel);
     a.block(b, u, y + 0.772, -d / 2 - 0.013, 0.243, 0.028, 0.041, steelPan);
     a.block(b, u, y + 0.689, -d / 2 - 0.005, w / slats - 0.033, 0.017, 0.013, steelPan);
   }
@@ -812,6 +818,8 @@ function barKit(c: Joinery, i: Item) {
     trufavoBackbar(c,i);
   } else if (skiff) {
     skiffBackbar(c,i);
+  } else if (s.id===katsuIoriUnit) {
+    katsuIoriBackbar(c,i);
   } else if (w > 3.23) {
     a.block(b, 0, y + 2.774, -d * 0.47, w - 0.091, 0.924, 0.131, st.fascia);
     c.mill.print.sign(

@@ -1,10 +1,13 @@
 import { Group, Mesh, ShaderMaterial } from 'three';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { Atelier } from './atelier';
+import { casework, type Joinery } from './casework';
 import { cnjTray, cnjUnit } from './cnj';
 import { furnish } from './fit';
 import { LEVELS } from './plan';
 import { programme } from './programme';
+import { interiorScheme } from './shopStyles';
+import type { Mill } from './studio';
 
 it('fits CNJ in SAO without replacing the L2 café or the B1 jewelry island', () => {
   const l2 = LEVELS.find(d => d.label === 'L2')!;
@@ -42,4 +45,35 @@ it('fits CNJ in SAO without replacing the L2 café or the B1 jewelry island', ()
   } finally {
     material.dispose();
   }
+});
+
+it('reuses the CNJ artwork on exactly the existing SAO mini-campaign without affecting next-door SJG',()=>{
+  const level=LEVELS.find(d=>d.label==='L2')!;
+  const rooms=programme(level).map(furnish);
+  const room=rooms.find(r=>r.s.id===cnjUnit)!;
+  const checkout=room.items.filter(i=>i.kind==='cash');
+  expect(checkout).toHaveLength(1);
+  const i=checkout[0]!;
+  expect(i.b.width).toBeCloseTo(1.8,6);
+  expect(i.depth).toBeCloseTo(.79,6);
+  const print={cnjPlaque:vi.fn((..._args:unknown[])=>{}),poster:vi.fn((..._args:unknown[])=>{})};
+  const mill={print} as unknown as Mill, put=vi.fn<Joinery['put']>();
+  const a=new Atelier(),ctx={a,y:level.y,soffit:level.soffit,s:room.s,st:interiorScheme(room.s),put,mill};
+  expect(ctx.st.print).toBe(1); // MÉRIDIEN from the generic atlas, suppressed only at this checkout.
+  casework(ctx,room,i);
+  expect(print.poster).not.toHaveBeenCalled();
+  expect(print.cnjPlaque).toHaveBeenCalledTimes(1);
+  expect(print.cnjPlaque).toHaveBeenCalledWith(a,i.b,-i.b.width*.37,level.y+1.165,-.175,.192);
+  // Original art measured 76:70. Leave it within the original 215×312mm print window.
+  expect(.192*76/70).toBeLessThan(.215);
+  expect(.192).toBeLessThan(.312);
+
+  const next=rooms.find(r=>r.s.id==='L2-33')!;
+  const control=next.items.find(x=>x.kind==='cash')!;
+  const nextCtx={...ctx,a:new Atelier(),s:next.s,st:interiorScheme(next.s)};
+  casework(nextCtx,next,control);
+  expect(print.cnjPlaque).toHaveBeenCalledTimes(1);
+  expect(print.poster).toHaveBeenCalledTimes(1);
+  expect(print.poster).toHaveBeenCalledWith(nextCtx.a,control.b,-control.b.width*.37,
+    level.y+1.165,-.175,.215,.312,nextCtx.st.print);
 });

@@ -1,5 +1,7 @@
+import { nordveltLinen, nordveltMark, nordveltUnit } from './nordvelt';
 import { isModernistaUnit, modernistaCheckout, modernistaFeature, modernistaRail, modernistaStock, recherieModel } from './modernista';
 import { mirrorCrateCheckout, mirrorCrateIsland, mirrorCrateUnit, mirrorCrateWall } from './mirrorCrate';
+import { mavemontCheckout, mavemontItem, mavemontUnit } from './mavemont';
 import { torenCounter, torenPanel, torenNoirUnit } from './torenNoir';
 import { evorianCabinet, evorianScreen, evorianUnit } from './evorian';
 import { esselyraCounter, esselyraPanel, esselyraUnit } from './esselyra';
@@ -21,6 +23,7 @@ import { annomMarketUnit, annomSectionStock, annomShelf } from './annom';
 import { finchProxy, finchSales, finchTill, finchUnit, finchWall, finchWindow } from './atelierFinch';
 import { g2foldPlinth, g2foldRail, g2foldTill, g2foldUnit, g2foldWall, g2foldWindow } from './g2fold';
 import { skiffHost, skiffUnit } from './skiffSiam';
+import { katsuIoriHost, katsuIoriUnit } from './katsuIori';
 import { trufavoHost, trufavoUnit } from './trufavo';
 import { chilvanaItem, chilvanaTill, chilvanaUnit } from './chilvana';
 import { mianvellItem, mianvellTill, mianvellUnit } from './mianvell';
@@ -37,7 +40,7 @@ import {
   crystalEdge, crystalGlass, crystalInk, crystalLamp, crystalPad, crystalSilver,
   swarovitCaseFace, swarovitStock, swarovitUnit,
 } from './swarovit';
-import { cnjCaseFace, cnjStock, cnjUnit, cnjWallSign } from './cnj';
+import { cnjCaseFace, cnjLockup, cnjStock, cnjUnit, cnjWallSign } from './cnj';
 import { stylo, styloCasePlaque, styloStock } from './stylo';
 import { Atelier, black, Finish, glass, light, locate, paint, porcelain, steel } from './atelier';
 import { arcadeShelf, entryReturn, lobbyStock } from './arcade';
@@ -103,6 +106,7 @@ export function cashDesk(c: Joinery, i: Item) {
   a.block(b, 0, y + 0.89, -d / 2 + 0.006, w - 0.031, 0.028, 0.042, st.lamp);
   a.block(b, 0, y + 0.181, -d / 2 + 0.004, w - 0.041, 0.012, 0.024, st.trim);
   terminal(a, b, w * 0.13, y + 1.009, 0);
+  if (c.s.id===mavemontUnit) return mavemontCheckout(c,i);
   if (c.s.id === dsqubedUnit) {
     // Full-width checkout fascia, not another unrelated campaign easel.
     const h = .305, faceZ = -(d - .025) / 2;
@@ -126,6 +130,7 @@ export function cashDesk(c: Joinery, i: Item) {
   if (c.s.id === bosoundUnit) return bosoundTill(c,i);
   if (c.s.id === g2foldUnit) return g2foldTill(c,i);
   if (c.s.id === skiffUnit) return skiffHost(c,i);
+  if (c.s.id === katsuIoriUnit) return katsuIoriHost(c,i);
   if (c.s.id === trufavoUnit) return trufavoHost(c,i);
   if (w > 1.45) {
     const u = -w * 0.37;
@@ -137,6 +142,10 @@ export function cashDesk(c: Joinery, i: Item) {
       const width = Math.min(0.52, w * 0.26 - 0.05);
       a.block(b, u, y + 1.094, -0.16, width, 0.17, 0.025, board);
       c.mill.print[mark](a, b, u, y + 1.094, -0.178, (width - 0.032) / aspect);
+    } else if (id === nordveltUnit) {
+      // Rebrand the original checkout card rather than keeping unrelated campaign artwork.
+      a.block(b,u,y+1.165,-.16,.25,.334,.025,nordveltLinen);
+      nordveltMark(c.mill.print,a,b,u,y+1.165,-.175,.215,.113);
     } else if (id === 'B1-29' || id === xyzUnit) {
       // Keep the footwear counters and POS unchanged; only the old
       // campaign card becomes a low plaque in the same tabletop slot.
@@ -150,7 +159,12 @@ export function cashDesk(c: Joinery, i: Item) {
       c.mill.print.suppliedSign(id, a, b, u, y + 1.104, -0.175, 0.073);
     } else {
       a.block(b, u, y + 1.165, -0.16, 0.25, 0.334, 0.025, st.fascia);
-      c.mill.print.poster(a, b, u, y + 1.165, -0.175, 0.215, 0.312, st.print);
+      // SAO's register receives the existing L2 CNJ lockup, not the shared
+      // watch campaign. Leave the mounting plate, terminal and other tills alone.
+      if (id === cnjUnit) cnjLockup(a,b,u,y+1.165,-0.175,.192,c.mill);
+      else if (id === 'L1-04')
+        c.mill.print.hourGlancePoster(a,b,u,y+1.165,-.175,.215,.312);
+      else c.mill.print.poster(a, b, u, y + 1.165, -0.175, 0.215, 0.312, st.print);
     }
   }
 }
@@ -351,6 +365,10 @@ function propsWall(c: Joinery, item: Item) {
         c.mill.print.chanelleMark(a,p,0,g+.22,.107,Math.min(.59,(pw-.14)/1.25));
         c.mill.print.chanelleWord(a,p,0,g-.275,.106,Math.min(.151,(pw-.14)/7));
         c.mill.print.sign(a,p,0,g-.53,.105,pw-.15,.11,'THỬ HƯƠNG',0xe8d9c1,3,.50);
+      } else if (s.id === 'L1-04') {
+        // The owner already has a street version of this exact watch graphic.
+        // Apply it here without modifying the shared public gallery artwork.
+        c.mill.print.hourGlancePoster(a,p,0,y+h*.55,.109,pw-.052,h-.765);
       } else c.mill.print.poster(a, p, 0, y + h * 0.55, 0.109, pw - 0.052, h - 0.765, st.print);
       continue;
     }
@@ -773,6 +791,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
     if (i.kind==='rail') return g2foldRail(c,i);
     if (i.kind==='plinth') return g2foldPlinth(c,i);
   }
+  if (r.s.id===mavemontUnit && mavemontItem(c,i)) return;
   if (r.s.id===mianvellUnit && mianvellItem(c,i)) return;
   if (r.s.id===chilvanaUnit && chilvanaItem(c,i)) return;
   if (r.s.id===pleatKoviaUnit && pleatKoviaItem(c,i)) return;
