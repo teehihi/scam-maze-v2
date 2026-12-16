@@ -442,7 +442,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
   const catinat = s.id === 'B2-23';
   const fujiframe = s.id === 'L3-50';
   const halfHeight = catinat || hermoose || bearberry ? .302 : fujiframe ? .267 : .214;
-  a.block(b, 0, upper, 0, span, halfHeight * 2, 0.26, catinat ? catinatTeal : fujiframe ? plaster : hermoose ? hermooseCopper : st.fascia);
+  a.block(b, 0, upper, 0, span, halfHeight * 2, 0.26, s.id === 'L1-38' ? paint(0xa69b8d, Finish.enamel, .42) : catinat ? catinatTeal : fujiframe ? plaster : hermoose ? hermooseCopper : st.fascia);
   for (const sign of [-1, 1]) {
     if (bearberry) {
       mill.print.bearberryMark(a,b,-sign*.94,upper,sign*.137,.486,sign>0);
@@ -474,7 +474,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       }
       continue;
     }
-    if (['B1-12','B2-26','B2-43'].includes(s.id) && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.365,sign>0)) continue;
+    if (['B1-12','B2-26','B2-43','L1-38'].includes(s.id) && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,s.id==='L1-38'?.388:.365,sign>0)) continue;
     mill.print.sign(
       a,
       b,

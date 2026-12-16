@@ -256,7 +256,8 @@ export function beautyCounter(c: Joinery, item: Item) {
     for (const dy of [0.29, 0.694]) a.block(face, 0, y + dy, v + 0.014, w * 0.47, 0.011, 0.012, st.trim);
     if (s.id === 'L1-32') mill.print.hermoose(a,face,0,y+.493,v+.004,.34);
     else if (s.id === 'L1-35') mill.print.bearberryWord(a,face,0,y+.493,v+.004,Math.min(.17,w*.416/7.23));
-    else mill.print.sign(a, face, 0, y + 0.493, v + 0.004, w * 0.416, 0.239, s.name, st.logo, st.style, 0.795);
+    else if (!(s.id === 'L1-38' && mill.print.suppliedSign(s.id, a, face, 0, y + 0.493, v + 0.004, Math.min(.228,w*.43/3))))
+      mill.print.sign(a, face, 0, y + 0.493, v + 0.004, w * 0.416, 0.239, s.name, st.logo, st.style, 0.795);
   }
   const count = Math.floor((w - 0.154) / 0.81);
   const step = (w - 0.154) / count;
@@ -279,7 +280,7 @@ export function beautyCounter(c: Joinery, item: Item) {
       a.block(b, u, top + h / 2, rear, width, h, 0.189, st.fascia);
       a.block(b, u, top + h + 0.007, rear, width, 0.014, 0.193, st.trim);
       if (j % 3 === 1 || type === 3) {
-        mill.print.sign(
+        if (!(s.id === 'L1-38' && mill.print.suppliedSign(s.id,a,b,u,top+h*.53,rear-.096,Math.min(.105,(width-.079)/3)))) mill.print.sign(
           a,
           b,
           u,
@@ -358,7 +359,8 @@ export function beautyScreen(c: Joinery, item: Item) {
     else if (s.id === 'L1-35') {
       mill.print.bearberryMark(a,face,dx,y+1.77,v+.002,.48);
       mill.print.bearberryWord(a,face,dx,y+1.35,v+.002,Math.min(.18,(w-.22)/7.23));
-    } else mill.print.sign(a, face, dx, y + 1.694, v + 0.002, w * 0.432, 0.409, s.name, st.logo, 1, 1.32);
+    } else if (!(s.id === 'L1-38' && mill.print.suppliedSign(s.id,a,face,dx,y+1.694,v+.002,Math.min(.31,w*.432/3))))
+      mill.print.sign(a, face, dx, y + 1.694, v + 0.002, w * 0.432, 0.409, s.name, st.logo, 1, 1.32);
     const mark = s.use === 'cosmetics' ? 'C O U L E U R' : 'P A R F U M';
     if (s.id !== 'L1-35') mill.print.sign(a, face, dx, y + 1.458, v + 0.004, w * 0.412, 0.121, mark, 0xf6d8b2, 0, 0.79);
     a.block(face, dx, y + 1.214, v + 0.005, 0.554, 0.013, 0.009, gold);

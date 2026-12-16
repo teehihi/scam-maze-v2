@@ -161,6 +161,12 @@ it('keeps both established uses when renaming fragrance and denim signage', () =
   }
 });
 
+it('keeps the original L1 skincare counter and fitted geometry when applying the La Prélune sign', () => {
+  const counter = programme(LEVELS[2]).find(s => s.id === 'L1-38')!;
+  expect(counter).toMatchObject({name:'NÉN',displayName:'LA PRÉLUNE',use:'cosmetics'});
+  expect(furnish(counter).items).toEqual(furnish({...counter,displayName:counter.name}).items);
+});
+
 it('fits the three Lê Lợi fragrance and beauty signs without changing their fitting seeds', () => {
   const row = programme(LEVELS[2]).filter((s) => ['L1-05', 'L1-06', 'L1-07'].includes(s.id));
   expect(row.map(({name, displayName, use}) => [name, displayName, use])).toEqual([

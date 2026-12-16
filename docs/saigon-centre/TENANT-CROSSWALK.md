@@ -273,3 +273,7 @@ Three original ImageGen signs use existing fascia faces. Preserve the pantry she
 | L2-35 XANH | DSQUBED2 | [Dsquared2 Saigon Centre distributor](https://www.maisononline.vn/blogs/news/dsquared2-the-new-spot-to-define-your-edge). Denim bay in the Zone A jewelry-facing group beside CNJ. |
 
 Preserve both existing uses, placements and fitted objects. Assign original ImageGen marks only to the confirmed shops.
+
+## L1 skincare island
+
+L1-38 NÉN uses **LA PRÉLUNE**, an original ImageGen identity inspired by [La Prairie’s Takashimaya L1 counter](https://takashimaya-vn.com/en/from-switzerland-to-the-world/) and the [counter photographs](https://www.luxasia.com/wp-content/uploads/2024/06/La-Prairie-launches-in-Vietnam-BW-Confidential.pdf#page=2). The photos of the installed counter anchor the warm metallic fascia and a cobalt detail; the original crescent-and-pearl device distinguishes this fictional mark. Only the two faces of the existing suspended fascia, its visible finish, and the matching fitted counter labels change. Counter positions, display fixtures and circulation stay as fitted.
