@@ -2,6 +2,7 @@
 // programme name and legacy variant seed still drive the original fit-out.
 export const storefrontAliases: Readonly<Record<string, string>> = {
   'L2-53': 'THE BOTANY ROOM',
+  'L2-45': 'MARLOW JUNCTION',
   'B1-04': 'CHILVANA',
   'B1-05': 'KITTY KENSINGTON',
   'B1-06': 'RECHÉRIE',
@@ -16,6 +17,7 @@ export const storefrontAliases: Readonly<Record<string, string>> = {
   'L1-39': 'ARMANNO PARFUM',
   'L1-40': 'PENWICK & ROWE',
   'L1-42': 'ESSELYRA',
+  'L1-44': 'MAISON VERACIEL',
   'L1-16': 'DIPTIC',
   'L2-15': 'ATELIER FINCH',
   'L2-16': 'PLEAT KOVIA',
@@ -146,6 +148,7 @@ export const storefrontAliases: Readonly<Record<string, string>> = {
   'B2-05': 'BASKIN RABBITS',
   'B2-06': 'BEARD MAMA’S',
   'B2-23': 'CATINAT',
+  'B2-24': 'KISARAGI SWEETS',
   'B2-25': 'SAOBITE',
   'L1-03': 'LOUIS VUITUOI',
   'L1-08': 'COUCH',
@@ -165,6 +168,7 @@ export const storefrontAliases: Readonly<Record<string, string>> = {
   'L3-38': 'BASICS',
   'L3-44': 'LEAFY’S',
   'L3-50': 'FUJIFRAME',
+  'L3-51': 'STANVEIL',
   // This is only the branded entrance within the contiguous NẾP hall.
   'L4-10': 'NẾP (UNICOOL)',
   'L4-14': 'SAHARA',

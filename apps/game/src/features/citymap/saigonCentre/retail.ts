@@ -1,3 +1,4 @@
+import { marlowScreenMarks, marlowUnit } from './marlowJunction';
 import { teaBoutiqueItem, teaBoutiqueUnit } from './teaWorthGoldBoutique';
 import { traVangBackbar, traVangDisplay, traVangTable, traVangUnit } from './traVang';
 import { galleryLife } from './b2Life';
@@ -138,7 +139,10 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
         if(s.id===waveUnit) waveProxy(a,item,d.y);
         else if (s.id === 'L4-14' && (item.kind === 'wall' || item.kind === 'cabinet'))
           distantBooks(a, item, d.y);
-        else proxyCase(a, item, d.y, st, room);
+        else {
+          proxyCase(a, item, d.y, st, room);
+          if (s.id === marlowUnit && item.kind === 'screen') marlowScreenMarks(a, item, d.y, mill.print);
+        }
         continue;
       }
       a.shade(item.b, 0, d.y + 0.016, 0, item.b.width + 0.84, item.depth + 0.76, 0.38);

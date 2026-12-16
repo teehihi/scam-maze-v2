@@ -5,6 +5,7 @@ import { yamareiItem, yamareiUnit } from './yamareiKeys';
 import { inningItem, inningUnit } from './urbanInning';
 import { wilvexItem, wilvexUnit } from './wilvexTennis';
 import { familyPairItem } from './blokoniqBalimiu';
+import { stanveilItem } from './stanveil';
 import { Atelier, axis, black, brass, Finish, light, paint, porcelain, steel, veneer } from './atelier';
 import { casework, type Joinery } from './casework';
 import { familySet, type FamilySet } from './familyGoods';
@@ -438,6 +439,7 @@ export function familyCase(c: Joinery, r: Room, i: Item) {
   if (r.s.id===yamareiUnit && yamareiItem(c,i)) return;
   if (r.s.id === inningUnit && inningItem(c,i)) return;
   if (r.s.id === wilvexUnit && wilvexItem(c,i)) return;
+  if (stanveilItem(c,i)) return;
   if (r.s.id===norikasaUnit && i.kind==='cabinet') return norikasaCabinet(c,i);
   if (r.s.id===kivaferUnit && i.kind==='cabinet') return kivaferCabinet(c,i);
   if (r.s.id===hurovaUnit) {

@@ -1,3 +1,4 @@
+import { marlowScreenMarks, marlowShelf, marlowUnit } from './marlowJunction';
 import { leLoiPerfumePanel } from './leLoiPerfumePanels';
 import { kenzooCampaign, kenzooUnit } from './kenzooPrint';
 import { nordveltLinen, nordveltMark, nordveltUnit } from './nordvelt';
@@ -6,11 +7,13 @@ import { sunwinkCampaign, sunwinkStock, sunwinkUnit } from './sunwinkStudio';
 import { isModernistaUnit, modernistaCheckout, modernistaFeature, modernistaRail, modernistaStock, recherieModel } from './modernista';
 import { mirrorCrateCheckout, mirrorCrateIsland, mirrorCrateUnit, mirrorCrateWall } from './mirrorCrate';
 import { mavemontCheckout, mavemontItem, mavemontUnit } from './mavemont';
+import { veracielCounter, veracielUnit } from './maisonVeraciel';
 import { penwickCounter, penwickPanel, penwickRoweUnit } from './penwickRowe';
 import { crestvaneCounter, crestvaneUnit } from './crestvane';
 import { torenCounter, torenPanel, torenNoirUnit } from './torenNoir';
 import { evorianCabinet, evorianScreen, evorianUnit } from './evorian';
 import { loomfiveCabinet, loomfiveUnit } from './loomfive';
+import { kisaragiScreen, kisaragiUnit } from './kisaragi';
 import { esselyraCounter, esselyraPanel, esselyraUnit } from './esselyra';
 import { casiqoCounter, casiqoScreen, casiqoUnit } from './casiqo';
 import { armannoParfumSales, armannoParfumUnit } from './armannoParfum';
@@ -608,6 +611,7 @@ function displayCabinet(c: Joinery, item: Item) {
     for (const sign of [-1, 1]) {
       const p = rotated(b, 0, sign * d * 0.255, w, sign < 0 ? 0 : Math.PI);
       if(s.id===annomMarketUnit && k%4===0)annomSectionStock(c,p,h,w-.097,d*.49,Math.floor(k/4)%4,j);
+      else if (s.id === marlowUnit) marlowShelf(c, p, h, w - .097, d * .49, k, j, sign);
       else if(s.id===rivageUnit)rivageCabinetStock(c,p,h,w-.097,d*.49,s.variant+k+(sign<0?0:1),j);
       else if(s.id===alluverraUnit)alluverraShelf(c,p,h,w-.097,k,sign<0?0:1,j);
       else if(threadwing) threadwingShelf(c,p,h,w-.097,d*.49,s.variant+k+(sign<0?0:1),j);
@@ -885,6 +889,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (c.s.id === coSaiThanhUnit) return coSaiThanhSales(c, i);
       if (c.s.id === armannoParfumUnit && i.kind==='sales') return armannoParfumSales(c,i);
       if (c.s.id === esselyraUnit && i.kind==='sales') return esselyraCounter(c,i);
+      if (c.s.id === veracielUnit && i.kind==='sales') return veracielCounter(c,i);
       if (c.s.id === penwickRoweUnit && i.kind==='sales') return penwickCounter(c,i);
       if (c.s.id === crestvaneUnit && i.kind==='sales') return crestvaneCounter(c,i);
       if (c.s.id === torenNoirUnit && i.kind==='sales') return torenCounter(c,i);
@@ -900,6 +905,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
     case 'screen': {
       if (c.s.id === threadwingUnit) return threadwingScreen(c,i);
       if (c.s.id === coSaiThanhUnit) return coSaiThanhScreen(c, i);
+      if (c.s.id === kisaragiUnit) return kisaragiScreen(c,i);
       if (c.s.id === evorianUnit) return evorianScreen(c,i);
       if (c.s.id === alluverraUnit) return alluverraScreen(c, i);
       if(c.s.id===lowlandsUnit)return lowlandsFence(a,i,y,true);
@@ -912,6 +918,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       const catinat = c.s.id === 'B2-23';
       const screen = catinat ? paint(0x123e40, Finish.enamel, .47) : st.fascia;
       a.block(b, 0, y + 1.07, 0, b.width, 2.14, d, screen);
+      if (c.s.id === marlowUnit) marlowScreenMarks(a, i, y, c.mill.print);
       for (const k of [-1, 1]) {
         const pos = (d * 0.5 + 0.009) * k;
         if (catinat) {
@@ -921,7 +928,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
         } else if (c.s.id === stylo.unit) {
           c.mill.print.sign(a,b,0,y+1.40,pos,b.width-.12,.235,stylo.name,0xffefd9,1,.66,k>0);
           c.mill.print.sign(a,b,0,y+1.02,pos,b.width-.18,.133,'BẠC & PHỤ KIỆN',0xffefd9,3,.50,k>0);
-        } else beautyCampaign(c, b, 0, y + 1.27, pos, Math.min(b.width - 0.03, 1.153), 1.651, k > 0);
+        } else if (c.s.id !== marlowUnit) beautyCampaign(c, b, 0, y + 1.27, pos, Math.min(b.width - 0.03, 1.153), 1.651, k > 0);
         for (const j of [-1, 1]) a.block(b, j * (b.width / 2 - 0.061), y + 1.06, pos, 0.032, 2.09, 0.021, st.lamp);
       }
       return;

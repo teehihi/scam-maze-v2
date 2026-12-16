@@ -37,6 +37,7 @@ import { restaurantHead, restaurantWindow, restaurantSoffit } from './diningFron
 import { marketFront } from './diningMarket';
 import { teaCeiling } from './teaShop';
 import { esselyraUnit } from './esselyra';
+import { veracielUnit } from './maisonVeraciel';
 import { penwickRoweUnit } from './penwickRowe';
 import { crestvaneUnit } from './crestvane';
 import { torenNoirUnit } from './torenNoir';
@@ -54,6 +55,7 @@ import type { Space } from './programme';
 import { interiorScheme, type Scheme } from './shopStyles';
 import { norikasaUnit } from './norikasa';
 import { balimiuUnit, blokoniqUnit } from './blokoniqBalimiu';
+import { stanveilUnit } from './stanveil';
 import { tamotrekUnit } from './tamotrek';
 import { kivaferUnit } from './kivafer';
 import { jenPelloUnit } from './jenPello';
@@ -507,6 +509,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       a.block(b,0,upper-halfHeight+.034,sign*.131,span-.065,.043,.031,fujiframeInk);
       continue;
     }
+    if (s.id===stanveilUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.39,sign>0)) continue;
     if (catinat) {
       mill.print.catinat(a,b,0,upper,sign*.137,.56,sign>0);
       // Ribbed wood arches sit within the existing suspended fascia footprint.
@@ -546,6 +549,10 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
     if (s.id===clefUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.395,sign>0)) continue;
     if (s.id===armannoParfumUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.402,sign>0)) continue;
     if (s.id===esselyraUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.394,sign>0)) continue;
+    if (s.id===veracielUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.405,sign>0)) {
+      for (const k of [-1,1]) a.block(b,k*span*.323,upper-.163,sign*.126,span*.151,.018,.023,st.trim);
+      continue;
+    }
     if (s.id===penwickRoweUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.398,sign>0)) continue;
     if (s.id===crestvaneUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.399,sign>0)) {
       for (const k of [-1,1]) a.block(b,k*span*.295,upper-.142,sign*.123,span*.172,.015,.022,st.trim);

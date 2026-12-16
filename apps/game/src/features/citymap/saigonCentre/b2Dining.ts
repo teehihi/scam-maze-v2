@@ -1,5 +1,6 @@
 import { pearlSteepBerry, pearlSteepBrewer, pearlSteepCream, pearlSteepMenu, pearlSteepName, pearlSteepTray, pearlSteepUnit, pearlSteepWood } from './pearlSteep';
 import { saobiteGold, saobiteInk, saobiteName, saobiteTray, saobiteUnit, saobiteYellow } from './saobite';
+import { kisaragiName, kisaragiTray, kisaragiUnit } from './kisaragi';
 import { chatefraisBackbar, chatefraisService, chatefraisTray, chatefraisUnit } from './chatefrais';
 import { azukiSoraFace, azukiSoraMenuBkg, azukiSoraPans, azukiSoraUnit } from './azukiSora';
 import { annomCafeUnit, annomCounter, annomCup, annomMenu } from './annom';
@@ -414,7 +415,7 @@ function displayFood(c: Joinery, i: Item) {
     { b, depth: d } = i,
     w = b.width;
   if (w < 1.45) return cashDesk(c, i);
-  const azuki = s.id === azukiSoraUnit;
+  const azuki = s.id === azukiSoraUnit, kisaragi=s.id===kisaragiUnit;
   const pastry = s.use === 'dessert' || s.use === 'bakery' || s.use === 'cafe';
   const rice = s.use === 'dining' || s.use === 'grill' || s.use === 'noodles';
   const h = pastry ? 0.757 : 0.922;
@@ -431,7 +432,7 @@ function displayFood(c: Joinery, i: Item) {
   a.block(b, 0, y + h - 0.041, -d * 0.5 + 0.006, w - 0.042, 0.031, 0.041, st.lamp);
   const edge = -d * 0.5 - 0.011;
   const slats = Math.min(90, Math.round(w / 0.094));
-  if (beard || azuki) {
+  if (beard || azuki || kisaragi) {
     a.face(b,0,y+h*0.5+0.038,edge,w-0.137,h-0.29,face);
   } else if (lowlands || s.variant % 3 !== 1) {
     for (let j = 0; j < slats; j++) {
@@ -488,8 +489,8 @@ function displayFood(c: Joinery, i: Item) {
     c.mill.print.catinat(a,b,0,y+h*.535,edge-.068,.369);
   } else {
     a.block(b, 0, y + h * 0.535, edge - 0.037, mark, 0.364, 0.051, pearlSteep ? pearlSteepBerry : st.fascia);
-    if (!((s.id==='B2-27' || azuki || saobite || pearlSteep) && c.mill.print.suppliedSign(s.id,a,b,0,y+h*.537,edge-.068,Math.min(.32,(mark-.12)/3))))
-      c.mill.print.sign(a,b,0,y+h*.537,edge-.068,mark-.131,.247,pearlSteep ? pearlSteepName : saobite ? saobiteName : b2FixtureBrand(s.id,s.name,'counter'),
+    if (!((s.id==='B2-27' || azuki || saobite || pearlSteep || kisaragi) && c.mill.print.suppliedSign(s.id,a,b,0,y+h*.537,edge-.068,Math.min(.32,(mark-.12)/3))))
+      c.mill.print.sign(a,b,0,y+h*.537,edge-.068,mark-.131,.247,pearlSteep ? pearlSteepName : saobite ? saobiteName : kisaragi ? kisaragiName : b2FixtureBrand(s.id,s.name,'counter'),
         pearlSteep ? 0xfff0d3 : saobite ? saobiteInk : st.logo,st.style,.92);
   }
   const caseSize = Math.min(w - 1.35, 6.4);
@@ -514,6 +515,12 @@ function displayFood(c: Joinery, i: Item) {
         const flavor = j % 3;
         c.put('PEARL STEEP tea sample '+flavor,kit=>pearlSteepTray(kit,flavor),
           b,u+(j-(n-1)*.5)*step,base+.023,v+depth*.51,Math.min(1,step),1,Math.min(1,depth/.48));
+        continue;
+      }
+      if (kisaragi) {
+        const pick=t*2+(j+i.number)%2;
+        c.put('KISARAGI SWEETS wagashi shelf '+pick,kit=>kisaragiTray(kit,pick),
+          b,u+(j-(n-1)*.5)*step,base+.023,v+depth*.51,Math.min(1.04,step),1,Math.min(1,depth/.47));
         continue;
       }
       if (saobite) {
