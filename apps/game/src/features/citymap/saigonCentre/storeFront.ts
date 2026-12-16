@@ -30,6 +30,7 @@ import { bookHead, bookCeiling } from './bookShop';
 import { restaurantHead, restaurantWindow, restaurantSoffit } from './diningFront';
 import { marketFront } from './diningMarket';
 import { teaCeiling } from './teaShop';
+import { paulierCeiling, paulierFace, paulierUnit } from './paulier';
 import { teaBoutiqueUnit } from './teaWorthGoldBoutique';
 import { alluverraUnit } from './alluverraCacao';
 import { moriyuzuCanopy, moriyuzuFascia, moriyuzuUnit } from './moriyuzu';
@@ -204,6 +205,8 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
     mill.print.suppliedSign(s.id,a,b,u,centre,-.058,artH);
   } else if (s.id === moriyuzuUnit) {
     moriyuzuFascia(a,s,mill,y,lh,cap);
+  } else if (s.id === paulierUnit) {
+    paulierFace(a,s,mill,y,lh,cap);
   } else if (mill.print.hasSuppliedSign(s.id)) {
     const centre = y+lh+cap*.51, artH = Math.min(.72,cap*.82,w*.22);
     a.block(b,0,centre,-.039,artH*3+.091,artH+.047,.052,head);
@@ -661,6 +664,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
   if (!open) {
     a.block(b, 0, d.soffit - 0.049, depth * 0.5, w - 0.17, 0.092, depth - 0.27, st.ceiling);
     if (s.id === dsqubedUnit) return dsqubedTracks(a, d, b, depth);
+    if (s.id === paulierUnit) paulierCeiling(a,s,y,d.soffit);
     if (s.id === moriyuzuUnit) moriyuzuCanopy(a,s,y,d.soffit);
     if (isCapsuleUnit(s.id)) capsuleFinishes(a,s,y,d.soffit);
     a.block(b, 0, d.soffit - 0.127, 0.728, w - 0.56, 0.029, 0.064, st.lamp);

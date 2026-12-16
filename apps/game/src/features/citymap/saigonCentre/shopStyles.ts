@@ -10,7 +10,9 @@ import { sorinScheme, sorinUnit } from './sushiSorin';
 import { asanomoriScheme, asanomoriUnit } from './asanomori';
 import { teaBoutiqueScheme, teaBoutiqueUnit } from './teaWorthGoldBoutique';
 import { alluverraScheme, alluverraUnit } from './alluverraCacao';
+import { paulierScheme, paulierUnit } from './paulier';
 import { traVangScheme, traVangUnit } from './traVang';
+import { finchScheme, finchUnit } from './atelierFinch';
 import { rivageScheme, rivageUnit } from './rivageTravel';
 import { homeEditorialScheme, isHomeEditorial } from './homeEditorial';
 import { kittyScheme, kittyUnit } from './kittyKensington';
@@ -99,6 +101,8 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
   if (id === asanomoriUnit) return asanomoriScheme(s);
   if (id === teaBoutiqueUnit) return teaBoutiqueScheme(s);
   if (id === alluverraUnit) return alluverraScheme(s);
+  if (id === paulierUnit) return paulierScheme(s);
+  if (id === finchUnit) return finchScheme(s);
   if (id === traVangUnit) return traVangScheme(s);
   if (id === sorinUnit) return sorinScheme(s);
   if (id === moriyuzuUnit) return moriyuzuScheme(s);

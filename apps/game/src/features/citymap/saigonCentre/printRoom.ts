@@ -14,6 +14,7 @@ import azukiSoraMenuArt from './art/azuki-sora-b2-19-menu.png';
 import laPreluneArt from './art/lot20-l1-38.png';
 import dipticArt from './art/lot18-l1-16.png';
 import dsqubedArt from './art/lot18-l2-35.png';
+import atelierFinchArt from './art/atelier-finch-l2-15.png';
 import irvishArt from './art/verified-b2-43.png';
 import alluverraArt from './art/alluverra-cacao-b2-22.png';
 import royalCrumbArt from './art/verified-b2-26.png';
@@ -104,6 +105,7 @@ import catinatArt from './art/catinat-v3.png';
 import lacrocsArt from './art/lacrocs-v3.png';
 import leafysArt from './art/leafys-v3.png';
 import joMelonArt from './art/jo-melon-v3.png';
+import paulierArt from './art/paulier-l2-04.png';
 import fujiframeArt from './art/fujiframe-v3.png';
 import longjumpArt from './art/longjump-v3.png';
 import caratierArt from './art/caratier-v3.png';
@@ -337,6 +339,7 @@ export function makePrintRoom(){
     'B2-19':logo(azukiSoraArt,'AZUKI SORA',[1400,2224,360,120],[0,0,2172,724],'none',.60),
     'L1-38':logo(laPreluneArt,'LA PRÉLUNE',[382,3842,126,42],[0,0,2172,724],'none',.26),
     'L1-16':logo(dipticArt,'DIPTIC',[1710,3506,126,42],[0,0,2172,724],'none',.46),
+    'L2-15':logo(atelierFinchArt,'ATELIER FINCH',[384,3948,132,44],[0,0,2172,724],'none',.47),
     'L2-35':logo(dsqubedArt,'DSQUBED2',[1842,3506,126,42],[0,0,2172,724],'none',.46),
     'B2-43':logo(irvishArt,'IRVISH',[1842,3410,126,42],[0,0,2172,724],'none',.46),
     'B2-22':logo(alluverraArt,'ALLUVERRA CACAO',[564,2676,132,44],[0,0,2172,724],'none',.42),
@@ -378,6 +381,7 @@ export function makePrintRoom(){
     'L2-40':logo(lot11L240,'',[1296,3940,216,72],[0,0,2172,724],'none',.67),
     'L2-02':logo(lot10L202,'',[528,3858,216,72],[0,0,2172,724],'none',.67),
     'L2-03':logo(lot10L203,'',[784,3858,216,72],[0,0,2172,724],'none',.67),
+    'L2-04':logo(paulierArt,'PAULIER',[980,2628,120,40],[0,0,2172,724],'none',.65),
     'L2-05':logo(lot10L205,'',[1040,3858,216,72],[0,0,2172,724],'none',.67),
     'L2-22':logo(lot10L222,'',[1296,3858,216,72],[0,0,2170,725],'none',.67),
     'L2-33':logo(lot10L233,'',[1552,3858,216,72],[0,0,2172,724],'none',.67),

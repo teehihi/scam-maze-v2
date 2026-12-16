@@ -11,6 +11,7 @@ import { homeEditorialTill, isHomeEditorial } from './homeEditorial';
 import { kittyCheckout, kittyPlinth, kittyUnit, kittyWall } from './kittyKensington';
 import { xyzFeature, xyzShoeWall, xyzUnit } from './xyzStage';
 import { annomMarketUnit, annomSectionStock, annomShelf } from './annom';
+import { finchProxy, finchSales, finchTill, finchUnit, finchWall, finchWindow } from './atelierFinch';
 import { alluverraScreen, alluverraShelf, alluverraUnit } from './alluverraCacao';
 import { lowlandsFence, lowlandsUnit } from './lowlands';
 import {
@@ -96,6 +97,7 @@ export function cashDesk(c: Joinery, i: Item) {
   if (isTravelBathUnit(c.s.id)) return travelBathCheckout(c, i, c.s.id);
   if (isWestFashionUnit(c.s.id)) return westFashionCheckout(c, i, c.s.id);
   if (isHomeEditorial(c.s.id)) return homeEditorialTill(c, i);
+  if (c.s.id === finchUnit) return finchTill(c, i);
   if (w > 1.45) {
     const u = -w * 0.37;
     const id = c.s.id;
@@ -632,6 +634,7 @@ export function proxyCase(a: Atelier, i: Item, y: number, st: Scheme, room: Room
   if (i.kind === 'cubicle' || i.kind === 'wash') return washroom(a, room, i, y);
   const { kind: k, b, depth: d } = i,
     w = b.width;
+  if (s.id === finchUnit && finchProxy(a,i,y,st)) return;
   if (k === 'sales' && beautyIsland(s) && w >= 2.7) return beautySilhouette(a, i, y, st);
   if (k === 'wall' && s.id === 'L2-25') return shoeArcade(a, i, y);
   if (k === 'wall' && entryReturn(s, b))
@@ -731,6 +734,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
     case 'rail':
       return rail(c, i);
     case 'wall':
+      if (c.s.id === finchUnit) return finchWall(c,i);
       if (c.s.id === kittyUnit && !facesVoid(i.b)) return kittyWall(c,i);
       if (c.s.id === mirrorCrateUnit && !facesVoid(i.b)) return mirrorCrateWall(c,i);
       if (entryReturn(c.s, i.b))
@@ -743,6 +747,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       return displayCabinet(c, i);
     case 'plinth':
     case 'sales':
+      if (c.s.id === finchUnit) return i.kind === 'plinth' ? finchWindow(c,i) : finchSales(c,i);
       if (c.s.id === kittyUnit) return kittyPlinth(c,i);
       if (c.s.id === mirrorCrateUnit) return mirrorCrateIsland(c,i);
       if (c.s.id === coSaiThanhUnit) return coSaiThanhSales(c, i);

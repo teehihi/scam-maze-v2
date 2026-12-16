@@ -87,7 +87,7 @@
 <circle cx="300.8" cy="728.6" r="11.2" fill="#ba7646"/>
 <text x="300.8" y="732.7" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">03</text>
 </g>
-<g><title>L2-04  BỘT MÌ  ·  cafe</title>
+<g><title>L2-04  PAULIER  ·  cafe</title>
 <polygon points="413.6,635.5 371.1,713.4 282.6,665.1 325.2,587.2" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="333.9,595.7 314.2,631.6 306.2,627.2 325.8,591.3" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="314.1,631.9 294.5,667.8 286.4,663.4 306,627.5" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -235,7 +235,7 @@
 <g><title>L2-14    ·  core</title>
 <polygon points="1074.8,482 951.9,482 951.9,405.7 1074.8,405.7" fill="#afa69a" fill-opacity="0.21" stroke="#afa69a" stroke-width="1.6"/>
 </g>
-<g><title>L2-15  MINA  ·  salon</title>
+<g><title>L2-15  ATELIER FINCH  ·  salon</title>
 <polygon points="1152.4,329.1 1152.4,190.9 1251.9,190.9 1251.9,329.1" fill="#c08997" fill-opacity="0.21" stroke="#c08997" stroke-width="1.6"/>
 <polygon points="1243,326.5 1243,282.4 1250.1,282.4 1250.1,326.5" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="1243,282 1243,238 1250.1,238 1250.1,282" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -852,7 +852,7 @@
 <text x="1482" y="451" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">03</text>
 <text x="1504" y="451" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">SANDRAW</text>
 <text x="1482" y="476" fill="#236458" font-size="11" font-weight="700" text-anchor="start">04</text>
-<text x="1504" y="476" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">BỘT MÌ</text>
+<text x="1504" y="476" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">PAULIER</text>
 <text x="1482" y="501" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">05</text>
 <text x="1504" y="501" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">LABEL LAG</text>
 <text x="1482" y="526" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">06</text>
@@ -870,7 +870,7 @@
 <text x="1482" y="676" fill="#906f44" font-size="11" font-weight="700" text-anchor="start">13</text>
 <text x="1504" y="676" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">WC</text>
 <text x="1482" y="701" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">15</text>
-<text x="1504" y="701" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">MINA</text>
+<text x="1504" y="701" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">ATELIER FINCH</text>
 <text x="1482" y="726" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">16</text>
 <text x="1504" y="726" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">DẢI</text>
 <text x="1482" y="751" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">17</text>

@@ -355,3 +355,13 @@ The [December Takashimaya B2 floor map](https://takashimaya-vn.com/wp-content/up
 | B2-22 GẤC | ALLUVERRA CACAO | [Takashimaya’s B2 gift event](https://takashimaya-vn.com/bo-suu-tap-qua-tet-cao-cap-tu-tttm-takashimaya/) and [Alluvia’s craft range](https://alluviachocolate.com/) support the Vietnamese cacao gift counter. The mark is original. Colorful paper-wrapped bars and boxed assortments distinguish it from ROYAL CRUMB and MAROO STATION; no exact fixture-photo claim. |
 
 Both existing islands and all public aisles remain in place.
+
+
+### L2 bakery café and styling salon
+
+| Game bay | Original identity | Branch evidence and fit |
+| --- | --- | --- |
+| L2-04 BỘT MÌ | PAULIER | [PAUL's Saigon Centre branch](https://www.paul-bakeries.com/stores/saigon_center), the [operator's December L2 plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/L2-100.jpg), and the [branch gallery](https://www.vinaspot.com/en/v/paul-vietnam-d1) support a French bakery café with plated pastries, breads and blue bistro seating by the diagonal apparel run. The game café is on the other side of the two apparel neighbours within its compressed arcade; it is not Armani Exchange's real lease L2-04. |
+| L2-15 MINA | ATELIER FINCH | [Atelier Fine's official branch and service details](https://atelierfine.vn/), [salon photographs](https://atelierfine.vn/img/img2.jpg), and [Takashimaya's salon page](https://takashimaya-vn.com/en/hair-salon-atelier-fine-tet-business-hour-annoucement/) support the service use and dark timber, full mirrors and individual styling seats. The game uses its appointed salon bay, not an exact copy of the real footprint. |
+
+Original logos and fitted merchandise make each space distinctive. The leases, entrances, aisles and neighbouring displays do not change.
