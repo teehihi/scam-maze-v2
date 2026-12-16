@@ -40,6 +40,7 @@ import { opticFront } from './optics';
 import { GROUND, type Deck } from './plan';
 import type { Space } from './programme';
 import { interiorScheme, type Scheme } from './shopStyles';
+import { norikasaUnit } from './norikasa';
 import { hasVanity, vanityFront } from './vanity';
 import type { Mill } from './studio';
 import { lowlandsFront, lowlandsUnit } from './lowlands';
@@ -484,6 +485,10 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
           a.block(b,offset+u,upper-.165+rise*.5,sign*.134,.056,rise+.055,.022,catinatOak);
         }
       }
+      continue;
+    }
+    if (s.id===norikasaUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.398,sign>0)) {
+      for (const k of [-1,1]) a.block(b,0,upper+k*.199,sign*.12,span-.101,.012,.023,st.trim);
       continue;
     }
     if (s.id===teaBoutiqueUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.396,sign>0)) continue;

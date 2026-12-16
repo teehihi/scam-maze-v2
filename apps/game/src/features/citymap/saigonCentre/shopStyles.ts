@@ -26,8 +26,10 @@ import { skiffScheme, skiffUnit } from './skiffSiam';
 import { chilvanaScheme, chilvanaUnit } from './chilvana';
 import { mianvellScheme, mianvellUnit } from './mianvell';
 import { pleatKoviaScheme, pleatKoviaUnit } from './pleatKovia';
+import { samsonivaScheme, samsonivaUnit } from './samsoniva';
 import { denyrkScheme, denyrkUnit } from './denyrk';
 import { rivageScheme, rivageUnit } from './rivageTravel';
+import { norikasaScheme, norikasaUnit } from './norikasa';
 import { homeEditorialScheme, isHomeEditorial } from './homeEditorial';
 import { kittyScheme, kittyUnit } from './kittyKensington';
 import { xyzScheme, xyzUnit } from './xyzStage';
@@ -126,6 +128,7 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
   if (id === mianvellUnit) return mianvellScheme(s);
   if (id === chilvanaUnit) return chilvanaScheme(s);
   if (id === pleatKoviaUnit) return pleatKoviaScheme(s);
+  if (id === samsonivaUnit) return samsonivaScheme(s);
   if (id === viveloraUnit) return viveloraScheme(s);
   if (id === g2foldUnit) return g2foldScheme(s);
   if (id === skiffUnit) return skiffScheme(s);
@@ -136,6 +139,7 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
   if (id === moriyuzuUnit) return moriyuzuScheme(s);
   if (id === kittyUnit) return kittyScheme(s);
   if (id === rivageUnit) return rivageScheme(s);
+  if (id===norikasaUnit) return norikasaScheme(s);
   if (isHomeEditorial(id)) return homeEditorialScheme(s,id);
   if (id === xyzUnit) return xyzScheme(s);
   if (id === starducksUnit) return starducksScheme(s);

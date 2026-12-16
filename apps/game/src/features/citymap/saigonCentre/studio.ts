@@ -63,7 +63,7 @@ export function makeStudio(){
   const sport=campaignLibrary(printTrack,'Saigon Centre • L3 track launch');
   const dining=campaignLibrary(printDining,'Saigon Centre • L5 menus and dish cards');
   const common={
-    uNoise:{value:grain},uType:{value:print.sheet},uOrigin:{value:new T.Vector3(ORIGIN_X,0,ORIGIN_Z)},
+    uNoise:{value:grain},uType:{value:print.sheet},uTenantArtwork:print.tenantArtwork,uOrigin:{value:new T.Vector3(ORIGIN_X,0,ORIGIN_Z)},
     uSun:{value:new T.Vector3(-.5,.79,.21)},uCloud:{value:0},uNight:{value:0},uTime:{value:0},uRain:{value:0},
     uHall:{value:null as T.DataTexture|null},
     uMirror:{value:null as T.Texture|null},uMirrorMatrix:{value:new T.Matrix4()},uReflect:{value:0},

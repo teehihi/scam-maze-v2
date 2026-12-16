@@ -443,3 +443,11 @@ The existing shop layouts, wall fixtures, display supports, tills and aisle stay
 | --- | --- | --- |
 | B1-04 GẤP | CHILVANA | The [mall's Chileno listing](https://shopping.saigoncentre.com.vn/vi/dang-dien-ra/chileno-ton-vinh-ve-dep-nguoi-phu-nu-viet) confirms the B1 branch. The [December operator plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/B1-100.jpg) separates Chileno B1-4A and Wink Perry B1-4B. The game's wide fashion unit and glazing remain original; the dress collection is a type match, not a reconstruction of either lease or a verified current storefront. |
 | L2-16 DẢI | PLEAT KOVIA | [Saigon Centre](https://shopping.saigoncentre.com.vn/en/store-directory/pleats-kora) and its [December plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/L2-100.jpg) put Pleats Kora at real L2-14 between Maestro and Chlo.D Kenneth. [Trang Tien Plaza](https://trangtienplaza.net/brand/pleats-kora/) identifies the distinctive pleats. The game analogue is on its same-floor fashion/service return; no exact neighbours, geometry, lease number or storefront photo claimed. |
+
+
+### L3 porcelain and L4 travel retail
+
+| Game bay | Installed identity | Evidence and retained fit |
+| --- | --- | --- |
+| L3-19 SỨ | NORIKASA | [Noritake](https://noritake.vn/pages/he-thong-cua-hang) lists the current L3 Takashimaya showroom. The [exact-branch launch](https://noritake.vn/blogs/tin-tuc-su-kien/noritake-vietnam-khai-truong-showroom-moi-tai-takashimaya-buoc-tien) shows porcelain table sets, tea service and gifts. The game's three original island cabinets preserve the compact layout; no claim of a replica of the real showroom or its fixtures. |
+| L4-21 LĂN | SAMSONIVA | [Saigon Centre](https://shopping.saigoncentre.com.vn/en/store-directory/samsonite) and [Samsonite Vietnam](https://samsonite-vietnam.com/pages/he-thong-cua-hang) independently list L4-01; their [current branch product promotion](https://shopping.saigoncentre.com.vn/en/happening/happy-holiday-upgrade-your-journey-with-samsonite) and [product literature](https://samsonite-vietnam.com/products/vali-keo-proxis) guide the molded-shell travel retail identity. Same-floor luggage use and public arcade are a placement analogue; no verified exact present storefront image or agreement of lease numbers. |

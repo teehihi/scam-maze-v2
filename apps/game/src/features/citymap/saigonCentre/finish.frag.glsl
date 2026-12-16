@@ -359,9 +359,9 @@ void main(){
     rgb*=1.-.8*lace;
     glow*=.63+.62*pow(abs(fract(uv.y*.397)-.5)*2.,2.)+uNight;
     bump=.002;
-  }else if(kind==9||kind==12){
+  }else if(kind==9||kind==12||kind==42){
     if(kind==12)uv.x=fract(uv.x+floor(uTime*.111)*.125);
-    vec4 type=texture2D(uType,uv);
+    vec4 type=kind==42?texture2D(uTenantArtwork,uv):texture2D(uType,uv);
     if(type.a<.38)discard;
     rgb*=pow(type.rgb,vec3(2.2));
     if(kind==12)glow*=1.15+.13*sin(uTime*.7);

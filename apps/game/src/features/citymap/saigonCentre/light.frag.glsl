@@ -8,6 +8,7 @@ uniform sampler2D uNoise;
 uniform sampler2D uHall;
 #endif
 uniform sampler2D uType;
+uniform sampler2D uTenantArtwork;
 uniform float uNight;
 uniform float uCloud;
 uniform float uRain;

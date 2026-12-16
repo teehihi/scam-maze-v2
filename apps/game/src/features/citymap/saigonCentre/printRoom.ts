@@ -37,6 +37,7 @@ import oniStripeArt from './art/photo-ref-l2-25.png';
 import tourlisterArt from './art/row-l3-l3-04.png';
 import carryArt from './art/row-l3-l3-05.png';
 import kookKronikArt from './art/kook-kronik-l3-07.png';
+import norikasaArt from './art/norikasa-l3-19.png';
 import koluverraArt from './art/koluverra-l3-06.png';
 import akemoriLinenArt from './art/akemori-linen-l3-09.png';
 import mujoltArt from './art/row-l3-l3-31.png';
@@ -44,6 +45,7 @@ import mianvellArt from './art/mianvell-l3-34.png';
 import hokavenArt from './art/hokaven-l3-33.png';
 import havaterraArt from './art/havaterra-l3-29.png';
 import pleatKoviaArt from './art/pleat-kovia-l2-16.png';
+import samsonivaArt from './art/samsoniva-l4-21.png';
 import burkenArt from './art/row-l3-l3-32.png';
 import somTamArt from './art/l5-corridor-l5-13.png';
 import diemTacArt from './art/l5-corridor-l5-15.png';
@@ -103,6 +105,7 @@ import lot02L419 from './art/lot02-l4-19-approved.png';
 import lot02L117 from './art/lot02-l1-17-approved.png';
 import lot02L123 from './art/lot02-l1-23-approved.png';
 import * as T from 'three';
+import { brandAtlasCell, brandAtlasHeight, brandAtlasWidth } from './brandAtlas';
 import breadbarkArt from './art/breadbark-approved.png';
 import miyumiArt from './art/miyumi-approved.png';
 import poulolArt from './art/poulol-approved.png';
@@ -148,6 +151,22 @@ export function makePrintRoom(){
   const sheet=new T.CanvasTexture(canvas);
   sheet.name='Saigon Centre • lettering';
   sheet.anisotropy=4;
+  // Keep existing window, campaign and signage UVs exact. Only new supplied art
+  // allocates the second page, and it shares the existing geometry batches.
+  const tenantArtwork={value:null as T.CanvasTexture|null};
+  let tenantCanvas:HTMLCanvasElement|undefined,tenantContext:CanvasRenderingContext2D|undefined;
+  function tenantPage(){
+    if(!tenantCanvas){
+      tenantCanvas=document.createElement('canvas');
+      tenantCanvas.width=brandAtlasWidth;tenantCanvas.height=brandAtlasHeight;
+      tenantContext=tenantCanvas.getContext('2d')!;
+      const t=new T.CanvasTexture(tenantCanvas);
+      t.name='Saigon Centre • additional shop artwork';
+      t.anisotropy=4;
+      tenantArtwork.value=t;
+    }
+    return {canvas:tenantCanvas,context:tenantContext!,texture:tenantArtwork.value!};
+  }
   const labels=new Map<string,RectUV>(),prints:RectUV[]=[];
   const uv=(x:number,y:number,w:number,h:number):RectUV=>
     [(x+1)/size,1-(y+h-1)/sheetHeight,(x+w-1)/size,1-(y+1)/sheetHeight];
@@ -272,35 +291,46 @@ export function makePrintRoom(){
   c.fillStyle='#fff3d5';type('É T É',170,397,212,48,1);
   c.restore();
   const logoImages: HTMLImageElement[]=[];
-  function logo(src:string,legend:string,rect:readonly [number,number,number,number],crop:readonly [number,number,number,number],inkFilter='none',glow=1.38,circular=false){
+  function logo(src:string,legend:string,rect:readonly [number,number,number,number],crop:readonly [number,number,number,number],inkFilter='none',glow=1.38,circular=false,extended=false){
     const [x,top,width,height]=rect;
-    const box=uv(...rect);
+    const box:RectUV=extended
+      ? [(x+1)/brandAtlasWidth,1-(top+height-1)/brandAtlasHeight,(x+width-1)/brandAtlasWidth,1-(top+1)/brandAtlasHeight]
+      : uv(...rect);
     let image: HTMLImageElement|undefined;
     return (a:Atelier,b:Bay,u:number,y:number,v:number,h:number,inside=false)=>{
       if(!image){
-        c.fillStyle='#fff3d5';
-        type(legend,x+width*.5,top+height*.5,width-12,Math.min(height*.7,45),3);
-        sheet.needsUpdate=true;
+        const target=extended?tenantPage():{context:c,texture:sheet};
+        const ink=target.context;
+        ink.fillStyle='#fff3d5';
+        if(extended){
+          ink.textAlign='center';ink.textBaseline='middle';
+          ink.font='700 '+Math.min(height*.7,45)+'px Arial, sans-serif';
+          ink.fillText(legend,x+width*.5,top+height*.5,width-12);
+        }else type(legend,x+width*.5,top+height*.5,width-12,Math.min(height*.7,45),3);
+        target.texture.needsUpdate=true;
         const pending=image=new Image();
         logoImages.push(pending);
         pending.onload=()=>{
           // Use the source crop supplied for each approved artwork.
-          c.clearRect(...rect);
-          c.save();
-          c.filter=inkFilter;
+          ink.clearRect(...rect);
+          ink.save();
+          ink.filter=inkFilter;
           if(circular){
-            c.beginPath();
-            c.arc(x+width*.5,top+height*.5,Math.min(width,height)*.5-.25,0,Math.PI*2);
-            c.clip();
+            ink.beginPath();
+            ink.arc(x+width*.5,top+height*.5,Math.min(width,height)*.5-.25,0,Math.PI*2);
+            ink.clip();
           }
-          c.drawImage(pending,...crop,...rect);
-          c.restore();
-          sheet.needsUpdate=true;
+          ink.drawImage(pending,...crop,...rect);
+          ink.restore();
+          target.texture.needsUpdate=true;
         };
         pending.src=src;
       }
-      a.face(b,u,y,v,h*width/height,h,paint(0xffffff,Finish.sign,.34,.04,glow),box,inside);
+      a.face(b,u,y,v,h*width/height,h,paint(0xffffff,extended?Finish.tenantArtwork:Finish.sign,.34,.04,glow),box,inside);
     };
+  }
+  function extraLogo(src:string,legend:string,slot:number,crop:readonly [number,number,number,number],glow=.62){
+    return logo(src,legend,brandAtlasCell(slot),crop,'none',glow,false,true);
   }
   const sahara=logo(saharaArt,'SAHARA',[12,1966,286,78],[72,128,1392,380]);
   const phucLuoi=logo(phucLuoiArt,'PHÚC LƯỜI',[12,1780,275,171],[66,132,1020,632]);
@@ -343,6 +373,7 @@ export function makePrintRoom(){
   // Each Azuki panel has its own padded atlas rectangle.
   const azukiSoraMenu = logo(azukiSoraMenuArt,'',[1588,2374,432,144],[0,0,2172,724],'none',.45);
   const suppliedSignArt:Partial<Record<string,ReturnType<typeof logo>>>={
+    'L3-19':extraLogo(norikasaArt,'NORIKASA',0,[0,0,2172,724],.59),
     'B1-06':logo(recherieArt,'RECHÉRIE',[16,2632,252,84],[0,0,2172,724],'none',.58),
     'B1-07':logo(petalWardrobeArt,'PETAL WARDROBE',[1476,2636,240,80],[0,0,2172,724],'none',.58),
     'B1-08':logo(jovenaraArt,'JOVENARA',[1118,2492,198,66],[0,0,2172,724],'none',.58),
@@ -444,6 +475,7 @@ export function makePrintRoom(){
     'L2-28':logo(lot02L228,'',[816,2996,360,120],[0,0,2172,724],'none',.67),
     'L2-27':logo(lot02L227,'',[1216,2996,360,120],[0,0,2172,724],'none',.67),
     'L4-18':logo(lot02L418,'',[1616,2996,360,120],[0,0,2172,724],'none',.67),
+    'L4-21':extraLogo(samsonivaArt,'SAMSONIVA',1,[0,0,2172,724],.62),
     'L4-19':logo(lot02L419,'',[16,3140,360,120],[0,0,2172,724],'none',.67),
     'L1-17':logo(lot02L117,'',[416,3140,360,120],[0,0,2172,724],'none',.67),
     'L1-23':logo(lot02L123,'',[816,3140,360,120],[0,0,2172,724],'none',.67),
@@ -506,6 +538,6 @@ export function makePrintRoom(){
     a.face(b,u,y-topH/2,v,w,h-topH,skin,uv(256,111,256,561));
     suppliedSign('L1-04',a,b,u,y+h/2-topH*.58,v-.004,Math.min(topH*.68,w*.268));
   }
-  return {sheet,label,sign,poster,hourGlancePoster,azukiSoraMenu,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,starducks,starducksMark,adistride,nyke,quackovski,annom,xyzGrandstep,lowlandsBadge,cnjPlaque,suppliedSign,hasSuppliedSign,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;}};
+  return {sheet,tenantArtwork,label,sign,poster,hourGlancePoster,azukiSoraMenu,portrait,sahara,phucLuoi,unicool,unicoolGarment,couch,beardMamas,bossy,bossyScreen,vuituoiWord,vuituoiMark,catinat,lacrocsWord,lacrocsMark,leafys,joMelon,longjump,fujiframe,caratier,hermoose,chanelleWord,chanelleMark,bearberryWord,bearberryMark,versnake,versnakeWord,baskinRabbits,basics,starducks,starducksMark,adistride,nyke,quackovski,annom,xyzGrandstep,lowlandsBadge,cnjPlaque,suppliedSign,hasSuppliedSign,prints,get used(){return labels.size;},dispose(){for(const image of logoImages)image.onload=null;sheet.dispose();canvas.width=canvas.height=1;tenantArtwork.value?.dispose();tenantArtwork.value=null;if(tenantCanvas)tenantCanvas.width=tenantCanvas.height=1;}};
 }
 export type PrintRoom=ReturnType<typeof makePrintRoom>;
