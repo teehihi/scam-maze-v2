@@ -1,3 +1,8 @@
+import somTamArt from './art/l5-corridor-l5-13.png';
+import diemTacArt from './art/l5-corridor-l5-15.png';
+import jinDinArt from './art/l5-corridor-l5-20.png';
+import yakinikuLiteArt from './art/l5-corridor-l5-22.png';
+import kangHoiArt from './art/l5-corridor-l5-24.png';
 import lot12L208 from './art/lot12-l2-08-approved.png';
 import occitrineArt from './art/beauty-l1-05.png';
 import xervoixArt from './art/beauty-l1-06.png';
@@ -286,6 +291,11 @@ export function makePrintRoom(){
   // Approved 3:1 panels share a padded band. Their source pixels are not redrawn.
   const cnjPlaque = logo(cnjPlaqueArt,'CNJ',[1296,4022,76,70],[350,350,552,516],'none',.36);
   const suppliedSignArt:Partial<Record<string,ReturnType<typeof logo>>>={
+    'L5-13':logo(somTamArt,'Som Tấm Thai',[1182,3410,126,42],[0,0,2172,724],'none',.52),
+    'L5-15':logo(diemTacArt,'Điểm Tức Tắc',[1314,3410,126,42],[0,0,2172,724],'none',.52),
+    'L5-20':logo(jinDinArt,'Jin Din Bun',[1446,3410,126,42],[0,0,2172,724],'none',.52),
+    'L5-22':logo(yakinikuLiteArt,'Yakiniku Lite',[1578,3410,126,42],[0,0,2172,724],'none',.52),
+    'L5-24':logo(kangHoiArt,'Kang Hơi',[1710,3410,126,42],[0,0,2172,724],'none',.52),
     'L1-05':logo(occitrineArt,'L’OCCITRINE',[1380,4022,162,54],[0,0,2172,724],'none',.32),
     'L1-06':logo(xervoixArt,'XERVOIX',[1552,4022,216,72],[0,0,2172,724],'none',.46),
     'L1-07':logo(elixelleArt,'ELIXELLE',[1808,4022,216,72],[0,0,2172,724],'none',.30),

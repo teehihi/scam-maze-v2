@@ -212,7 +212,7 @@
 <circle cx="1182.3" cy="592.4" r="11.2" fill="#236458"/>
 <text x="1182.3" y="596.5" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">12</text>
 </g>
-<g><title>L5-13  SẢ  ·  dining</title>
+<g><title>L5-13  Som Tấm Thai  ·  dining</title>
 <polygon points="745.3,675.1 745.3,532.9 830.7,532.9 830.7,675.1" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="819,671.8 819,604.1 828.2,604.1 828.2,671.8" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="819,603.9 819,536.2 828.2,536.2 828.2,603.9" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -322,7 +322,7 @@
 <circle cx="946.4" cy="604" r="11.2" fill="#236458"/>
 <text x="946.4" y="608.1" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">14</text>
 </g>
-<g><title>L5-15  TRE  ·  dining</title>
+<g><title>L5-15  Điểm Tức Tắc  ·  dining</title>
 <polygon points="498.4,620.7 648.1,620.7 648.1,711.6 498.4,711.6" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="501.7,699.9 573.1,699.9 573.1,709.1 501.7,709.1" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="573.4,699.9 644.8,699.9 644.8,709.1 573.4,709.1" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -368,7 +368,7 @@
 <circle cx="946.6" cy="700.8" r="11.2" fill="#236458"/>
 <text x="946.6" y="704.9" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">19</text>
 </g>
-<g><title>L5-20  HƯƠNG  ·  dining</title>
+<g><title>L5-20  Jin Din Bun  ·  dining</title>
 <polygon points="1162.7,809.4 1162.7,699.9 1250.4,699.9 1250.4,809.4" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="1238.7,806.1 1238.7,754.8 1247.9,754.8 1247.9,806.1" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="1238.7,754.5 1238.7,703.2 1247.9,703.2 1247.9,754.5" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -395,7 +395,7 @@
 <circle cx="1206.6" cy="862.7" r="11.2" fill="#236458"/>
 <text x="1206.6" y="866.8000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">21</text>
 </g>
-<g><title>L5-22  LỬA  ·  grill</title>
+<g><title>L5-22  Yakiniku Lite  ·  grill</title>
 <polygon points="1162.7,1028.6 1162.7,916 1250.4,916 1250.4,1028.6" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="1238.7,1025.3 1238.7,972.4 1247.9,972.4 1247.9,1025.3" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="1238.7,972.2 1238.7,919.3 1247.9,919.3 1247.9,972.2" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -418,7 +418,7 @@
 <circle cx="981.8" cy="946.2" r="11.2" fill="#236458"/>
 <text x="981.8" y="950.3000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">23</text>
 </g>
-<g><title>L5-24  CƠM  ·  dining</title>
+<g><title>L5-24  Kang Hơi  ·  dining</title>
 <polygon points="785.6,849 785.6,976.5 714.5,976.5 714.5,849" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
 <polygon points="726.2,852.3 726.2,912.6 717,912.6 717,852.3" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
 <polygon points="726.2,912.9 726.2,973.2 717,973.2 717,912.9" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
@@ -533,11 +533,11 @@
 <text x="1482" y="651" fill="#236458" font-size="11" font-weight="700" text-anchor="start">12</text>
 <text x="1504" y="651" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">MANWOW</text>
 <text x="1482" y="676" fill="#236458" font-size="11" font-weight="700" text-anchor="start">13</text>
-<text x="1504" y="676" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">SẢ</text>
+<text x="1504" y="676" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">Som Tấm Thai</text>
 <text x="1482" y="701" fill="#236458" font-size="11" font-weight="700" text-anchor="start">14</text>
 <text x="1504" y="701" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">TSUKI</text>
 <text x="1482" y="726" fill="#236458" font-size="11" font-weight="700" text-anchor="start">15</text>
-<text x="1504" y="726" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">TRE</text>
+<text x="1504" y="726" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">Điểm Tức Tắc</text>
 <text x="1482" y="751" fill="#236458" font-size="11" font-weight="700" text-anchor="start">16</text>
 <text x="1504" y="751" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">NHÂN SÂM</text>
 <text x="1482" y="776" fill="#236458" font-size="11" font-weight="700" text-anchor="start">17</text>
@@ -547,15 +547,15 @@
 <text x="1482" y="826" fill="#236458" font-size="11" font-weight="700" text-anchor="start">19</text>
 <text x="1504" y="826" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">MỘT</text>
 <text x="1482" y="851" fill="#236458" font-size="11" font-weight="700" text-anchor="start">20</text>
-<text x="1504" y="851" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">HƯƠNG</text>
+<text x="1504" y="851" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">Jin Din Bun</text>
 <text x="1482" y="876" fill="#236458" font-size="11" font-weight="700" text-anchor="start">21</text>
 <text x="1504" y="876" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">KATSU</text>
 <text x="1482" y="901" fill="#236458" font-size="11" font-weight="700" text-anchor="start">22</text>
-<text x="1504" y="901" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">LỬA</text>
+<text x="1504" y="901" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">Yakiniku Lite</text>
 <text x="1482" y="926" fill="#236458" font-size="11" font-weight="700" text-anchor="start">23</text>
 <text x="1504" y="926" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">GENKYO SUSHI</text>
 <text x="1482" y="951" fill="#236458" font-size="11" font-weight="700" text-anchor="start">24</text>
-<text x="1504" y="951" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CƠM</text>
+<text x="1504" y="951" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">Kang Hơi</text>
 <text x="1482" y="976" fill="#236458" font-size="11" font-weight="700" text-anchor="start">25</text>
 <text x="1504" y="976" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">GYU SIZZLE</text>
 <text x="1482" y="1001" fill="#236458" font-size="11" font-weight="700" text-anchor="start">26</text>

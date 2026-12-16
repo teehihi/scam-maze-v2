@@ -216,3 +216,17 @@ After the watch corner on the [December 2026 Takashimaya L1 plan](https://takash
 | L1-07 NỤ | ELIXELLE | [Elixir at Takashimaya](https://takashimaya-vn.com/elixir-khai-truong-cua-hang-tai-takashimaya/), skincare after the fragrance bays. |
 
 Original image-generated botanical, perfume and skincare marks use ochre, burgundy and ivory and fit the existing signage slots. No real logo, fixture, geometry, or tenant use changed.
+
+## Five L5 restaurant signs on existing dining routes
+
+These original PNGs reference the branch frontage or interior palette without reproducing real logos. No menu, door, path, frontage geometry, fit-out, or TSUKI identity changes.
+
+| Game bay | Public name | Venue and fit |
+| --- | --- | --- |
+| L5-13 SẢ | Som Tấm Thai | [Som Tum Thai L5-18](https://somtumthai.com.vn/en/location/), beside the Sushi Hokkaido Sachi analogue TSUKI. |
+| L5-15 TRE | Điểm Tức Tắc | [Dim Tu Tac L5-14](https://shopping.saigoncentre.com.vn/en/store-directory/dim-tu-tac) in the inward row toward Zone A. |
+| L5-20 HƯƠNG | Jin Din Bun | [Jin Din Rou L5-07](https://jindinrou.com.vn/en/location/), start of the inward dining return. |
+| L5-22 LỬA | Yakiniku Lite | [Yakiniku Like L5-05](https://dining-innovation.com.sg/yakinikulike/country/vietnam), the grill near the WC at the end of the dining return. |
+| L5-24 CƠM | Kang Hơi | [Chang Kang Kung L5-01](https://changkangkung.com/chi-nhanh/chang-kang-kung-saigon-centre), next to the Gyu Shige analogue GYU SIZZLE. |
+
+KATSU is intentionally unchanged: the game counter serves noodles, while the real neighboring concept specializes in breaded cutlets.

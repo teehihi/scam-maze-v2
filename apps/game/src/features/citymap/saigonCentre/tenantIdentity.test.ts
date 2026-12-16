@@ -87,6 +87,23 @@ it('keeps the open L2 tea salon and the CNJ shops unchanged in the programme',()
   expect(programme(LEVELS[1]).find(r=>r.id==='B1-11')?.displayName).toBe('Style by CNJ');
 });
 
+it('keeps L5 dining and grill fit-outs when supplying five documented signs', () => {
+  const rooms = programme(LEVELS[6]);
+  for (const [id,name,displayName,use] of [
+    ['L5-13', 'SẢ', 'Som Tấm Thai', 'dining'],
+    ['L5-15', 'TRE', 'Điểm Tức Tắc', 'dining'],
+    ['L5-20', 'HƯƠNG', 'Jin Din Bun', 'dining'],
+    ['L5-22', 'LỬA', 'Yakiniku Lite', 'grill'],
+    ['L5-24', 'CƠM', 'Kang Hơi', 'dining'],
+  ]) {
+    const shop = rooms.find((s) => s.id === id)!;
+    expect(shop).toMatchObject({name, displayName, use});
+    expect(furnish(shop).items).toEqual(furnish({...shop, displayName:name}).items);
+    expect(furnish(shop).walls).toEqual(furnish({...shop, displayName:name}).walls);
+  }
+  expect(rooms.find((s) => s.id === 'L5-14')?.displayName).toBe('TSUKI');
+});
+
 it('fits the three Lê Lợi fragrance and beauty signs without changing their fitting seeds', () => {
   const row = programme(LEVELS[2]).filter((s) => ['L1-05', 'L1-06', 'L1-07'].includes(s.id));
   expect(row.map(({name, displayName, use}) => [name, displayName, use])).toEqual([
