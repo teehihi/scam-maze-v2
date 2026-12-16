@@ -30,6 +30,8 @@ import { bookHead, bookCeiling } from './bookShop';
 import { restaurantHead, restaurantWindow, restaurantSoffit } from './diningFront';
 import { marketFront } from './diningMarket';
 import { teaCeiling } from './teaShop';
+import { teaBoutiqueUnit } from './teaWorthGoldBoutique';
+import { alluverraUnit } from './alluverraCacao';
 import { moriyuzuCanopy, moriyuzuFascia, moriyuzuUnit } from './moriyuzu';
 import { opticFront } from './optics';
 import { GROUND, type Deck } from './plan';
@@ -477,6 +479,12 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
           a.block(b,offset+u,upper-.165+rise*.5,sign*.134,.056,rise+.055,.022,catinatOak);
         }
       }
+      continue;
+    }
+    if (s.id===teaBoutiqueUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.396,sign>0)) continue;
+    if (s.id===alluverraUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.389,sign>0)) {
+      // Parallel warm foil rails remain in the original suspended sign envelope.
+      for (const k of [-1,1]) a.block(b,0,upper+k*.196,sign*.117,span-.08,.017,.027,st.trim);
       continue;
     }
     if (['B1-12','B1-13','B2-26','B2-43','L1-38'].includes(s.id) && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,s.id==='L1-38'?.388:.365,sign>0)) continue;

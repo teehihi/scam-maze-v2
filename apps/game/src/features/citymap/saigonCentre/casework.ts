@@ -11,6 +11,7 @@ import { homeEditorialTill, isHomeEditorial } from './homeEditorial';
 import { kittyCheckout, kittyPlinth, kittyUnit, kittyWall } from './kittyKensington';
 import { xyzFeature, xyzShoeWall, xyzUnit } from './xyzStage';
 import { annomMarketUnit, annomSectionStock, annomShelf } from './annom';
+import { alluverraScreen, alluverraShelf, alluverraUnit } from './alluverraCacao';
 import { lowlandsFence, lowlandsUnit } from './lowlands';
 import {
   crystalEdge, crystalGlass, crystalInk, crystalLamp, crystalPad, crystalSilver,
@@ -500,8 +501,9 @@ function displayCabinet(c: Joinery, item: Item) {
       const p = rotated(b, 0, sign * d * 0.255, w, sign < 0 ? 0 : Math.PI);
       if(s.id===annomMarketUnit && k%4===0)annomSectionStock(c,p,h,w-.097,d*.49,Math.floor(k/4)%4,j);
       else if(s.id===rivageUnit)rivageCabinetStock(c,p,h,w-.097,d*.49,s.variant+k+(sign<0?0:1),j);
+      else if(s.id===alluverraUnit)alluverraShelf(c,p,h,w-.097,k,sign<0?0:1,j);
       else stock(c, fashion ? 'fashion' : use, p, 0, h, 0, w - 0.097, s.variant + k + (sign < 0 ? 0 : 1), j);
-      if (high) a.block(p, 0, h - 0.02, -d * 0.244, w - 0.127, 0.033, 0.014, white);
+      if (high) a.block(p, 0, h - 0.02, -d * 0.244, w - 0.127, 0.033, 0.014, s.id===alluverraUnit ? st.trim : white);
     }
   }
   a.block(b, 0, y + shelf, 0, w, 0.055, d, st.cabinetry);
@@ -755,6 +757,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       return c.s.id === dsqubedUnit ? dsqubedRunway(c, i) : runway(c, i);
     case 'screen': {
       if (c.s.id === coSaiThanhUnit) return coSaiThanhScreen(c, i);
+      if (c.s.id === alluverraUnit) return alluverraScreen(c, i);
       if(c.s.id===lowlandsUnit)return lowlandsFence(a,i,y,true);
       if (beautyIsland(c.s)) return beautyScreen(c, i);
       const { b, depth: d } = i;

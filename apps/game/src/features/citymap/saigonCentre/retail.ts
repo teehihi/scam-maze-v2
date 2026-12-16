@@ -1,3 +1,4 @@
+import { teaBoutiqueItem, teaBoutiqueUnit } from './teaWorthGoldBoutique';
 import { traVangBackbar, traVangDisplay, traVangTable, traVangUnit } from './traVang';
 import { galleryLife } from './b2Life';
 import * as T from 'three';
@@ -143,6 +144,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
         casework(ctx,room,item);
         traVangTable(ctx,item);
       }
+      else if (s.id===teaBoutiqueUnit && teaBoutiqueItem(ctx,item)) continue;
       else if (b2FoodItem(d, item) || (s.id==='B1-37' && item.kind !== 'plant')) b2Dining(ctx, item);
       else if (s.id === starducksUnit && (item.kind === 'kitchen' || item.kind === 'counter' || item.kind === 'table')) b2Dining(ctx,item);
       else if(s.id===waveUnit) sushiCase(ctx,item);

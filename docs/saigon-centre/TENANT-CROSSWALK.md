@@ -343,3 +343,15 @@ These neighbouring game rooms adapt the Japanese dining cluster; they are not nu
 | L5-07 LỒNG ĐÈN | ASANOMORI | [Asanoha’s official L5-09 branch](https://asanoha.com.vn/location/) specialises in Japanese hotpot. [Valor Studio’s photographs of this branch](https://www.valor.studio/portfolio/asanoha-restaurant) credit its pale timber, warm opal light and patterned screens to Red5studio and Takahiro, supporting the in-game finish and tabletop interpretation. The existing divided-broth tables and seating stay in place. |
 
 Original ImageGen logos and distinct furnishing finishes were applied inside existing leases. No neighbouring shop, approved architecture, passage or collision plan changed.
+
+
+### B2 Food Maison tea and cacao gifts
+
+The [December Takashimaya B2 floor map](https://takashimaya-vn.com/wp-content/uploads/2026/11/B2-100.jpg) places the TWG Retail Boutique near Royce’ and Marou Station, and Alluvia in the adjoining gift counters. Both fitted game islands are adaptations of this compressed retail cluster, not matches by numerical unit. Real B2-21 is a cheese tart shop, not the tea location.
+
+| Game bay | Public identity | Branch evidence and merchandise |
+| --- | --- | --- |
+| B2-21 TRÀ NON | TEA WORTH GOLD BOUTIQUE | The [real B2 branch locator](https://twgtea.com/en/locations/vietnam/twg-tea-at-takashimaya-vietnam-level-b2) specifies a takeaway and retail boutique, distinct from its [L2 Tea Salon](https://twgtea.com/en/locations/vietnam/twg-tea-at-takashimaya-vietnam-level-2). The locator's wall image is generic. The two original counters show tea tins, porcelain and gift packs; the existing double-sided screen and suspended sign use the new B2 variant of the fictional mark. No seated salon was added and L2 was not changed. |
+| B2-22 GẤC | ALLUVERRA CACAO | [Takashimaya’s B2 gift event](https://takashimaya-vn.com/bo-suu-tap-qua-tet-cao-cap-tu-tttm-takashimaya/) and [Alluvia’s craft range](https://alluviachocolate.com/) support the Vietnamese cacao gift counter. The mark is original. Colorful paper-wrapped bars and boxed assortments distinguish it from ROYAL CRUMB and MAROO STATION; no exact fixture-photo claim. |
+
+Both existing islands and all public aisles remain in place.
