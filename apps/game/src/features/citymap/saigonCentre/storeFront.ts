@@ -1,3 +1,4 @@
+import { isGroundWardrobe } from './groundAndWardrobe';
 import { isLocalSpecialist, localSpecialistMark } from './localSpecialists';
 import { kivaraName, kivaraUnit } from './maisonKivara';
 import { nagoleafMark, nagoleafUnit } from './nagoleaf';
@@ -449,6 +450,7 @@ function galleryWindow(
   const panels = Math.max(1, Math.round(span / 9.4));
   for (let j = 0; j < panels; j++) {
     const u = ((j - (panels - 1) / 2) * span) / panels;
+    if(s.id==='L1-21' && mill.print.suppliedSign(s.id,a,b,u,y+height+cap*.5,-.116,Math.min(.47,cap*.54))) continue;
     if (s.id === 'L2-25' && j !== 1) {
       // A single wordmark and a pair of narrow brass sunbursts.
       for (let i = -10; i <= 10; i++) {
@@ -505,6 +507,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       localSpecialistMark(mill.print,a,s.id,b,0,upper,sign*.137,span-.14,.378,sign>0);
       continue;
     }
+    if(isGroundWardrobe(s.id)&&mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.38,sign>0)) continue;
     if(s.id===legumiUnit){
       legumiMark(mill.print,a,b,0,upper,sign*.137,span-.14,.378,sign>0);
       continue;
@@ -658,6 +661,11 @@ function streetWindow(a: Atelier, s: Space, st: Scheme, d: Deck, mill: Mill, fin
   }
   if (!fine) return;
   if (s.id === mavemontUnit) return mavemontStreetPanels(a,outside,y,span,mill);
+  if(s.id==='L1-21'){
+    a.block(outside,0,y+2.313,-.054,span-.087,4.42,.060,st.backing);
+    mill.print.suppliedSign(s.id,a,outside,0,y+3.904,-.098,Math.min(.537,(span-.25)/3));
+    return;
+  }
   const n = span > 7 ? 3 : 1;
   for (let i = 0; i < n; i++) {
     const u = ((i - (n - 1) / 2) * span) / 3.2;

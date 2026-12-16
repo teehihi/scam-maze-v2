@@ -969,3 +969,10 @@ I checked three actual storefronts and the matching stock and registers in produ
 - Strict TypeScript and 58 targeted tests across six suites passed. This changes retail appearance only: the previously approved map, vertical circulation, geometry, routes and store layouts were not edited.
 - Original 960 × 540 normal-layer snapshots from fixed positions; not continuous gameplay or a performance result.
 - Diagnostic build entry SHA-256: `1a37170a02b854f04a1b6df713adaf2c83bca40fc84cfe5111387efcbbceba21`.
+
+### GENT FIELD CLUB, ÉTÉ ROSELLE, MOSCATO EDIT and COPEN LOOM — 228/242
+
+- GENT’s original apparel showroom and ÉTÉ’s tester counter retain their existing collision and L1 route. GENT now has original heritage clothing and matching gallery marks; ÉTÉ has rose-toned testers and consistent fascia, counter and backdrop marks. The older external ÉTÉ GLB was not installed. L2’s PHỐ and VOAN interpret two distinct fashion assortments in their existing units, with coordinated fascia and tenant-owned inside marks.
+- 58 targeted tests across six suites and strict TypeScript passed. No approved map, structure, garden or public walking route was changed.
+- Original 960 × 540 normal-layer captures use fixed positions; these review retail appearance only, not a continuous route or performance measurement.
+- Diagnostic build entry SHA-256: `83fb23bed6415c59e5ad62e2e22244e35ce8b58175421b99d5f8f2220a28e1c1`.

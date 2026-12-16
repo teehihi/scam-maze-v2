@@ -1,3 +1,4 @@
+import { groundMark, groundWardrobeStock } from './groundAndWardrobe';
 import { Atelier, axis, Finish, light, locate, paint, steel, type Skin } from './atelier';
 import type { Joinery } from './casework';
 import { rotated, type Item } from './fit';
@@ -254,7 +255,8 @@ export function beautyCounter(c: Joinery, item: Item) {
     a.block(face, 0, y + 0.822, v + 0.021, w * 0.87, 0.014, 0.021, line);
     a.block(face, 0, y + 0.492, v + 0.02, w * 0.47, 0.398, 0.027, st.fascia);
     for (const dy of [0.29, 0.694]) a.block(face, 0, y + dy, v + 0.014, w * 0.47, 0.011, 0.012, st.trim);
-    if (s.id === 'L1-32') mill.print.hermoose(a,face,0,y+.493,v+.004,.34);
+    if (s.id==='L1-41') groundMark(c,s.id,face,0,y+.493,v+.004,w*.416,.228);
+    else if (s.id === 'L1-32') mill.print.hermoose(a,face,0,y+.493,v+.004,.34);
     else if (s.id === 'L1-35') mill.print.bearberryWord(a,face,0,y+.493,v+.004,Math.min(.17,w*.416/7.23));
     else if (!(s.id === 'L1-38' && mill.print.suppliedSign(s.id, a, face, 0, y + 0.493, v + 0.004, Math.min(.228,w*.43/3))))
       mill.print.sign(a, face, 0, y + 0.493, v + 0.004, w * 0.416, 0.239, s.name, st.logo, st.style, 0.795);
@@ -272,7 +274,8 @@ export function beautyCounter(c: Joinery, item: Item) {
     const type = s.use === 'perfume' || j === count - 1 ? 3 : (seed + j) % 3;
     const at = d > 1 ? -0.102 : -0.028;
     a.shade(b, u, top - 0.006, at, Math.min(step, 0.922), Math.min(0.77, d - 2 * Math.abs(at) - 0.04), 0.44);
-    c.put('cosmetics tester ' + type, (a) => tester(a, type, mill.print), b, u, top, at);
+    if(s.id==='L1-41')groundWardrobeStock(c,s.id,b,u,top,at,step*.80,seed+j);
+    else c.put('cosmetics tester ' + type, (a) => tester(a, type, mill.print), b, u, top, at);
     const width = step - 0.082;
     if (d >= 1) {
       const rear = 0.5 * d - 0.119;
@@ -281,14 +284,17 @@ export function beautyCounter(c: Joinery, item: Item) {
       a.block(b, u, top + h + 0.007, rear, width, 0.014, 0.193, st.trim);
       if (j % 3 === 1 || type === 3) {
         const plaqueWidth = width - 0.079, plaqueY = top + h * 0.53, plaqueV = rear - 0.096;
-        if (s.id === 'L1-35') {
+        if (s.id==='L1-41') {
+          groundMark(c,s.id,b,u,plaqueY,plaqueV,plaqueWidth,.105);
+        } else if (s.id === 'L1-35') {
           mill.print.bearberryWord(a,b,u,plaqueY,plaqueV,Math.min(.105,plaqueWidth*47/340));
         } else if (!(s.id === 'L1-38' && mill.print.suppliedSign(s.id,a,b,u,plaqueY,plaqueV,Math.min(.105,plaqueWidth/3)))) {
           // The full HERMOOSE crest is unreadable at this height; keep its existing larger case-face artwork.
           mill.print.sign(a,b,u,plaqueY,plaqueV,plaqueWidth,.107,s.id==='L1-32' ? s.displayName ?? s.name : s.name,
             st.logo,st.style,.59);
         }
-        for (let k = -1; k <= 1; k++)
+        if(s.id==='L1-41')groundWardrobeStock(c,s.id,b,u,top+h+.016,rear,width*.82,seed+j+1);
+        else for (let k = -1; k <= 1; k++)
           c.put(
             'beauty flacon ' + (k + 1),
             (a) => perfume(a, 0, 0, 0, k + 1, mill.print),
@@ -350,7 +356,8 @@ export function beautyScreen(c: Joinery, item: Item) {
       a.block(face, 0, y + 1.22 + k * 0.918, v + 0.008, w - 0.14, 0.018, 0.014, st.trim);
     }
     if (art) mill.print.portrait(a, face, -w * 0.241, y + 1.24, v + 0.004, 1.318, 1.756);
-    if (s.id === 'L1-32') mill.print.hermoose(a,face,dx,y+1.76,v+.002,Math.min(.67,(w-.18)/1.51));
+    if (s.id==='L1-41') groundMark(c,s.id,face,dx,y+1.694,v+.002,w*.432,.36);
+    else if (s.id === 'L1-32') mill.print.hermoose(a,face,dx,y+1.76,v+.002,Math.min(.67,(w-.18)/1.51));
     else if (s.id === 'L1-35') {
       mill.print.bearberryMark(a,face,dx,y+1.77,v+.002,.48);
       mill.print.bearberryWord(a,face,dx,y+1.35,v+.002,Math.min(.18,(w-.22)/7.23));

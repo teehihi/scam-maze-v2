@@ -1,3 +1,4 @@
+import { groundMark } from './groundAndWardrobe';
 import { Atelier, brass, Finish, light, locate, paint, steel } from './atelier';
 import { bag } from './arcade';
 import type { Joinery } from './casework';
@@ -182,8 +183,7 @@ export function collectionWindow(a: Atelier, s: Space, item: Item, y: number, st
       bag(a, b, x, y + 0.392 + h, 0, section + 1);
     }
     if (c) {
-      const mark = lining[style] > 0x888888 ? 0x462f27 : 0xf6dfb9;
-      c.mill.print.sign(a, b, u, y + 2.478, wall - 0.017, 0.65, 0.107, 'G E N T', mark, 1, 0.32);
+      groundMark(c,'L1-21',b,u,y+2.478,wall-.017,.65,.124);
       for (const k of [-1, 1]) {
         a.round(...locate(b, u + k * 0.346, y + 2.836, 0.079), 0.064, 0.129, ebony, 11);
         a.round(...locate(b, u + k * 0.346, y + 2.765, 0.079), 0.057, 0.015, warm, 11);
