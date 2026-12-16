@@ -1684,7 +1684,7 @@ const addChunked = (
       if (weather) leaves.update(cameraX,cameraZ,waterTime,wetness,weather);
       skyAccess.lights.update(cameraX, cameraZ, nightFactor, opts.nativeShade?.film() ?? wetness,
         opts.nativeShade?.vehicles() ?? []);
-      if (sun) skyAccess.update(cameraX, cameraZ, sun, weather?.cloudCover ?? rain, !SOFT_GL && (opts.shadowMapsEnabled?.() ?? true));
+      if (sun) skyAccess.update(cameraX, cameraZ, sun, weather?.cloudCover ?? rain, !SOFT_GL && (opts.shadowMapsEnabled?.() ?? true), waterTime);
       skyAccess.scatter?.update(sun?.y ?? -1, weather);
       authoredBuildings?.update(cameraX, cameraZ);
       cityGarden?.update(cameraX, cameraZ);

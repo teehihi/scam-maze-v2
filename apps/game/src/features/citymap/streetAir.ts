@@ -34,13 +34,13 @@ export class StreetAir {
     if (!this.active || !atlas.hasLeaves) return;
     const src=atlas.texture.image;
     if(src.width!==this.side*3 || src.height!==src.width)throw Error("Unexpected street projection size");
-    const data=src.data as Uint8Array, pitch=src.width*2, dst=this.pixels;
+    const data=src.data as Uint8Array, pitch=src.width*4, dst=this.pixels;
     for(let j=0,k=0;j<this.side;j++) {
-      for(let i=0,at=j*pitch*3;i<this.side;i++,at+=6,k+=4) {
+      for(let i=0,at=j*pitch*3;i<this.side;i++,at+=12,k+=4) {
         let area=0, height=0;
         for(let a=at;a<=at+2*pitch;a+=pitch){
-          area+=data[a]+data[a+2]+data[a+4];
-          height+=data[a]*data[a+1]+data[a+2]*data[a+3]+data[a+4]*data[a+5];
+          area+=data[a]+data[a+4]+data[a+8];
+          height+=data[a]*data[a+1]+data[a+4]*data[a+5]+data[a+8]*data[a+9];
         }
         dst[k+1]=Math.round(area/9);
         dst[k+2]=Math.round(height/(9*255));
@@ -65,7 +65,7 @@ export const AIR_VERTEX = /* glsl */ `
   vec3 p = cameraPosition - opening.z * (sun + side*spread.x + up*spread.y);
   gl_Position = projectionMatrix * viewMatrix * vec4(p,1.);
   airPoint = vec3((p.xz + p.y*uBeam.xy - uAirBounds.xy)*uAirBounds.z, p.y);
-  profile = vec3(spread, -uBeam.z*transmitted);
+  profile = vec3(spread, -uBeam.z*transmitted.x);
 `;
 
 export const AIR_FRAGMENT = /* glsl */ `

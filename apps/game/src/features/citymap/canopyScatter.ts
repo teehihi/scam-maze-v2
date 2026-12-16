@@ -66,7 +66,8 @@ const LIMIT = 512;
  */
 export class CanopyScatter {
   private readonly root = new InstancedBufferAttribute(new Float32Array(LIMIT * 4), 4).setUsage(DynamicDrawUsage);
-  private readonly flux = new InstancedBufferAttribute(new Float32Array(LIMIT), 1).setUsage(DynamicDrawUsage);
+  // Current flux, preceding flux and change in radius for the same gap.
+  private readonly flux = new InstancedBufferAttribute(new Float32Array(LIMIT * 3), 3).setUsage(DynamicDrawUsage);
   private readonly lower = new InstancedBufferAttribute(new Float32Array(LIMIT), 1).setUsage(DynamicDrawUsage);
   private readonly sky = new Vector4();
   private readonly cast = new Vector2();
@@ -86,6 +87,7 @@ export class CanopyScatter {
       uniforms: {
         uBeam: { value: this.sky },
         uCast: { value: this.cast },
+        uCoverFade: { value: 1 },
         uAirGrid: { value: air?.texture ?? null },
         uAirBounds: { value: air?.bounds ?? new Vector4() },
       },
@@ -99,7 +101,9 @@ export class CanopyScatter {
       blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
       vertexShader: /* glsl */ `
         attribute vec4 opening;
-        attribute float transmitted, exitHeight;
+        attribute float exitHeight;
+        attribute vec3 transmitted;
+        uniform float uCoverFade;
         uniform vec4 uBeam;
         uniform vec4 uAirBounds;
         uniform vec2 uCast;
@@ -126,12 +130,14 @@ export class CanopyScatter {
           across /= sine;
           // Angular half-width of the sun is .00465 rad. The emitter
           // widens with distance below the leaves, along the sloped path.
-          float width = opening.w + .00465 * span * length(axis) * (1. - t);
+          float width = opening.w + transmitted.z * (1. - uCoverFade)
+                        + .00465 * span * length(axis) * (1. - t);
           vec3 point = foot + axis * span * t + position.x * width * across;
           gl_Position = projectionMatrix * viewMatrix * vec4(point, 1.);
           float phase = smoothstep(.08, .89, dot(sun,view)) / (.64 + .57 * sine);
           float weight = smoothstep(1.1, 3.3, distanceM) * (1. - smoothstep(15.,25.,distanceM));
-          profile = vec3(position.x,t,uBeam.z * transmitted * phase * weight * smoothstep(.1,1.8,span));
+          float flux = mix(transmitted.y, transmitted.x, uCoverFade);
+          profile = vec3(position.x,t,uBeam.z * flux * phase * weight * smoothstep(.1,1.8,span));
         }
       `,
       fragmentShader: /* glsl */ `
@@ -183,6 +189,8 @@ export class CanopyScatter {
     const { x: dx, y: dz } = atlas.ray;
     this.cast.set(dx, dz);
     this.follow(dx, dz);
+    this.mesh.material.uniforms.uCoverFade = atlas.fade;
+    const changing = atlas.fade.value < 1;
     let count = 0;
     if (this.air?.active) {
       this.air.finish(atlas);
@@ -200,13 +208,14 @@ export class CanopyScatter {
           const x = bx + Math.cos(phase) * tip.rx * (.19 + k * .098);
           const z = bz + Math.sin(phase) * tip.rz * (.19 + k * .098);
           const light = atlas.opening(x,z);
-          if (light <= .012) continue;
+          const prior = changing ? atlas.opening(x,z,tip.height) : light;
+          if (light <= .012 && prior <= .012) continue;
           const bottom = .045 + sunExitHeight(x,z,dx,dz,walls,sheets);
           if (bottom >= tip.height) continue;
           const width = .57 + .28 * light + .16 * Math.sin(phase * 1.63);
           this.root.setXYZW(count, x, z, tip.height + .1, width);
           this.lower.setX(count, bottom);
-          this.flux.setX(count, light * (1.03 + .17 * light));
+          this.flux.setXYZ(count, light * (1.03 + .17 * light), prior * (1.03 + .17 * prior), .28 * (prior - light));
           if (++count === LIMIT) break;
         }
         if (count === LIMIT) break;

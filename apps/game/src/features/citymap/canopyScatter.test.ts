@@ -28,7 +28,7 @@ describe("transmitted sunlight in street air", () => {
     expect(sunExitHeight(0,0,-1,0,[wall],[shade])).toBe(6);
     expect(sunExitHeight(0,0,-2,0,[wall],[])).toBe(3);
     const scatter = new CanopyScatter();
-    const atlas = {hasLeaves:true,ray:new Vector4(-1,0,24,1),opening:()=>.72} as unknown as CanopyProjection;
+    const atlas = {hasLeaves:true,fade:{value:1},ray:new Vector4(-1,0,24,1),opening:()=>.72} as unknown as CanopyProjection;
     const tip={x:4,z:0,height:4,rx:.2,rz:.2};
     const crown={...tip,sprays:[tip],shape:{cards:[leafCard(new Matrix4())],limbs:[]}};
     scatter.rebuild(atlas,[crown],[],[shade],.5);
@@ -42,6 +42,31 @@ describe("transmitted sunlight in street air", () => {
     expect(g.instanceCount).toBe(0);
     g.dispose();
     scatter.mesh.material.dispose();
+  });
+
+  it("follows a closing leaf gap but drops the beam immediately behind a roof", () => {
+    const scatter = new CanopyScatter();
+    const tip = { x:4, z:0, height:4, rx:.1, rz:.1 };
+    const crown = { ...tip, sprays:[tip], shape:{cards:[leafCard(new Matrix4())], limbs:[]} };
+    const atlas = {
+      hasLeaves:true, ray:new Vector4(-1,0,24,1), fade:{ value:.25 },
+      opening: (_x: number, _z: number, height?: number) => height === 4 ? .75 : 0,
+    } as unknown as CanopyProjection;
+    const { geometry, material } = scatter.mesh;
+    scatter.rebuild(atlas,[crown],[],[],.5);
+    expect(geometry.instanceCount).toBe(8);
+    expect(material.uniforms.uCoverFade).toBe(atlas.fade);
+    const flux = geometry.getAttribute("transmitted");
+    expect(flux.getX(0)).toBe(0);
+    expect(flux.getY(0)).toBeGreaterThan(.75);
+    expect(flux.getZ(0)).toBeCloseTo(.21);
+    scatter.rebuild(atlas,[crown],[wall],[],.5);
+    expect(geometry.instanceCount).toBe(0);
+    atlas.fade.value = 1;
+    scatter.rebuild(atlas,[crown],[],[],.5);
+    expect(geometry.instanceCount).toBe(0);
+    geometry.dispose();
+    material.dispose();
   });
 
   it("attenuates smoothly in cloud and rain and fades out at zenith and night", () => {
@@ -77,7 +102,7 @@ describe("transmitted sunlight in street air", () => {
   it("keeps one depth-tested batch and clears blocked or dimmed light", () => {
     const scatter = new CanopyScatter();
     const { geometry, material } = scatter.mesh;
-    const atlas = {hasLeaves:true, ray:new Vector4(-1,0,24,1), opening:()=>.7} as unknown as CanopyProjection;
+    const atlas = {hasLeaves:true,fade:{value:1}, ray:new Vector4(-1,0,24,1), opening:()=>.7} as unknown as CanopyProjection;
     const tip = {x:4, height:4, z:0, rx:.5, rz:.5};
     const trees: StreetCrown[] = [{...tip, sprays:[tip], shape:{cards:[leafCard(new Matrix4())], limbs:[]}}];
     expect(material.depthTest).toBe(true);

@@ -1,5 +1,5 @@
 import {
-  DataTexture, LinearFilter, RGFormat, Vector4, type Matrix4, type Texture,
+  DataTexture, LinearFilter, RGBAFormat, Vector4, type Matrix4, type Texture,
 } from "three";
 
 /** Full world axes of the existing 1 × 1 leaf planes before geometry batching. */
@@ -35,24 +35,35 @@ const last = (v: number) => Math.min(SIDE - 1, Math.floor(v - .5));
  * One ground-intercept chart shared by all nearby native trees. R stores
  * blocked direct light, G stores the top intersection along that solar ray.
  * It is rebuilt with the existing street field, never per rendered frame.
+ * BA hold the previous coverage and height at the same leaf coordinates
+ * during continuous motion. All four values use one filtered texture read.
  * The projected alpha comes from the actual, already-owned street image.
  */
 export class CanopyProjection {
-  private readonly pixels = new Uint8Array(SIDE * SIDE * 2);
-  readonly texture = new DataTexture(this.pixels, SIDE, SIDE, RGFormat);
+  private readonly pixels = new Uint8Array(SIDE * SIDE * 4);
+  private readonly pairs = new Uint16Array(this.pixels.buffer);
+  readonly texture = new DataTexture(this.pixels, SIDE, SIDE, RGBAFormat);
+  readonly fade = { value: 1 };
+  private lastFrame?: number;
+  private changedAt?: number;
+  private oldSlopeX = 0;
+  private oldSlopeZ = 0;
   readonly ray = new Vector4(0, 0, RANGE, 0);
   readonly shift = new Vector4();
   readonly uniforms = {
+    uCoverFade: this.fade,
     uCanopyMap: { value: this.texture }, uCanopyRay: { value: this.ray }, uCanopyShift: { value: this.shift },
   };
   readonly shader = /* glsl */ `
     uniform sampler2D uCanopyMap;
     uniform vec4 uCanopyRay, uCanopyShift;
+    uniform float uCoverFade;
     float branchShade(vec2 uv, float y) {
       uv += uCanopyShift.xy + uCanopyShift.zw * y;
       if (uCanopyRay.w == 0. || any(greaterThan(abs(uv - .5), vec2(.499)))) return 0.;
-      vec2 sampleLeaf = texture2D(uCanopyMap, uv).rg;
-      return sampleLeaf.x * smoothstep(.025, .32, sampleLeaf.y * uCanopyRay.z - y);
+      vec4 leaves = texture2D(uCanopyMap, uv);
+      vec2 shade = leaves.rb * smoothstep(vec2(.025), vec2(.32), leaves.ga * uCanopyRay.z - y);
+      return mix(shade.y, shade.x, uCoverFade);
     }
   `;
   private readonly masks: Uint8Array[] = [];
@@ -117,23 +128,58 @@ export class CanopyProjection {
     }
   }
 
-  begin(left: number, top: number, span: number, dx: number, dz: number) {
-    if (this.marked) this.pixels.fill(0);
+  /** Only reproject over small solar steps within one resident tile. The
+   * snapped lattice guarantees an integer offset, avoiding a second filter.
+   * Keep the RG values intact until the entire BA copy is complete. */
+  private preserve(stepX: number, stepZ: number) {
+    const pairs = this.pairs;
+    const offset = 2 * (stepZ * SIDE + stepX);
+    const left = 2 * Math.max(0, -stepX), right = 2 * Math.min(SIDE, SIDE - stepX);
+    for (let j = 0; j < SIDE; ++j) {
+      const start = j * SIDE * 2, end = start + SIDE * 2;
+      if (j + stepZ < 0 || j + stepZ >= SIDE) {
+        for (let i = start; i < end; i += 2) pairs[i+1] = 0;
+        continue;
+      }
+      for (let i = start; i < start + left; i += 2) pairs[i+1] = 0;
+      for (let i = start + left; i < start + right; i += 2) pairs[i+1] = pairs[i+offset];
+      for (let i = start + right; i < end; i += 2) pairs[i+1] = 0;
+    }
+    for (let i = 0; i < pairs.length; i += 2) pairs[i] = 0;
+  }
+
+  begin(left: number, top: number, span: number, dx: number, dz: number, seconds?: number) {
+    const scale = SIDE / span;
+    const now = this.lastFrame;
+    const continuous = this.ray.w > 0 && seconds !== undefined && now !== undefined
+      && seconds > now && seconds - now < .2 && scale === this.scale
+      && Math.abs(this.ox - left) * scale < 1 && Math.abs(this.oz - top) * scale < 1
+      && Math.max(Math.abs(dx - this.ray.x), Math.abs(dz - this.ray.y)) < .04;
+    this.changedAt = continuous ? now : undefined;
+    if (continuous) {
+      const offset = (a: number, b: number) => Math.round(a * ANCHOR * scale) - Math.round(b * ANCHOR * scale);
+      this.oldSlopeX = this.ray.x - dx;
+      this.oldSlopeZ = this.ray.y - dz;
+      this.preserve(offset(this.ray.x, dx), offset(this.ray.y, dz));
+    } else if (this.marked) this.pixels.fill(0);
     this.dirty = this.marked;
     this.marked = false;
-    this.scale = SIDE / span;
+    this.scale = scale;
     const u = dx * ANCHOR * this.scale, v = dz * ANCHOR * this.scale;
     this.originU = (Math.round(u) - u) / SIDE;
     this.originV = (Math.round(v) - v) / SIDE;
     this.ox = left - this.originU * span;
     this.oz = top - this.originV * span;
     this.ray.set(dx, dz, RANGE, 0);
-    this.follow(dx, dz);
+    this.follow(dx, dz, seconds);
   }
 
   /** Move the projected pattern with the actual solar ray between uploads.
    * A receiver half way to the crown moves through half the ground offset. */
-  follow(dx: number, dz: number) {
+  follow(dx: number, dz: number, seconds?: number) {
+    this.lastFrame = seconds;
+    this.fade.value = this.changedAt === undefined || seconds === undefined || seconds < this.changedAt
+      ? 1 : Math.min(1, (seconds - this.changedAt) / .2);
     const du = (dx - this.ray.x) * this.scale / SIDE;
     const dv = (dz - this.ray.y) * this.scale / SIDE;
     this.shift.set(this.originU - du * ANCHOR, this.originV - dv * ANCHOR, du, dv);
@@ -150,23 +196,30 @@ export class CanopyProjection {
 
   /** Filter the gap against the same texel centres as the GPU. Selecting
    * one texel at the moving tip caused a whole shaft to blink at its edge. */
-  opening(x: number, z: number) {
+  opening(x: number, z: number, previousHeight?: number) {
+    if (previousHeight !== undefined) {
+      // BA already includes motion at crown height. Account only for the
+      // additional displacement of the specific opening above or below it.
+      x += this.oldSlopeX * (previousHeight - ANCHOR);
+      z += this.oldSlopeZ * (previousHeight - ANCHOR);
+    }
     const u = (x - this.ox) * this.scale - .5, v = (z - this.oz) * this.scale - .5;
     const i = Math.floor(u), j = Math.floor(v);
     if (i < 7 || i >= SIDE-7 || j < 7 || j >= SIDE-7) return 0;
-    const a = u-i, b = v-j, k = 2*(j*SIDE+i), next = k+2*SIDE;
-    return (1-b)*((1-a)*this.gap(k)+a*this.gap(k+2))
-      + b*((1-a)*this.gap(next)+a*this.gap(next+2));
+    const a = u-i, b = v-j;
+    const k = 4 * (j * SIDE + i) + (previousHeight === undefined ? 0 : 2), next = k + 4 * SIDE;
+    return (1-b)*((1-a)*this.gap(k)+a*this.gap(k+4))
+      + b*((1-a)*this.gap(next)+a*this.gap(next+4));
   }
 
   // Require a transmissive core surrounded by shadow. Neither a bare
   // patch of road nor solid foliage emits a column of scattered light.
   private gap(k: number) {
-    const row = 2 * SIDE;
+    const row = 4 * SIDE;
     const a = this.pixels;
-    const core = (.5 * a[k] + .125 * (a[k-2]+a[k+2]+a[k-row]+a[k+row])) / 255;
-    const rim = (a[k-10]+a[k+10]+a[k-5*row]+a[k+5*row]+
-      a[k-4*row-8]+a[k-4*row+8]+a[k+4*row-8]+a[k+4*row+8]) / (8*255);
+    const core = (.5 * a[k] + .125 * (a[k-4]+a[k+4]+a[k-row]+a[k+row])) / 255;
+    const rim = (a[k-20]+a[k+20]+a[k-5*row]+a[k+5*row]+
+      a[k-4*row-16]+a[k-4*row+16]+a[k+4*row-16]+a[k+4*row+16]) / (8*255);
     return Math.min(1, 2.35 * rim) * (1 - core) ** 2;
   }
 
@@ -215,7 +268,7 @@ export class CanopyProjection {
         const pu = fx - sx, pv = fy - sy;
         const coverage = (1 - pv) * ((1 - pu) * alpha[k] + pu * alpha[k + stepX])
           + pv * ((1 - pu) * alpha[next] + pu * alpha[next + stepX]);
-        this.stamp((j * SIDE + i) * 2, coverage * .88, c.y + c.uy * u - c.vy * v);
+        this.stamp((j * SIDE + i) * 4, coverage * .88, c.y + c.uy * u - c.vy * v);
       }
     }
   }
@@ -235,7 +288,7 @@ export class CanopyProjection {
       const px = i + .5 - x, pz = j + .5 - z;
       const t = Math.max(0, Math.min(1, (px * u + pz * v) * inv));
       const d = Math.sqrt((px - u * t) ** 2 + (pz - v * t) ** 2);
-      this.stamp((j * SIDE + i) * 2, 244 * Math.min(1, reach - d), a[1] + t * (b[1] - a[1]));
+      this.stamp((j * SIDE + i) * 4, 244 * Math.min(1, reach - d), a[1] + t * (b[1] - a[1]));
     }
   }
 }

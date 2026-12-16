@@ -99,7 +99,7 @@ export class StreetIrradiance {
     return presence;
   }
 
-  update(x: number, z: number, sun: Vector3, cloud: number, useMap: boolean) {
+  update(x: number, z: number, sun: Vector3, cloud: number, useMap: boolean, seconds?: number) {
     const left = quantize(x), top = quantize(z);
     this.bounds.w = MathUtils.smoothstep(sun.y, .04, .23) * (1 - .86 * MathUtils.smoothstep(cloud, .25, .95));
     // Animated traffic reuses the light list and leaves the static map untouched.
@@ -116,7 +116,7 @@ export class StreetIrradiance {
     if (!ready && settled && left === this.bounds.x && top === this.bounds.y && useMap === this.useMap && lampsOn === this.lampsOn &&
         (this.direction.dot(sun) > .99997 || (this.direction.y <= .04 && sun.y <= .04))) {
       if (leaves) {
-        this.branches?.follow(dx, dz);
+        this.branches?.follow(dx, dz, seconds);
         this.scatter?.follow(dx, dz);
       }
       return false;
@@ -129,7 +129,7 @@ export class StreetIrradiance {
     this.pixels.fill(0);
     this.facade?.pixels.fill(0);
     this.facadeProjection.set(dx, dz, CROWN_HEIGHT_RANGE, 0);
-    this.branches?.begin(left, top, SPAN, dx, dz);
+    this.branches?.begin(left, top, SPAN, dx, dz, seconds);
     const air = this.scatter?.air;
     air?.begin(sun.y > .095 && sun.y < .965 && this.crowns.some(tree =>
       tree.shape && Math.abs(tree.x-left-SPAN/2) < SPAN && Math.abs(tree.z-top-SPAN/2) < SPAN));

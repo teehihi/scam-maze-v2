@@ -47,6 +47,7 @@ The owner selected `main`. Work now lives on `feat/saigon-environment-main` at b
 - #52 · Draw the sky at far depth behind opaque geometry. The order-only experiment changed distant pixels, while far depth matched in all twelve fixed-time views, including water. Native crowns now shade lower leaves and bark. Confirmed in 13 street views, 54 tests, typecheck and build.
 - #53 · Lock the shadow grid to a 6 m crown and follow the live sun between uploads. Over 140 fixed-view frames from 08:58 to 10:08 at 600× speed, both paths uploaded 35 updates. In a fixed crown crop, the P90 absolute change in successive frame deltas fell from 4.96 to 1.80/255. Traffic varied independently in the lower frame. 55 tests, typecheck and build passed.
 - #54 · Average leaf coverage at three additional scales, choosing the level from the physical card area to avoid changes during solar motion. The 140-frame P90 crown fluctuation fell to 1.01/255. Replaying the measured sun over eight actual trees reduced the same discontinuity in five ground samples. 56 focused tests, typecheck and build passed.
+- #55–56 · Reproject opacity and height together at the previous angle. The same 200 ms transition follows the width and brightness of each gap. Ignore history when a roof blocks the ray, the clock jumps, the tile moves or the GPU takes over. Over the same 140 frames, P90 crown fluctuation fell to 0.296/255. The new RGBA chart costs an extra 1.125 MiB per copy with one filtered lookup. 59 tests, typecheck and build passed.
 
 ## Reference notes
 
