@@ -30,9 +30,11 @@ import { bookHead, bookCeiling } from './bookShop';
 import { restaurantHead, restaurantWindow, restaurantSoffit } from './diningFront';
 import { marketFront } from './diningMarket';
 import { teaCeiling } from './teaShop';
+import { armannoParfumUnit } from './armannoParfum';
 import { paulierCeiling, paulierFace, paulierUnit } from './paulier';
 import { teaBoutiqueUnit } from './teaWorthGoldBoutique';
 import { alluverraUnit } from './alluverraCacao';
+import { clefUnit } from './clefDeSoie';
 import { moriyuzuCanopy, moriyuzuFascia, moriyuzuUnit } from './moriyuzu';
 import { opticFront } from './optics';
 import { GROUND, type Deck } from './plan';
@@ -490,6 +492,8 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       for (const k of [-1,1]) a.block(b,0,upper+k*.196,sign*.117,span-.08,.017,.027,st.trim);
       continue;
     }
+    if (s.id===clefUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.395,sign>0)) continue;
+    if (s.id===armannoParfumUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.402,sign>0)) continue;
     if (['B1-12','B1-13','B2-26','B2-43','L1-38'].includes(s.id) && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,s.id==='L1-38'?.388:.365,sign>0)) continue;
     mill.print.sign(
       a,

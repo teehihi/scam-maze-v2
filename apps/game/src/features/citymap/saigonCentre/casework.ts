@@ -1,6 +1,8 @@
 import { isModernistaUnit, modernistaCheckout, modernistaFeature, modernistaRail, modernistaStock, recherieModel } from './modernista';
 import { mirrorCrateCheckout, mirrorCrateIsland, mirrorCrateUnit, mirrorCrateWall } from './mirrorCrate';
+import { armannoParfumSales, armannoParfumUnit } from './armannoParfum';
 import { coSaiThanhSales, coSaiThanhScreen, coSaiThanhUnit } from './coSaiThanh';
+import { clefCounter, clefUnit } from './clefDeSoie';
 import { golfEditorial, golfPalette, golfStock, isGolfUnit } from './golfRetail';
 import { isTravelBathUnit, lusshDisplay, lusshStock, lusshUnit, rimoraStock, rimoraUnit, travelBathCheckout, travelBathFeature } from './travelBath';
 import { isWestFashionUnit, westFashionCheckout, westFashionClothing, westFashionFeature, westFashionPlinth, westFashionRailMetal, westFashionRunway } from './westFashion';
@@ -516,6 +518,7 @@ function displayIsland(c: Joinery, item: Item) {
   const { a, y, s, st } = c,
     { b, depth: d, use, number: i } = item,
     w = b.width;
+  if (s.id === clefUnit) return clefCounter(c,item);
   if (beautyIsland(s) && w >= 2.7) return beautyCounter(c, item);
   const isCrystal = s.id === swarovitUnit;
   const cabinet = isCrystal ? crystalInk : st.cabinetry;
@@ -751,6 +754,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (c.s.id === kittyUnit) return kittyPlinth(c,i);
       if (c.s.id === mirrorCrateUnit) return mirrorCrateIsland(c,i);
       if (c.s.id === coSaiThanhUnit) return coSaiThanhSales(c, i);
+      if (c.s.id === armannoParfumUnit && i.kind==='sales') return armannoParfumSales(c,i);
       if (c.s.id === lusshUnit) return lusshDisplay(c, i);
       if (c.s.id === dsqubedUnit) return dsqubedPlinth(c, i);
       if (c.s.id === 'L2-03' || c.s.id === 'L2-05') return westFashionPlinth(c, i, c.s.id);

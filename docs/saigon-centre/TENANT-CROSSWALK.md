@@ -365,3 +365,13 @@ Both existing islands and all public aisles remain in place.
 | L2-15 MINA | ATELIER FINCH | [Atelier Fine's official branch and service details](https://atelierfine.vn/), [salon photographs](https://atelierfine.vn/img/img2.jpg), and [Takashimaya's salon page](https://takashimaya-vn.com/en/hair-salon-atelier-fine-tet-business-hour-annoucement/) support the service use and dark timber, full mirrors and individual styling seats. The game uses its appointed salon bay, not an exact copy of the real footprint. |
 
 Original logos and fitted merchandise make each space distinctive. The leases, entrances, aisles and neighbouring displays do not change.
+
+
+### L1 adjacent skincare and fragrance counters
+
+| Game bay | Original identity | Branch evidence and fit |
+| --- | --- | --- |
+| L1-37 TÚ | CLEF DE SOIE | The [operator’s L1 plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/L1-100.jpg) puts Clé de Peau Beauté beside La Prairie in the same sequence; the [Takashimaya product range](https://online.takashimaya-vn.com/cle-de-peau-beaute) supports facial-care jars and testers, not a generic perfume display. |
+| L1-39 AMBRE | ARMANNO PARFUM | The [same operator plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/L1-100.jpg) and the [actual Armani Beauty branch fit-out](https://asapdnb.com/armani-beauty-store-at-takashimaya-hcmc/) support a distinct fragrance counter with charcoal, ivory and an oxblood accent. This is separate from ARMANNO EXCHANGE. |
+
+LA PRÉLUNE remains between these two counters. Their fittings use the existing footprints, with no change to the Lê Lợi route or public circulation.

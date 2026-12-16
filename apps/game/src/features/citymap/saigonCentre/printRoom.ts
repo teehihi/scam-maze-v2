@@ -11,7 +11,9 @@ import azukiSoraArt from './art/azuki-sora-b2-19.png';
 import kittyKensingtonArt from './art/kitty-kensington-b1-05.png';
 import teaBoutiqueArt from './art/tea-worth-gold-boutique-b2-21.png';
 import azukiSoraMenuArt from './art/azuki-sora-b2-19-menu.png';
+import armannoParfumArt from './art/armanno-parfum-l1-39.png';
 import laPreluneArt from './art/lot20-l1-38.png';
+import clefDeSoieArt from './art/clef-de-soie-l1-37.png';
 import dipticArt from './art/lot18-l1-16.png';
 import dsqubedArt from './art/lot18-l2-35.png';
 import atelierFinchArt from './art/atelier-finch-l2-15.png';
@@ -337,7 +339,9 @@ export function makePrintRoom(){
     'B1-13':logo(coSaiThanhArt,'CÔ SÀI THÀNH',[404,2452,288,96],[0,0,2172,724],'none',.44),
     'B1-05':logo(kittyKensingtonArt,'KITTY KENSINGTON',[702,2490,198,66],[0,0,2172,724],'none',.42),
     'B2-19':logo(azukiSoraArt,'AZUKI SORA',[1400,2224,360,120],[0,0,2172,724],'none',.60),
+    'L1-37':logo(clefDeSoieArt,'CLEF DE SOIE',[422,2680,120,40],[0,0,2172,724],'none',.50),
     'L1-38':logo(laPreluneArt,'LA PRÉLUNE',[382,3842,126,42],[0,0,2172,724],'none',.26),
+    'L1-39':logo(armannoParfumArt,'ARMANNO PARFUM',[980,2676,120,40],[0,0,2172,724],'none',.73),
     'L1-16':logo(dipticArt,'DIPTIC',[1710,3506,126,42],[0,0,2172,724],'none',.46),
     'L2-15':logo(atelierFinchArt,'ATELIER FINCH',[384,3948,132,44],[0,0,2172,724],'none',.47),
     'L2-35':logo(dsqubedArt,'DSQUBED2',[1842,3506,126,42],[0,0,2172,724],'none',.46),

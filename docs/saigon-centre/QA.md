@@ -743,3 +743,10 @@ I checked three actual storefronts and the matching stock and registers in produ
 - PAULIER reuses the existing café footprint, showcasing pastries and breads in lit cases, with dark blue cabinetry and matching fascia, counter and backbar artwork. ATELIER FINCH reuses the existing salon fitting points for individual black styling chairs, illuminated full-height mirrors, two wash stations, towels and a matching walnut reception. The original floor-plan element attributes, access and public aisles are unchanged.
 - Inspected the final production /saigon images in original 960 × 540. The salon's normal-camera interior at (518.94, 6.52, −69.0) shows the complete styling row and new backwall branding. The bakery fascia and counter poses at (447.5103, 6.52, −26.0413) and (440.5238, 6.52, −29.8557) use the diagnostic interior layer; the visible sign, counter and pastry cases agree. These are fixed-camera images rather than a continuous gameplay or performance test.
 - All 67 tests across 10 selected suites passed, along with TypeScript and production Vite.
+
+
+### L1 paired skincare and fragrance counters
+
+- CLEF DE SOIE uses faceted cream jars, tiered serum and lip testers, and two existing vanity points with plum/champagne fittings. ARMANNO PARFUM uses original fragrance flacons and charcoal/ivory counters with oxblood accents. Each fascia, counter front and tester sign agrees. LA PRÉLUNE remains between them and was not changed. The original counter envelopes, floor-plan geometry and public Lê Lợi route remain unchanged.
+- Visually inspected the production /saigon build with normal indoor camera, clear at 13:00, native 960 × 540. At L1 feet y=0.72, front views (x,z) were (487.385, −38.100) and (503.865, −38.060). Close views (489.785, −39.550) and (505.450, −40.180) checked the different merchandise and matching signage. No isolated render layer was used. These are fixed views, not a continuous gameplay, collision or performance check.
+- All 63 tests across nine selected suites passed, including the plan checks, L1 displays and retail sectors, plus TypeScript and the production build.

@@ -1,6 +1,7 @@
 import { isModernistaUnit, modernistaScheme } from './modernista';
 import { mirrorCrateScheme, mirrorCrateUnit } from './mirrorCrate';
 import { coSaiThanhScheme, coSaiThanhUnit } from './coSaiThanh';
+import { clefScheme, clefUnit } from './clefDeSoie';
 import { golfScheme, isGolfUnit } from './golfRetail';
 import { isTravelBathUnit, travelBathScheme } from './travelBath';
 import { isWestFashionUnit, westFashionScheme } from './westFashion';
@@ -11,6 +12,7 @@ import { asanomoriScheme, asanomoriUnit } from './asanomori';
 import { teaBoutiqueScheme, teaBoutiqueUnit } from './teaWorthGoldBoutique';
 import { alluverraScheme, alluverraUnit } from './alluverraCacao';
 import { paulierScheme, paulierUnit } from './paulier';
+import { armannoParfumScheme, armannoParfumUnit } from './armannoParfum';
 import { traVangScheme, traVangUnit } from './traVang';
 import { finchScheme, finchUnit } from './atelierFinch';
 import { rivageScheme, rivageUnit } from './rivageTravel';
@@ -103,6 +105,8 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
   if (id === alluverraUnit) return alluverraScheme(s);
   if (id === paulierUnit) return paulierScheme(s);
   if (id === finchUnit) return finchScheme(s);
+  if (id === clefUnit) return clefScheme(s);
+  if (id === armannoParfumUnit) return armannoParfumScheme(s);
   if (id === traVangUnit) return traVangScheme(s);
   if (id === sorinUnit) return sorinScheme(s);
   if (id === moriyuzuUnit) return moriyuzuScheme(s);
