@@ -1,3 +1,4 @@
+import { isModernistaUnit, modernistaCheckout, modernistaFeature, modernistaRail, modernistaStock, recherieModel } from './modernista';
 import { mirrorCrateCheckout, mirrorCrateIsland, mirrorCrateUnit, mirrorCrateWall } from './mirrorCrate';
 import { coSaiThanhSales, coSaiThanhScreen, coSaiThanhUnit } from './coSaiThanh';
 import { golfEditorial, golfPalette, golfStock, isGolfUnit } from './golfRetail';
@@ -86,6 +87,7 @@ export function cashDesk(c: Joinery, i: Item) {
     c.mill.print.suppliedSign(dsqubedUnit, a, b, 0, y + .50, faceZ - .017, h);
     return;
   }
+  if (isModernistaUnit(c.s.id)) return modernistaCheckout(c,c.s.id,i);
   if (c.s.id === mirrorCrateUnit) return mirrorCrateCheckout(c,i);
   if (isTravelBathUnit(c.s.id)) return travelBathCheckout(c, i, c.s.id);
   if (isWestFashionUnit(c.s.id)) return westFashionCheckout(c, i, c.s.id);
@@ -131,6 +133,10 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
       c.put('L3 camera kiosk stock '+edition,(a)=>cameraKioskStock(a,edition),b,x,h,v,scaleX,1,1);
       continue;
     }
+    if (isModernistaUnit(c.s.id) && (use === 'fashion' || use === 'denim')) {
+      modernistaStock(c,c.s.id,b,x,h,v,scaleX,r+level+j);
+      continue;
+    }
     if (isGolfUnit(c.s.id) && (use === 'sport' || use === 'fashion' || use === 'shoes')) {
       golfStock(c, c.s.id, b, x, h, v, scaleX, r + level + j);
       continue;
@@ -168,6 +174,7 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
   }
 }
 function hanger(c: Joinery, b: Bay, h: number, v: number, w: number, style: number) {
+  if (isModernistaUnit(c.s.id)) return modernistaRail(c,c.s.id,b,h,v,w,style);
   const west = isWestFashionUnit(c.s.id) ? c.s.id : undefined;
   const golf = isGolfUnit(c.s.id) ? c.s.id : undefined;
   const trim = west ? westFashionRailMetal(west) : c.st.trim;
@@ -263,6 +270,10 @@ function propsWall(c: Joinery, item: Item) {
     const poster = pattern % 5 === 1 && use !== 'market' && use !== 'books' && w > 2.3;
     if (s.id === cnjUnit && i === 0 && col === 0) {
       cnjWallSign(a,p,y,p.width,d,c.mill);
+      continue;
+    }
+    if (poster && isModernistaUnit(s.id)) {
+      modernistaFeature(c,s.id,p,d,h,pattern);
       continue;
     }
     if (poster && isGolfUnit(s.id)) {
@@ -577,8 +588,8 @@ function runway(c: Joinery, i: Item) {
     const v = (i.number + j + s.variant) % 5;
     const size = s.use === 'kids' ? 0.78 : 1 - 0.021 * (j % 3);
     c.put(
-      (s.id === 'L1-21' ? 'GENT look ' : 'model ') + v,
-      (a) => s.id === 'L1-21' ? windowModel(a, v) : mannequin(a, v),
+      (s.id === 'B1-06' ? 'MODERNISTA B1-06 curated ivory and ink look ' : s.id === 'L1-21' ? 'GENT look ' : 'model ') + v,
+      (a) => s.id === 'B1-06' ? recherieModel(a,v) : s.id === 'L1-21' ? windowModel(a, v) : mannequin(a, v),
       b,
       (j - (n - 1) / 2) * step,
       y + (s.id === 'L1-21' ? 0.2975 : 0.3),

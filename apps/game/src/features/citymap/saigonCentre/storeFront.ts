@@ -1,3 +1,4 @@
+import { recherieCheck } from './modernista';
 import { dsqubedTracks, dsqubedUnit } from './dsqubed';
 import { b2FixtureBrand } from './tenantIdentity';
 import { xyzUnit } from './xyzStage';
@@ -641,6 +642,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
   const floor = form === 'portal' ? veneer(0xc58d5d) : st.floor;
   if (s.id === 'L4-16') a.plane(teaFloor, y + 0.012, floor);
   else a.rug(b, 0, y + 0.012, depth * 0.5, w - 0.085, depth - 0.082, floor);
+  if (s.id === 'B1-06') recherieCheck(a,s,y);
   if (restaurant) return restaurantSoffit(a,d,s,st);
   if (d.label === 'L3' && familyCeiling(a, d, s, st)) return;
   if (s.id === 'L4-14') return bookCeiling(a, d, s);

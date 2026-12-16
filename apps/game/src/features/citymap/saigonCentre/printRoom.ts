@@ -1,3 +1,6 @@
+import recherieArt from './art/recherie-b1-06.png';
+import petalWardrobeArt from './art/petal-wardrobe-b1-07.png';
+import ovelaDenimArt from './art/ovela-denim-b1-09.png';
 import annaCoquelleArt from './art/anna-coquelle-b1-28.png';
 import mirrorCrateArt from './art/mirror-crate-b1-32.png';
 import coSaiThanhArt from './art/co-sai-thanh-b1-13.png';
@@ -312,6 +315,9 @@ export function makePrintRoom(){
   // Each Azuki panel has its own padded atlas rectangle.
   const azukiSoraMenu = logo(azukiSoraMenuArt,'',[1588,2374,432,144],[0,0,2172,724],'none',.45);
   const suppliedSignArt:Partial<Record<string,ReturnType<typeof logo>>>={
+    'B1-06':logo(recherieArt,'RECHÉRIE',[16,2632,252,84],[0,0,2172,724],'none',.58),
+    'B1-07':logo(petalWardrobeArt,'PETAL WARDROBE',[1476,2636,240,80],[0,0,2172,724],'none',.58),
+    'B1-09':logo(ovelaDenimArt,'OVELA DENIM',[1728,2636,240,80],[0,0,2172,724],'none',.58),
     'B1-28':logo(annaCoquelleArt,'ANNA COQUELLE',[720,2626,252,84],[0,0,2172,724],'none',.56),
     'B1-32':logo(mirrorCrateArt,'MIRROR CRATE',[1776,2224,252,84],[0,0,2172,724],'none',.55),
     'B1-13':logo(coSaiThanhArt,'CÔ SÀI THÀNH',[404,2452,288,96],[0,0,2172,724],'none',.44),

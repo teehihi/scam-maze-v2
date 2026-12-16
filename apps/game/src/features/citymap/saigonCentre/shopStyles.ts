@@ -1,3 +1,4 @@
+import { isModernistaUnit, modernistaScheme } from './modernista';
 import { mirrorCrateScheme, mirrorCrateUnit } from './mirrorCrate';
 import { coSaiThanhScheme, coSaiThanhUnit } from './coSaiThanh';
 import { golfScheme, isGolfUnit } from './golfRetail';
@@ -87,6 +88,7 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
     swatch: palette[v % 5],
     print: bodyCare(u) ? [0, 5, 6][v % 3] : valuables(u) && odd ? 7 : watchPrint(u),
   };
+  if (isModernistaUnit(id)) return modernistaScheme(s,id);
   if (id === traVangUnit) return traVangScheme(s);
   if (id === rivageUnit) return rivageScheme(s);
   if (id === xyzUnit) return xyzScheme(s);

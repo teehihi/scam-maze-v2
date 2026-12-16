@@ -295,3 +295,14 @@ The matcha, black sesame and red bean panel and single-tier gelato case replace 
 ### B1-28 womenswear and accessories
 
 **ANN → ANNA COQUELLE** is the game interpretation of Annacoco B1-06. The [operator's B1 map](https://takashimaya-vn.com/wp-content/uploads/2026/11/B1-100.jpg) and [mall directory](https://shopping.saigoncentre.com.vn/vi/thuong-hieu/annacoco) link the actual tenant to the eyewear and Converse neighbors; the [architect's exact Takashimaya 2019 images](https://www.indochineart.com/en/projects/annacoco) support pale-pink fluting, lit niches, thin brass rails and oval mirrors. The game room is an adapted size and fit, not a match by equal lease numbers. Existing game arches, glazed windows, opening and furnishing seed stay. Handbags remain in the windows and selected ledges, with original hanging womenswear in existing wall fixtures.
+
+
+### B1 Modernista fashion sequence — three scoped interpretations
+
+The [December 2026 Takashimaya B1 directory](https://takashimaya-vn.com/wp-content/uploads/2026/11/B1-100.jpg) shows Iora → Rechic → The Leaf Closet → Joven → OLV before the Hoivu return. The [operator's Modernista listing](https://takashimaya-vn.com/khoe-sac-chao-thu/) confirms this is a women's local-fashion cluster. The game compresses this into a diagonal parade of fitted bays, so the following are relative-placement and merchandise adaptations, not claims about exact real unit numbers or fitted footprints.
+
+- **B1-06 THU → RECHÉRIE**: [Rechic's exact branch locator](https://rechicbrand.com/vn/stores/) and [Takashimaya's 2024 branch footage at 82s](https://www.youtube.com/watch?v=RDZzx16GBFM&t=82s) support pale oak, black rails, a small check floor insert, and ivory/ink tailoring.
+- **B1-07 VUÔNG → PETAL WARDROBE**: [same operator footage at 73s](https://www.youtube.com/watch?v=RDZzx16GBFM&t=73s) shows The Leaf Closet's open rail and saturated floral dress assortment; game stock uses lilac, coral and saffron instead of sharing a public campaign.
+- **B1-09 TRIỀU → OVELA DENIM**: [same operator footage at 91s](https://www.youtube.com/watch?v=RDZzx16GBFM&t=91s) gives OLV’s warm wood, black rail and light feminine layers, while the [brand catalogue’s denim collections](https://www.olv.vn/collections/) support an indigo-led capsule in the existing game denim bay. The real branch is not denim-only.
+
+All three use original fictional marks. The existing functions, footprints, seed variants and neighboring bays B1-08 and B1-10 are retained.
