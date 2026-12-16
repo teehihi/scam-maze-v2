@@ -1,6 +1,8 @@
 import { pearlSteepBerry, pearlSteepBrewer, pearlSteepCream, pearlSteepMenu, pearlSteepName, pearlSteepTray, pearlSteepUnit, pearlSteepWood } from './pearlSteep';
 import { saobiteGold, saobiteInk, saobiteName, saobiteTray, saobiteUnit, saobiteYellow } from './saobite';
+import { tabbyRollsMenu, tabbyRollsMark, tabbyRollsTray, tabbyRollsUnit } from './tabbyRolls';
 import { kisaragiName, kisaragiTray, kisaragiUnit } from './kisaragi';
+import { nagoleafMark, nagoleafTray, nagoleafUnit } from './nagoleaf';
 import { chatefraisBackbar, chatefraisService, chatefraisTray, chatefraisUnit } from './chatefrais';
 import { azukiSoraFace, azukiSoraMenuBkg, azukiSoraPans, azukiSoraUnit } from './azukiSora';
 import { annomCafeUnit, annomCounter, annomCup, annomMenu } from './annom';
@@ -238,6 +240,9 @@ function plates(c: Joinery, i: Item) {
     const style=i.number%2;
     c.put('KATSU IORI panko tray '+style,kit=>katsuIoriTray(kit,style),table,-.347,y+.793,-.062,1,1,1,Math.PI);
     c.put('KATSU IORI panko tray '+(1-style),kit=>katsuIoriTray(kit,1-style),table,.347,y+.793,-.038,1,1,1,.05);
+  } else if (s.id===tabbyRollsUnit) {
+    const style=i.number%3;
+    c.put('TABBY ROLLS table set '+style,kit=>tabbyRollsTray(kit,style),table,0,y+.794,0,1,1,1,.03);
   } else if (trufavo) {
     const edit=i.number%3;
     c.put('TRUFAVO pasta service '+edit,(kit)=>trufavoTableSet(kit,edit),table,0,y+.793,0);
@@ -415,7 +420,7 @@ function displayFood(c: Joinery, i: Item) {
     { b, depth: d } = i,
     w = b.width;
   if (w < 1.45) return cashDesk(c, i);
-  const azuki = s.id === azukiSoraUnit, kisaragi=s.id===kisaragiUnit;
+  const azuki = s.id === azukiSoraUnit, kisaragi=s.id===kisaragiUnit, nagoleaf=s.id===nagoleafUnit;
   const pastry = s.use === 'dessert' || s.use === 'bakery' || s.use === 'cafe';
   const rice = s.use === 'dining' || s.use === 'grill' || s.use === 'noodles';
   const h = pastry ? 0.757 : 0.922;
@@ -432,7 +437,7 @@ function displayFood(c: Joinery, i: Item) {
   a.block(b, 0, y + h - 0.041, -d * 0.5 + 0.006, w - 0.042, 0.031, 0.041, st.lamp);
   const edge = -d * 0.5 - 0.011;
   const slats = Math.min(90, Math.round(w / 0.094));
-  if (beard || azuki || kisaragi) {
+  if (beard || azuki || kisaragi || nagoleaf) {
     a.face(b,0,y+h*0.5+0.038,edge,w-0.137,h-0.29,face);
   } else if (lowlands || s.variant % 3 !== 1) {
     for (let j = 0; j < slats; j++) {
@@ -480,6 +485,12 @@ function displayFood(c: Joinery, i: Item) {
     c.mill.print.starducks(a,b,0,y+h*.535,edge-.068,.30);
     for (let j = 0; j < 3; j++) starducksCup(c,b,w*.5-.85+j*.17,height,.19);
     c.mill.print.sign(a,b,w*.5-1.14,y+h*.535,edge-.026,1.55,.164,'NHẬN ĐỒ UỐNG',0xffefd3,3,.4);
+  } else if (nagoleaf) {
+    a.block(b,0,y+h*.537,edge-.037,mark,.354,.051,st.fascia);
+    nagoleafMark(c.mill.print,a,b,0,y+h*.537,edge-.069,mark-.095,.31);
+  } else if (s.id===tabbyRollsUnit) {
+    a.block(b,0,y+h*.536,edge-.037,mark,.386,.051,st.fascia);
+    tabbyRollsMark(c.mill.print,a,b,0,y+h*.536,edge-.069,mark-.105,.34);
   } else if (s.id === chatefraisUnit) {
     // Mount the plaque on the original slatted front rather than behind it.
     a.block(b,0,y+h*.536,edge-.027,1.27,.363,.032,st.fascia);
@@ -511,6 +522,18 @@ function displayFood(c: Joinery, i: Item) {
       continue;
     }
     for (let j = 0; j < n; j++) {
+      if (nagoleaf) {
+        const variant=(j+i.number)%3;
+        c.put('NAGOLEAF matcha bar '+variant, kit=>nagoleafTray(kit,variant), b,
+          u+(j-(n-1)*.5)*step,base+.023,v+depth*.51,Math.min(1,step/.64),1,Math.min(1,depth/.49));
+        continue;
+      }
+      if (s.id===tabbyRollsUnit) {
+        const style=(j+i.number)%3;
+        c.put('TABBY ROLLS shelf sample '+style,kit=>tabbyRollsTray(kit,style), b,
+          u+(j-(n-1)*.5)*step,base+.023,v+depth*.51,Math.min(1,step/.66),1,Math.min(1,depth/.48));
+        continue;
+      }
       if (pearlSteep) {
         const flavor = j % 3;
         c.put('PEARL STEEP tea sample '+flavor,kit=>pearlSteepTray(kit,flavor),
@@ -669,7 +692,7 @@ function barKit(c: Joinery, i: Item) {
   const skiff = s.id===skiffUnit;
   const trufavo = s.id===trufavoUnit;
   const pearlSteep = s.id===pearlSteepUnit;
-  const wooden = s.use === 'sushi' || sweet;
+  const wooden = s.id === tabbyRollsUnit || s.use === 'sushi' || sweet;
   const top = wooden ? st.top : nickel;
   const height = y + 0.942;
   const slats = Math.max(3, Math.round(w / 0.653));
@@ -745,6 +768,7 @@ function barKit(c: Joinery, i: Item) {
 
   if (s.form === 'food') {
     if (pearlSteep) return pearlSteepMenu(c,b,d);
+    if (s.id === tabbyRollsUnit) return tabbyRollsMenu(c,b,d);
     if (s.id === azukiSoraUnit) {
       const faceZ = -d * .5 - .065;
       const panelH = Math.min(.57,(w-.13)/3);

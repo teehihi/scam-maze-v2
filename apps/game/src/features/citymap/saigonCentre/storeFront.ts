@@ -1,4 +1,5 @@
 import { kivaraName, kivaraUnit } from './maisonKivara';
+import { nagoleafMark, nagoleafUnit } from './nagoleaf';
 import { threadwingIvory, threadwingMark, threadwingUnit } from './threadwing';
 import { sunwinkUnit } from './sunwinkStudio';
 import { pearlSteepBerry, pearlSteepName, pearlSteepUnit, pearlSteepWood } from './pearlSteep';
@@ -209,8 +210,9 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   const longjump = s.id === 'L1-11', caratier = s.id === 'L1-10', chanelle = s.id === 'L1-20';
   const versnake = s.id === 'L2-18', rabbits = s.id === 'B2-05';
   const basics = s.id === 'L3-38', adistride = s.id === 'L3-39', nyke = s.id === 'L3-40';
-  const rail = s.id===pearlSteepUnit ? pearlSteepBerry : adistride ? adistrideMetal : basics ? runningNavy : rabbits ? rabbitsPink : versnake ? coutureBronze : bossy || chanelle ? blackOut : lacrocs ? lacrocsGreen : joMelon ? perfumeInk : longjump ? longjumpGreen : st.trim;
-  const head = s.id===pearlSteepUnit ? pearlSteepWood : s.id === cnjUnit ? st.lining : adistride ? adistrideMetal : bossy || chanelle || versnake ? blackOut : leafys ? denimWalnut : (beard || unicoolEntrance || lacrocs || joMelon || longjump || caratier || rabbits || basics) ? plaster : st.fascia;
+  const upperPerformance = s.id === 'L4-23';
+  const rail = upperPerformance ? adistrideMetal : s.id===pearlSteepUnit ? pearlSteepBerry : adistride ? adistrideMetal : basics ? runningNavy : rabbits ? rabbitsPink : versnake ? coutureBronze : bossy || chanelle ? blackOut : lacrocs ? lacrocsGreen : joMelon ? perfumeInk : longjump ? longjumpGreen : st.trim;
+  const head = upperPerformance ? adistrideInk : s.id===pearlSteepUnit ? pearlSteepWood : s.id === cnjUnit ? st.lining : adistride ? adistrideMetal : bossy || chanelle || versnake ? blackOut : leafys ? denimWalnut : (beard || unicoolEntrance || lacrocs || joMelon || longjump || caratier || rabbits || basics) ? plaster : st.fascia;
   a.block(b, 0, y + lh + cap * 0.5, 0.099, w, cap, 0.268, head);
   a.block(b, 0, y + lh + 0.015, 0.057, w, 0.062, 0.461, rail);
   if (s.use === 'wc') {
@@ -352,7 +354,7 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
       -0.041,
       Math.min(w * 0.83, 6.78),
       height,
-      s.id===pearlSteepUnit ? pearlSteepName : s.id === sunwinkUnit ? s.displayName ?? s.name : s.name,
+      upperPerformance ? s.displayName ?? s.name : s.id===pearlSteepUnit ? pearlSteepName : s.id === sunwinkUnit ? s.displayName ?? s.name : s.name,
       st.logo,
       st.style,
       st.logo < 0x777777 ? 0.07 : 1.29,
@@ -360,7 +362,7 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   }
   if (!fine) return lh;
   const entrance = s.entry * 0.5;
-  const quietFrame = bossy || lacrocs || leafys || joMelon || longjump || chanelle || versnake || basics || adistride || nyke || s.id === 'L3-28';
+  const quietFrame = upperPerformance || bossy || lacrocs || leafys || joMelon || longjump || chanelle || versnake || basics || adistride || nyke || s.id === 'L3-28';
   if (bossy) {
     // Keep the screen behind the glazing and clear of the door and mannequins.
     const screenU = -(w * .5 - .62);
@@ -489,6 +491,10 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
   for (const sign of [-1, 1]) {
     if (s.id===threadwingUnit) {
       threadwingMark(mill.print,a,b,0,upper,sign*.137,span-.16,.382,sign>0);
+      continue;
+    }
+    if (s.id === nagoleafUnit) {
+      nagoleafMark(mill.print,a,b,0,upper,sign*.137,span-.16,.38,sign>0);
       continue;
     }
     if (s.id === saobiteUnit) {

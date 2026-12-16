@@ -16,6 +16,8 @@ import { torenCounter, torenPanel, torenNoirUnit } from './torenNoir';
 import { evorianCabinet, evorianScreen, evorianUnit } from './evorian';
 import { loomfiveCabinet, loomfiveUnit } from './loomfive';
 import { kisaragiScreen, kisaragiUnit } from './kisaragi';
+import { nagoleafScreen, nagoleafUnit } from './nagoleaf';
+import { hopMilk, jellyHopMark, jellyHopUnit } from './jellyHop';
 import { esselyraCounter, esselyraPanel, esselyraUnit } from './esselyra';
 import { casiqoCounter, casiqoScreen, casiqoUnit } from './casiqo';
 import { armannoParfumSales, armannoParfumUnit } from './armannoParfum';
@@ -171,6 +173,16 @@ export function cashDesk(c: Joinery, i: Item) {
       const width = Math.min(0.52, w * 0.26 - 0.05);
       a.block(b, u, y + 1.094, -0.16, width, 0.17, 0.025, board);
       c.mill.print[mark](a, b, u, y + 1.094, -0.178, (width - 0.032) / aspect);
+    } else if (id === 'L4-23') {
+      // Keep the existing countertop position; replace the unowned campaign.
+      const width = Math.min(.58, w * .26 - .05), h = (width - .039) / 3;
+      a.block(b, u, y + 1.10, -.16, width, h + .025, .025, paint(0x151b24,Finish.enamel,.53));
+      if (!c.mill.print.suppliedSign(id, a, b, u, y + 1.10, -.178, h))
+        c.mill.print.sign(a, b, u, y + 1.10, -.178, width-.036, h, 'ADISTRIDE PERFORMANCE', 0xf7f1e5, 3);
+    } else if (id === jellyHopUnit) {
+      const width=Math.min(.53,w*.26-.05),h=(width-.036)/3;
+      a.block(b,u,y+1.10,-.16,width,h+.018,.025,hopMilk);
+      jellyHopMark(c.mill.print,a,b,u,y+1.10,-.178,width-.032,h);
     } else if (id === nordveltUnit) {
       // Rebrand the original checkout card rather than keeping unrelated campaign artwork.
       a.block(b,u,y+1.165,-.16,.25,.334,.025,nordveltLinen);
@@ -926,6 +938,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (c.s.id === coSaiThanhUnit) return coSaiThanhScreen(c, i);
       if (c.s.id === nacreLucentUnit) return nacreLucentScreen(c,i);
       if (c.s.id === kisaragiUnit) return kisaragiScreen(c,i);
+      if (c.s.id === nagoleafUnit) return nagoleafScreen(c,i);
       if (c.s.id === evorianUnit) return evorianScreen(c,i);
       if (c.s.id === alluverraUnit) return alluverraScreen(c, i);
       if(c.s.id===lowlandsUnit)return lowlandsFence(a,i,y,true);

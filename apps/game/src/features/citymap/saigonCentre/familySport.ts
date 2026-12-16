@@ -15,6 +15,14 @@ const stripe = light(0xfff3d2, 1.58);
 const warm = paint(0xd8c9b7, Finish.stone, 0.47);
 const rubber = paint(0x312c2d, Finish.fabric, 0.87);
 const dyes = [0xd65530, 0x88b8aa, 0x344663, 0xf7efd8];
+const performanceId = 'L4-23', performancePlate = paint(0x151b24, Finish.enamel, .48);
+const performanceBlue = paint(0x235daa, Finish.enamel, .42);
+const performanceShelf = paint(0x5d6a77, Finish.steel, .52);
+const performanceKits = [
+  {upper:0x202934,tape:0x4380ed,sole:0xcdcfd2,ankle:.008},
+  {upper:0xb9c1cc,tape:0x292e38,sole:0xdfd6c9,ankle:.021},
+  {upper:0x354b68,tape:0xe5b140,sole:0x7c8792,ankle:.012},
+] as const;
 
 // A moulded shop dummy in a zip-front warm-up top and tapered track
 // pants. The two soles share the plinth datum even on the leading leg.
@@ -348,7 +356,10 @@ function runningSelection(c: Joinery, b: Bay, u: number, h: number, v: number, s
   for (let k = 0; k < count; k++) {
     const id = (j + Math.floor(k / 2)) % 3;
     const x = u + span * ((k + 0.5) / count - 0.5);
-    c.put('Last ' + id, (a) => makeShoe(a, id), b, x, h, v, 1, 1, 1, 0.26 + 0.073 * ((k + j) % 3));
+    if (c.s.id === performanceId) {
+      const kit=performanceKits[id];
+      c.put('ADISTRIDE PERFORMANCE runner ' + id, (a) => makeShoe(a, id, kit), b, x, h, v, 1, 1, 1, .31 + .073 * ((k+j)%3));
+    } else c.put('Last ' + id, (a) => makeShoe(a, id), b, x, h, v, 1, 1, 1, 0.26 + 0.073 * ((k + j) % 3));
     c.a.shade(b, x, h - 0.008, v, 0.368, 0.212, 0.59);
     c.a.block(b, x + 0.12, h + 0.019, v - 0.146, 0.082, 0.038, 0.009, porcelain);
     c.a.block(b, x + 0.12, h + 0.021, v - 0.151, 0.052, 0.009, 0.003, black);
@@ -363,13 +374,16 @@ export function trainingWall(c: Joinery, i: Item) {
     step = (w - 0.048) / bays;
   const code = s.variant + i.number,
     feature = code % 3 === 1;
-  const back = feature ? paint(0x252629, Finish.slats, 0.55) : st.lining;
+  const performance = s.id===performanceId;
+  const back = performance ? performanceShelf : feature ? paint(0x252629, Finish.slats, 0.55) : st.lining;
   const border = feature ? black : steel(0x777674, 0.41);
   a.block(b, 0, y + 1.396, d / 2 - 0.059, w, 2.792, 0.092, back);
   a.block(b, 0, y + 0.198, 0, w, 0.39, d, st.cabinetry);
-  a.block(b, 0, y + 2.677, 0, w, 0.263, d, feature ? black : st.fascia);
+  a.block(b, 0, y + 2.677, 0, w, 0.263, d, performance ? performancePlate : feature ? black : st.fascia);
   a.block(b, 0, y + 2.54, -d / 2 + 0.077, w - 0.081, 0.017, 0.047, stripe);
-  const label = s.id === 'L3-38'
+  const label = performance
+    ? ['GIÀY CHẠY', 'TẬP LUYỆN', 'BÓNG RỔ'][i.number % 3]
+    : s.id === 'L3-38'
     ? ['GIÀY CHẠY', 'ĐỆM ÊM', 'TẬP LUYỆN'][i.number % 3]
     : s.id === 'L3-39'
       ? ['GIÀY CHẠY', 'TẬP LUYỆN', 'THỂ THAO HẰNG NGÀY'][i.number % 3]
@@ -421,7 +435,8 @@ export function sportsTable(c: Joinery, i: Item) {
     w = b.width;
   a.block(b, 0, y + 0.063, 0, w - 0.132, 0.115, d - 0.094, rubber);
   a.block(b, 0, y + 0.37, 0, w - 0.076, 0.505, d - 0.069, st.cabinetry);
-  a.block(b, 0, y + 0.65, 0, w, 0.064, d, warm);
+  const performance = s.id===performanceId;
+  a.block(b, 0, y + 0.65, 0, w, 0.064, d, performance ? performanceShelf : warm);
   const x = (i.number % 2 === 0 ? 1 : -1) * w * 0.182;
   const length = w * 0.55;
   const high = y + 0.951;
@@ -432,7 +447,14 @@ export function sportsTable(c: Joinery, i: Item) {
   runningSelection(c, b, low, y + 0.682, -0.096, w * 0.349, s.variant + 2);
   for (const k of [-1, 1]) {
     const side = rotated(b, 0, k * (d / 2 - 0.022), w, k === 1 ? Math.PI : 0);
-    if (s.id === 'L3-40') {
+    if (performance) {
+      const h = Math.min(.23,(w-.39)/3), v = -.008;
+      a.block(side,0,y+.398,.004,3*h+.10,h+.051,.021,performancePlate);
+      if(!c.mill.print.suppliedSign(performanceId,a,side,0,y+.398,v,h))
+        c.mill.print.sign(a,side,0,y+.398,v,3*h,h,'ADISTRIDE PERFORMANCE',0xf7f1e5,3);
+      const rail=Math.max(.095,(w-3*h-.18)*.33);
+      for(const p of [-1,1]) a.block(side,p*(3*h+.13+rail)*.5,y+.398,v,rail,.019,.018,performanceBlue);
+    } else if (s.id === 'L3-40') {
       const logoHeight = Math.min(.145,(w-.31)*85/438);
       a.block(side,0,y+.398,.005,logoHeight*438/85+.12,logoHeight+.067,.021,black);
       c.mill.print.nyke(a,side,0,y+.398,-.008,logoHeight);

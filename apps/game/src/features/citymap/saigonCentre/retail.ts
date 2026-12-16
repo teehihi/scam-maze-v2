@@ -174,7 +174,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
       else if (s.id === viveloraUnit && viveloraItem(ctx,item)) continue;
       else if (s.id === hokavenUnit && hokavenItem(ctx,item)) continue;
       else if (s.id === havaterraUnit && havaterraItem(ctx,item)) continue;
-      else if (d.label === 'L3') familyCase(ctx, room, item);
+      else if (d.label === 'L3' || (s.id === 'L4-23' && (item.kind === 'wall' || item.kind === 'plinth'))) familyCase(ctx, room, item);
       else if(d.label==='L4' && s.form==='portal' && item.kind==='rail') departmentRail(ctx,item);
       else if (s.id === 'L4-14') bookItem(ctx, item);
       else if (s.id === 'L4-15' || s.id === 'L4-16') teaItem(ctx, item);

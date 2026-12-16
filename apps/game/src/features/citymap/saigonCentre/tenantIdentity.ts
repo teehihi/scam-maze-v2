@@ -117,6 +117,7 @@ export const storefrontAliases: Readonly<Record<string, string>> = {
   'B1-14': 'EVORIAN LEATHER',
   'B1-20': 'LOOMFIVE',
   'B1-32': 'MIRROR CRATE',
+  'B1-34': 'JELLY HOP',
   'B1-28': 'ANNA COQUELLE',
   'B1-37': 'NIOSPIRA',
   'L5-25': "GYU SIZZLE",
@@ -147,6 +148,7 @@ export const storefrontAliases: Readonly<Record<string, string>> = {
   'L4-19': "MINIGÜD",
   'L4-21': 'SAMSONIVA',
   'L4-22': 'BOSOUND',
+  'L4-23': 'ADISTRIDE PERFORMANCE',
   'L1-17': "KENZOO",
   'L1-23': "RuNằm",
   'B2-29': 'BreadBark',
@@ -156,7 +158,9 @@ export const storefrontAliases: Readonly<Record<string, string>> = {
   'B2-05': 'BASKIN RABBITS',
   'B2-06': 'BEARD MAMA’S',
   'B2-23': 'CATINAT',
+  'B2-13': 'TABBY ROLLS',
   'B2-24': 'KISARAGI SWEETS',
+  'B2-09': 'NAGOLEAF MATCHA BAR',
   'B2-25': 'SAOBITE',
   'L1-03': 'LOUIS VUITUOI',
   'L1-08': 'COUCH',
@@ -194,9 +198,9 @@ export function tenantDisplayName(id:string, internalName:string){
 // Only approved B2 fixtures use the public mark. Shared legacy props in
 // other bays keep their existing graphics; food copy and the fit-out seed are
 // deliberately not passed through this resolver.
-const b2RenamedFixtureBays = new Set(['B2-11', 'B2-12', 'B2-14', 'B2-17', 'B2-18', 'B2-19', 'B2-36']);
+const b2RenamedFixtureBays = new Set(['B2-11', 'B2-12', 'B2-13', 'B2-14', 'B2-17', 'B2-18', 'B2-19', 'B2-36']);
 export function b2FixtureBrand(id: string, internalName: string, fixture: 'counter' | 'menu' | 'backbar' | 'curtain') {
-  if (fixture === 'curtain') return ['B2-11', 'B2-12', 'B2-14', 'B2-16', 'B2-36', 'B2-37'].includes(id) ? tenantDisplayName(id, internalName) : internalName;
+  if (fixture === 'curtain') return ['B2-11', 'B2-12', 'B2-13', 'B2-14', 'B2-16', 'B2-36', 'B2-37'].includes(id) ? tenantDisplayName(id, internalName) : internalName;
   if (b2RenamedFixtureBays.has(id) ||
       id === 'B2-29' ||
       (id === 'B2-27' && fixture === 'menu')) return tenantDisplayName(id, internalName);
