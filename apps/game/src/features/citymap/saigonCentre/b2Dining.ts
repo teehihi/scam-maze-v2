@@ -1,3 +1,4 @@
+import { pearlSteepBerry, pearlSteepBrewer, pearlSteepCream, pearlSteepMenu, pearlSteepName, pearlSteepTray, pearlSteepUnit, pearlSteepWood } from './pearlSteep';
 import { saobiteGold, saobiteInk, saobiteName, saobiteTray, saobiteUnit, saobiteYellow } from './saobite';
 import { chatefraisBackbar, chatefraisService, chatefraisTray, chatefraisUnit } from './chatefrais';
 import { azukiSoraFace, azukiSoraMenuBkg, azukiSoraPans, azukiSoraUnit } from './azukiSora';
@@ -416,8 +417,8 @@ function displayFood(c: Joinery, i: Item) {
   const catinat = s.id === 'B2-23';
   const rabbits = s.id === 'B2-05';
   const lowlands = s.id === lowlandsUnit;
-  const saobite = s.id === saobiteUnit;
-  const face = saobite ? saobiteYellow : azuki ? azukiSoraFace : lowlands ? lowlandsBarWood : beard ? paint(0xeab645, Finish.enamel, 0.42) : catinat ? walnut : rabbits ? ceramic : st.cabinetry;
+  const saobite = s.id === saobiteUnit, pearlSteep = s.id===pearlSteepUnit;
+  const face = pearlSteep ? pearlSteepWood : saobite ? saobiteYellow : azuki ? azukiSoraFace : lowlands ? lowlandsBarWood : beard ? paint(0xeab645, Finish.enamel, 0.42) : catinat ? walnut : rabbits ? ceramic : st.cabinetry;
   a.block(b, 0, y + h / 2, 0, w - 0.047, h, d - 0.035, face);
   a.block(b, 0, y + 0.077, 0, w - 0.029, 0.142, d - 0.014, steelPan);
   a.block(b, 0, y + h + 0.036, 0, w, 0.076, d, st.top);
@@ -429,7 +430,7 @@ function displayFood(c: Joinery, i: Item) {
   } else if (lowlands || s.variant % 3 !== 1) {
     for (let j = 0; j < slats; j++) {
       const u = ((j - (slats - 1) / 2) * (w - 0.08)) / slats;
-      a.block(b, u, y + h * 0.5 + 0.024, edge, 0.034, h - 0.226, 0.037, saobite ? saobiteGold : lowlands ? lowlandsBarTrim : st.trim);
+      a.block(b, u, y + h * 0.5 + 0.024, edge, 0.034, h - 0.226, 0.037, pearlSteep ? pearlSteepWood : saobite ? saobiteGold : lowlands ? lowlandsBarTrim : st.trim);
     }
   } else a.face(b, 0, y + h * 0.5 + 0.038, edge, w - 0.137, h - 0.29, st.backing);
   const till = -w / 2 + 0.594;
@@ -480,10 +481,10 @@ function displayFood(c: Joinery, i: Item) {
     a.block(b,0,y+h*.535,edge-.037,1.17,.406,.051,walnut);
     c.mill.print.catinat(a,b,0,y+h*.535,edge-.068,.369);
   } else {
-    a.block(b, 0, y + h * 0.535, edge - 0.037, mark, 0.364, 0.051, st.fascia);
-    if (!((s.id==='B2-27' || azuki || saobite) && c.mill.print.suppliedSign(s.id,a,b,0,y+h*.537,edge-.068,Math.min(.32,(mark-.12)/3))))
-      c.mill.print.sign(a,b,0,y+h*.537,edge-.068,mark-.131,.247,saobite ? saobiteName : b2FixtureBrand(s.id,s.name,'counter'),
-        saobite ? saobiteInk : st.logo,st.style,.92);
+    a.block(b, 0, y + h * 0.535, edge - 0.037, mark, 0.364, 0.051, pearlSteep ? pearlSteepBerry : st.fascia);
+    if (!((s.id==='B2-27' || azuki || saobite || pearlSteep) && c.mill.print.suppliedSign(s.id,a,b,0,y+h*.537,edge-.068,Math.min(.32,(mark-.12)/3))))
+      c.mill.print.sign(a,b,0,y+h*.537,edge-.068,mark-.131,.247,pearlSteep ? pearlSteepName : saobite ? saobiteName : b2FixtureBrand(s.id,s.name,'counter'),
+        pearlSteep ? 0xfff0d3 : saobite ? saobiteInk : st.logo,st.style,.92);
   }
   const caseSize = Math.min(w - 1.35, 6.4);
   if (caseSize < 0.59) return;
@@ -503,6 +504,12 @@ function displayFood(c: Joinery, i: Item) {
       continue;
     }
     for (let j = 0; j < n; j++) {
+      if (pearlSteep) {
+        const flavor = j % 3;
+        c.put('PEARL STEEP tea sample '+flavor,kit=>pearlSteepTray(kit,flavor),
+          b,u+(j-(n-1)*.5)*step,base+.023,v+depth*.51,Math.min(1,step),1,Math.min(1,depth/.48));
+        continue;
+      }
       if (saobite) {
         const pick = t * 4 + (j + i.number * 2) % 4;
         c.put('SAOBITE gift shelf '+pick,kit=>saobiteTray(kit,pick),
@@ -550,7 +557,8 @@ function displayFood(c: Joinery, i: Item) {
     a.block(b, u + (j - n / 2) * step, height + free / 2, v + depth / 2, 0.013, free, depth, refrigerated);
   }
   if (w > caseSize + 2.47) {
-    if (s.use === 'cafe') c.put('B2 coffee red', (a) => coffeeMachine(a, true), b, w * 0.5 - 0.636, height, 0);
+    if (pearlSteep) c.put('PEARL STEEP pickup samples',kit=>pearlSteepTray(kit,0),b,w*.5-1.42,height,.16);
+    else if (s.use === 'cafe') c.put('B2 coffee red', (a) => coffeeMachine(a, true), b, w * 0.5 - 0.636, height, 0);
     else
       for (let j = 0; j < 4; j++) {
         const [x, , z] = locate(b, w * 0.5 - 0.211 - 0.224 * j, 0, 0.012);
@@ -647,14 +655,15 @@ function barKit(c: Joinery, i: Item) {
   const hot = s.use === 'grill' || s.use === 'dining' || s.use === 'noodles';
   const skiff = s.id===skiffUnit;
   const trufavo = s.id===trufavoUnit;
+  const pearlSteep = s.id===pearlSteepUnit;
   const wooden = s.use === 'sushi' || sweet;
   const top = wooden ? st.top : nickel;
   const height = y + 0.942;
   const slats = Math.max(3, Math.round(w / 0.653));
-  a.block(b, 0, y + 0.464, 0, w, 0.891, d - 0.055, trufavo ? trufavoBackPlank : skiff ? skiffBackPlank : wooden ? walnut : steelPan);
+  a.block(b, 0, y + 0.464, 0, w, 0.891, d - 0.055, pearlSteep ? pearlSteepWood : trufavo ? trufavoBackPlank : skiff ? skiffBackPlank : wooden ? walnut : steelPan);
   a.block(b, 0, height - 0.03, 0, w, 0.06, d, top);
   a.block(b, 0, y + 0.068, 0, w - 0.051, 0.132, d - 0.022, black);
-  a.block(b, 0, y + 1.643, d / 2 - 0.033, w, 1.449, 0.066, trufavo ? trufavoBackTile : skiff ? skiffBackTile : sweet ? paint(0x245647, Finish.ceramic, 0.31) : tile);
+  a.block(b, 0, y + 1.643, d / 2 - 0.033, w, 1.449, 0.066, pearlSteep ? pearlSteepCream : trufavo ? trufavoBackTile : skiff ? skiffBackTile : sweet ? paint(0x245647, Finish.ceramic, 0.31) : tile);
   const bulk = Math.min(c.soffit - y - 0.19, 3.42);
   a.block(b, 0, y + (bulk + 2.34) * 0.5, 0.071, w, bulk - 2.34, d - 0.236, st.cabinetry);
   a.block(b, 0, y + 2.317, 0.033, w, 0.046, d - 0.094, st.trim);
@@ -699,7 +708,9 @@ function barKit(c: Joinery, i: Item) {
       c.put('B2 baker oven', bakeryOven, b, u, height, 0.081, pitch * 0.866, 1, 1);
       continue;
     }
-    if (coffeeBar) {
+    if (coffeeBar && pearlSteep) {
+      c.put('PEARL STEEP twin tea brewer',pearlSteepBrewer,b,u,height,-.018);
+    } else if (coffeeBar) {
       const dark = s.variant % 2 === 1;
       c.put('B2 coffee ' + (dark ? 'red' : 'green'), (a) => coffeeMachine(a, dark), b, u, height, -0.077);
     } else if (j === n - 1) c.put('B2 bar basin', basin, b, u, height, 0);
@@ -720,6 +731,7 @@ function barKit(c: Joinery, i: Item) {
   }
 
   if (s.form === 'food') {
+    if (pearlSteep) return pearlSteepMenu(c,b,d);
     if (s.id === azukiSoraUnit) {
       const faceZ = -d * .5 - .065;
       const panelH = Math.min(.57,(w-.13)/3);

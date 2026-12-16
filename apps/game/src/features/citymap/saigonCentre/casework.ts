@@ -1,6 +1,7 @@
 import { isModernistaUnit, modernistaCheckout, modernistaFeature, modernistaRail, modernistaStock, recherieModel } from './modernista';
 import { mirrorCrateCheckout, mirrorCrateIsland, mirrorCrateUnit, mirrorCrateWall } from './mirrorCrate';
 import { torenCounter, torenPanel, torenNoirUnit } from './torenNoir';
+import { evorianCabinet, evorianScreen, evorianUnit } from './evorian';
 import { esselyraCounter, esselyraPanel, esselyraUnit } from './esselyra';
 import { casiqoCounter, casiqoScreen, casiqoUnit } from './casiqo';
 import { armannoParfumSales, armannoParfumUnit } from './armannoParfum';
@@ -27,6 +28,7 @@ import { pleatKoviaItem, pleatKoviaTill, pleatKoviaUnit } from './pleatKovia';
 import { briscoviItem, briscoviUnit } from './briscovi';
 import { jacqoraItem, jacqoraUnit } from './jacqora';
 import { samsonivaItem, samsonivaTill, samsonivaUnit } from './samsoniva';
+import { bosoundItem, bosoundTill, bosoundUnit } from './bosound';
 import { apertureBowCounter, apertureBowUnit } from './apertureBow';
 import { denyrkPlinth, denyrkRail, denyrkTill, denyrkUnit, denyrkWall, denyrkWindow } from './denyrk';
 import { alluverraScreen, alluverraShelf, alluverraUnit } from './alluverraCacao';
@@ -121,6 +123,7 @@ export function cashDesk(c: Joinery, i: Item) {
   if (c.s.id === chilvanaUnit) return chilvanaTill(c,i);
   if (c.s.id === pleatKoviaUnit) return pleatKoviaTill(c,i);
   if (c.s.id === samsonivaUnit) return samsonivaTill(c,i);
+  if (c.s.id === bosoundUnit) return bosoundTill(c,i);
   if (c.s.id === g2foldUnit) return g2foldTill(c,i);
   if (c.s.id === skiffUnit) return skiffHost(c,i);
   if (c.s.id === trufavoUnit) return trufavoHost(c,i);
@@ -776,6 +779,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
   if (r.s.id===briscoviUnit && briscoviItem(c,i)) return;
   if (r.s.id===jacqoraUnit && jacqoraItem(c,i)) return;
   if (r.s.id===samsonivaUnit && samsonivaItem(c,i)) return;
+  if (r.s.id===bosoundUnit && bosoundItem(c,i)) return;
   if (r.s.id===denyrkUnit) {
     if (i.kind==='wall') return denyrkWall(c,i);
     if (i.kind==='mannequin') return denyrkWindow(c,i);
@@ -805,7 +809,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if(c.s.id===xyzUnit && !facesVoid(i.b))return xyzShoeWall(c,i);
       return facesVoid(i.b) ? showcase(c, i) : propsWall(c, i);
     case 'cabinet':
-      return displayCabinet(c, i);
+      return c.s.id===evorianUnit ? evorianCabinet(c,i) : displayCabinet(c, i);
     case 'plinth':
     case 'sales':
       if (c.s.id === finchUnit) return i.kind === 'plinth' ? finchWindow(c,i) : finchSales(c,i);
@@ -826,6 +830,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       return c.s.id === dsqubedUnit ? dsqubedRunway(c, i) : runway(c, i);
     case 'screen': {
       if (c.s.id === coSaiThanhUnit) return coSaiThanhScreen(c, i);
+      if (c.s.id === evorianUnit) return evorianScreen(c,i);
       if (c.s.id === alluverraUnit) return alluverraScreen(c, i);
       if(c.s.id===lowlandsUnit)return lowlandsFence(a,i,y,true);
       if (c.s.id === esselyraUnit) return esselyraPanel(c,i);

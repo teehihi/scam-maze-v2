@@ -26,7 +26,7 @@ describe('SAMSONIVA L4-21 travel shop', () => {
     expect(items[8].b.x).toBeCloseTo(-28.695,4);
     expect(items[8].b.z).toBeCloseTo(23.3875,4);
     expect(items[9].b.width).toBeCloseTo(3.1,4);
-    expect(rooms.find(({s})=>s.id==='L4-22')?.s.displayName).toBe('TẦN');
+    expect(rooms.find(({s})=>s.id==='L4-22')?.s.name).toBe('TẦN');
   });
 
   it('replaces only this tenant’s stock, bay headers, window signage and actual checkout mark', () => {

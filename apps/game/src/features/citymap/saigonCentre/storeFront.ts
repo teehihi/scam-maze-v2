@@ -1,3 +1,4 @@
+import { pearlSteepBerry, pearlSteepName, pearlSteepUnit, pearlSteepWood } from './pearlSteep';
 import { saobiteInk, saobiteName, saobiteUnit, saobiteYellow } from './saobite';
 import { capsuleFinishes, isCapsuleUnit, recherieCheck } from './modernista';
 import { dsqubedTracks, dsqubedUnit } from './dsqubed';
@@ -33,6 +34,7 @@ import { marketFront } from './diningMarket';
 import { teaCeiling } from './teaShop';
 import { esselyraUnit } from './esselyra';
 import { torenNoirUnit } from './torenNoir';
+import { evorianUnit } from './evorian';
 import { armannoParfumUnit } from './armannoParfum';
 import { paulierCeiling, paulierFace, paulierUnit } from './paulier';
 import { teaBoutiqueUnit } from './teaWorthGoldBoutique';
@@ -193,8 +195,8 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   const longjump = s.id === 'L1-11', caratier = s.id === 'L1-10', chanelle = s.id === 'L1-20';
   const versnake = s.id === 'L2-18', rabbits = s.id === 'B2-05';
   const basics = s.id === 'L3-38', adistride = s.id === 'L3-39', nyke = s.id === 'L3-40';
-  const rail = adistride ? adistrideMetal : basics ? runningNavy : rabbits ? rabbitsPink : versnake ? coutureBronze : bossy || chanelle ? blackOut : lacrocs ? lacrocsGreen : joMelon ? perfumeInk : longjump ? longjumpGreen : st.trim;
-  const head = s.id === cnjUnit ? st.lining : adistride ? adistrideMetal : bossy || chanelle || versnake ? blackOut : leafys ? denimWalnut : (beard || unicoolEntrance || lacrocs || joMelon || longjump || caratier || rabbits || basics) ? plaster : st.fascia;
+  const rail = s.id===pearlSteepUnit ? pearlSteepBerry : adistride ? adistrideMetal : basics ? runningNavy : rabbits ? rabbitsPink : versnake ? coutureBronze : bossy || chanelle ? blackOut : lacrocs ? lacrocsGreen : joMelon ? perfumeInk : longjump ? longjumpGreen : st.trim;
+  const head = s.id===pearlSteepUnit ? pearlSteepWood : s.id === cnjUnit ? st.lining : adistride ? adistrideMetal : bossy || chanelle || versnake ? blackOut : leafys ? denimWalnut : (beard || unicoolEntrance || lacrocs || joMelon || longjump || caratier || rabbits || basics) ? plaster : st.fascia;
   a.block(b, 0, y + lh + cap * 0.5, 0.099, w, cap, 0.268, head);
   a.block(b, 0, y + lh + 0.015, 0.057, w, 0.062, 0.461, rail);
   if (s.use === 'wc') {
@@ -332,7 +334,7 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
       -0.041,
       Math.min(w * 0.83, 6.78),
       height,
-      s.name,
+      s.id===pearlSteepUnit ? pearlSteepName : s.name,
       st.logo,
       st.style,
       st.logo < 0x777777 ? 0.07 : 1.29,
@@ -528,6 +530,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
     if (s.id===armannoParfumUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.402,sign>0)) continue;
     if (s.id===esselyraUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.394,sign>0)) continue;
     if (s.id===torenNoirUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.399,sign>0)) continue;
+    if (s.id===evorianUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.396,sign>0)) continue;
     if (['B1-12','B1-13','B2-26','B2-43','L1-38'].includes(s.id) && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,s.id==='L1-38'?.388:.365,sign>0)) continue;
     mill.print.sign(
       a,

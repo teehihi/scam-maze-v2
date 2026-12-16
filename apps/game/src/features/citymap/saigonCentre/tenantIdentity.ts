@@ -1,6 +1,7 @@
 // Public directory identities actually visible in the game. The internal
 // programme name and legacy variant seed still drive the original fit-out.
 export const storefrontAliases: Readonly<Record<string, string>> = {
+  'L2-53': 'THE BOTANY ROOM',
   'B1-04': 'CHILVANA',
   'B1-05': 'KITTY KENSINGTON',
   'B1-06': 'RECHÉRIE',
@@ -96,6 +97,7 @@ export const storefrontAliases: Readonly<Record<string, string>> = {
   'B2-27': 'MAROO STATION',
   'B1-12': 'YVES ROCHEUX',
   'B1-13': 'CÔ SÀI THÀNH',
+  'B1-14': 'EVORIAN LEATHER',
   'B1-32': 'MIRROR CRATE',
   'B1-28': 'ANNA COQUELLE',
   'B1-37': 'NIOSPIRA',
@@ -106,6 +108,7 @@ export const storefrontAliases: Readonly<Record<string, string>> = {
   'B2-31': 'TRUFAVO',
   'B2-36': "MEAT & MATE",
   'B2-37': 'SKIFF SIAM',
+  'B2-39': 'PEARL STEEP',
   'B2-18': "YUMAZAKI",
   'B1-22': 'BRISCOVI',
   'B1-23': 'JACQORA',
@@ -124,6 +127,7 @@ export const storefrontAliases: Readonly<Record<string, string>> = {
   'L4-18': "DJY",
   'L4-19': "MINIGÜD",
   'L4-21': 'SAMSONIVA',
+  'L4-22': 'BOSOUND',
   'L1-17': "KENZOO",
   'L1-23': "RuNằm",
   'B2-29': 'BreadBark',

@@ -2,7 +2,8 @@ import { Atelier, axis, Finish, locate, paint, steel, veneer } from './atelier';
 import { type Plate } from './campaigns';
 import { type Joinery, terminal } from './casework';
 import { tester } from './cosmetics';
-import { floatingSign, handMirror, ice, ink, lightBox, milk, satin, spot, stone } from './displayKit';
+import { botanyCounter, botanyHeader, botanyLook, botanyUnit } from './botanyRoom';
+import { floatingSign, handMirror, ink, lightBox, milk, satin, spot, stone } from './displayKit';
 import { rotated, type Item } from './fit';
 import { form } from './forms';
 import type { Bay } from './geometry';
@@ -23,12 +24,7 @@ const looks = {
   'B1-31': { name: 'BỘT', trim: satin, body: oat, top: stone, highlight: salt, light: milk, ink: 0x3f2f26 },
   'L2-53': {
     name: 'MÁT',
-    trim: chrome,
-    body: mineral,
-    top: salt,
-    highlight: paint(0xaac5b8, Finish.ceramic, 0.27),
-    light: ice,
-    ink: 0xf3fffd,
+    ...botanyLook,
   },
 } as const;
 export function hasVanity(s: Space) {
@@ -46,8 +42,9 @@ export function vanityFront(a: Atelier, d: Deck, s: Space, print: PrintRoom, fin
   const centre = rotated(b, 0, depth * 0.5, w);
   const y = d.y,
     top = y + (tint ? 2.71 : green ? 2.845 : 2.56);
-  const frame = green ? mineral : tint ? ink : salt;
-  floatingSign(
+  const frame = green ? p.body : tint ? ink : salt;
+  if(s.id===botanyUnit)botanyHeader(a,centre,d.soffit,top,print);
+  else floatingSign(
     a,
     centre,
     d.soffit,
@@ -147,6 +144,7 @@ function display(c: Joinery, b: Bay, x: number, y: number, z: number, sample: nu
     c.put('Gallery testers ' + sample, (a) => tester(a, sample, c.mill.print), b, x, y, z, 0.948, 0.933, 0.824);
 }
 export function vanityCounter(c: Joinery, i: Item) {
+  if(c.s.id===botanyUnit)return botanyCounter(c,i);
   const {
       a,
       y,
