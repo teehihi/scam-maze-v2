@@ -53,6 +53,10 @@ import maisonVeracielArt from './art/maison-veraciel-l1-44.png';
 import tachHourArt from './art/tach-hour-l1-31.png';
 import fairwayLineArt from './art/fairway-line-l2-44.png';
 import waveBrushArt from './art/wave-brush-b1-40.png';
+import quad0Art from './art/danh-phu-watch-l2-09.png';
+import quad1Art from './art/katie-vane-l2-10.png';
+import quad2Art from './art/maxelle-studio-l2-19.png';
+import quad3Art from './art/cherva-links-l2-21.png';
 import localSpec0Art from './art/agatami-b2-34.png';
 import localSpec1Art from './art/luc-mien-b2-35.png';
 import localSpec2Art from './art/azure-pepper-b2-38.png';
@@ -488,6 +492,10 @@ export function makePrintRoom(){
     'L1-31':extraLogo(tachHourArt,'TACH HOUR',56,[0,0,2172,724],.54),
     'L2-44':extraLogo(fairwayLineArt,'FAIRWAY LINE',57,[0,0,2172,724],.58),
     'B1-40':extraLogo(waveBrushArt,'WAVE BRUSH',58,[0,0,2172,724],.58),
+    'L2-09':extraLogo(quad0Art,'DANH PHÚ WATCH',75,[0,0,2172,724],.59),
+    'L2-10':extraLogo(quad1Art,'KATIE VANE',76,[0,0,2172,724],.59),
+    'L2-19':extraLogo(quad2Art,'MAXELLE STUDIO',77,[0,0,2172,724],.59),
+    'L2-21':extraLogo(quad3Art,'CHERVA LINKS',78,[0,0,2172,724],.59),
     'B2-34':extraLogo(localSpec0Art,'AGATAMI',71,[0,0,2172,724],.59),
     'B2-35':extraLogo(localSpec1Art,'LỤC MIÊN',72,[0,0,2172,724],.59),
     'B2-38':extraLogo(localSpec2Art,'AZURE PEPPER',73,[0,0,2172,724],.59),

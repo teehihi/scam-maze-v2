@@ -1,3 +1,4 @@
+import { isIntlQuad, quadScheme } from './internationalQuad';
 import { isLocalSpecialist, localSpecialistScheme } from './localSpecialists';
 import { sunwinkScheme, sunwinkUnit } from './sunwinkStudio';
 import { dynaireScheme, dynaireUnit } from './dynaire';
@@ -219,6 +220,7 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
   if(isArcadeSpecialist(id)) return arcadeSpecialistScheme(s,id);
   if (isB1Atelier(id)) return b1AtelierScheme(s,id);
   if (isLocalSpecialist(id)) return localSpecialistScheme(s,id);
+  if (isIntlQuad(id)) return quadScheme(s,id);
   if (id === waveBrushUnit) return waveBrushScheme(s);
   if (id === prismEditUnit) return prismEditScheme(s);
   if (id === apertureBowUnit) return apertureBowScheme(s);

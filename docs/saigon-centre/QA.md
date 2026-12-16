@@ -955,3 +955,10 @@ I checked three actual storefronts and the matching stock and registers in produ
 - Strict TypeScript check and 59 focused tests across six suites passed. The original 858-operation map, site, floor heights, entrances, corridors and L4 garden were not edited. This is a tenant finish and branding pass, not whole-mall walk-through acceptance.
 - The 960 × 540 original normal-layer in-game stills check the tenant-owned exterior and visible interior surfaces; they use separate fixed diagnostic positions, not continuous gameplay. B2-38's rear camera angle was obscured, so its storefront view was used to check the curtain, host desk and visible kitchen signage instead.
 - Diagnostic build SHA-256: `79cfa745b6c4ad9b0da88e0044fa3f690fa6b776ae40a626bc8a6b9cf25aa9ff`.
+
+### DANH PHÚ WATCH, KATIE VANE, MAXELLE STUDIO and CHERVA LINKS — 220/242
+
+- L2-09 now uses dark blue cabinetry, pale watch cushions and distinct dial faces; L2-10 has separate structured handbags with a coordinated brand plaque. L2-19 uses crimson accent surfaces and tailored pieces, while L2-21 has burgundy golf merchandising and folded sportswear. The four fictional treatments reference independently documented same-mall stores, not exact lease codes.
+- Strict TypeScript check and 58 focused tests across six suites passed. The tenant pass preserves the original 858 operations, store footprints, doors, public paths and furniture placement.
+- Original 960 × 540 game stills use normal render layers and fixed viewpoints, not a player-controlled route or a performance benchmark.
+- Diagnostic build entry SHA-256: `0e0753e24c994171d9bc9bebd3d6262860cc7212bd942bc22a08df45742b6b3f`.
