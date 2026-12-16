@@ -38,6 +38,11 @@ const displayGlass = glass(0xcadbd8, 0.15),
 const white = paint(0xf7f1e5, Finish.enamel, 0.33);
 const neutral = paint(0xd9d3c3, Finish.stone, 0.42);
 const velvet = paint(0x3a2e31, Finish.fabric, 0.79);
+const sportTillMarks = {
+  'L3-38': { mark: 'basics', aspect: 192 / 47, board: paint(0xd8c9b7, Finish.stone, 0.47) },
+  'L3-39': { mark: 'adistride', aspect: 480 / 68, board: black },
+  'L3-40': { mark: 'nyke', aspect: 438 / 85, board: black },
+} as const;
 
 export type Joinery = {
   a: Atelier;
@@ -83,7 +88,14 @@ export function cashDesk(c: Joinery, i: Item) {
   if (w > 1.45) {
     const u = -w * 0.37;
     const id = c.s.id;
-    if (id === 'L4-12' || id === 'L4-13') {
+    if (Object.hasOwn(sportTillMarks, id)) {
+      const { mark, aspect, board } = sportTillMarks[id as keyof typeof sportTillMarks];
+      // Replace the legacy portrait card only. The plate stands on the
+      // same counter, beside the terminal at the old position.
+      const width = Math.min(0.52, w * 0.26 - 0.05);
+      a.block(b, u, y + 1.094, -0.16, width, 0.17, 0.025, board);
+      c.mill.print[mark](a, b, u, y + 1.094, -0.178, (width - 0.032) / aspect);
+    } else if (id === 'L4-12' || id === 'L4-13') {
       // The checkout card is part of the same tenant as the wall display.
       a.block(b, u, y + 1.095, -0.16, 0.25, 0.166, 0.025, st.fascia);
       c.mill.print.suppliedSign(id, a, b, u, y + 1.104, -0.175, 0.073);

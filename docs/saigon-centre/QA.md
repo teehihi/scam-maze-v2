@@ -659,3 +659,9 @@ Paired fixed-camera baseline checks showed the generic HÀ / ÉDITION I perfume 
 The fixture tests cover all three RIMORA campaign slots and all five LUSSH slots, both checkout signs, LUSSH's two window plinths and product clearance inside the existing fixture envelopes. The Lê Lợi street-glazing exhibits at RIMORA are unchanged.
 
 Local TypeScript, the Vite production build, and all 68 focused tests passed. I inspected native 960 × 540 stills in /saigon after retail finished loading (queue −1, waiting 0), at 13:00 in clear weather. Fixed rear and checkout poses: RIMORA (457.86, 0.72, −22.70), (458.18, 0.72, −23.30); LUSSH (459.75, 6.52, −7.90), (459.32, 6.52, −6.24). Both checkouts showed their matching brand and the inspected backdrop surfaces no longer showed HÀ. The capture selected the built-in interior rendering layer and did not change shipping behavior; this is not gameplay, a performance benchmark, or full-mall acceptance.
+
+## L3 sports row checkout placards
+
+BASICS (L3-38), ADISTRIDE (L3-39), and NYKE (L3-40) all showed the same red NẾP / THE FOLD campaign card beside the terminal. The existing cards were replaced in place with a compact plaque using each game's established fictional mark. Checkout bodies and POS equipment, paths, facade, sport shelves and shared campaign art were not changed. No storefront identity was added.
+
+I inspected the same three before/after poses in local production /saigon at 13:00, clear, native 960 × 540 after retail loading settled: x=495.42/464.73/443.57, feet y=11.72 and z=7.82, yaw π, pitch −.18. All three checkout marks were legible and the former red poster was absent. Captures selected the built-in retail interior layer and are not gameplay. TypeScript, Vite production build, and 49 tests in six focused suites passed, including the route through familyCase and the unchanged fallback at a neighboring non-target fixture.
