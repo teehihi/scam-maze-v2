@@ -207,8 +207,10 @@ function opticalWall(c: Joinery, i: Item) {
       trays(c, b, x, ht, -0.06, j + row + n, (step - 0.166) / 1.035);
     }
   }
-  const text = n === 1 ? 'M Ắ T' : n === 3 || n === 5 ? 'S O L A R' : 'O P T I C A L';
-  print.sign(a, b, 0, y + 2.853, -d * 0.5 - 0.005, w * 0.6, 0.231, text, 0xfff1dc, 0, 1.35);
+  if (n !== 1 || !print.suppliedSign(c.s.id, a, b, 0, y + 2.853, -d * 0.5 - 0.006, 0.235)) {
+    const text = n === 1 ? c.s.displayName ?? c.s.name : n === 3 || n === 5 ? 'S O L A R' : 'O P T I C A L';
+    print.sign(a, b, 0, y + 2.853, -d * 0.5 - 0.005, w * 0.6, 0.231, text, 0xfff1dc, 0, 1.35);
+  }
   if (n === 1) {
     const cap = c.soffit - y - 3.14;
     for (let j = -9; j <= 9; j++) a.block(b, j * 0.23, c.soffit - cap * 0.5, 0.197, 0.116, cap, 0.133, oak);
@@ -223,18 +225,17 @@ function streetDisplay(c: Joinery, i: Item) {
   a.block(b, 0, y + 0.384, 0, w, 0.686, d, oak);
   a.block(b, 0, y + 0.108, 0, w + 0.008, 0.106, d, graphite);
   a.block(b, 0, y + 0.708, 0, w, 0.074, d + 0.012, stone);
-  lightBox(
-    a,
-    b,
-    side * 0.794,
-    y + 1.784,
-    0.124,
-    1.39,
-    2.073,
-    n === 7 ? 'MẮT' : 'LỤA',
-    ink,
-    n === 7 ? 'ĐÊM' : 'NẮNG',
-  );
+  const artU = side * 0.794, artY = y + 1.784, artV = 0.124, artW = 1.39, artH = 2.073;
+  lightBox(a, b, artU, artY, artV, artW, artH, n === 7 ? 'MẮT' : 'LỤA', ink, n === 7 ? 'ĐÊM' : 'NẮNG');
+  if (n === 7) {
+    // The shared optics portrait has the retired tenant name printed into its lower strip.
+    // Cover only that headline on this face; keep the artwork, reverse and lightbox frame.
+    const insetH = artH - 0.069;
+    const titleY = artY + (0.5 - 285 / 340) * insetH;
+    a.face(b, artU, titleY, artV - 0.044, artW - 0.071, insetH * 46 / 340, ink);
+    if (!c.mill.print.suppliedSign(c.s.id, a, b, artU, titleY, artV - 0.046, 0.24))
+      c.mill.print.sign(a, b, artU, titleY, artV - 0.046, artW - 0.17, 0.18, c.s.displayName ?? c.s.name, 0xfff4df, 3, 1.24);
+  }
   for (let j = 0; j < 4; j++) {
     const x = side * -0.73,
       ht = y + 0.778 + j * 0.286;

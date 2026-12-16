@@ -13,6 +13,7 @@ import { asanomoriScheme, asanomoriUnit } from './asanomori';
 import { teaBoutiqueScheme, teaBoutiqueUnit } from './teaWorthGoldBoutique';
 import { alluverraScheme, alluverraUnit } from './alluverraCacao';
 import { paulierScheme, paulierUnit } from './paulier';
+import { esselyraScheme, esselyraUnit } from './esselyra';
 import { armannoParfumScheme, armannoParfumUnit } from './armannoParfum';
 import { hokavenScheme, hokavenUnit } from './hokaven';
 import { havaterraScheme, havaterraUnit } from './havaterra';
@@ -27,6 +28,7 @@ import { chilvanaScheme, chilvanaUnit } from './chilvana';
 import { mianvellScheme, mianvellUnit } from './mianvell';
 import { pleatKoviaScheme, pleatKoviaUnit } from './pleatKovia';
 import { samsonivaScheme, samsonivaUnit } from './samsoniva';
+import { apertureBowScheme, apertureBowUnit } from './apertureBow';
 import { denyrkScheme, denyrkUnit } from './denyrk';
 import { rivageScheme, rivageUnit } from './rivageTravel';
 import { norikasaScheme, norikasaUnit } from './norikasa';
@@ -121,6 +123,7 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
   if (id === finchUnit) return finchScheme(s);
   if (id === clefUnit) return clefScheme(s);
   if (id === armannoParfumUnit) return armannoParfumScheme(s);
+  if (id === esselyraUnit) return esselyraScheme(s);
   if (id === koluverraUnit) return koluverraScheme(s);
   if (id === hokavenUnit) return hokavenScheme(s);
   if (id === havaterraUnit) return havaterraScheme(s);
@@ -129,6 +132,7 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
   if (id === chilvanaUnit) return chilvanaScheme(s);
   if (id === pleatKoviaUnit) return pleatKoviaScheme(s);
   if (id === samsonivaUnit) return samsonivaScheme(s);
+  if (id === apertureBowUnit) return apertureBowScheme(s);
   if (id === viveloraUnit) return viveloraScheme(s);
   if (id === g2foldUnit) return g2foldScheme(s);
   if (id === skiffUnit) return skiffScheme(s);
@@ -285,16 +289,14 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
     const shade =
       id === 'L1-41'
         ? 0x641d33
-        : id === 'L1-42'
-          ? 0x9b5653
-          : id === 'L1-35'
-            ? 0x21473d
-            : id === 'L1-44'
-              ? 0x25333c
-              : [0x633f35, 0x34393d, 0x33242c][v % 3];
+        : id === 'L1-35'
+          ? 0x21473d
+          : id === 'L1-44'
+            ? 0x25333c
+            : [0x633f35, 0x34393d, 0x33242c][v % 3];
     s.cabinetry = paint(shade, Finish.slats, 0.35, 0.115);
     s.fascia = paint(shade, Finish.enamel, 0.22, 0.12);
-    s.trim = id === 'L1-42' ? steel(0xeab090, 0.23) : gold;
+    s.trim = gold;
     s.logo = 0xffeac5;
     s.style = id === 'L1-35' ? 0 : 1;
     s.backing = paint(0x37282a, Finish.enamel, 0.27);

@@ -451,3 +451,11 @@ The existing shop layouts, wall fixtures, display supports, tills and aisle stay
 | --- | --- | --- |
 | L3-19 SỨ | NORIKASA | [Noritake](https://noritake.vn/pages/he-thong-cua-hang) lists the current L3 Takashimaya showroom. The [exact-branch launch](https://noritake.vn/blogs/tin-tuc-su-kien/noritake-vietnam-khai-truong-showroom-moi-tai-takashimaya-buoc-tien) shows porcelain table sets, tea service and gifts. The game's three original island cabinets preserve the compact layout; no claim of a replica of the real showroom or its fixtures. |
 | L4-21 LĂN | SAMSONIVA | [Saigon Centre](https://shopping.saigoncentre.com.vn/en/store-directory/samsonite) and [Samsonite Vietnam](https://samsonite-vietnam.com/pages/he-thong-cua-hang) independently list L4-01; their [current branch product promotion](https://shopping.saigoncentre.com.vn/en/happening/happy-holiday-upgrade-your-journey-with-samsonite) and [product literature](https://samsonite-vietnam.com/products/vali-keo-proxis) guide the molded-shell travel retail identity. Same-floor luggage use and public arcade are a placement analogue; no verified exact present storefront image or agreement of lease numbers. |
+
+
+### L1 essence and L2 optical gallery
+
+| Game bay | Installed identity | Evidence and retained fit |
+| --- | --- | --- |
+| L1-42 LUMIÈRE | ESSELYRA | [December operator L1 plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/L1-100.jpg) places SK-II near Armani Beauty; [SK-II Vietnam](https://www.skii.com.vn/brand-statement) and the [branch launch](https://vnexpress.net/dan-sao-viet-du-ra-mat-cua-hang-chinh-hang-sk-ii-4660309.html) substantiate the L1 essence counter. The game island is opposite ARMANNO PARFUM; the frosted bottles and crystal motif are original, not copies of the real packaging or floor geometry. |
+| L2-48 KHUNG | APERTURE & BOW | The [Takashimaya eyewear counter notice](https://takashimaya-vn.com/en/branded-eyewear-summer-sale-upto-50/) specifies L2 and a multi-brand optician. [December plan](https://takashimaya-vn.com/wp-content/uploads/2026/11/L2-100.jpg) shows it beside international fashion and Marimekko. The game optical island adjoins apparel on the inward return. Display and stock are original, with no claim of surveyed real footprint or copied frame brands. |

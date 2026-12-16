@@ -372,5 +372,6 @@ it('uses the approved B2 public names on the three secondary fixture marks witho
   }
   expect(b2FixtureBrand('B2-20', 'ĐỒNG', 'backbar')).toBe('ĐỒNG');
   expect(b2FixtureBrand('B2-29', 'LA MIE', 'counter')).toBe('BreadBark');
-  expect(b2FixtureBrand('B2-29', 'LA MIE', 'backbar')).toBe('LA MIE');
+  expect(b2FixtureBrand('B2-29', 'LA MIE', 'backbar')).toBe('BreadBark');
+  expect(b2FixtureBrand('B2-36', 'BÒ ĐỎ', 'curtain')).toBe('MEAT & MATE');
 });

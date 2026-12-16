@@ -17,6 +17,7 @@ import azukiSoraArt from './art/azuki-sora-b2-19.png';
 import kittyKensingtonArt from './art/kitty-kensington-b1-05.png';
 import teaBoutiqueArt from './art/tea-worth-gold-boutique-b2-21.png';
 import azukiSoraMenuArt from './art/azuki-sora-b2-19-menu.png';
+import esselyraArt from './art/esselyra-l1-42.png';
 import armannoParfumArt from './art/armanno-parfum-l1-39.png';
 import laPreluneArt from './art/lot20-l1-38.png';
 import clefDeSoieArt from './art/clef-de-soie-l1-37.png';
@@ -46,6 +47,7 @@ import hokavenArt from './art/hokaven-l3-33.png';
 import havaterraArt from './art/havaterra-l3-29.png';
 import pleatKoviaArt from './art/pleat-kovia-l2-16.png';
 import samsonivaArt from './art/samsoniva-l4-21.png';
+import apertureBowArt from './art/aperture-bow-l2-48.png';
 import burkenArt from './art/row-l3-l3-32.png';
 import somTamArt from './art/l5-corridor-l5-13.png';
 import diemTacArt from './art/l5-corridor-l5-15.png';
@@ -390,6 +392,7 @@ export function makePrintRoom(){
     'L1-37':logo(clefDeSoieArt,'CLEF DE SOIE',[422,2680,120,40],[0,0,2172,724],'none',.50),
     'L1-38':logo(laPreluneArt,'LA PRÉLUNE',[382,3842,126,42],[0,0,2172,724],'none',.26),
     'L1-39':logo(armannoParfumArt,'ARMANNO PARFUM',[980,2676,120,40],[0,0,2172,724],'none',.73),
+    'L1-42':extraLogo(esselyraArt,'ESSELYRA',2,[0,0,2172,724],.57),
     'L1-16':logo(dipticArt,'DIPTIC',[1710,3506,126,42],[0,0,2172,724],'none',.46),
     'L2-15':logo(atelierFinchArt,'ATELIER FINCH',[384,3948,132,44],[0,0,2172,724],'none',.47),
     'L2-35':logo(dsqubedArt,'DSQUBED2',[1842,3506,126,42],[0,0,2172,724],'none',.46),
@@ -476,6 +479,7 @@ export function makePrintRoom(){
     'L2-27':logo(lot02L227,'',[1216,2996,360,120],[0,0,2172,724],'none',.67),
     'L4-18':logo(lot02L418,'',[1616,2996,360,120],[0,0,2172,724],'none',.67),
     'L4-21':extraLogo(samsonivaArt,'SAMSONIVA',1,[0,0,2172,724],.62),
+    'L2-48':extraLogo(apertureBowArt,'APERTURE & BOW',3,[0,0,2172,724],.59),
     'L4-19':logo(lot02L419,'',[16,3140,360,120],[0,0,2172,724],'none',.67),
     'L1-17':logo(lot02L117,'',[416,3140,360,120],[0,0,2172,724],'none',.67),
     'L1-23':logo(lot02L123,'',[816,3140,360,120],[0,0,2172,724],'none',.67),

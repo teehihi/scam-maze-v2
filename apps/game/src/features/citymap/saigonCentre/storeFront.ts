@@ -30,6 +30,7 @@ import { bookHead, bookCeiling } from './bookShop';
 import { restaurantHead, restaurantWindow, restaurantSoffit } from './diningFront';
 import { marketFront } from './diningMarket';
 import { teaCeiling } from './teaShop';
+import { esselyraUnit } from './esselyra';
 import { armannoParfumUnit } from './armannoParfum';
 import { paulierCeiling, paulierFace, paulierUnit } from './paulier';
 import { teaBoutiqueUnit } from './teaWorthGoldBoutique';
@@ -41,6 +42,7 @@ import { GROUND, type Deck } from './plan';
 import type { Space } from './programme';
 import { interiorScheme, type Scheme } from './shopStyles';
 import { norikasaUnit } from './norikasa';
+import { apertureBowUnit } from './apertureBow';
 import { hasVanity, vanityFront } from './vanity';
 import type { Mill } from './studio';
 import { lowlandsFront, lowlandsUnit } from './lowlands';
@@ -487,6 +489,10 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       }
       continue;
     }
+    if (s.id===apertureBowUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.398,sign>0)) {
+      for (const k of [-1,1]) a.block(b,0,upper+k*.199,sign*.12,span-.124,.012,.021,st.trim);
+      continue;
+    }
     if (s.id===norikasaUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.398,sign>0)) {
       for (const k of [-1,1]) a.block(b,0,upper+k*.199,sign*.12,span-.101,.012,.023,st.trim);
       continue;
@@ -499,6 +505,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
     }
     if (s.id===clefUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.395,sign>0)) continue;
     if (s.id===armannoParfumUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.402,sign>0)) continue;
+    if (s.id===esselyraUnit && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,.394,sign>0)) continue;
     if (['B1-12','B1-13','B2-26','B2-43','L1-38'].includes(s.id) && mill.print.suppliedSign(s.id,a,b,0,upper,sign*.137,s.id==='L1-38'?.388:.365,sign>0)) continue;
     mill.print.sign(
       a,
