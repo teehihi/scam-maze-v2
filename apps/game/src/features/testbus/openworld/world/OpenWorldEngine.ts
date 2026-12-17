@@ -19,6 +19,7 @@ import { tr } from "../strings";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { contactVisibilityGLSL } from "./contactVisibility";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { RectAreaLightUniformsLib } from "three/addons/lights/RectAreaLightUniformsLib.js";
 
@@ -537,11 +538,8 @@ export class OpenWorldEngine {
       side: T.DoubleSide,
     });
 
-    // ULTRA-FAST 2-PASS HDR PIPELINE (replaces 17-pass aoPass + Bloom + OutputPass + finalPass + 3-pass SMAAPass!):
-    //  1. RenderPass -> HDR HalfFloat + DepthTexture
-    //  2. Compact 0.35×-res UnrealBloomPass (silky neon/lamp bloom at 1/8th pixel cost!)
-    //  3. ONE Single Combined ShaderPass: DepthTexture Contact AO + ACES Filmic Tone Mapping + sRGB +
-    //     Room 6.07 Cinematic Grade (CA, Split-Tone, Vignette, Micro Grain) + Fast Luma FXAA!
+    // HDR colour and depth, reduced-resolution bloom, then a single pass
+    // for edge filtering, contact shadows, AgX and the room/street grade.
     if (!this.software && !external) {
       const rtW = Math.max(1, Math.floor(initW * pr));
       const rtH = Math.max(1, Math.floor(initH * pr));
@@ -579,10 +577,7 @@ export class OpenWorldEngine {
           uniform float uAoStrength, uExposure, uTime, uVig, uCA, uNight, uIndoors;
           varying vec2 vUv;
 
-          float viewZ(vec2 uv) {
-            float z = texture2D(tDepth, clamp(uv, 0.0, 1.0)).r;
-            return uClip.x * uClip.y / (uClip.y - z * (uClip.y - uClip.x));
-          }
+          ${contactVisibilityGLSL}
           float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
           // Khronos / AgX Filmic Cinema Camera Tone Mapping (unique names so NEVER collides with Three.js built-in AgX helpers!)
           vec3 saigonAgxCurve(vec3 x) {
@@ -657,25 +652,8 @@ export class OpenWorldEngine {
               col = (lB < lMin || lB > lMax) ? rgbA : rgbB;
             }
 
-            // 2. Fast 4-Tap Interleaved Contact + Macro Architectural Depth AO (2× faster GPU shader, crisp grounding!)
-            float m = viewZ(vUv);
-            if (m < 145.0 && uAoStrength > 0.01) {
-              float occ = 0.0;
-              float radFine = clamp(98.0 / max(0.15, m), 2.0, 10.0);
-              float radMacro = clamp(280.0 / max(0.35, m), 6.0, 22.0);
-              // Static interleaved gradient prevents sparkling contacts on a stationary view.
-              float rotOff = fract(52.982 * fract(dot(gl_FragCoord.xy,vec2(.06711,.005837)))) * 1.5708;
-              for (int i = 0; i < 4; i++) {
-                float a = rotOff + float(i) * 1.5708;
-                vec2 sdir = vec2(cos(a), sin(a));
-                float rUse = (i < 2 || uIndoors > 0.5) ? radFine : radMacro;
-                float dz = m - viewZ(vUv + uPixel * sdir * rUse);
-                float maxR = (i < 2 || uIndoors > 0.5) ? 0.85 : 3.8;
-                occ += smoothstep(0.025, 0.18, dz) * (1.0 - smoothstep(maxR * 0.35, maxR, dz));
-              }
-              float distFade = 1.0 - smoothstep(80.0, 145.0, m);
-              col *= 1.0 - uAoStrength * distFade * clamp(occ * 0.28, 0.0, 0.85);
-            }
+            // 2. Contact shading from the same frame's depth.
+            col *= contactVisibility(${cityExpansion ? "uIndoors < 0.5" : "false"});
 
             // 3. True Khronos AgX Cinema Camera Tone Mapping (already outputs display sRGB — NO double-gamma!)
             col = saigonAgxFilmic(col * uExposure);
