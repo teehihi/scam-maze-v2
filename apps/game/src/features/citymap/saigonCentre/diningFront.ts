@@ -36,15 +36,7 @@ export function restaurantHead(a: Atelier, d: Deck, s: Space, mill: Mill, st: Sc
   a.block(b, 0, y + height + cap / 2, 0.031, w, cap, 0.384, fascia);
   a.block(b, 0, y + height + 0.019, -0.033, w, 0.044, 0.528, st.trim);
   const signY=y+height+cap*.538;
-  if (gogi) {
-    const letters=surfaceBrand(s);
-    a.face(b,.83,signY,-.173,Math.min(w*.46,4.75),.595,paint(0xffffff,Finish.sign,.34,.04,1.84),mill.print.label(letters,3));
-    mill.print.sign(a,b,-Math.min(w*.337,5.35),signY+.078,-.173,2.38,.14,'QUÁN THỊT NƯỚNG',0xfff6e9,3,1.47);
-    mill.print.sign(a,b,-Math.min(w*.337,5.35),signY-.091,-.173,1.83,.14,'HÀN QUỐC',0xfff6e9,3,1.47);
-    const badge=Math.min(w*.376,5.46), at=(v:number)=>locate(b,badge,signY,v);
-    a.tube(at(-.16),at(-.185),.202,paint(0x9a2720,Finish.enamel,.41),20);
-    mill.print.sign(a,b,badge,signY,-.192,.245,.19,'집',0xfff5e6,3,1.65);
-  } else if(s.id==='L5-23'||!mill.print.suppliedSign(s.id,a,b,0,signY,-.168,Math.min(cap*.83,w*.216,.57)))
+  if(s.id==='L5-23'||!mill.print.suppliedSign(s.id,a,b,0,signY,-.168,Math.min(cap*.83,w*.216,.57)))
     mill.print.sign(
     a,
     b,
