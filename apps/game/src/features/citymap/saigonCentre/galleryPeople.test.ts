@@ -242,3 +242,16 @@ it('keeps the GoGi host and server on their own short staff runs with an in-plac
     }finally{actor.dispose();}
   }
 });
+
+it('ships the refitted runner with photo-fitted skin, hair and separate uniform marks', () => {
+  const b = readFileSync('public/assets/testbus/ow/models/npc-gogi-runner.optimized.glb');
+  const json = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)));
+  const nodes = json.nodes.map((n: { name?: string }) => n.name);
+  const images = json.images.map((im: { name?: string }) => im.name);
+  expect(nodes).toContain('GoGi reference-fit curl volume');
+  expect(nodes).toContain('GoGi loose silhouette curls');
+  expect(nodes).not.toContain('GoGi short curl clusters 0');
+  expect(images).toContain('GoGi-fitted-face');
+  expect(images).toContain('gogi-back-mascot-from-reference');
+  expect(images).toContain('gogi-apron-mascot-from-reference');
+});

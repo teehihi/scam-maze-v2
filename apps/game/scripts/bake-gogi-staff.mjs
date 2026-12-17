@@ -16,6 +16,9 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { retargetClip } from '../src/features/khupho/world/retarget.ts';
 
 const folder=path.resolve(process.argv[2]);
+const selected=process.argv[3];
+const allRoles=['host','runner','server'];
+if(selected&&!allRoles.includes(selected))throw Error('Expected role host, runner, or server');
 const game=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const publicDir=path.join(game,'public/assets/testbus/ow/models');
 const source=path.join(publicDir,'juno3.optimized.glb');
@@ -27,7 +30,7 @@ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 loader.register(()=>({name:'bake-animation-only',loadMaterial:async()=>new THREE.MeshStandardMaterial()}));
 async function load(p){ const b=await fs.readFile(p);return loader.parseAsync(Uint8Array.from(b).buffer,''); }
 const donor=await load(source);
-for (const role of ['host','runner','server']) {
+for (const role of selected?[selected]:allRoles) {
   const fn=path.join(folder,`gogi-${role}-full.glb`);
   const actor=await load(fn),doc=await io.read(fn);
   const root=doc.getRoot(),buf=root.listBuffers()[0];
@@ -57,7 +60,7 @@ for (const role of ['host','runner','server']) {
   nodes.set(carrier.getName(),carrier);
   const modelGround=new THREE.Box3().setFromObject(actor.scene,true).min.y;
   const shoes=[];
-  actor.scene.traverse(o=>{if(o.isSkinnedMesh&&/^Asset_shoes/.test(o.name))shoes.push(o);});
+  actor.scene.traverse(o=>{if(o.isSkinnedMesh&&[o.name,o.parent?.name??''].some(n=>/^Asset_shoes/.test(n)))shoes.push(o);});
   if(!shoes.length) throw Error('Missing skinned work shoes');
   function floorTrack(clip){
     const mixer=new THREE.AnimationMixer(actor.scene);
@@ -121,7 +124,8 @@ for (const role of ['host','runner','server']) {
   const texExt=doc.createExtension(EXTTextureWebP).setRequired(true);
   for(const tex of root.listTextures()){
     const bytes=tex.getImage();if(!bytes)continue;
-    const out=await sharp(bytes).resize({width:512,height:512,fit:'inside',withoutEnlargement:true}).webp({quality:87}).toBuffer();
+    const res=role==='runner'&&tex.getName().includes('fitted-face')?1024:512;
+    const out=await sharp(bytes).resize({width:res,height:res,fit:'inside',withoutEnlargement:true}).webp({quality:87}).toBuffer();
     tex.setImage(new Uint8Array(out)).setMimeType('image/webp');
   }
   await doc.transform(weld(),dedup(),prune(),meshopt({encoder:MeshoptEncoder,level:'medium'}));
