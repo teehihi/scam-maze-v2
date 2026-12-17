@@ -7,6 +7,7 @@ import { printTrack } from './trackPrint';
 import { gardenCrowns } from './terraceGarden';
 import { usesHallLightField } from './hallLighting';
 import { printGogi } from './gogiArt';
+import { checkoutPrint } from './gogiCheckoutPrint';
 import { gogiLightField } from './gogiLighting';
 import { gogiHouseUnit } from './gogiPlan';
 import { makePrintRoom } from './printRoom';
@@ -65,7 +66,12 @@ export function makeStudio(){
   const folio=campaignLibrary(printFolio,'Saigon Centre • L4 book jackets and drinks');
   const sport=campaignLibrary(printTrack,'Saigon Centre • L3 track launch');
   const dining=campaignLibrary(printDining,'Saigon Centre • L5 menus and dish cards');
-  const grillArt=campaignLibrary(printGogi,'Saigon Centre • L5-11 menu and ingredients');
+  const till={value:null as T.CanvasTexture|null};
+  const grillArt=campaignLibrary(c=>{
+    printGogi(c);
+    till.value=checkoutPrint(c.canvas);
+    return ()=>{till.value?.dispose();till.value=null;};
+  },'Saigon Centre • L5-11 menu and ingredients');
   const common={
     uNoise:{value:grain},uType:{value:print.sheet},uTenantArtwork:print.tenantArtwork,uOrigin:{value:new T.Vector3(ORIGIN_X,0,ORIGIN_Z)},
     uSun:{value:new T.Vector3(-.5,.79,.21)},uCloud:{value:0},uNight:{value:0},uTime:{value:0},uRain:{value:0},
@@ -102,6 +108,7 @@ export function makeStudio(){
       const units = programme(deck);
       const grill = units.find(s => s.id === gogiHouseUnit)!;
       local.uGoGiArt = grillArt.sampler;
+      local.uGoGiTill = till;
       local.uGoGiLayout = { value: new T.Vector4(grill.front.x, grill.front.z, grill.width, grill.depth) };
       local.uGoGiField = { value: grillLights ??= gogiLightField(grill) };
       const wave=units.find(s=>s.id===waveUnit)!;

@@ -9,6 +9,7 @@ export const Finish = {
   brushedRail:33, brushedBand:34, railGlass:35, wovenSeat:36, wovenBack:37,
   underglaze:38, displayBack:39, carton:40, honedTile:41, tenantArtwork:42, gogiArtwork:43, gogiQuartz:44, gogiFlue:45,
   gogiDeck:46, gogiGreens:47, gogiBeef:48,
+  gogiPanel:49, gogiHoned:50, gogiTicket:51,
 } as const;
 export type Pigment = {rgb:number;finish:number;rough:number;metal:number;glow:number};
 export type Skin = number | Pigment;

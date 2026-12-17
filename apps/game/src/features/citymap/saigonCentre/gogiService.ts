@@ -1,12 +1,15 @@
 import { Finish, glass, light, locate, paint, porcelain, steel, veneer, type Atelier } from './atelier';
-import { terminal, type Joinery } from './casework';
+import type { Joinery } from './casework';
 import { gogiCard } from './gogiArt';
-import { rotated, type Item } from './fit';
+import { gogiCheckout } from './gogiCheckout';
+import type { Item } from './fit';
 import { form } from './forms';
 import type { Bay } from './geometry';
 import { gogiCabinet, gogiCloth, gogiOlive, gogiTimber } from './gogiHouse';
 
 const slate = paint(0x29282a, Finish.granite, .31);
+const tillTop = paint(slate.rgb, Finish.gogiHoned, .59);
+const tillFront = paint(gogiCabinet.rgb, Finish.gogiPanel, .81);
 const frame = paint(0x191c21, Finish.enamel, .42);
 const oak = veneer(0xb6895b);
 const silver = paint(0xb9bdc1, Finish.brushedBand, .32, .68);
@@ -36,23 +39,11 @@ function reception({ a, y, mill }: Joinery, { b, depth: d, kind }: Item) {
   const n = kind === 'host' ? 5 : 1;
   for (let j = 0; j < n; j++) {
     const span = (w - .028) / n;
-    a.block(b, span * (j - (n - 1) / 2), y + .536, 0, span - .005, .872, d - .022, gogiCabinet);
+    a.block(b, span * (j - (n - 1) / 2), y + .536, 0, span - .005, .872, d - .022, tillFront);
   }
-  a.block(b, 0, y + .991, 0, w, .038, d, slate);
+  a.block(b, 0, y + .991, 0, w, .038, d, tillTop);
   if (kind !== 'host') return;
-  terminal(a, b, -.65, y + 1.01, -.036);
-  const pos = rotated(b, -.138, -.112, .29, -.24);
-  a.block(pos, 0, y + 1.025, 0, .245, .03, .16, frame);
-  a.block(pos, 0, y + 1.089, 0, .075, .123, .048, frame);
-  a.block(pos, 0, y + 1.163, 0, .29, .175, .023, frame);
-  a.face(pos, 0, y + 1.163, -.013, .265, .15, light(0x344b6e, .7));
-  for (let j = 0; j < 3; j++) a.face(pos, -.067, y + 1.203 - j * .033, -.015, .089, .009, light(0xb9deee, .74));
-  for (let j = 0; j < 4; j++)
-    a.block(b, .343 + j * .013, y + 1.016 + j * .012, -.174, .292, .012, .17, j % 2 ? chalk : oak);
-  const card = rotated(b, .923, -.19, .196, .19);
-  a.block(card, 0, y + 1.02, 0, .226, .019, .115, frame);
-  a.block(card, 0, y + 1.172, 0, .19, .288, .015, oak);
-  gogiCard(a, card, 0, y + 1.172, -.009, .171, .269);
+  gogiCheckout(a, b, y + 1.01);
   a.block(b, .327, y + .833, edge + .006, .158, .211, .019, frame);
   mill.print.sign(a, b, .327, y + .827, edge - .006, .145, .047, 'CASHIER', 0xf5eed9, 3, .68);
 }

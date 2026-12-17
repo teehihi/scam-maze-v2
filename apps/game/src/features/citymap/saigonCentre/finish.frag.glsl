@@ -3,6 +3,7 @@ uniform sampler2D uInsert;
 #endif
 #ifdef SC_DINING
 uniform sampler2D uGoGiArt;
+uniform sampler2D uGoGiTill;
 #endif
 #ifdef SC_CROWNS
 uniform vec4 uCrowns[SC_CROWNS];
@@ -429,6 +430,34 @@ void main(){
     rough+=.122*(fibre.a-.5);
     micro=(fibre.gb-.5)*.87;
     bump=.185;
+  }else if(kind==49||kind==50){
+    // L5-11 reception only. Continuous honed slab over powder-coated doors.
+    // Project in metres so the fine stipple does not repeat on every panel.
+    bool slab=kind==50;
+    vec4 binder=texture2D(uNoise,mat2(.78,-.63,.63,.78)*st*1.36);
+    vec4 grit=texture2D(uNoise,st*(slab?2.18:1.47));
+    float tone=.24*(grain.r-.44)+.28*(binder.r-.44)+.16*(grit.r-.44);
+    rgb*=1.+(slab?1.1:.72)*tone+(slab?.47:.184)*(grit.a-.5);
+    rough+=.16*(binder.r-.44)+.09*(grit.a-.5);
+    micro=grit.gb-.5;
+    bump=slab?.048:.027;
+    // A narrow eased arris catches the overhead strip. Below the overhang
+    // the light falls off over a few centimetres, independent of the plinth.
+    if(abs(N.y)<.5){
+      float lip=(slab?.038:.872)-uv.y;
+      float roll=aaLine(lip,.0026,.5*fwidth(lip));
+      N=normalize(N+vec3(0.,.88*roll,0.));
+      if(!slab){
+        float joint=aaLine(uv.x,.0025,.6*fwidth(uv.x));
+        ao*=1.-.49*exp(-max(0.,lip)*34.)-.13*exp(-uv.y*26.)-.31*joint;
+      }
+    }
+  }else if(kind==51){
+    // Only the thermal slip can be seen from both sides. A trace of ink
+    // shows through the unprinted side of the curl.
+    vec3 ticket=pow(texture2D(uGoGiTill,uv).rgb,vec3(2.2));
+    rgb*=gl_FrontFacing?ticket:mix(vec3(.946,.908,.812),ticket,.083);
+    bump=.003;
   #endif
   }else if(kind==10){
     float roll=fract((uv.x-uTime*.61*sign(metal-.5))/1.9);
@@ -666,6 +695,12 @@ void main(){
   if(kind==15)env=mix(vec3(.26,.214,.187),env,.31);
   #ifdef SC_DINING
   if(kind==36||kind==37)env=mix(vec3(.186,.203,.237),env,.165);
+  if(kind==49||kind==50){
+    // The rough finish diffuses the high-contrast display window reflection.
+    vec3 soft=mix(vec3(.104,.098,.092),vec3(.434,.419,.401),smoothstep(-.36,.57,ray.y));
+    env=mix(soft,min(env,vec3(1.32)),kind==49?.08:.41);
+    if(kind==50)env+=vec3(.31,.293,.27)*max(0.,N.y);
+  }
   #endif
   if(kind==21){
     // Small vanity mirrors use a parallax-corrected shop proxy. The
