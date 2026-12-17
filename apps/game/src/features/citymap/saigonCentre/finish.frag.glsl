@@ -570,49 +570,47 @@ void main(){
     micro=(fibre.gb-.5)*.33;
     bump=.025;
   }else if(kind==66){
-    // Colour, roughness and relief are independent. Bark is dry and dark;
-    // a few trails of caramelised sauce catch light without glazing all
-    // the same way. The burnt marks break wherever the soft fat blisters.
-    vec4 coarse=texture2D(uNoise,uv*vec2(2.51,2.89)+vec2(.19,.41));
-    vec4 blister=texture2D(uNoise,uv*vec2(6.8,8.1)+coarse.gb*.41);
-    vec4 pores=texture2D(uNoise,uv*vec2(24.,29.)+blister.gb*.12);
-    vec2 pitted=mat2(.946,-.324,.324,.946)*uv;
-    vec2 grid=pitted*vec2(4.6,3.3)+.14*(coarse.gb-.5)+.084*(blister.gb-.5);
-    vec2 bar=fract(grid+.5)-.5;
-    float breakup=.58*blister.r+.31*coarse.a+.11*pores.r;
-    float burnt=exp(-bar.x*bar.x*125.)*(.43+.57*smoothstep(.33,.73,breakup));
-    burnt+=.46*exp(-bar.y*bar.y*96.)*smoothstep(.28,.72,coarse.r+.17*pores.r);
-    burnt=clamp(burnt,0.,.96);
-    float amber=smoothstep(.274,.667,.54*coarse.r+.46*blister.r);
-    float dark=smoothstep(.36,.71,.66*blister.r+.34*pores.r);
-    vec3 caramel=mix(vec3(.205,.041,.011),vec3(.63,.174,.030),amber);
-    caramel=mix(caramel,vec3(.124,.027,.009),.37*dark);
-    caramel=mix(caramel,vec3(.049,.014,.006),burnt*.82);
-    rgb=caramel*(.83+.35*pores.r+.13*blister.a);
-    glazeWet=(1.-burnt)*smoothstep(.42,.69,.63*blister.r+.37*pores.r);
-    rough=clamp(.46+.26*burnt-.27*glazeWet+.10*(pores.a-.5),.23,.83);
-    micro=(blister.gb-.5)*.89+(pores.gb-.5)*.81;
-    bump=.126;
+    // Fired umber and honey-colored glazes on the sculpted lid. The lines
+    // are an underglaze decoration, not simulated fat or fibers.
+    vec4 kiln=texture2D(uNoise,uv*vec2(1.36,1.75)+vec2(.31,.12));
+    vec4 speck=texture2D(uNoise,uv*vec2(19.,23.));
+    float warm=smoothstep(.26,.76,kiln.r);
+    float line=fract(uv.x*4.9+uv.y*1.02+.5)-.5;
+    float painted=exp(-line*line*103.)*(.46+.54*smoothstep(.15,.45,uv.y))*
+      (1.-.19*smoothstep(.80,.94,uv.y));
+    vec3 honey=mix(vec3(.257,.081,.031),vec3(.533,.192,.061),warm);
+    vec3 umber=vec3(.175,.046,.017);
+    rgb=mix(honey,umber,painted*.60)*(1.+.065*(speck.r-.5));
+    glazeWet=.58+.16*warm-.17*painted;
+    rough=.247+.061*kiln.a+.038*painted;
+    micro=(speck.gb-.5)*.12;
+    bump=.013;
+  }else if(kind==68){
+    // The tray, handles and coloured inlays are glazed stoneware as well.
+    rgb*=.96+.075*grain.r;
+    rough=clamp(rough+.03*(grain.r-.5),.3,.48);
+    micro=(micro-.02)*.19;
+    bump=.012;
   }else if(kind==67){
-    // Irregular lean/fat boundary across the front of the mould. Use
-    // a periodic arc so the fat continues around the corner with no seam.
+    // Amber slip under a transparent glaze. Keep the warm yellow-brown
+    // of the first prop; broad clay tones are separate from reflection
+    // and we do not print the texture of flesh across the face.
     vec2 arc=vec2(cos(uv.x*6.2831853),sin(uv.x*6.2831853));
-    vec4 slow=texture2D(uNoise,arc*.67+vec2(.13,uv.y*.74));
-    vec4 tube=texture2D(uNoise,arc*1.96+vec2(uv.y*.71,uv.y*1.64));
-    vec4 fine=texture2D(uNoise,arc*5.51+vec2(uv.y*1.68,uv.y*3.97));
-    float zone=uv.y+.142*(slow.r-.52)+.09*(tube.g-.5)+.05*(fine.r-.5);
-    float shade=smoothstep(.33,.65,.57*slow.r+.43*tube.r);
-    vec3 fat=mix(vec3(.45,.204,.088),vec3(.88,.552,.311),shade);
-    vec3 lean=mix(vec3(.36,.083,.032),vec3(.72,.268,.144),smoothstep(.28,.66,tube.r));
-    float toasted=smoothstep(.48,.76,zone);
-    float drip=smoothstep(.52,.79,zone+.21*(tube.a-.5));
-    rgb=mix(fat,lean,toasted);
-    rgb=mix(rgb,vec3(.319,.092,.032),drip*(.40+.36*fine.r));
-    float strand=exp(-abs(fract(uv.y*3.9+.61*arc.x+.55*slow.r+.20*fine.r)-.5)*24.);
-    rgb*=.91+.21*fine.r-.11*strand*(1.-drip);
-    rough=clamp(.53+.16*(fine.a-.5)-.19*drip+.08*(slow.r-.5),.32,.75);
-    micro=(tube.gb-.5)*.73+(fine.gb-.5)*.63;
-    bump=.085;
+    vec4 kiln=texture2D(uNoise,arc*.91+vec2(.14,uv.y*.82));
+    vec4 glazeLine=texture2D(uNoise,arc*2.52+vec2(.14,.59));
+    vec4 pinhole=texture2D(uNoise,arc*7.71+vec2(uv.y*3.37,.72+uv.y*5.93));
+    float wave=uv.y+.069*(glazeLine.r-.48)+.038*sin(uv.x*56.5487)
+      +.022*sin(uv.x*113.097+.3)+.021*(kiln.r-.5);
+    float tint=smoothstep(.724,.961,wave);
+    float fired=smoothstep(.842,.997,wave);
+    float fade=smoothstep(.03,.284,uv.y);
+    float fleck=smoothstep(.77,.90,pinhole.a)*.013;
+    vec3 amber=mix(vec3(.525,.263,.108),vec3(.745,.457,.220),fade*.67+kiln.r*.13);
+    vec3 rim=mix(vec3(.637,.286,.105),vec3(.43,.129,.032),fired);
+    rgb=mix(amber,rim,tint*.78)-fleck*vec3(.59,.49,.41);
+    rough=clamp(.274+.059*kiln.a-.08*fired+.022*(pinhole.r-.5),.19,.36);
+    micro=(pinhole.gb-.5)*mix(.105,.27,tint);
+    bump=mix(.009,.035,tint);
   }else if(kind==62){
     // Honed stone at the GoGi service stations: a soft layered mineral
     // body and small tonal grains, without isolated shiny white flecks.
@@ -900,12 +898,31 @@ void main(){
     vec3 reflected=mix(vec3(.10,.105,.106),vec3(.36,.34,.32),smoothstep(-.29,.63,ray.y));
     env=mix(reflected+vec3(.58,.53,.47)*strip*.49,min(env,vec3(.92)),.23);
   }
+  if(kind==67){
+    // Reflection in the fired clear coat. Smooth highlights stay in the
+    // glazing while the body and hand-painted details keep their colour.
+    float soft=pow(sat(dot(ray,normalize(vec3(-.66,.43,.61)))),9.);
+    float across=exp(-pow((ray.y-.145)/.087,2.))*pow(sat(-ray.x),2.5);
+    float pin=pow(sat(dot(ray,normalize(vec3(-.81,.055,-.59)))),47.);
+    vec3 bounce=mix(vec3(.145,.103,.071),vec3(.44,.371,.292),smoothstep(-.28,.67,ray.y));
+    // Window-shaped reflection on the curved face. It travels with the
+    // viewing direction, leaving the painted colour underneath intact.
+    vec3 clearCoat=vec3(1.,.91,.80)*(.55*soft+1.64*across+3.1*pin);
+    env=mix(bounce+clearCoat,min(env,vec3(1.23)),.22);
+  }
   if(kind==66){
-    // Little local highlights are confined to the wet amber glaze.
-    // Separate from the dry bark, so the lid doesn't read as clear plastic.
-    float key=pow(sat(dot(ray,normalize(vec3(-.33,.82,.46)))),42.);
-    float fill=pow(sat(dot(ray,normalize(vec3(.27,.94,-.21)))),78.);
-    env+=vec3(1.,.82,.64)*glazeWet*(2.47*key+1.27*fill);
+    // Same fired clear coat as the body: coherent, untinted windows
+    // instead of little random sauce highlights.
+    float key=pow(sat(dot(ray,normalize(vec3(.65,.42,-.63)))),31.);
+    float fill=pow(sat(dot(ray,normalize(vec3(.33,.64,-.69)))),55.);
+    vec3 lidRoom=mix(vec3(.18,.137,.108),vec3(.537,.478,.409),smoothstep(-.2,.73,ray.y));
+    env=mix(lidRoom,min(env,vec3(1.34)),.31);
+    env+=vec3(1.,.91,.80)*glazeWet*(3.64*key+1.54*fill);
+  }
+  if(kind==68){
+    float strip=exp(-pow((ray.y-.38)/.14,2.))*(.27+.73*pow(abs(ray.x),3.));
+    vec3 ceramic=mix(vec3(.11,.09,.076),vec3(.37,.31,.256),smoothstep(-.28,.75,ray.y));
+    env=mix(ceramic+vec3(.88,.80,.71)*strip*.53,min(env,vec3(.97)),.28);
   }
   if(kind==62){
     float soft=pow(sat(dot(ray,normalize(vec3(-.32,.84,.43)))),3.);
