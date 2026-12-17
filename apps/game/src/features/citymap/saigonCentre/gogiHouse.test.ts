@@ -13,6 +13,7 @@ import { sharingTable } from './gogiPlan';
 import { gogiBench } from './gogiSeats';
 import { gogiGrill } from './gogiTable';
 import { gogiUtensils } from './gogiUtensils';
+import { gogiTongs } from './gogiTongs';
 import { createCentreMotion } from './motion';
 import { LEVELS } from './plan';
 import { interiorScheme } from './shopStyles';
@@ -200,10 +201,12 @@ it('draws thin rounded GoGi steel utensils with a real spoon well and stable res
     const extent = (points: typeof pts, axis: 'x' | 'y' | 'z') =>
       Math.max(...points.map(p => p[axis])) - Math.min(...points.map(p => p[axis]));
     expect(extent(chop, 'x')).toBeLessThan(.0065);
-    expect(extent(chop, 'x')).toBeGreaterThan(.0044);
+    expect(extent(chop, 'x')).toBeGreaterThan(.0042);
+    expect(extent(pts.filter(({x})=>x>.155),'z')).toBeCloseTo(.210,2);
+    expect(extent(pts.filter(({x})=>x>.12&&x<.134),'z')).toBeCloseTo(.230,2);
     expect(extent(handle, 'x')).toBeLessThan(.014);
-    const center = pts.filter(({x,z}) => Math.abs(x-.1771) < .0023 && Math.abs(z+.109) < .0024);
-    const rim = pts.filter(({x,z}) => x > .19745 && Math.abs(z+.109) < .008);
+    const center = pts.filter(({x,z}) => Math.abs(x-.1771) < .0023 && Math.abs(z+.0965) < .0024);
+    const rim = pts.filter(({x,z}) => x > .1931 && Math.abs(z+.0965) < .007);
     expect(Math.min(...rim.map(p => p.y)) - Math.max(...center.map(p => p.y))).toBeGreaterThan(.0043);
     expect(Math.min(...pts.map(p => p.y))).toBeGreaterThan(0);
     expect(Math.min(...pts.filter(({z}) => z > .08).map(p => p.y))).toBeLessThan(.0012);
@@ -213,11 +216,40 @@ it('draws thin rounded GoGi steel utensils with a real spoon well and stable res
     // spoon's planar UVs across its draw and the normalized stem length.
     const uv=mesh.geometry.getAttribute('uv');
     const chart=pts.map((p,n)=>({ ...p,u:uv.getX(n),v:uv.getY(n) }));
-    const scoop=chart.filter(({x,z})=>x>.156&&z<-.085);
+    const scoop=chart.filter(({x,z})=>x>.157&&z<-.071);
     const handleChart=chart.filter(({x,z})=>x>.16&&z>-.055);
     expect(Math.max(...scoop.map(p=>p.u))-Math.min(...scoop.map(p=>p.u))).toBeGreaterThan(.66);
     expect(Math.max(...scoop.map(p=>p.v))-Math.min(...scoop.map(p=>p.v))).toBeGreaterThan(.76);
     expect(Math.max(...handleChart.map(p=>p.v))-Math.min(...handleChart.map(p=>p.v))).toBeGreaterThan(.63);
+  } finally {
+    discardBatch(group);
+    mat.dispose();
+  }
+});
+
+it('forms one 242 mm tabletop spring tong with opposed jaws and real resting contact', () => {
+  const a=new Atelier(), mat=new ShaderMaterial();
+  gogiTongs(a);
+  const group=a.emit(new Group(),{ solid:mat, shadow:mat, clear:mat },'GoGi spring tong');
+  try {
+    const mesh=group.children.find(o=>o.name.endsWith('-solid')) as Mesh;
+    const p=mesh.geometry.getAttribute('position');
+    const points=Array.from({length:p.count},(_,i)=>({x:p.getX(i),y:p.getY(i),z:p.getZ(i)}));
+    expect(Math.max(...points.map(v=>v.z))-Math.min(...points.map(v=>v.z))).toBeCloseTo(.242,2);
+    expect(Math.min(...points.map(v=>v.y))).toBeCloseTo(.00048,5);
+    const width=Math.max(...points.map(v=>v.x))-Math.min(...points.map(v=>v.x));
+    expect(width).toBeGreaterThan(.03);
+    expect(width).toBeLessThan(.045);
+    expect(points.some(({x,z})=>Math.abs(x)<.003&&z<.006)).toBe(true);
+    const tips=points.filter(v=>v.z>.2422).map(v=>v.x).sort((a,b)=>a-b);
+    const opening=Math.max(...tips.slice(1).map((x,i)=>x-tips[i]));
+    expect(opening).toBeGreaterThan(.0028);
+    // Relative to the grill center the resting tool remains beyond the
+    // insert edge (.236 m), on the same side of the existing place mats.
+    const angle=-1.34;
+    const radial=({x,z}:{x:number;z:number})=>Math.hypot(.122+Math.cos(angle)*x+Math.sin(angle)*z,
+      -.345-Math.sin(angle)*x+Math.cos(angle)*z);
+    expect(Math.min(...points.map(radial))).toBeGreaterThan(.277);
   } finally {
     discardBatch(group);
     mat.dispose();

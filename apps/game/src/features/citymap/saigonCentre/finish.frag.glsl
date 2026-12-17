@@ -504,10 +504,10 @@ void main(){
       bool rolled=rough<.215;
       // The shallow cup is polished after stamping. Keep small drawing
       // streaks there without giving it the coarse brushing of the handles.
-      vec2 strength=kind==55 ? (rolled ? vec2(.105,.17) : vec2(.262,.37)) : vec2(.545,.63);
+      vec2 strength=kind==55 ? (rolled ? vec2(.071,.115) : vec2(.158,.243)) : vec2(.351,.493);
       N=gogiMicroNormal(p,N,uv,vec3(mapped.xy*strength,mapped.z));
-      rough=clamp(mix(surface.r,.285,kind==55 ? .48:.09)+(rough-.30)*.52,.17,.52);
-      rgb*=kind==55 ? .921+.158*surface.g : .871+.259*surface.g;
+      rough=clamp(mix(surface.r,.242,kind==55 ? .63:.23)+(rough-.30)*.54,.17,.52);
+      rgb*=kind==55 ? .954+.092*surface.g : .905+.198*surface.g;
       steelGrain=mix(surface.b,.33,kind==55 ? .43:.08);
     }
     bump=0.;
@@ -753,7 +753,8 @@ void main(){
     // broad ceiling strips. The raster roughness changes their spread;
     // fine groove normals break the edges while the utensil stays steel.
     vec3 bounce=mix(vec3(.208,.159,.105),vec3(.234,.252,.274),smoothstep(-.42,.66,ray.y));
-    float cove=exp(-pow((ray.z+.62)/(.104+rough*.387),2.))*smoothstep(.13,.55,ray.y);
+    if(kind==55)bounce*=.61+.39*smoothstep(.44,.92,ray.y);
+    float cove=exp(-pow((ray.z+.62)/(kind==55?.073+rough*.329:.102+rough*.375),2.))*smoothstep(.13,.55,ray.y);
     float fill=exp(-pow((ray.x-.42)/(.094+rough*.493),2.))*smoothstep(.21,.8,ray.y);
     vec3 room=bounce+(vec3(1.44,1.35,1.19)*cove+vec3(.83,.94,1.15)*fill)*(.82+.57*steelGrain);
     env=mix(room,min(env,vec3(2.24)),.134);

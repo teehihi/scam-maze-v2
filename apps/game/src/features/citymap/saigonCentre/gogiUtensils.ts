@@ -2,10 +2,13 @@ import { axis, Finish, paint, type Atelier, type UV, type V3 } from './atelier';
 import { form } from './forms';
 
 const table = axis(0, 0);
-const spoonSteel = paint(0xc4c7c5, Finish.gogiCutlery, .27, .91);
-const stickSteel = paint(0xbfc4c3, Finish.gogiCutlery, .33, .92);
-const bowlSteel = paint(0xc3c6c4, Finish.gogiCutleryBowl, .282, .91);
-const bowlRim = paint(0xc0c4c5, Finish.gogiCutleryBowl, .196, .93);
+// HAEMO STS304 Korean set: 210 mm spoon, 230 mm chopsticks.
+// https://www.haemo316.com/bbs/board.php?bo_table=product1&lang=eng&wr_id=33
+// Generic real-world sizing, not a verified GoGi supplier.
+const spoonSteel = paint(0xc8cac7, Finish.gogiCutlery, .238, .92);
+const stickSteel = paint(0xc6c9c7, Finish.gogiCutlery, .27, .93);
+const bowlSteel = paint(0xc8cbc9, Finish.gogiCutleryBowl, .24, .93);
+const bowlRim = paint(0xc8cbd0, Finish.gogiCutleryBowl, .177, .94);
 const oiledRest = paint(0x674630, Finish.wood, .73);
 const tau = 2 * Math.PI;
 const restZ = -.041;
@@ -53,14 +56,15 @@ function stem(a: Atelier, profile: readonly Section[], skin: typeof spoonSteel, 
 }
 
 function stick(a: Atelier, x: number, toe: number, nudge: number) {
-  const tip = -.131 + nudge, tail = .092 + nudge;
+  const tip = -.1365 + nudge, tail = .0935 + nudge;
   const y = (z: number) => .00211 + (.01665 - .00211) * (tail - z) / (tail - restZ);
   const p = (z: number, w: number, h: number): Section =>
     [z, x + toe * ((tail - z) / (tail - tip)) + .00045 * Math.sin((z - tip) * 13), y(z), w, h];
   stem(a, [
-    p(tip, .00058, .00047), p(tip + .0014, .00108, .00067), p(tip + .011, .00116, .00074),
-    p(-.067, .00165, .00083), p(restZ, .00187, .00092), p(.028, .00236, .00112),
-    p(tail - .017, .00271, .00114), p(tail - .002, .00267, .00114), p(tail, .00162, .00085),
+    p(tip, .00044, .00042), p(tip + .0014, .00088, .00057), p(tip + .011, .00104, .00064),
+    p(-.067, .00143, .00077), p(restZ, .00158, .00083), p(.028, .00198, .00087),
+    p(tail - .016, .00235, .00092), p(tail - .0026, .00231, .00086), p(tail - .0009, .00193, .00077),
+    p(tail, .00082, .00055),
   ], stickSteel, .56);
   // Diffused occlusion follows the whole stick; strongest where the
   // radius eases down toward the table.
@@ -74,11 +78,11 @@ function scoop(a: Atelier, x: number, z: number) {
   // Profile depth is 6.6 mm; the underside follows the same draw so this
   // is pressed sheet, not a solid pebble with a concavity painted on.
   const point = (r: number, t: number, outer: number): V3 => {
-    const c = Math.cos(t), s = Math.sin(t), edge = .02215 + .00664 * Math.pow(r, 2.28);
+    const c = Math.cos(t), s = Math.sin(t), edge = .02156 + .0081 * Math.pow(r, 2.28);
     return [
-      x + (.0208 + outer * .0004) * r * s * (.985 - .137 * c),
-      edge + .00184 * r * c - outer * .00112,
-      z + (.031 + outer * .00042) * r * c,
+      x + (.01765 + outer * .00032) * r * s * (.985 - .095 * c),
+      edge + .00132 * r * c - outer * .00096,
+      z + (.027 + outer * .00038) * r * c,
     ];
   };
   const normal = (r: number, t: number, outer: number): V3 => {
@@ -89,7 +93,7 @@ function scoop(a: Atelier, x: number, z: number) {
   };
   // Stamp-aligned planar unwrap makes the brushing run uninterrupted from
   // the well toward the neck instead of spiralling around surface rings.
-  const chart = ([u, , v]: V3): UV => [.5+(u-x)*18.5,.5+(v-z)*14.9];
+  const chart = ([u, , v]: V3): UV => [.5+(u-x)*21.7,.5+(v-z)*17];
   const rings = [.083, .253, .438, .599, .727, .821, .899, .958, .984, 1];
   for (const outer of [0, 1]) {
     const fan: V3[] = [point(0, 0, outer)];
@@ -126,22 +130,25 @@ export function gogiUtensils(a: Atelier) {
   stick(a, .142, .0008, .0016);
 
   const x = .1765;
-  scoop(a, x + .0006, -.109);
+  scoop(a, x + .0006, -.0965);
   // Rounded neck sweeps down from the pressed bowl to the wooden bridge,
   // flattening into a widened handle rather than a cylindrical rod.
   stem(a, [
-    [-.082, x + .00065, .02745, .0034, .00062],
-    [-.074, x + .00018, .02592, .00287, .00073],
-    [-.062, x - .00013, .02165, .00262, .00093],
-    [restZ, x - .00028, .01675, .00325, .00103],
-    [-.002, x - .00035, .01248, .00388, .00104],
-    [.046, x + .00138, .00713, .00478, .00113],
-    [.076, x + .00224, .00303, .0058, .00115],
-    [.086, x + .00183, .00155, .00577, .00107],
-    [.0905, x + .00133, .00142, .00443, .00082],
-    [.093, x + .00098, .0013, .00175, .0006],
+    [-.0735, x + .00065, .02748, .0026, .00057],
+    [-.0691, x + .0004, .02715, .00251, .00061],
+    [-.063, x + .00012, .02468, .00248, .00072],
+    [-.056, x - .00013, .02096, .00255, .00078],
+    [restZ, x - .00035, .01669, .00284, .00089],
+    [-.016, x - .00041, .01372, .0032, .00091],
+    [.019, x + .00002, .00982, .00345, .00091],
+    [.049, x + .00103, .00617, .00386, .00093],
+    [.071, x + .00143, .00306, .00441, .00095],
+    [.080, x + .00129, .0017, .00445, .00087],
+    [.0841, x + .001, .00143, .00382, .00073],
+    [.0857, x + .00087, .00125, .00281, .00065],
+    [.0867, x + .00072, .00119, .00106, .00053],
   ], spoonSteel, .69);
-  a.shade(table, x + .0012, -.0086, -.111, .05, .073, .205);
+  a.shade(table, x + .0012, -.0086, -.0965, .041, .065, .19);
   a.shade(table, x + .0014, -.0084, -.043, .016, .08, .189);
-  a.shade(table, x + .0017, -.0082, .073, .014, .064, .395);
+  a.shade(table, x + .0013, -.0082, .066, .0115, .055, .355);
 }

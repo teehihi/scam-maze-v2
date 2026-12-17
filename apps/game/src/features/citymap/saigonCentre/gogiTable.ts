@@ -6,6 +6,7 @@ import { form, random } from './forms';
 import { rect, type Point } from './geometry';
 import { gogiDiningOak } from './gogiHouse';
 import { gogiUtensils } from './gogiUtensils';
+import { gogiTongs } from './gogiTongs';
 
 const local = axis(0, 0);
 const chrome = paint(0xcbd2da, Finish.brushedRail, .31, .72);
@@ -188,15 +189,6 @@ function salad(a: Atelier) {
   }
 }
 
-function tongs(a: Atelier) {
-  // Folded tongs sit across the edge of the grill, away from the settings.
-  for (const k of [-1, 1]) {
-    const start: V3 = [.117 + k * .024, .019, -.121 + k * .014];
-    a.beam(start, [.196, .023, -.35], .012, .012, chrome);
-    a.beam(start, [start[0], .011, start[2] + .028], .021, .01, brushed);
-  }
-}
-
 function sides(a: Atelier) {
   const rng = random(87);
   for (let j = -1; j <= 1; j++) {
@@ -297,7 +289,9 @@ export function gogiMeal(c: Joinery, i: Item, floor: number, covered: boolean) {
   if (n % 4 === 1) {
     put('GOGÌ HOUSE short ribs', shortRibs, b, .478, height, -.012, 1, 1, 1, .03);
     put('GOGÌ HOUSE salad', salad, b, -.46, height, 0, 1, 1, 1, -.17);
-    put('GOGÌ HOUSE tongs', tongs, b, 0, height, 0);
+    // Park the resting spring within reach on the far bare strip, not
+    // across the hot grate or in either food serving area.
+    put('GOGÌ HOUSE spring-loop tongs', gogiTongs, b, .122, height, -.345, 1, 1, 1, -1.34);
     return;
   }
   if (n % 3 === 2) return;
