@@ -9,17 +9,18 @@ import type { Space } from './programme';
 // These photographs supersede the 2016 opening fascia and the unlocated TikTok.
 export { gogiHouseUnit } from './gogiPlan';
 export const gogiTimber = veneer(0xa97143);
+export const gogiDiningOak = paint(0xa97143, Finish.wood, .67);
 export const gogiCloth = paint(0x565257, Finish.textile, .73);
 export const gogiOlive = paint(0x818965, Finish.enamel, .61);
 export const gogiTile = paint(0x8f877e, Finish.stone, .78);
 export const gogiCabinet = paint(0x77747a, Finish.enamel, .77);
-const iron = steel(0x252627, .58);
+const iron = steel(0x252627, .72);
 const lamp = light(0xffe5bc, 1.36);
 const concrete = paint(0x696764, Finish.stone, .84);
 
 export function gogiHouseScheme(s: Scheme): Scheme {
   return {...s, fascia:veneer(0xa47a5d), lining:gogiTile, ceiling:paint(0x343337, Finish.gogiDeck, .799, .068),
-    cabinetry:gogiCabinet, top:paint(0xcfb88b,Finish.gogiQuartz,.316), fabric:gogiCloth, trim:gogiOlive,
+    cabinetry:gogiCabinet, top:paint(0xcfb88b,Finish.gogiQuartz,.57), fabric:gogiCloth, trim:gogiOlive,
     floor:paint(0x686a72,Finish.stone,.74), backing:concrete, end:concrete, lamp};
 }
 
@@ -67,9 +68,9 @@ export function gogiWindow(a: Atelier, b: Bay, s: Space, y: number, h: number, f
 export function gogiExhaust(a: Atelier, b: Bay, floor: number, ceiling: number, drop = 0) {
   const base = floor + 1.55 - drop;
   const at = (h: number) => locate(b, 0, h, 0);
-  const gunmetal = paint(0x666973, Finish.gogiFlue, .33, .55);
-  const collar = paint(0x929396, Finish.brushedRail, .28, .806);
-  const dome = paint(0x2e303a, Finish.enamel, .26, .31);
+  const gunmetal = paint(0x666973, Finish.gogiFlue, .61, .56);
+  const collar = paint(0x929396, Finish.brushedRail, .48, .74);
+  const dome = paint(0x2e303a, Finish.gogiHood, .69, .25);
   const shaft = base + .195;
   a.tube(at(shaft), at(ceiling - .269), .073, gunmetal, 20);
   const pitch = .163;

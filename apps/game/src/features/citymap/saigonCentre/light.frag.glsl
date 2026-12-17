@@ -240,6 +240,36 @@ vec3 finishColour(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float glow,v
       if(inGrill){
         vec4 map=texture2D(uGoGiField,grill/uGoGiLayout.zw+vec2(.5,0.));
         float wall=min(sideGap,backGap);
+        float hostZone=smoothstep(.82,1.19,grill.x)*(1.-smoothstep(1.45,2.18,grill.y));
+        // Blend to the existing light at the host station, including its
+        // specular response, instead of dimming the approved checkout.
+        vec3 hostLight=indirect, hostEnv=env;
+        float hostAO=ao;
+        if(hostZone>.001){
+          float pooled=map.r*smoothstep(.24,.71,offset)*(1.-smoothstep(1.21,1.62,offset));
+          float beam=map.g*(1.-smoothstep(2.4,3.03,offset));
+          float vertical=1.-abs(N.y);
+          float floorMask=1.-smoothstep(.035,.47,offset);
+          float hostRim=exp(-1.64*wall)*smoothstep(1.12,2.31,offset)*(1.-smoothstep(2.32,2.61,offset));
+          float hostBench=exp(-5.1*abs(offset-1.09))*exp(-2.3*wall);
+          hostLight*=vec3(.66,.775,.99)*(.689+.219*top+.33*floorMask);
+          hostLight*=1.-.183*vertical*exp(-2.2*wall);
+          hostLight+=vec3(1.,.935,.774)*pooled*(.27+.846*top-.22*down);
+          hostLight+=vec3(1.,.932,.837)*beam*(.205+.516*top+1.427*hostRim);
+          hostLight+=vec3(.31,.291,.252)*smoothstep(2.76,3.35,offset)*(.39+down);
+          hostLight+=vec3(.446,.77,1.)*map.b*(.32+.39*top);
+          hostLight+=vertical*(vec3(.661,.78,.486)*.512*exp(-8.4*abs(offset-2.548))+vec3(1.,.768,.546)*1.982*hostBench);
+          float hostIntake=pooled*exp(-9.*abs(offset-1.43));
+          hostLight+=vec3(1.,.93,.82)*hostIntake*(.58+down);
+          float hostShine=pow(max(0.,dot(N,normalize(normalize(vec3(-.42,.73,.29))+V))),mix(82.,21.,rough));
+          float hostNickel=smoothstep(.18,.66,metal);
+          vec3 hostRay=reflect(-V,N);
+          hostEnv*=vec3(.939,.987,1.085)*(1.-.53*hostNickel);
+          hostEnv+=vec3(.93,.958,1.)*(.43+hostNickel+hostIntake)*hostShine*4.38;
+          hostEnv+=vec3(.86,.92,1.)*hostNickel*(.026+.04*hostIntake+1.863*pow(abs(dot(hostRay,vec3(.81,0.,.586))),12.)+.327*exp(-abs(hostRay.y-.27)*6.));
+          hostEnv+=vec3(.96,.916,.824)*hostNickel*pow(abs(hostRay.z),38.)*.88;
+          hostAO=mix(hostAO,.97,floorMask*.79)*(1.-map.a*floorMask*.729);
+        }
         float table=map.r*smoothstep(.24,.71,offset)*(1.-smoothstep(1.21,1.62,offset));
         float track=map.g*(1.-smoothstep(2.4,3.03,offset));
         float upright=1.-abs(N.y);
@@ -247,10 +277,17 @@ vec3 finishColour(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float glow,v
         float benchLight=exp(-5.1*abs(offset-1.09))*exp(-2.3*wall);
         float rimWash=exp(-1.64*wall)*smoothstep(1.12,2.31,offset)*(1.-smoothstep(2.32,2.61,offset));
         float floorMask=1.-smoothstep(.035,.47,offset);
-        indirect*=vec3(.66,.775,.99)*(.689+.219*top+.33*floorMask);
-        indirect*=1.-.183*upright*exp(-2.2*wall);
-        indirect+=vec3(1.,.935,.774)*table*(.27+.846*top-.22*down);
-        indirect+=vec3(1.,.932,.837)*track*(.205+.516*top+1.427*rimWash);
+        // Lose the flat concourse fill further inside. The low return from
+        // the oak and stone preserves detail below the warm local fixtures.
+        float corridor=exp(-grill.y*.265);
+        float underBench=exp(-4.15*wall)*exp(-3.4*offset);
+        float floorLift=(.17+.13*map.g)*floorMask;
+        float roomFill=.53+.23*corridor+.112*top;
+        indirect*=vec3(.80,.842,.91)*(roomFill+floorLift);
+        indirect*=1.-.208*upright*exp(-2.2*wall);
+        indirect+=vec3(.86,.63,.432)*(.055+.116*down)*(.36+.64*map.r)*exp(-.39*offset);
+        indirect+=vec3(1.,.907,.721)*table*(.247+.885*top-.21*down);
+        indirect+=vec3(1.,.947,.852)*track*(.205+.605*top+1.58*rimWash);
         // Warm reflected pools on the exposed slab, cooler spill along
         // the duct edges. The fixtures remain dark in the gaps between.
         if(vFx.x>45.5 && vFx.x<46.5){
@@ -262,32 +299,51 @@ vec3 finishColour(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float glow,v
           indirect+=vec3(.31,.291,.252)*smoothstep(2.76,3.35,offset)*(.39+down);
         }
         indirect+=vec3(.446,.77,1.)*map.b*(.32+.39*top);
-        indirect+=upright*(vec3(.661,.78,.486)*.512*coveLight+vec3(1.,.768,.546)*1.982*benchLight);
+        indirect+=upright*(vec3(.667,.793,.512)*.398*coveLight+vec3(1.,.769,.557)*1.37*benchLight);
+        // Every third head lands between booths rather than on a side wall.
+        // Use the same measured field for the warm reflected wall wash.
+        indirect+=vec3(1.,.785,.583)*upright*map.g*rimWash*.28;
         // Catch the underside of each intake and a soft highlight on the bell.
         float intake=map.r*exp(-9.*abs(offset-1.43));
         indirect+=vec3(1.,.93,.82)*intake*(.58+down);
+        if(vFx.x>51.5 && vFx.x<52.5){
+          // The dark bell still reads round: the concealed strip and pale
+          // tabletop illuminate its silhouette in a broad diffuse shoulder.
+          float shoulder=.32+.68*sat(dot(N,normalize(vec3(-.48,.57,.66))));
+          indirect+=vec3(.72,.79,.86)*(.166+.215*map.g)*shoulder;
+          indirect+=vec3(1.,.812,.606)*(.12+.37*map.r)*(.14+.86*down);
+        }
         vec3 key=normalize(vec3(-.42,.73,.29));
-        float shine=pow(max(0.,dot(N,normalize(key+V))),mix(82.,21.,rough));
-        float nickel=smoothstep(.18,.66,metal);
-        env*=vec3(.939,.987,1.085)*(1.-.53*nickel);
-        env+=vec3(.93,.958,1.)*(.43+nickel+intake)*shine*4.38;
-        // The strip lights and darker floor form alternating bright and
-        // dark vertical bands on the cylindrical intake and hammered flue.
+        float shine=pow(max(0.,dot(N,normalize(key+V))),mix(80.,12.,rough));
+        float nickel=smoothstep(.18,.67,metal);
+        float gloss=1.-smoothstep(.35,.87,rough);
+        vec3 diffuseReflect=mix(vec3(.13,.12,.101),vec3(.205,.211,.218),top);
+        env=mix(env,diffuseReflect,smoothstep(.42,.88,rough)*.53);
+        env*=vec3(.954,.989,1.05)*(1.-.49*nickel);
+        env+=vec3(.967,.953,.947)*(.18+.48*nickel+.45*intake)*shine*1.75*gloss;
+        // Bare telescopic steel keeps one diffuse strip reflection. The
+        // powder coat and flexible trunk no longer share a chrome highlight.
         vec3 reflected=reflect(-V,N);
-        float strip=pow(abs(dot(reflected,vec3(.81,0.,.586))),12.);
-        float white=exp(-abs(reflected.y-.27)*6.);
-        env+=vec3(.86,.92,1.)*nickel*(.026+.04*intake+1.863*strip+.327*white);
-        env+=vec3(.96,.916,.824)*nickel*pow(abs(reflected.z),38.)*.88;
-        // A satin top picks up the recessed track heads above it.
+        float strip=pow(abs(dot(reflected,vec3(.81,0.,.586))),mix(21.,5.5,rough));
+        float white=exp(-abs(reflected.y-.27)*mix(9.,4.9,rough));
+        env+=vec3(.86,.91,.99)*nickel*(.047+.036*intake+.74*strip+.19*white)*(.46+.54*gloss);
+        env+=vec3(.956,.907,.831)*nickel*pow(abs(reflected.z),20.)*.26*gloss;
+        // Honed quartz softens the fixtures into a broad, quiet reflection.
         if(vFx.x>43.5 && vFx.x<44.5 && top>.9){
           vec2 hit=grill+vec2(-reflected.z,reflected.x)*(2.96-offset)/max(.09,reflected.y);
           vec2 uv=hit/uGoGiLayout.zw+vec2(.5,0.);
           if(all(greaterThan(uv,vec2(0.))) && all(lessThan(uv,vec2(1.)))){
             float glint=texture2D(uGoGiField,uv).g;
-            env+=vec3(1.,.963,.866)*pow(min(1.,glint*1.198),28.)*9.45;
+            env+=vec3(1.,.963,.866)*pow(min(1.,glint*1.08),5.)*.72;
           }
         }
-        ao=mix(ao,.97,floorMask*.79)*(1.-map.a*floorMask*.729);
+        ao=mix(ao,.934,floorMask*.62)*(1.-map.a*floorMask*.77);
+        ao*=1.-.36*underBench;
+        if(vFx.x>52.5 && vFx.x<53.5)
+          ao*=.78+.22*smoothstep(.36,.58,offset);
+        indirect=mix(indirect,hostLight,hostZone);
+        env=mix(env,hostEnv,hostZone);
+        ao=mix(ao,hostAO,hostZone);
       }
       #endif
       #ifdef SC_WEST_HALL

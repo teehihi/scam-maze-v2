@@ -8,7 +8,7 @@ import { diningRoom } from './diningRoom';
 import { floorPlan, furnish, furnishingAt } from './fit';
 import { point, project, type Point } from './geometry';
 import { gogiExhaust, gogiHouseScheme, gogiHouseUnit } from './gogiHouse';
-import { gogiLightField } from './gogiLighting';
+import { gogiLightField, gogiSpots } from './gogiLighting';
 import { sharingTable } from './gogiPlan';
 import { gogiBench } from './gogiSeats';
 import { gogiGrill } from './gogiTable';
@@ -175,5 +175,10 @@ it('lights each inset well from the same plan and leaves the walking lane clear'
     }
     expect(at(0, 5, 0)).toBe(0);
     expect(at(0, 5, 3)).toBe(0);
+    expect(at(-.798, 9.92, 3)).toBeGreaterThan(185); // runner cart contact
+    // Two track heads keep their separate pool strengths rather than
+    // flattening into one material-independent stamp across the room.
+    expect(at(...gogiSpots[0], 1)).toBeGreaterThan(222);
+    expect(at(...gogiSpots[1], 1)).toBeLessThan(169);
   } finally { map.dispose(); }
 });

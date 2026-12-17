@@ -4,7 +4,7 @@ import { gogiCard } from './gogiArt';
 import { rotated, type Item } from './fit';
 import { form, random } from './forms';
 import { rect, type Point } from './geometry';
-import { gogiTimber } from './gogiHouse';
+import { gogiDiningOak } from './gogiHouse';
 
 const local = axis(0, 0);
 const chrome = paint(0xcbd2da, Finish.brushedRail, .31, .72);
@@ -27,7 +27,7 @@ export function gogiGrill(a: Atelier, stone: Skin) {
   for (const k of [-1, 1]) {
     a.face(local, 0, top - .025, k * .427, 1.508, .05, stone, undefined, k > 0);
     a.box(k * .752, top - .025, 0, .004, .05, .854, stone);
-    a.box(0, top - .055, k * .391, 1.418, .028, .023, gogiTimber);
+    a.box(0, top - .055, k * .391, 1.418, .028, .023, gogiDiningOak);
     a.box(k * .649, .39, 0, .051, .642, .59, iron);
     a.box(k * .649, .044, 0, .104, .088, .68, iron);
     a.shade(local, k * .649, 0, 0, .214, .79, .58);
@@ -221,6 +221,37 @@ function sides(a: Atelier) {
   }
 }
 
+// A small tray of vegetable jeon at some tables, separate from the raw cuts.
+// Thin overlapping pieces carry browned edges, sliced green onions and seeds.
+function jeon(a: Atelier) {
+  plate(a, 0, 0, .112, .08);
+  const rng = random(201);
+  const browned = paint(0x9a5429, Finish.enamel, .86);
+  const batter = paint(0xf5cc82, Finish.enamel, .78);
+  const green = paint(0x57843a, Finish.gogiGreens, .76);
+  for (let j = 0; j < 5; j++) {
+    const x = (j - 2) * .025, z = .009 * Math.sin(2.3 * j), y = .018 + .0029 * j;
+    const b = rotated(local, x, z, .04, j * .61);
+    form(a, b, 0, y, 0, [[-.004,.031,.021],[0,.034,.024],[.005,.031,.022]], browned, 12);
+    form(a, b, 0, y, 0, [[.0045,.029,.021],[.007,.027,.019]], batter, 12);
+    for (let k = 0; k < 5; k++) {
+      const u = x + .038 * (rng() - .5), v = z + .029 * (rng() - .5);
+      a.oval(u, y+.0077, v, .0011, .0006, .006, green, 7, 3, rng() * tau);
+      a.oval(u + .003, y+.0076, v, .0013, .0005, .0017, browned, 6, 3, k);
+    }
+  }
+}
+
+function water(a: Atelier) {
+  const brushedSteel = paint(0xb8b8b2, Finish.brushedBand, .53, .58);
+  form(a,local,0,0,0,[
+    [.001,.029,.029],[.008,.031,.031],[.134,.038,.038],[.139,.037,.037],
+    [.139,.033,.033],[.131,.033,.033],[.104,.032,.032],
+  ],brushedSteel,26,1,false);
+  a.round(0,.103,0,.032,.005,paint(0x647676,Finish.enamel,.34),26);
+  a.shade(local,0,-.007,0,.088,.087,.43);
+}
+
 function rolls(a: Atelier) {
   plate(a, 0, 0, .115, .079);
   for (let j = 0; j < 5; ++j) {
@@ -250,6 +281,8 @@ function sharing({ put, st }: Joinery, { b }: Item, y: number) {
   put('GOGÌ HOUSE short ribs', shortRibs, b, .142, y + .014, .083, 1.11, 1, 1.25, .122);
   put('GOGÌ HOUSE rolled cuts', rolls, b, .147, y + .014, -.228, 1.09, 1, 1, -.16);
   put('GOGÌ HOUSE porcelain setting', place, b, .521, y, -.224, 1, 1, 1, Math.PI);
+  put('GOGÌ HOUSE water tumbler', water, b, .395, y, .17);
+  put('GOGÌ HOUSE jeon platter', jeon, b, -.505, y, .276, 1, 1, 1, -.21);
 }
 
 export function gogiMeal(c: Joinery, i: Item, floor: number, covered: boolean) {
@@ -262,6 +295,10 @@ export function gogiMeal(c: Joinery, i: Item, floor: number, covered: boolean) {
       put('GOGÌ HOUSE porcelain setting', place, b, side * .428, height, k * .266, 1, 1, 1, k < 0 ? Math.PI : 0);
   }
   if (n % 3 === 1 || n % 5 === 0) put('GOGÌ HOUSE banchan', sides, b, 0, height, 0);
+  if (n % 4 === 0 || n % 4 === 2)
+    put('GOGÌ HOUSE jeon platter', jeon, b, n % 4 === 0 ? -.425 : .425, height, -.015, 1, 1, 1, n * .43);
+  if (n % 5 === 2 && n % 4 !== 1)
+    put('GOGÌ HOUSE water tumbler', water, b, -.164, height, -.315);
   if (n % 4 === 1) {
     put('GOGÌ HOUSE short ribs', shortRibs, b, .478, height, -.012, 1, 1, 1, .03);
     put('GOGÌ HOUSE salad', salad, b, -.46, height, 0, 1, 1, 1, -.17);

@@ -1,18 +1,19 @@
-import { axis, Finish, paint, veneer, type Atelier, type V3 } from './atelier';
+import { axis, Finish, paint, type Atelier, type V3 } from './atelier';
 import { dinerChair } from './chairPlan';
 import type { Joinery } from './casework';
 import type { Item } from './fit';
 import { form } from './forms';
 import { project } from './geometry';
 import { sharingTable } from './gogiPlan';
-import { gogiCloth, gogiTimber, gogiExhaust } from './gogiHouse';
+import { gogiDiningOak, gogiExhaust } from './gogiHouse';
 import { gogiMeal } from './gogiTable';
 
 const local = axis(0, 0);
-const oak = veneer(0x955d39);
-const cap = veneer(0xc28e61);
+const oak = paint(0x955d39, Finish.wood, .7);
+const cap = paint(0xc28e61, Finish.wood, .66);
 const welt = paint(0x423d41, Finish.enamel, .73);
-const cushion = paint(0x948d8d, Finish.textile, .83);
+const boothCloth = paint(0x565257, Finish.gogiWool, .89);
+const cushion = paint(0x948d8d, Finish.gogiWool, .93);
 const base = paint(0x29262a, Finish.enamel, .69);
 
 // In the April photo, the chair has a small curved wood splat, daylight below
@@ -43,7 +44,7 @@ export function gogiChair(a: Atelier) {
     const lo = .683, hi = .814;
     for (const s of [-1, 1]) {
       const edge = s * .012;
-      a.quad(rail(j, lo, edge), rail(j + 1, lo, edge), rail(j + 1, hi, edge), rail(j, hi, edge), gogiTimber);
+      a.quad(rail(j, lo, edge), rail(j + 1, lo, edge), rail(j + 1, hi, edge), rail(j, hi, edge), gogiDiningOak);
     }
     for (const h of [lo, hi])
       a.quad(rail(j, h, .012), rail(j + 1, h, .012), rail(j + 1, h, -.012), rail(j, h, -.012), oak);
@@ -55,21 +56,21 @@ export function gogiChair(a: Atelier) {
 export function gogiBench(a: Atelier) {
   a.box(0, .186, .024, 1.808, .342, .467, oak);
   a.box(0, .054, .009, 1.796, .071, .467, base);
-  a.box(0, .489, .262, 1.815, .936, .054, gogiTimber);
+  a.box(0, .489, .262, 1.815, .936, .054, gogiDiningOak);
   for (const k of [-1, 0, 1]) {
     const u = k * .595;
-    a.box(u, .209, -.216, .586, .243, .022, gogiTimber);
+    a.box(u, .209, -.216, .586, .243, .022, gogiDiningOak);
     a.box(u, .209, -.23, .522, .19, .014, oak);
   }
   form(a, local, 0, 0, -.041, [
     [.343, .883, .22], [.374, .908, .249], [.446, .908, .249], [.475, .891, .232],
-  ], gogiCloth, 24, .17);
+  ], boothCloth, 24, .17);
   form(a, local, 0, 0, .139, [
     [.467, .887, .079], [.497, .906, .095],
     [.907, .906, .076, 0, .023], [.931, .886, .062, 0, .031],
-  ], gogiCloth, 24, .17);
+  ], boothCloth, 24, .17);
   a.box(0, .481, .124, 1.803, .014, .144, welt);
-  a.box(0, .948, .186, 1.82, .044, .171, gogiTimber);
+  a.box(0, .948, .186, 1.82, .044, .171, gogiDiningOak);
   a.box(0, .98, .19, 1.82, .022, .166, cap);
   a.box(0, .965, .102, 1.815, .005, .007, oak);
   a.shade(local, 0, -.003, 0, 1.95, .702, .56);

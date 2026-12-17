@@ -382,20 +382,22 @@ void main(){
     rgb*=pow(ink.rgb,vec3(2.2));
     bump=.002;
   }else if(kind==44){
-    // The cream table is one polished slab, without floor tile joints.
+    // Honed quartz: aggregate lies in the slab, not in a glossy topcoat.
     vec4 fleck=texture2D(uNoise,st*2.71);
-    rgb*=.968+.062*grain.r+.169*(fleck.a-.5)-.144*smoothstep(.78,.97,fleck.r);
-    rough+=.092*(grain.r-.5);
-    bump=.009;
+    vec4 mineral=texture2D(uNoise,mat2(.73,-.684,.684,.73)*st*1.04);
+    rgb*=.968+.061*grain.r+.113*(mineral.r-.5)+.157*(fleck.a-.5)-.155*smoothstep(.78,.97,fleck.r);
+    rough+=.091*(mineral.r-.5)+.079*(fleck.r-.5);
+    micro=(fleck.gb-.5)*.56;
+    bump=.037;
   }else if(kind==45){
     // Hammered galvanised riser. Cylinder UVs are in metres and keep the
     // dents stationary as the player moves through the aisle.
     vec4 peen=texture2D(uNoise,uv*1.09);
     vec4 foil=texture2D(uNoise,uv*3.58);
-    rgb*=.986+.48*(peen.r-.5)+.37*(foil.r-.5)+.17*(foil.a-.5);
-    micro=(peen.gb-.5)*.78+(foil.gb-.5)*.44;
-    rough+=.142*(peen.a-.5);
-    bump=.253;
+    rgb*=.981+.3*(peen.r-.5)+.18*(foil.r-.5)+.102*(foil.a-.5);
+    micro=(peen.gb-.5)*.67+(foil.gb-.5)*.31;
+    rough+=.26*(peen.a-.5)+.077*(foil.r-.5);
+    bump=.155;
   }else if(kind==46){
     // Graphite-painted service deck, visible through the suspended rails.
     // A broad satin roll catches the bounce from the dining area.
@@ -458,6 +460,26 @@ void main(){
     vec3 ticket=pow(texture2D(uGoGiTill,uv).rgb,vec3(2.2));
     rgb*=gl_FrontFacing?ticket:mix(vec3(.946,.908,.812),ticket,.083);
     bump=.003;
+  }else if(kind==52){
+    // The pressed hood is a dark powder-coated shell. Its stipple and
+    // broader highlight should never match the bare telescopic steel.
+    vec4 coat=texture2D(uNoise,st*2.67);
+    rgb*=.956+.086*grain.r+.15*(coat.a-.5);
+    rough+=.144*(coat.r-.5);
+    micro=(coat.gb-.5)*.49;
+    bump=.054;
+  }else if(kind==53){
+    // Upholstery yarn softens at a grazing angle. Meter-based projections
+    // keep the same weave scale on boxy bench pads and small chair seats.
+    vec2 warpUV=st*vec2(2.01,.437);
+    vec4 textileA=texture2D(uNoise,warpUV);
+    vec4 textileB=texture2D(uNoise,warpUV.yx*vec2(2.061,.39)+.43);
+    float thread=.327*(textileA.a-.5)+.34*(textileB.a-.5);
+    float fuzz=pow(1.-sat(dot(N,V)),2.7);
+    rgb=(rgb+sqrt(rgb)*(.018+.089*fuzz))*(1.+thread+.121*(grain.r-.5));
+    rough+=.092*(textileA.r-.5);
+    micro=vec2(textileA.g,textileB.b)-.5;
+    bump=.066;
   #endif
   }else if(kind==10){
     float roll=fract((uv.x-uTime*.61*sign(metal-.5))/1.9);

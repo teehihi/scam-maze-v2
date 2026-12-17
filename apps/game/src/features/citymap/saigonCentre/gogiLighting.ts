@@ -37,7 +37,13 @@ export function gogiLightField(s: Space) {
       }
     }
   }
-  for (const [u, v] of gogiSpots) pool(1, u, v, 1.14, 1.31, .84);
+  // Individual track heads alternate a tight accent with a softer coverage
+  // beam. Keep their measured positions; avoid an identical stamp at each.
+  for (const [id, [u, v]] of gogiSpots.entries()) {
+    if (v < 2.6 && u > .55) { pool(1, u, v, 1.14, 1.31, .84); continue; }
+    const broad = id % 4 === 1 || id % 4 === 2;
+    pool(1, u, v, broad ? 1.48 : 1.02, broad ? 1.61 : 1.1, broad ? .6 : .93);
+  }
   for (const k of [-1, 1])
     for (const v of [1.66, 4.05, 6.53, 9.01, 11.5]) pool(1, k * 7.59, v, .92, .991, 1);
   let n = 0;
@@ -45,6 +51,8 @@ export function gogiLightField(s: Space) {
     const id = n++;
     if (kind === 'directory' || kind === 'cabinet')
       pool(2, u - .63 * Math.sin(-turn), v - .63 * Math.cos(turn), 1.26, 1.58, .9, turn);
+    if (kind === 'cart' || kind === 'counter' || kind === 'kitchen')
+      pool(3, u, v, width * .63, depth * .67, .81, turn);
     if (kind !== 'table' && kind !== 'booth') return;
     const sharing = sharingTable(u, v);
     if (sharing) pool(0, u, v, 1.228, .985, .51, turn);
@@ -55,7 +63,9 @@ export function gogiLightField(s: Space) {
     // the lamp at each height to widen the falloff along each member.
     const footprint = (x: number, z: number, rx: number, rz: number, a: number, r = 0) =>
       pool(3, u + c * x - t * z, v + t * x + c * z, rx, rz, a, turn + r);
-    footprint(0, .017, width * .697, depth * .494, .936);
+    footprint(0, .017, width * .73, depth * .6, .94);
+    // Contact directly under the two folded steel feet of the grill stand.
+    for (const side of [-1, 1]) footprint(side * .649, 0, .163, .42, .97);
     if (kind === 'booth') footprint(0, .71, 1.404, .558, .89);
     const source = sharing ? 2.89 : 2.24;
     const pad = source / (source - .47), rail = source / (source - .8);
