@@ -11,6 +11,7 @@ export const Finish = {
   gogiDeck:46, gogiGreens:47, gogiBeef:48,
   gogiPanel:49, gogiHoned:50, gogiTicket:51, gogiHood:52, gogiWool:53, gogiCutlery:54, gogiCutleryBowl:55,
   gogiDiningStone:56, gogiDiningWood:57, gogiDiningWoven:58, gogiDiningHide:59,
+  gogiArchitecturalOak:60, gogiPorcelainFloor:61,
 } as const;
 export type Pigment = {rgb:number;finish:number;rough:number;metal:number;glow:number};
 export type Skin = number | Pigment;

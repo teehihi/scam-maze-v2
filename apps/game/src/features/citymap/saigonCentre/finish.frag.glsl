@@ -515,6 +515,39 @@ void main(){
       steelGrain=mix(surface.b,.33,kind==55 ? .43:.08);
     }
     bump=0.;
+  }else if(kind==60){
+    // Architectural veneer is cut from the same physically baked material
+    // library as the seating, but uses a larger, metre-scaled chart. Keep
+    // grain variation separate from the narrow joinery geometry.
+    vec2 wood=vec2(st.x/.82,st.y/1.36);
+    vec2 at=vec2(.50684,.00684)+fract(wood)*.48632;
+    if(uGoGiFurnitureReady>.5){
+      vec2 dx=dFdx(wood)*.48632,dy=dFdy(wood)*.48632;
+      vec3 oak=pow(textureGrad(uGoGiFurnitureColour,at,dx,dy).rgb,vec3(2.2));
+      vec3 m=textureGrad(uGoGiFurnitureNormal,at,dx,dy).rgb*2.-1.;
+      vec3 physical=textureGrad(uGoGiFurnitureSurface,at,dx,dy).rgb;
+      N=gogiMicroNormal(p,N,wood,vec3(m.xy*.46,m.z));
+      rgb=mix(rgb,oak,.84)*(1.+.15*(grain.r-.5));
+      rough=clamp(physical.r+.13,.48,.82);
+      ao*=mix(.87,1.,physical.g);
+    }
+    bump=.007;
+  }else if(kind==61){
+    // Honed porcelain, not polished mall marble. Maintain the original
+    // square tiling with a single real-scale grid and an eased edge.
+    vec2 grid=p.xz/.85;
+    float chip=rand2(floor(grid))-.5;
+    float joint=seam(grid,.0039);
+    float shoulder=max(0.,seam(grid,.010)-joint);
+    vec4 clay=texture2D(uNoise,st*.449+chip*.035);
+    vec4 grit=texture2D(uNoise,st*2.42);
+    float touch=.187*(clay.r-.48)+.094*(grit.a-.49);
+    rgb*=1.+touch+.115*chip;
+    rgb=mix(rgb,rgb*vec3(.60,.59,.55),joint*.75+shoulder*.19);
+    rough=clamp(rough+.23*(clay.a-.48)+.088*chip+.16*joint,.48,.88);
+    ao*=1.-.36*joint;
+    micro=(grit.gb-.5)*.61;
+    bump=.032;
   }else if(kind>=56&&kind<=59){
     if(uGoGiFurnitureReady>.5){
       // Bottom row quartz/oak, top row wool/hide. Keep derivatives from the

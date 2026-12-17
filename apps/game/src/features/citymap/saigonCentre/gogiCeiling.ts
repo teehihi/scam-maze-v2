@@ -2,7 +2,7 @@ import { Finish, light, locate, paint, steel, type Atelier } from './atelier';
 import { rotated } from './fit';
 import type { Bay } from './geometry';
 import { gogiMural } from './gogiArt';
-import { gogiOlive, gogiTimber } from './gogiHouse';
+import { gogiDiningOak, gogiOlive, gogiTimber } from './gogiHouse';
 import { gogiSpots } from './gogiLighting';
 import { gogiPlan } from './gogiPlan';
 import type { Space } from './programme';
@@ -86,12 +86,18 @@ function walls(a: Atelier, s: Space, y: number) {
         a.block(side, u, y + .975, -.118, w / count - .049, .015, .028, warm);
       }
     }
-    a.block(side, 0, y + .446, -.061, w, .866, .053, gogiTimber);
+    a.block(side, 0, y + .446, -.061, w, .866, .053, gogiDiningOak);
+    a.block(side, 0, y + .066, -.089, w, .104, .011, oliveEdge);
+    for (let j = 1; j < 15; j++)
+      a.block(side, w * (j / 15 - .5), y + .484, -.089, .003, .72, .009, reveal);
     a.block(side, 0, y + 2.633, -.059, w, .148, .075, oliveEdge);
   }
   const back = rotated(front, 0, depth - .195, width - .356);
   a.block(back, 0, y + 1.694, 0, back.width, 3.294, .064, reveal);
-  a.block(back, 0, y + .519, -.043, back.width - .029, .992, .074, gogiTimber);
+  a.block(back, 0, y + .519, -.043, back.width - .029, .992, .074, gogiDiningOak);
+  a.block(back, 0, y + .064, -.079, back.width - .037, .086, .014, oliveEdge);
+  for (let j = 1; j < 21; j++)
+    a.block(back, (back.width - .029) * (j / 21 - .5), y + .55, -.083, .003, .85, .009, reveal);
   for (const [i, u] of [-5.744, -2.114, 1.516].entries()) {
     a.block(back, u, y + 1.815, -.075, 3.595, 1.634, .079, paper);
     a.block(back, u, y + 1.045, -.132, 3.597, .075, .119, gogiTimber);

@@ -303,6 +303,19 @@ vec3 finishColour(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float glow,v
         // Every third head lands between booths rather than on a side wall.
         // Use the same measured field for the warm reflected wall wash.
         indirect+=vec3(1.,.785,.583)*upright*map.g*rimWash*.28;
+        // A soft throw from the perimeter fixtures brings out the real
+        // grain direction on the joinery without relighting the tabletop.
+        if(vFx.x>59.5 && vFx.x<60.5){
+          float facing=.47+.53*sat(dot(N,normalize(vec3(-.49,.42,.75))));
+          float grazing=pow(1.-sat(dot(N,V)),2.);
+          indirect+=vec3(.93,.746,.534)*facing*(.18+.24*map.g)*exp(-1.44*abs(offset-.84));
+          env+=vec3(.65,.54,.38)*grazing*.18;
+        }
+        if(vFx.x>60.5 && vFx.x<61.5){
+          // Soft, local lobe under track heads, never a mirrored room.
+          float lobe=pow(max(0.,dot(reflect(-V,N),normalize(vec3(.29,.84,-.46)))),7.);
+          env+=vec3(.81,.77,.69)*lobe*map.g*.33;
+        }
         // Catch the underside of each intake and a soft highlight on the bell.
         float intake=map.r*exp(-9.*abs(offset-1.43));
         indirect+=vec3(1.,.93,.82)*intake*(.58+down);

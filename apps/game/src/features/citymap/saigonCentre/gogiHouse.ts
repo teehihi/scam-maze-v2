@@ -9,7 +9,7 @@ import type { Space } from './programme';
 // These photographs supersede the 2016 opening fascia and the unlocated TikTok.
 export { gogiHouseUnit } from './gogiPlan';
 export const gogiTimber = veneer(0xa97143);
-export const gogiDiningOak = paint(0xa97143, Finish.wood, .67);
+export const gogiDiningOak = paint(0xa97143, Finish.gogiArchitecturalOak, .67);
 export const gogiCloth = paint(0x565257, Finish.textile, .73);
 export const gogiOlive = paint(0x818965, Finish.enamel, .61);
 export const gogiTile = paint(0x8f877e, Finish.stone, .78);
@@ -21,7 +21,7 @@ const concrete = paint(0x696764, Finish.stone, .84);
 export function gogiHouseScheme(s: Scheme): Scheme {
   return {...s, fascia:veneer(0xa47a5d), lining:gogiTile, ceiling:paint(0x343337, Finish.gogiDeck, .799, .068),
     cabinetry:gogiCabinet, top:paint(0xcfb88b,Finish.gogiQuartz,.57), fabric:gogiCloth, trim:gogiOlive,
-    floor:paint(0x686a72,Finish.stone,.74), backing:concrete, end:concrete, lamp};
+    floor:paint(0x747370,Finish.gogiPorcelainFloor,.64), backing:concrete, end:concrete, lamp};
 }
 
 const bronze = paint(0x373132, Finish.enamel, .52, .31);
