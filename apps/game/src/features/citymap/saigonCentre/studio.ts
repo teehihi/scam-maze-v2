@@ -23,8 +23,6 @@ import solid from './finish.frag.glsl?raw';
 import flooring from './flooring.glsl?raw';
 import clear from './glass.frag.glsl?raw';
 import shadow from './shade.frag.glsl?raw';
-import diningFoodColourRough from './art/gogi-food-color-rough.png';
-import diningFoodNormal from './art/gogi-food-normal.png';
 import gogiCutleryNormal from './art/gogi-cutlery-normal.png';
 import gogiCutlerySurface from './art/gogi-cutlery-surface.png';
 import diningColour from './art/gogi-dining-color.png';
@@ -131,19 +129,6 @@ export function makeStudio(){
     };
     return furniture=[load(diningColour,'GoGi dining colour'),load(diningNormal,'GoGi dining normals'),load(diningSurface,'GoGi dining roughness and AO')];
   }
-  let food: readonly [T.Texture,T.Texture] | undefined, foodLoads=0;
-  const foodReady={value:0};
-  function loadDiningFood() {
-    if(food)return food;
-    const loader=new T.TextureLoader();
-    const load=(url:string,name:string)=>{
-      const t=loader.load(url,()=>{if(++foodLoads===2)foodReady.value=1;});
-      t.name=name;t.colorSpace=T.NoColorSpace;t.anisotropy=4;
-      t.premultiplyAlpha=false;
-      return t;
-    };
-    return food=[load(diningFoodColourRough,'Dining food colour and roughness'),load(diningFoodNormal,'Dining food normals')];
-  }
   function studio(deck:Deck,exterior=false):Studio {
     const gallery=usesHallLightField(deck);
     const local:Record<string,T.IUniform>=gallery?{
@@ -165,10 +150,6 @@ export function makeStudio(){
       local.uGoGiFurnitureNormal={value:detail};
       local.uGoGiFurnitureSurface={value:traits};
       local.uGoGiFurnitureReady=furnitureReady;
-      const [foodColour,foodNormal]=loadDiningFood();
-      local.uDiningFoodColourRough={value:foodColour};
-      local.uDiningFoodNormal={value:foodNormal};
-      local.uDiningFoodReady=foodReady;
       local.uGoGiLayout = { value: new T.Vector4(grill.front.x, grill.front.z, grill.width, grill.depth) };
       local.uGoGiField = { value: grillLights ??= gogiLightField(grill) };
       const wave=units.find(s=>s.id===waveUnit)!;
@@ -219,7 +200,6 @@ export function makeStudio(){
     grillLights?.dispose();
     cutlery?.forEach(tex=>tex.dispose());
     furniture?.forEach(tex=>tex.dispose());
-    food?.forEach(tex=>tex.dispose());
     grillArt.dispose();
     street.uStreet.value?.dispose();street.uStreet.value=null;
     print.dispose();grain.dispose();campaigns.dispose();folio.dispose();sport.dispose();dining.dispose();

@@ -11,7 +11,6 @@ export const Finish = {
   gogiDeck:46, gogiGreens:47, gogiBeef:48,
   gogiPanel:49, gogiHoned:50, gogiTicket:51, gogiHood:52, gogiWool:53, gogiCutlery:54, gogiCutleryBowl:55,
   gogiDiningStone:56, gogiDiningWood:57, gogiDiningWoven:58, gogiDiningHide:59,
-  diningRawBeef:60, diningRawPork:61, diningLeaf:62, diningKimchi:63, diningTareFilm:64, diningShiitake:65,
 } as const;
 export type Pigment = {rgb:number;finish:number;rough:number;metal:number;glow:number};
 export type Skin = number | Pigment;
@@ -84,7 +83,7 @@ export class Atelier {
   private shadow=new Batch();
   private target(m:Pigment){
     return m.finish===Finish.glass||m.finish===Finish.flute||m.finish===Finish.railGlass
-      ? this.clear : m.finish===Finish.shade||m.finish===Finish.halo||m.finish===Finish.diningTareFilm ? this.shadow : this.solid;
+      ? this.clear : m.finish===Finish.shade||m.finish===Finish.halo ? this.shadow : this.solid;
   }
   get triangles(){return (this.solid.faces.length+this.clear.faces.length+this.shadow.faces.length)/3;}
 

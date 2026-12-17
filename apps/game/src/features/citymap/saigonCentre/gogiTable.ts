@@ -1,4 +1,4 @@
-import { axis, Finish, light, paint, type Atelier, type Skin } from './atelier';
+import { axis, Finish, light, paint, type Atelier, type RectUV, type Skin, type V3 } from './atelier';
 import type { Joinery } from './casework';
 import { gogiCard } from './gogiArt';
 import { rotated, type Item } from './fit';
@@ -6,8 +6,6 @@ import { form, random } from './forms';
 import { gogiBlenderSlab } from './gogiDiningAssets';
 import { gogiUtensils } from './gogiUtensils';
 import { gogiTongs } from './gogiTongs';
-import { drawDiningFood, type DiningFood } from './diningFoodAssets';
-import { serviceTableState, tableArtNoise, tableSettingPose } from './serviceTableState';
 
 const local = axis(0, 0);
 const chrome = paint(0xcbd2da, Finish.brushedRail, .31, .72);
@@ -23,7 +21,7 @@ const top = .759;
 
 // Cut an actual well into the stone. A drain channel, perforated annulus,
 // wire grate and charcoal sit at different heights inside the rolled lip.
-export function gogiGrill(a: Atelier, _stone: Skin, table = 0, used = false) {
+export function gogiGrill(a: Atelier, _stone: Skin) {
   gogiBlenderSlab(a);
   // Recessed frame closes the bearing line below the 38 mm quartz, while
   // leaving the softened stone edge clearly visible from the seated side.
@@ -42,28 +40,17 @@ export function gogiGrill(a: Atelier, _stone: Skin, table = 0, used = false) {
   form(a, local, 0, top, 0, [
     [-.05,.215,.215],[0,.236,.236],[.007,.232,.232],
     [.008,.215,.215],[.003,.207,.207],[-.037,.192,.192],[-.041,.175,.175],
-  ], chrome, 64, 1, false);
-  // Recessed heat-affected inner band, distinct from the frequently wiped rim.
-  // Keep the colour confined to steel inside the opening, not the quartz.
-  const heatBand = paint(used ? 0x645444 : 0x5f5853, Finish.brushedRail, .58, .69);
-  form(a, local, 0, top, 0, [
-    [-.037,.1919,.1919],[-.022,.197,.197],[-.008,.2039,.2039],
-  ], heatBand, 64, 1, false);
+  ], chrome, 48, 1, false);
   a.round(0, top - .042, 0, .187, .009, iron, 40);
   for (let j = 0; j < 40; j++) {
     const t = tau * j / 40;
     a.beam([.194 * Math.cos(t), top - .03, .194 * Math.sin(t)],
       [.203 * Math.cos(t), top - .009, .203 * Math.sin(t)], .009, .003, iron);
   }
-  const darkWire = paint(used ? 0x6c5945 : 0x75726e, Finish.brushedBand, .54, .64);
-  const cleanWire = paint(0xa09b94, Finish.brushedBand, .43, .69);
   for (let j = -8; j <= 8; j++) {
     const x = j * .021, reach = Math.sqrt(.186 ** 2 - x * x);
-    const r = tableArtNoise(table, j + 37);
-    a.tube([x, top - .012, -reach], [x, top - .012, reach], .0032,
-      used && r < .73 ? darkWire : cleanWire, 9);
-    a.tube([-reach, top - .017, x], [reach, top - .017, x], .0024,
-      r > .62 ? darkWire : brushed, 8);
+    a.tube([x, top - .012, -reach], [x, top - .012, reach], .0032, brushed, 6);
+    a.tube([-reach, top - .017, x], [reach, top - .017, x], .0024, brushed, 5);
   }
   a.box(.274, top + .002, 0, .052, .006, .153, iron);
   a.round(.274, top + .009, .027, .017, .011, brushed, 12);
@@ -97,34 +84,126 @@ function place(a: Atelier) {
   a.shade(local, -.137, -.008, .022, .072, .074, .357);
 }
 
-// Food packs are authored separately from the ceramic so the same dishes
-// can also sit on a tray, a larger platter or another restaurant's ware.
-function rawPlatter(a:Atelier, food:DiningFood) {
-  plate(a, 0, 0, .175, .115);
-  // Soft plate-level contact occlusion for the low, overlapping portions.
-  a.shade(local, .008, .00032, .002, .224, .134, .56);
-  if (food.startsWith('beef')) {
-    // A shallow stain of thin tare, not a raised mass of opaque sauce.
-    a.rug(local, .010, .00953, .003, .225, .121, paint(0xb97032, Finish.diningTareFilm, .34, 0, .77));
+// Smooth a folded sheet across its own triangles, keeping a sharp join
+// where the cut surface meets its edge. UVs stay attached to the fold.
+function sheet(a: Atelier, cols: number, rows: number, sample: (u: number, v: number) => V3,
+  skin: Skin, [u0, v0, u1, v1]: RectUV = [0, 0, 1, 1]) {
+  const grid = Array.from({ length: rows + 1 }, (_, j) =>
+    Array.from({ length: cols + 1 }, (_, i) => sample(i / cols, j / rows)));
+  const normals = grid.map((row, j) => row.map((_, i): V3 => {
+    const left = row[Math.max(0, i - 1)], right = row[Math.min(cols, i + 1)];
+    const bottom = grid[Math.max(0, j - 1)][i], top = grid[Math.min(rows, j + 1)][i];
+    const x = right[0] - left[0], y = right[1] - left[1], z = right[2] - left[2];
+    const dx = top[0] - bottom[0], dy = top[1] - bottom[1], dz = top[2] - bottom[2];
+    const nx = y * dz - z * dy, ny = z * dx - x * dz, nz = x * dy - y * dx;
+    const length = Math.hypot(nx, ny, nz) || 1;
+    return [nx / length, ny / length, nz / length];
+  }));
+  const du = (u1 - u0) / cols, dv = (v1 - v0) / rows;
+  for (let j = 0; j < rows; ++j) {
+    const lo = grid[j], hi = grid[j + 1], n = normals[j], m = normals[j + 1];
+    for (let i = 0; i < cols; ++i)
+      a.quad(lo[i], lo[i + 1], hi[i + 1], hi[i], skin,
+        [u0 + i * du, v0 + j * dv, u0 + (i + 1) * du, v0 + (j + 1) * dv],
+        n[i], n[i + 1], m[i + 1], m[i]);
   }
-  drawDiningFood(a, food);
+  return grid;
 }
-function leafPlatter(a:Atelier, food:DiningFood) {
+
+// The April sharing plate. Soft, overlapping edges let the cut at the
+// front cast a narrow shadow onto the one tucked beneath it.
+function shortRibs(a: Atelier) {
+  plate(a, 0, 0, .175, .115);
+  const rng = random(317);
+  const face = paint(0xffeeeb, Finish.gogiBeef, .38);
+  const bottom = ([x, , z]: V3): V3 => [x, .011, z];
+  for (let i = 0; i < 6; i++) {
+    const x = -.116 + .046 * i, length = .081 + .009 * rng();
+    const u = .549 + i * .074, angle = .112 * (rng() - .5);
+    const side = paint(i % 2 ? 0x9a2434 : 0xb4363e, Finish.enamel, .45);
+    const phase = i * 2.12;
+    const grid = sheet(a, 9, 17, (s, t) => {
+      const side = s * 2 - 1, end = t * 2 - 1;
+      const corner = side ** 2 * end ** 6;
+      const bend = Math.sin(5.6 * t + phase);
+      const fold = Math.sin(8 * t + 1.6 * s + phase) + .31 * Math.cos(18 * t - 4 * s);
+      const lip = Math.sqrt(Math.max(0, 1 - side ** 4));
+      return [
+        x + (s - .5) * (.054 + .003 * bend - .007 * corner) + .004 * bend + angle * end * .1,
+        .0195 + .0028 * fold + .004 * lip - side * .0044 - .0022 * corner,
+        -end * (length - .01 * corner) + .006 * Math.sin(phase + 2 * s) + .002 * bend,
+      ];
+    }, face, [u, .575, u + .072, .99]);
+    const edge = (l: V3, r: V3) => a.quad(l, r, bottom(r), bottom(l), side);
+    const last = grid.at(-1)!;
+    for (let j = 0; j < last.length - 1; ++j) {
+      edge(grid[0][j + 1], grid[0][j]);
+      edge(last[j], last[j + 1]);
+    }
+    for (let j = 1; j < grid.length; j++) {
+      edge(grid[j - 1][0], grid[j][0]);
+      edge(grid[j].at(-1)!, grid[j - 1].at(-1)!);
+    }
+  }
+}
+
+function salad(a: Atelier) {
   plate(a, 0, 0, .158, .124);
-  a.shade(local, .001, .00035, .003, .223, .141, .46);
-  drawDiningFood(a, food);
+  const rng = random(32);
+  const herbs = [0x417926, 0x639829, 0x35701f, 0x659e3a, 0x7ca636];
+  a.shade(local, 0, .0016, 0, .223, .164, .38);
+  for (let j = 0; j < 27; j++) {
+    const turn = j * 2.4 + rng() * .39, ct = Math.cos(turn), st = Math.sin(turn);
+    const outside = j < 12;
+    const reach = (outside ? .134 : .147 - j * .00372) + .012 * rng();
+    const lift = (outside ? .024 : .018 + j * .00223) + .017 * rng();
+    const span = (outside ? .045 : .032) + .012 * rng(), phase = tau * rng();
+    const leaf = paint(herbs[j % herbs.length], Finish.gogiGreens, .54);
+    // The low outside leaves overlap the lip. Round and curl the tips,
+    // then vary the high folds of the smaller leaves in the centre.
+    sheet(a, outside ? 24 : 18, 15, (u, v) => {
+      const s = u * 2 - 1, tip = v ** 3;
+      const wave = Math.sin(9 * s + phase - v * 5.9);
+      const edge = .54 * wave + .46 * Math.sin(16 * s + v * 8.1 + phase);
+      const r = reach * v + tip * (.012 * edge - .033 * s * s);
+      const w = span * s * (.061 + Math.sin(2.21 * v)) * (1 + .132 * Math.sin(15 * v + phase))
+        + .009 * Math.sin(4.2 * v) * Math.cos(phase);
+      const h = .012 + v * lift + .014 * Math.sin(v * 3.26)
+        + Math.abs(w) * (.39 + .266 * Math.cos(v * 8 + phase))
+        + .0042 * v * wave + .0075 * tip * edge + .007 * s * v * Math.sin(phase);
+      return [r * ct - st * w, h, (r * st + ct * w) * .805];
+    }, leaf);
+  }
+  // Broken, lightly dressed cubes nest in the inner leaves.
+  for (let j = 0; j < 10; j++) {
+    const x = .043 * Math.cos(j * 2.4), z = .035 * Math.sin(j * 2.4);
+    const h = .081 + rng() * .025, w = .009 + .006 * rng(), d = .012 + .004 * rng();
+    const b = rotated(local, x, z, .04, j);
+    form(a, b, 0, h, 0, [
+      [-.016, w * .85, d * .88], [-.013, w, d], [.009, w, d, .003],
+      [.013, w * .89, d * .93, .004, -.002],
+    ], j % 3 ? porcelain : 0xf4d391, 12, .39);
+    for (let k = 0; k < 3; k++)
+      a.oval(x + .013 * (rng() - .5), h + .013, z + .013 * (rng() - .5), .0014, .0009, .0023, 0xad7b3c, 6, 3, j + k);
+  }
 }
-function rolls(a: Atelier, variant: 'A'|'B') {
-  plate(a, 0, 0, .115, .079);
-  drawDiningFood(a, `roll${variant}`);
-}
-function sides(a: Atelier, variant:'A'|'B') {
+
+function sides(a: Atelier) {
+  const rng = random(87);
   for (let j = -1; j <= 1; j++) {
-    const x=j*.12;
-    plate(a,x,.317,.053,.042);
-    const dish:DiningFood=j<0?`kimchi${variant}`:j===0?`sauce${variant}`:`garlic${variant}`;
-    drawDiningFood(a,dish,[x,j<0?.003:0,.317]);
-    if(j===1)drawDiningFood(a,`chili${variant}`,[x+.016,.001,.324]);
+    const x = j * .12;
+    plate(a, x, .317, .053, .042);
+    form(a, local, x, 0, .317, [[.009,.034,.027],[.014,.04,.033]],
+      paint([0x8e3218,0x5c311c,0xdaa044][j + 1], Finish.enamel, .19), 16, .71);
+    for (let k = 0; k < 12; k++) {
+      const u = x + (rng() - .5) * .058, z = .317 + (rng() - .5) * .04;
+      if (j < 0) {
+        const skin = [0xee661e, 0xba3018, 0xe79f48][k % 3];
+        a.box(u, .016 + k * .001, z, .011, .005, .022, skin, k * 2.4);
+      } else if (j > 0) {
+        if (k < 5) a.oval(u, .015 + k * .002, z, .008, .004, .013, 0xffdc94, 10, 5, k);
+      } else a.oval(u, .015, z, .0017, .001, .003, k % 3 ? 0x91a542 : 0xedd198, 6, 3, k);
+    }
   }
 }
 
@@ -159,15 +238,34 @@ function water(a: Atelier) {
   a.shade(local,0,-.007,0,.088,.087,.43);
 }
 
+function rolls(a: Atelier) {
+  plate(a, 0, 0, .115, .079);
+  for (let j = 0; j < 5; ++j) {
+    const x = (j - 2) * .03, z = .009 * Math.sin(j), r = .014 + .0015 * Math.sin(j * 4);
+    const pt = (i: number, t: number): V3 => {
+      const a = Math.PI * i / 8;
+      return [x + r * Math.cos(a) + t * .003, .026 + r * Math.sin(a), z + (t - .5) * .079];
+    };
+    const ink = paint(0xffefeb, Finish.gogiBeef, .41);
+    for (let i = 0; i < 16; i++) {
+      const u = .55 + .089 * j + i * .0055;
+      a.quad(pt(i, 0), pt(i + 1, 0), pt(i + 1, 1), pt(i, 1), ink, [u, .581, u + .0055, .982]);
+    }
+    a.tube([x, .026, z - .04], [x + .003, .026, z + .04], r - .0009, 0xb84f4a, 16);
+    a.tube([x, .026, z - .041], [x + .003, .026, z + .041], .01, 0xffd1b9, 12);
+    a.tube([x, .026, z - .042], [x + .003, .026, z + .042], .006, 0xa3292e, 10);
+  }
+}
+
 // Two transverse booths are being set for sharing, as in the April view.
 // A lid sits on the rolled rim until the cold platters have been moved.
 function sharing({ put, st }: Joinery, { b }: Item, y: number) {
   put('GOGÌ HOUSE grill cover', a => a.round(0, .011, 0, .236, .007, st.top, 48), b, 0, y, 0);
-  put('GOGÌ HOUSE raw ribs A', a => rawPlatter(a,'beefA'), b, -.523, y, -.157, 1, 1, 1, -.157);
-  put('GOGÌ HOUSE rolled cuts A', a => rolls(a,'A'), b, -.522, y, .084, 1, 1, 1, .14);
-  put('GOGÌ HOUSE greens B', a => leafPlatter(a,'greensB'), b, -.158, y + .014, -.123, 1, 1, 1, -.08);
-  put('GOGÌ HOUSE raw pork B', a => rawPlatter(a,'porkB'), b, .142, y + .014, .083, 1.11, 1, 1.25, .122);
-  put('GOGÌ HOUSE rolled cuts B', a => rolls(a,'B'), b, .147, y + .014, -.228, 1.09, 1, 1, -.16);
+  put('GOGÌ HOUSE short ribs', shortRibs, b, -.523, y, -.157, 1, 1, 1, -.157);
+  put('GOGÌ HOUSE rolled cuts', rolls, b, -.522, y, .084, 1, 1, 1, .14);
+  put('GOGÌ HOUSE salad', salad, b, -.158, y + .014, -.123, 1, 1, 1, -.08);
+  put('GOGÌ HOUSE short ribs', shortRibs, b, .142, y + .014, .083, 1.11, 1, 1.25, .122);
+  put('GOGÌ HOUSE rolled cuts', rolls, b, .147, y + .014, -.228, 1.09, 1, 1, -.16);
   put('GOGÌ HOUSE porcelain setting', place, b, .521, y, -.224, 1, 1, 1, Math.PI);
   put('GOGÌ HOUSE water tumbler', water, b, .395, y, .17);
   put('GOGÌ HOUSE jeon platter', jeon, b, -.505, y, .276, 1, 1, 1, -.21);
@@ -175,40 +273,27 @@ function sharing({ put, st }: Joinery, { b }: Item, y: number) {
 
 export function gogiMeal(c: Joinery, i: Item, floor: number, covered: boolean) {
   const { put, a, st } = c, { b, number: n } = i;
-  const referenceSetting = n % 4 === 1;
-  const state = serviceTableState(n, referenceSetting);
-  const variation = n % 3 ? 'A' : 'B';
-  put('GOGÌ HOUSE inset charcoal grill', a => gogiGrill(a, st.top, n, state === 'dining' || state === 'finished'), b, 0, floor, 0);
+  put('GOGÌ HOUSE inset charcoal grill', a => gogiGrill(a, st.top), b, 0, floor, 0);
   const height = floor + top;
   if (covered) return sharing(c, i, height);
-  let corner = 0;
   for (const k of [-1, 1]) {
-    for (const side of [-1, 1]) {
-      const index = corner++;
-      if (state === 'reset' || (state === 'setting' && k > 0) || (state === 'finished' && index === 3)) continue;
-      const delta = referenceSetting ? { x: 0, z: 0, yaw: 0 } : tableSettingPose(n, index, state);
-      put('GOGÌ HOUSE porcelain setting', place, b, side * .428 + delta.x, height, k * .266 + delta.z,
-        1, 1, 1, (k < 0 ? Math.PI : 0) + delta.yaw);
-    }
+    for (const side of [-1, 1])
+      put('GOGÌ HOUSE porcelain setting', place, b, side * .428, height, k * .266, 1, 1, 1, k < 0 ? Math.PI : 0);
   }
-  if (state === 'served' || state === 'dining') {
-    if (n % 3 === 1 || !referenceSetting) put(`GOGÌ HOUSE banchan ${variation}`, a => sides(a,variation), b, 0, height, 0);
-    if (state === 'dining') {
-      put('GOGÌ HOUSE jeon platter', jeon, b, -.43, height, .005, 1, 1, 1, -.18);
-      put(`GOGÌ HOUSE rolled cuts ${variation}`, a => rolls(a,variation), b, .46, height, -.005, .84, 1, .84, .16);
-    } else {
-      put(`GOGÌ HOUSE raw ribs ${variation}`, a => rawPlatter(a,`beef${variation}`), b, .478, height, -.012, 1, 1, 1, .03);
-      put(`GOGÌ HOUSE greens ${variation}`, a => leafPlatter(a,`greens${variation}`), b, -.46, height, 0, 1, 1, 1, -.17);
-    }
-    // Rest the spring on the far clear strip, not across the hot grate.
+  if (n % 3 === 1 || n % 5 === 0) put('GOGÌ HOUSE banchan', sides, b, 0, height, 0);
+  if (n % 4 === 0 || n % 4 === 2)
+    put('GOGÌ HOUSE jeon platter', jeon, b, n % 4 === 0 ? -.425 : .425, height, -.015, 1, 1, 1, n * .43);
+  if (n % 5 === 2 && n % 4 !== 1)
+    put('GOGÌ HOUSE water tumbler', water, b, -.164, height, -.315);
+  if (n % 4 === 1) {
+    put('GOGÌ HOUSE short ribs', shortRibs, b, .478, height, -.012, 1, 1, 1, .03);
+    put('GOGÌ HOUSE salad', salad, b, -.46, height, 0, 1, 1, 1, -.17);
+    // Park the resting spring within reach on the far bare strip, not
+    // across the hot grate or in either food serving area.
     put('GOGÌ HOUSE spring-loop tongs', gogiTongs, b, .122, height, -.345, 1, 1, 1, -1.34);
     return;
   }
-  if (state === 'finished') {
-    put('GOGÌ HOUSE water tumbler', water, b, -.164, height, -.315);
-    return;
-  }
-  if (state === 'setting') return;
+  if (n % 3 === 2) return;
   const u = n % 2 ? .698 : -.698;
   a.block(b, u, height + .009, 0, .075, .018, .144, iron);
   a.block(b, u, height + .111, 0, .009, .191, .128, porcelain);
