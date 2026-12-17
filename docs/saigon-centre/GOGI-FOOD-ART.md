@@ -1,0 +1,13 @@
+# GoGi food art for SCAMMAZE V2
+
+Original output authored in Blender 4.3.2. To rebuild from the repository root without writing into the checkout, run:
+
+    GOGI_ART_OUTPUT=/tmp/gogi-food blender -b -t 2 --factory-startup --python apps/game/scripts/author-gogi-food.py
+
+Copy the three runtime outputs into `apps/game/src/features/citymap/saigonCentre/art/`. The packed editable Blender scene is an optional authoring deliverable, not a gameplay dependency.
+
+No external texture files needed and no reference photograph pixels are baked into the assets. The editable Blend contains every source mesh with UVs and material nodes, plus the packed material images. Output JSON keys are beefA/B, porkA/B, rollA/B, greensA/B, kimchiA/B, garlicA/B, chiliA/B, sauceA/B. Each has one or more indexed meshes by material group with flat p/n/uv/i lists, right-handed engine coordinates Y up, unit 1 m, origin dish center and local table y=0. UVs are in [0,1]. Atlas 1024x1024, GL bottom row beef/pork; top row leaf/kimchi. Use raw PNG with sRGB conversion on RGB only (A is straight linear roughness). Normal atlas uses tangent XY and +Z, use restrained strength. For seven-pixel gutters on each 512-pixel tile use tile*.5 + .0068359375 + UV*.486328125. All food is dielectric. Garlic, chili, sauces and the small mushroom use separate pigment materials; no extra maps. Start with roughness .44, .40, .29 respectively. Keep modest directional transmission on leaves, muted sheen on muscle and sauce; remove previous procedural food shapes where these meshes are present.
+
+Source basis: [official Saigon Centre directory](https://shopping.saigoncentre.com.vn/en/store-directory/gogi-house) identifies branch L5-08 and the style of meats. [Branch-labelled Vinaspot collection](https://www.vinaspot.com/en/v/gogi-house-saigon-centre), community photos republished from Foody, visually supports open-ended rolled beef belly in marinade, long belly with wavy fat strata, and irregular lacquered tare short ribs; not proof of current service or precise measurement. [GoGi chain menu](https://gogi.com.vn/thuc-don) and [chain story](https://gogi.com.vn/cau-chuyen-gogi-house) used to corroborate dishes and wrap garnishes, not verify branch-specific arrangement. Leaf anatomy, kimchi folds, chili, garlic and meniscus are generically reconstructed, not a claim of exact individual plating. This pack is not in-game acceptance evidence.
+
+The tare variant keeps larger overlaps and irregular thickness, with a darker wet finish and broken fat seams. Belly pieces are thin and shingled with lengthwise fat layers; lettuce is broad and cupped instead of a dense pile of flat pieces. Check the actual scene at table height so that color changes do not mask hovering or rim intersections.

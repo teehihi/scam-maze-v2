@@ -11,6 +11,9 @@ uniform sampler2D uGoGiFurnitureColour;
 uniform sampler2D uGoGiFurnitureNormal;
 uniform sampler2D uGoGiFurnitureSurface;
 uniform float uGoGiFurnitureReady;
+uniform sampler2D uDiningFoodColourRough;
+uniform sampler2D uDiningFoodNormal;
+uniform float uDiningFoodReady;
 vec3 gogiMicroNormal(vec3 p,vec3 N,vec2 uv,vec3 m){
   vec3 dx=dFdx(p),dy=dFdy(p);
   vec2 ux=dFdx(uv),uy=dFdy(uv);
@@ -533,6 +536,35 @@ void main(){
       ao*=mix(.75,1.,finish.g);
       if(kind==58)rgb+=sqrt(rgb)*.052*pow(1.-sat(dot(N,V)),2.8);
     }
+    bump=0.;
+  }else if(kind>=60&&kind<=63){
+    if(uDiningFoodReady>.5){
+      // A dedicated guide atlas: metric per-part UVs, non-premultiplied
+      // roughness in alpha, and a separate linear tangent-space normal.
+      vec2 src=uv;
+      vec2 at=vec2(float((kind-60)%2),float((kind-60)/2))*.5+.00684+clamp(src,0.,1.)*.48632;
+      vec2 dx=dFdx(src)*.48632,dy=dFdy(src)*.48632;
+      vec4 material=textureGrad(uDiningFoodColourRough,at,dx,dy);
+      vec3 detail=textureGrad(uDiningFoodNormal,at,dx,dy).rgb*2.-1.;
+      N=gogiMicroNormal(p,N,src,vec3(detail.xy*(kind==62?.52:.39),detail.z));
+      rgb=pow(material.rgb,vec3(2.2));
+      if(kind==62)rgb=mix(rgb,sqrt(rgb),.17)*vec3(.98,1.025,.91);
+      if(kind==61)rgb=mix(rgb,sqrt(rgb),.014);
+      rough=clamp(material.a,.2,.71);
+      // Small body scatter on grazed light and thin leaf edges, not emission.
+      float rim=pow(1.-sat(dot(N,V)),2.15);
+      float thin=kind==62 ? .108 : kind==63 ? .039 : .024;
+      rgb+=sqrt(rgb)*thin*rim*(.66+.34*sat(.5+N.y*.5));
+    }
+    bump=0.;
+  }else if(kind==65){
+    vec2 q=uv-.5;
+    float theta=atan(q.y,q.x+1e-6), r=length(q);
+    float splits=pow(.5+.5*sin(theta*13.+3.*sin(r*18.)+theta*.1),13.);
+    float mottle=.5+.5*sin(q.x*71.+sin(q.y*29.))*sin(q.y*46.);
+    rgb*=.74+.17*mottle+.19*r;
+    rgb+=vec3(.067,.036,.017)*splits*smoothstep(.075,.36,r);
+    rough=.67;
     bump=0.;
   #endif
   }else if(kind==10){
