@@ -1,4 +1,5 @@
 import * as T from "three";
+import { restoreLegacyNpcIrises } from "./legacyNpcIris";
 import { warmSkin } from "./drive-look";
 import { isLandlordLimbMaterial } from "./landlordSkinLight";
 
@@ -104,6 +105,7 @@ ${T.ShaderChunk.envmap_physical_pars_fragment.replaceAll(
  * Fixes known asset quirks (e.g. `juno3` / `rowan` / `taixe` metallic=1.00 baked materials, glossy skin, flat cloth).
  */
 export function upgradeHumanMaterials(root: T.Object3D, castCachedShadow = false): void {
+  restoreLegacyNpcIrises(root);
   root.traverse((node) => {
     if (!(node instanceof T.Mesh)) return;
     if (node.name === "saigon-human-ground-shadow") return;
@@ -134,6 +136,8 @@ export function upgradeHumanMaterials(root: T.Object3D, castCachedShadow = false
         mat.roughness = T.MathUtils.clamp(mat.roughness, 0.52, 0.66);
         mat.metalness = 0.0;
         mat.envMapIntensity = 0.74;
+      } else if (mat.name === "Restored legacy iris") {
+        // Keep the tuned iris legible under the outdoor sky reflection.
       } else if (/eye|cornea|iris/i.test(combined)) {
         mat.roughness = 0.14;
         mat.metalness = 0.0;

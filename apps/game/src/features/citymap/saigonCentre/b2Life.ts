@@ -1,3 +1,4 @@
+import { restoreLegacyNpcIrises } from "../../testbus/openworld/simulation/legacyNpcIris";
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -348,6 +349,7 @@ export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
       const gltf = await loader.loadAsync('/assets/testbus/ow/models/' + p.asset + '.optimized.glb');
       scene = gltf.scene;
       if (dead) return;
+      restoreLegacyNpcIrises(scene);
       const actor = bindGuest(p, scene, gltf.animations, d, studio);
       actor.root.visible = false;
       group.add(actor.root);
