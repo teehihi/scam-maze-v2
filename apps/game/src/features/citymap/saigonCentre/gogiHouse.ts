@@ -1,108 +1,115 @@
-import { Finish, light, locate, paint, steel, veneer, type Atelier } from './atelier';
+import { Finish, glass, light, locate, paint, steel, veneer, type Atelier, type V3 } from './atelier';
 import { form } from './forms';
 import type { Bay } from './geometry';
 import type { Scheme } from './shopStyles';
+import type { Space } from './programme';
 
 // Exact branch, Google Maps gallery: September 2026 storefront; April 2026 seating.
 // https://maps.app.goo.gl/QeJWz18Wn7DgE4Zk7?g_st=ic
 // These photographs supersede the 2016 opening fascia and the unlocated TikTok.
-export const gogiHouseUnit = 'L5-11';
-export const gogiTimber = veneer(0x8b613d);
-export const gogiCloth = paint(0x53504b, Finish.textile, .81);
-export const gogiOlive = paint(0x57634b, Finish.enamel, .52);
-export const gogiTile = paint(0xa1957f, Finish.tile, .76);
-export const gogiCabinet = paint(0x686561, Finish.enamel, .75);
-const iron = steel(0x252627, .58), rim = steel(0xaaa9a3, .36);
+export { gogiHouseUnit } from './gogiPlan';
+export const gogiTimber = veneer(0xa97143);
+export const gogiCloth = paint(0x565257, Finish.textile, .73);
+export const gogiOlive = paint(0x818965, Finish.enamel, .61);
+export const gogiTile = paint(0x8f877e, Finish.stone, .78);
+export const gogiCabinet = paint(0x77747a, Finish.enamel, .77);
+const iron = steel(0x252627, .58);
 const lamp = light(0xffe5bc, 1.36);
 const concrete = paint(0x696764, Finish.stone, .84);
 
 export function gogiHouseScheme(s: Scheme): Scheme {
-  return {...s, fascia:veneer(0x8b6450), lining:gogiTile, ceiling:0x272726,
-    cabinetry:gogiCabinet, top:paint(0xc8b799,Finish.stone,.66), fabric:gogiCloth, trim:gogiOlive,
-    floor:paint(0x676864,Finish.stone,.88), backing:concrete, end:concrete, lamp};
+  return {...s, fascia:veneer(0xa47a5d), lining:gogiTile, ceiling:paint(0x1c1b23, Finish.enamel, .97),
+    cabinetry:gogiCabinet, top:paint(0xcfb88b,Finish.gogiQuartz,.316), fabric:gogiCloth, trim:gogiOlive,
+    floor:paint(0x686a72,Finish.stone,.74), backing:concrete, end:concrete, lamp};
 }
 
-// Black telescopic exhausts are aligned with existing table centers and never
-// extend into an aisle. The existing 3.356m restaurant ceiling is unchanged.
-export function gogiExhaust(a: Atelier, b: Bay, floor: number, ceiling: number) {
-  const base = floor + 2.19;
-  const at = (h: number) => locate(b,0,h,0);
-  const shaftStart = base+.27;
-  a.tube(at(shaftStart),at(ceiling-.025),.084,rim,18);
-  for(let j=0;j<10;j++)a.round(...at(ceiling-.057-j*.025),.089,.011,iron,16);
-  a.tube(at(base-.178),at(base+.053),.052,rim,16);
-  a.round(...at(base-.168),.069,.025,rim,18);
-  a.tube(at(shaftStart+.23),at(shaftStart+.28),.089,rim,12);
-  a.round(...at(ceiling-.034),.143,.058,iron,12);
-  form(a,b,0,base,0,[[0,.225,.225],[.038,.238,.238],[.092,.232,.232],
-    [.149,.194,.194],[.211,.119,.119],[.25,.088,.088]],iron,16);
-  a.round(...at(base+.023),.226,.020,iron,16);
-  a.round(...at(base+.014),.188,.017,iron,16);
-}
+const bronze = paint(0x373132, Finish.enamel, .52, .31);
 
-// Reuse each cast-in table ring and chairs. Add the grill grate and distinct
-// tabletop panchan rather than placing new furniture or collision objects.
-export function gogiTabletop(a: Atelier, b: Bay, top: number, variant: number) {
-  a.round(...locate(b,0,top+.009,0),.203,.018,rim,18);
-  a.round(...locate(b,0,top+.019,0),.184,.012,iron,18);
-  for(let j=-4;j<=4;j++){
-    const u=j*.031, run=2*Math.sqrt(.177**2-u**2);
-    a.block(b,u,top+.027,0,.008,.009,run,rim);
+// Keep the supplied sign flush on the original fascia. The reveals and
+// veneer joints run outside its mounting plate, including at grazing angles.
+export function gogiLintel(a: Atelier, b: Bay, y: number, height: number, cap: number, entry: number, fine: boolean) {
+  const w = b.width, base = y + height;
+  a.block(b, 0, base + .018, -.013, w, .044, .429, bronze);
+  a.block(b, 0, base + cap - .013, -.165, w - .02, .026, .047, lamp);
+  if (!fine) return;
+  a.block(b, 0, base + .058, -.173, w, .037, .025, gogiTimber);
+  for (let j = -5; j < 6; j++) {
+    if (!j) continue;
+    a.block(b, j * 1.372, base + cap * .532, -.162, .007, cap - .091, .003, bronze);
   }
-  for(let i=0;i<3;i++){
-    const x=.33+i*.108, s=variant%2?1:-1;
-    a.round(...locate(b,x,top+.012,s*.034),.048,.025,0xebe0cd,12,.034);
-    a.round(...locate(b,x,top+.030,s*.034),.034,.012,[0x9e3623,0x566047,0xa77739][i],10);
+  a.rug(b, 0, y + .017, .054, entry, .071, bronze);
+  for (const k of [-1, 1]) {
+    a.block(b, k * 4.42, y + height / 2, .154, .092, height, .116, gogiOlive);
   }
 }
 
-// Square-tile wall bays capped by olive-painted steel with a hidden warm line.
-export function gogiWall(a:Atelier,b:Bay,y:number,len:number) {
-  a.block(b,0,y-.105,0,len,1.55,.046,gogiTile);
-  a.block(b,0,y+.82,-.048,len,.238,.096,gogiOlive);
-  a.block(b,0,y+.686,-.069,len-.06,.019,.038,lamp);
-  const count=Math.max(2,Math.round(len/2.17));
-  for(let i=0;i<=count;i++)
-    a.block(b,(len-.075)*(i/count-.5),y-.153,-.056,.064,1.824,.075,gogiOlive);
-}
-
-// Cushioned backs below the slim natural-oak cap, as seen in the April photo.
-export function gogiBoothBack(a: Atelier) {
-  a.box(0,.674,.232,1.742,.442,.095,gogiCloth);
-  for(const x of [-.576,0,.576])
-    a.box(x,.69,.177,.005,.393,.013,concrete);
-  a.box(0,.905,.238,1.804,.077,.086,gogiTimber);
-}
-
-// The ceiling is open, with exposed hangers, dark cross-rails and ducts.
-export function gogiCeilingGrid(a: Atelier, b: Bay, width: number, depth: number, h: number) {
-  const columns = Math.max(2, Math.round((width-.55)/1.76));
-  const rows = Math.max(2, Math.round((depth-.55)/1.74));
-  const spanW=width-.44, spanD=depth-.44;
-  for(let i=0;i<=columns;i++)
-    a.block(b,spanW*(i/columns-.5),h-.075,depth/2,.071,.135,spanD,iron);
-  for(let j=0;j<=rows;j++)
-    a.block(b,0,h-.079,.22+spanD*j/rows,spanW,.069,.088,iron);
-  for(const k of [-1,1]){
-    const u=k*spanW*.337;
-    a.tube(locate(b,u,h-.134,.37),locate(b,u,h-.134,depth-.38),.085,rim,12);
-    a.block(b,k*spanW*.468,h-.249,depth/2,.164,.202,spanD,gogiOlive);
-    a.block(b,k*spanW*.468,h-.351,depth/2,.04,.015,spanD-.13,lamp);
-  }
-  for(let i=0;i<columns;i++)for(let j=0;j<rows;j++){
-    if((i+j)%2===1) continue;
-    const x=spanW*((i+.5)/columns-.5), z=.22+spanD*(j+.5)/rows;
-    a.round(...locate(b,x,h-.102,z),.068,.076,iron,12);
-    a.round(...locate(b,x,h-.144,z),.045,.012,lamp,12);
+export function gogiWindow(a: Atelier, b: Bay, s: Space, y: number, h: number, fine: boolean) {
+  const w = b.width;
+  const side = Math.sign((b.x - s.front.x) * s.front.dx + (b.z - s.front.z) * s.front.dz);
+  // Clear inner lights expose the reception area. Only the outer seating
+  // alcove has a high timber-lined privacy panel below the glass.
+  const run = s.width / 2 - 4.42, at = side * (w - run) / 2;
+  a.face(b, 0, y + h / 2, 0, w, h, glass(0xa9baca, .06));
+  a.block(b, 0, y + .056, 0, w, .112, .121, bronze);
+  a.block(b, at, y + .453, 0, run, .77, .129, gogiTimber);
+  a.block(b, at, y + .841, 0, run, .046, .16, bronze);
+  if (!fine) return;
+  for (let j = 1; j < 4; j++)
+    a.block(b, at + side * run * (j / 3 - .5), y + h / 2, 0, .037, h, .12, bronze);
+  for (let j = 0; j < 14; j++) {
+    const u = at + side * (run * .5 - .067 - j * .088);
+    a.block(b, u, y + (h + .863) / 2, .029, .031, h - .863, .093, gogiTimber);
   }
 }
 
-const tray = steel(0x8e8b82,.52), dish = paint(0xd7cdbb,Finish.enamel,.45);
-export function gogiPlace(a: Atelier,b: Bay, m: number, k: number, top: number) {
-  const x=m*.397,z=k*.224;
-  a.block(b,x,top+.009,z,.212,.012,.147,tray);
-  a.round(...locate(b,x-m*.015,top+.020,z),.064,.016,dish,12);
-  for(const q of [-1,1])
-    a.beam(locate(b,x+m*.092+q*.008,top+.017,z-.055),
-      locate(b,x+m*.092+q*.008,top+.017,z+.057),.005,.006,tray);
+// Black enamel domes, spiral-seamed trunks and a telescopic stainless intake.
+// The movable section stays over the centre of the well, clear of every seat.
+export function gogiExhaust(a: Atelier, b: Bay, floor: number, ceiling: number, drop = 0) {
+  const base = floor + 1.55 - drop;
+  const at = (h: number) => locate(b, 0, h, 0);
+  const gunmetal = paint(0x666973, Finish.gogiFlue, .33, .55);
+  const collar = paint(0x929396, Finish.brushedRail, .28, .806);
+  const dome = paint(0x2e303a, Finish.enamel, .26, .31);
+  const shaft = base + .195;
+  a.tube(at(shaft), at(ceiling - .269), .073, gunmetal, 20);
+  const pitch = .163;
+  for (let j = 0; j < Math.floor((ceiling - .296 - shaft) / pitch); j++) {
+    const point = (i: number) => {
+      const t = i * Math.PI / 8;
+      return locate(b, .073 * Math.cos(t), shaft + pitch * (j + i / 16), .073 * Math.sin(t));
+    };
+    for (let i = 0; i < 16; i++) a.tube(point(i), point(i + 1), .003, iron, 4, .003, false);
+  }
+  a.round(...at(ceiling - .285), .093, .053, dome, 18);
+  a.round(...at(shaft + .021), .081, .034, dome, 18);
+  // Smooth normals follow the pressed enamel shell across all the rings.
+  const rim = (j: number, i: number) => {
+    const t = j * 1.23 / 10, spin = i * Math.PI / 20;
+    const r = .229 * Math.cos(t), h = .203 * Math.sin(t);
+    const p = locate(b, r * Math.cos(spin), base + h, r * Math.sin(spin));
+    const x = .203 * Math.cos(t), y = .229 * Math.sin(t), len = Math.hypot(x, y);
+    const theta = spin + Math.atan2(b.dz, b.dx);
+    const n: V3 = [x * Math.cos(theta) / len, y / len, x * Math.sin(theta) / len];
+    return { p, n };
+  };
+  for (let j = 0; j < 10; ++j) for (let i = 0; i < 40; ++i) {
+    const l = rim(j, i + 1), r = rim(j, i), t = rim(j + 1, i), u = rim(j + 1, i + 1);
+    a.quad(l.p, r.p, t.p, u.p, dome, undefined, l.n, r.n, t.n, u.n);
+  }
+  a.round(...at(base + .198), .086, .024, dome, 32);
+  a.round(...at(base + .003), .232, .012, iron, 32);
+  a.round(...at(base - .004), .188, .007, lamp, 28);
+  a.round(...at(base - .011), .153, .011, collar, 28);
+  a.tube(at(base - .143), at(base - .01), .052, collar, 20);
+  for (const dy of [-.034, -.083, -.125]) {
+    a.round(...at(base + dy - .007), .056, .005, gunmetal, 24);
+    a.round(...at(base + dy), .058, .011, collar, 24);
+  }
+  form(a, b, 0, base, 0, [
+    [-.173,.092,.092],[-.161,.09,.09],[-.15,.076,.076],[-.12,.058,.058],
+  ], collar, 24);
+  a.round(...at(base - .174), .093, .009, collar, 24);
+  a.round(...at(base - .179), .078, .004, iron, 24);
+  for (const k of [-1, 1])
+    a.tube(locate(b, 0, base - .088, .049 * k), locate(b, 0, base - .088, .079 * k), .008, collar, 8);
 }

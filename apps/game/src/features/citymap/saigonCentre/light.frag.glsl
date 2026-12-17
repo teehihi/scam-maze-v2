@@ -31,6 +31,8 @@ bool inShop(vec2 q, vec4 lease){
 float beam(float x, float spread){return exp(-x*x*spread);}
 #endif
 #ifdef SC_DINING
+uniform vec4 uGoGiLayout;
+uniform sampler2D uGoGiField;
 // World-space frame of L5-14, taken from the actual lease and milled counter.
 uniform vec4 uBarFrame;
 uniform vec4 uBarShape;
@@ -163,6 +165,15 @@ vec3 finishColour(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float glow,v
       vec4 field=texture2D(uHall,(p.xz+vec2(96.,48.))/vec2(128.,96.));
       #endif
       float offset=p.y-uFloor.x;
+      #ifdef SC_DINING
+      // West-facing L5-11. Keep the sign and the common floor outside the
+      // local light field. Disable the concourse fixture stamps inside.
+      vec2 grill=vec2(uGoGiLayout.y-p.z,p.x-uGoGiLayout.x);
+      float sideGap=.5*uGoGiLayout.z-abs(grill.x);
+      float backGap=uGoGiLayout.w-grill.y;
+      bool inGrill=sideGap>.12 && grill.y>.02 && backGap>.15 && offset>.01 && offset<3.36;
+      if(inGrill)field.rg=vec2(.41,.475);
+      #endif
       float foot=1.-smoothstep(.01,.72,offset);
       float shop=field.g*(1.-smoothstep(2.24,4.54,offset));
       float well=1.-smoothstep(-.42,3.7,max(court.x,court.y));
@@ -225,6 +236,49 @@ vec3 finishColour(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float glow,v
         // The continuous floor-field stamp covers the whole curved counter.
         // Restore the lit apron only. Individual chair feet still carry AO.
         if(vFx.x>30.5 && vFx.x<31.5)ao=mix(ao,.96,seat*.84);
+      }
+      if(inGrill){
+        vec4 map=texture2D(uGoGiField,grill/uGoGiLayout.zw+vec2(.5,0.));
+        float wall=min(sideGap,backGap);
+        float table=map.r*smoothstep(.24,.71,offset)*(1.-smoothstep(1.21,1.62,offset));
+        float track=map.g*(1.-smoothstep(2.4,3.03,offset));
+        float upright=1.-abs(N.y);
+        float coveLight=exp(-8.4*abs(offset-2.548));
+        float benchLight=exp(-5.1*abs(offset-1.09))*exp(-2.3*wall);
+        float rimWash=exp(-1.64*wall)*smoothstep(1.12,2.31,offset)*(1.-smoothstep(2.32,2.61,offset));
+        float floorMask=1.-smoothstep(.035,.47,offset);
+        indirect*=vec3(.66,.775,.99)*(.689+.219*top+.33*floorMask);
+        indirect*=1.-.183*upright*exp(-2.2*wall);
+        indirect+=vec3(1.,.935,.774)*table*(.27+.846*top-.22*down);
+        indirect+=vec3(1.,.932,.837)*track*(.205+.516*top+1.427*rimWash);
+        indirect+=vec3(.31,.291,.252)*smoothstep(2.76,3.35,offset)*(.39+down);
+        indirect+=vec3(.446,.77,1.)*map.b*(.32+.39*top);
+        indirect+=upright*(vec3(.661,.78,.486)*.512*coveLight+vec3(1.,.768,.546)*1.982*benchLight);
+        // Catch the underside of each intake and a soft highlight on the bell.
+        float intake=map.r*exp(-9.*abs(offset-1.43));
+        indirect+=vec3(1.,.93,.82)*intake*(.58+down);
+        vec3 key=normalize(vec3(-.42,.73,.29));
+        float shine=pow(max(0.,dot(N,normalize(key+V))),mix(82.,21.,rough));
+        float nickel=smoothstep(.18,.66,metal);
+        env*=vec3(.939,.987,1.085)*(1.-.53*nickel);
+        env+=vec3(.93,.958,1.)*(.43+nickel+intake)*shine*4.38;
+        // The strip lights and darker floor form alternating bright and
+        // dark vertical bands on the cylindrical intake and hammered flue.
+        vec3 reflected=reflect(-V,N);
+        float strip=pow(abs(dot(reflected,vec3(.81,0.,.586))),12.);
+        float white=exp(-abs(reflected.y-.27)*6.);
+        env+=vec3(.86,.92,1.)*nickel*(.026+.04*intake+1.863*strip+.327*white);
+        env+=vec3(.96,.916,.824)*nickel*pow(abs(reflected.z),38.)*.88;
+        // A satin top picks up the recessed track heads above it.
+        if(vFx.x>43.5 && vFx.x<44.5 && top>.9){
+          vec2 hit=grill+vec2(-reflected.z,reflected.x)*(2.96-offset)/max(.09,reflected.y);
+          vec2 uv=hit/uGoGiLayout.zw+vec2(.5,0.);
+          if(all(greaterThan(uv,vec2(0.))) && all(lessThan(uv,vec2(1.)))){
+            float glint=texture2D(uGoGiField,uv).g;
+            env+=vec3(1.,.963,.866)*pow(min(1.,glint*1.198),28.)*9.45;
+          }
+        }
+        ao=mix(ao,.97,floorMask*.79)*(1.-map.a*floorMask*.796);
       }
       #endif
       #ifdef SC_WEST_HALL

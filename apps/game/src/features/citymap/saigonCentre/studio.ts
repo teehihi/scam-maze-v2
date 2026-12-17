@@ -6,6 +6,9 @@ import { printDining } from './diningPrint';
 import { printTrack } from './trackPrint';
 import { gardenCrowns } from './terraceGarden';
 import { usesHallLightField } from './hallLighting';
+import { printGogi } from './gogiArt';
+import { gogiLightField } from './gogiLighting';
+import { gogiHouseUnit } from './gogiPlan';
 import { makePrintRoom } from './printRoom';
 import { ENTRANCES, GROUND, ORIGIN_X, ORIGIN_Z, type Deck } from './plan';
 import { point } from './geometry';
@@ -62,6 +65,7 @@ export function makeStudio(){
   const folio=campaignLibrary(printFolio,'Saigon Centre • L4 book jackets and drinks');
   const sport=campaignLibrary(printTrack,'Saigon Centre • L3 track launch');
   const dining=campaignLibrary(printDining,'Saigon Centre • L5 menus and dish cards');
+  const grillArt=campaignLibrary(printGogi,'Saigon Centre • L5-11 menu and ingredients');
   const common={
     uNoise:{value:grain},uType:{value:print.sheet},uTenantArtwork:print.tenantArtwork,uOrigin:{value:new T.Vector3(ORIGIN_X,0,ORIGIN_Z)},
     uSun:{value:new T.Vector3(-.5,.79,.21)},uCloud:{value:0},uNight:{value:0},uTime:{value:0},uRain:{value:0},
@@ -86,6 +90,7 @@ export function makeStudio(){
     street.uStreetPlanes.value.copy(probe.planes);
   }
   const materials:T.ShaderMaterial[]=[];
+  let grillLights: T.DataTexture | undefined;
   function studio(deck:Deck,exterior=false):Studio {
     const gallery=usesHallLightField(deck);
     const local:Record<string,T.IUniform>=gallery?{
@@ -94,7 +99,12 @@ export function makeStudio(){
       uReflect:{value:0},uReflectY:{value:deck.y},
     }:{};
     if(!exterior && deck.label==='L5'){
-      const wave=programme(deck).find(s=>s.id===waveUnit)!;
+      const units = programme(deck);
+      const grill = units.find(s => s.id === gogiHouseUnit)!;
+      local.uGoGiArt = grillArt.sampler;
+      local.uGoGiLayout = { value: new T.Vector4(grill.front.x, grill.front.z, grill.width, grill.depth) };
+      local.uGoGiField = { value: grillLights ??= gogiLightField(grill) };
+      const wave=units.find(s=>s.id===waveUnit)!;
       const [x,z]=point(wave.front,0,wave.depth-barInset);
       local.uBarFrame={value:new T.Vector4(x,z,wave.front.dx,wave.front.dz)};
       local.uBarShape={value:new T.Vector4(...barShape)};
@@ -139,11 +149,13 @@ export function makeStudio(){
     if(sun&&sun.lengthSq()>.001)common.uSun.value.copy(sun).normalize();
   }
   function dispose(){
+    grillLights?.dispose();
+    grillArt.dispose();
     street.uStreet.value?.dispose();street.uStreet.value=null;
     print.dispose();grain.dispose();campaigns.dispose();folio.dispose();sport.dispose();dining.dispose();
     for(const m of materials)m.dispose();
     materials.length=0;decks.clear();
   }
-  return {print,campaigns,folio,sport,dining,exterior,floor,common,prepareStreet,update,dispose};
+  return {print,campaigns,folio,sport,dining,grillArt,exterior,floor,common,prepareStreet,update,dispose};
 }
 export type Mill=ReturnType<typeof makeStudio>;

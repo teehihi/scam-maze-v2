@@ -1,4 +1,3 @@
-import { gogiCabinet, gogiHouseUnit, gogiTile } from './gogiHouse';
 import {
   Atelier,
   axis,
@@ -393,7 +392,7 @@ export function hotPass(c: Joinery, i: Item) {
     a.block(b, x, y + 0.591, edge - 0.027, 1.416, 0.378, 0.058, card);
     if(s.id===sorinUnit && x<0){ sorinTill(a,b,x,y+.594,edge-.060,mill); continue; }
     if((s.id===boteyoriUnit || s.id===tamonariUnit) && mill.print.suppliedSign(s.id,a,b,x,y+.596,edge-.065,.251)) continue;
-    if((s.id==='L5-23' || s.id===gogiHouseUnit) && x<0 && mill.print.suppliedSign(s.id,a,b,x,y+.594,edge-.062,.301)) continue;
+    if(s.id==='L5-23' && x<0 && mill.print.suppliedSign(s.id,a,b,x,y+.594,edge-.062,.301)) continue;
     mill.print.sign(
       a,
       b,
@@ -462,19 +461,6 @@ export function host(c: Joinery, i: Item) {
   const { a, y, st, s, mill } = c,
     { b, depth: d } = i;
   const w = b.width;
-  if(s.id===gogiHouseUnit){
-    a.block(b,0,y+.105,0,w-.12,.16,d-.098,iron);
-    a.block(b,0,y+.561,0,w-.035,.855,d-.039,gogiCabinet);
-    a.block(b,0,y+1.005,0,w,.052,d,black);
-    // The tiled backboard is behind the POS, not between the host and corridor.
-    a.block(b,0,y+1.633,d/2-.025,w-.027,1.22,.043,gogiTile);
-    for(const x of [-w/6,w/6])
-      a.block(b,x,y+.565,-d/2+.003,.009,.844,.022,iron);
-    mill.print.sign(a,b,0,y+.774,-d/2+.007,.71,.106,'GOGÌ HOUSE',0xffefe2,3,.94);
-    terminal(a,b,-w*.25,y+1.031,.029);
-    return;
-  }
-
   a.block(b, 0, y + 0.098, 0, w - 0.121, 0.164, d - 0.126, iron);
   a.block(b, 0, y + 0.587, 0, w - 0.039, 0.849, d - 0.056, st.cabinetry);
   a.block(b, 0, y + 0.982, 0, w, 0.069, d, st.top);
@@ -483,8 +469,7 @@ export function host(c: Joinery, i: Item) {
   if (s.id===asanomoriUnit) asanomoriMenu(a,b,0,y+.56,-d/2-.032,.761,.651,mill);
   else if (s.id===boteyoriUnit) boteyoriCard(a,b,0,y+.56,-d/2-.032,.761,.651,mill);
   else if (s.id===tamonariUnit) tamonariCard(a,b,0,y+.56,-d/2-.032,.761,.651,mill);
-  else if (!(s.id===gogiHouseUnit && mill.print.suppliedSign(s.id,a,b,0,y+.56,-d/2-.032,.235)))
-    menuCard(a, b, 0, y + 0.56, -d / 2 - 0.032, 0.761, 0.651, s.use, false, true);
+  else menuCard(a, b, 0, y + 0.56, -d / 2 - 0.032, 0.761, 0.651, s.use, false, true);
   terminal(a, b, 0.078, y + 1.0165, 0.012);
   const edge = rotated(b, -0.285, -0.225, 0.251, 0.04);
   a.block(edge, 0, y + 1.236, 0, 0.243, 0.44, 0.031, trim);

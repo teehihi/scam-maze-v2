@@ -1,6 +1,9 @@
 #ifdef SC_GALLERY
 uniform sampler2D uInsert;
 #endif
+#ifdef SC_DINING
+uniform sampler2D uGoGiArt;
+#endif
 #ifdef SC_CROWNS
 uniform vec4 uCrowns[SC_CROWNS];
 float gardenShade(vec2 p, vec4 grain){
@@ -370,6 +373,28 @@ void main(){
   }else if(kind==24){
     rgb*=pow(texture2D(uInsert,uv).rgb,vec3(2.2));
     bump=.0;
+  #endif
+  #ifdef SC_DINING
+  }else if(kind==43){
+    vec4 ink=texture2D(uGoGiArt,uv);
+    if(ink.a<.31)discard;
+    rgb*=pow(ink.rgb,vec3(2.2));
+    bump=.002;
+  }else if(kind==44){
+    // The cream table is one polished slab, without floor tile joints.
+    vec4 fleck=texture2D(uNoise,st*2.71);
+    rgb*=.968+.062*grain.r+.169*(fleck.a-.5)-.144*smoothstep(.78,.97,fleck.r);
+    rough+=.092*(grain.r-.5);
+    bump=.009;
+  }else if(kind==45){
+    // Hammered galvanised riser. Cylinder UVs are in metres and keep the
+    // dents stationary as the player moves through the aisle.
+    vec4 peen=texture2D(uNoise,uv*1.09);
+    vec4 foil=texture2D(uNoise,uv*3.58);
+    rgb*=.986+.48*(peen.r-.5)+.37*(foil.r-.5)+.17*(foil.a-.5);
+    micro=(peen.gb-.5)*.78+(foil.gb-.5)*.44;
+    rough+=.142*(peen.a-.5);
+    bump=.253;
   #endif
   }else if(kind==10){
     float roll=fract((uv.x-uTime*.61*sign(metal-.5))/1.9);
