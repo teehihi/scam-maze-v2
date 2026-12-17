@@ -18,11 +18,11 @@ export function gogiLightField(s: Space) {
   const w = 768, h = Math.round(w * s.depth / s.width);
   const pixels = new Uint8Array(w * h * 4);
   const sx = w / s.width, sy = h / s.depth;
-  function pool(channel: number, u: number, v: number, rx: number, rz: number, strength: number, angle = 0, shadow = 0) {
+  function pool(channel: number, u: number, v: number, rx: number, rz: number, strength: number, angle = 0) {
     const c = Math.cos(angle), t = Math.sin(angle);
     const x = w / 2 + u * sx, z = v * sy;
-    const dx = (shadow ? Math.abs(rx * c) + Math.abs(rz * t) : Math.hypot(rx * c, rz * t)) * sx;
-    const dz = (shadow ? Math.abs(rx * t) + Math.abs(rz * c) : Math.hypot(rx * t, rz * c)) * sy;
+    const dx = Math.hypot(rx * c, rz * t) * sx;
+    const dz = Math.hypot(rx * t, rz * c) * sy;
     const left = Math.max(0, Math.floor(x - dx)), right = Math.min(w, Math.ceil(x + dx));
     const start = Math.max(0, Math.floor(z - dz)), end = Math.min(h, Math.ceil(z + dz));
     for (let j = start; j < end; j++) {
@@ -30,7 +30,7 @@ export function gogiLightField(s: Space) {
       for (let i = left; i < right; i++) {
         const a = (i + .5 - x) / sx;
         const xx = ((a * c + b * t) / rx) ** 2, zz = ((b * c - a * t) / rz) ** 2;
-        const falloff = shadow ? Math.min(1, shadow * (1 - xx * xx - zz * zz)) : 1 - xx - zz;
+        const falloff = 1 - xx - zz;
         if (falloff <= 0) continue;
         const index = (j * w + i) * 4 + channel;
         pixels[index] = Math.max(pixels[index], Math.round(255 * strength * falloff * falloff));
@@ -50,15 +50,20 @@ export function gogiLightField(s: Space) {
     if (sharing) pool(0, u, v, 1.228, .985, .51, turn);
     else pool(0, u, v, 1.047, .878, .83 + (id % 4) * .05, turn);
     const c = Math.cos(turn), t = Math.sin(turn);
-    const footprint = (x: number, z: number, rx: number, rz: number, a: number, r = 0, shadow = 0) =>
-      pool(3, u + c * x - t * z, v + t * x + c * z, rx, rz, a, turn + r, shadow);
-    // Lamp projection of the seat, stiles and top rail onto the slate.
-    // Static and local, with a wider penumbra higher up the chair.
-    const cast = (x0: number, z0: number, x1: number, z1: number, r: number, a: number) =>
-      footprint(.5 * (x0 + x1), .5 * (z0 + z1), .5 * Math.hypot(x1 - x0, z1 - z0) + r, r, a,
-        Math.atan2(z1 - z0, x1 - x0), 2.2);
-    footprint(.032, .017, width * .557, depth * .349, .93, 0, 1.65);
-    if (kind === 'booth') footprint(0, .71, .981, .389, .85, 0, 1.82);
+    // The broad light over the grill casts a much softer, weaker shadow
+    // from the back rail than from the feet. Use the projected extent of
+    // the lamp at each height to widen the falloff along each member.
+    const footprint = (x: number, z: number, rx: number, rz: number, a: number, r = 0) =>
+      pool(3, u + c * x - t * z, v + t * x + c * z, rx, rz, a, turn + r);
+    footprint(0, .017, width * .697, depth * .494, .936);
+    if (kind === 'booth') footprint(0, .71, 1.404, .558, .89);
+    const source = sharing ? 2.89 : 2.24;
+    const pad = source / (source - .47), rail = source / (source - .8);
+    const cast = (x0: number, z0: number, x1: number, z1: number, lift: number, strength: number) => {
+      const r = .038 + (lift - 1) * .293;
+      footprint((x0 + x1) / 2, (z0 + z1) / 2, .708 * Math.hypot(x1 - x0, z1 - z0) + r,
+        r, strength, Math.atan2(z1 - z0, x1 - x0));
+    };
     for (const k of [-1, 1]) {
       if (kind === 'booth' && k === 1) continue;
       for (const m of [-1, 1]) {
@@ -66,19 +71,21 @@ export function gogiLightField(s: Space) {
         const cos = Math.cos(seat.angle), sin = Math.sin(seat.angle);
         const x = (i: number, j: number) => seat.u + i * cos + j * sin;
         const z = (i: number, j: number) => seat.v + j * cos - i * sin;
-        const source = sharing ? 2.89 : 2.24;
-        const pad = source / (source - .47), rail = source / (source - .8);
-        footprint(seat.u, seat.v, .391, .343, .81, -seat.angle);
-        footprint(seat.u * pad, seat.v * pad, .253 * pad, .237 * pad, .846, -seat.angle, 2.83);
+        footprint(seat.u, seat.v, .452, .441, .706, -seat.angle);
+        footprint(seat.u * pad, seat.v * pad, .39 * pad, .342 * pad, .516, -seat.angle);
         for (const i of [-1, 1]) {
-          for (const j of [-1, 1])
-            cast(x(i * .211, j * .211), z(i * .211, j * .211),
-              pad * x(i * .187, j * .165), pad * z(i * .187, j * .165), .037, .91);
+          for (const j of [-1, 1]) {
+            const fx = x(i * .211, j * .211), fz = z(i * .211, j * .211);
+            // A small radial contact survives the floor mipmaps at seated
+            // height. Only the tips of the feet get this deeper occlusion.
+            footprint(fx, fz, .109, .115, .924, -seat.angle);
+            cast(fx, fz, pad * x(i * .187, j * .165), pad * z(i * .187, j * .165), pad, .414);
+          }
           cast(pad * x(i * .187, .165), pad * z(i * .187, .165),
-            rail * x(i * .212, .212), rail * z(i * .212, .212), .044, .74);
+            rail * x(i * .212, .212), rail * z(i * .212, .212), rail, .213);
         }
         cast(rail * x(-.212, .211), rail * z(-.212, .211),
-          rail * x(.212, .211), rail * z(.212, .211), .074, .71);
+          rail * x(.212, .211), rail * z(.212, .211), rail, .189);
       }
     }
   });

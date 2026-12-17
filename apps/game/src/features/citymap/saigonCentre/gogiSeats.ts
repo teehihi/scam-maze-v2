@@ -21,7 +21,7 @@ export function gogiChair(a: Atelier) {
   for (const k of [-1, 1]) {
     for (const t of [-1, 1]) {
       const foot: V3 = [k * .211, .006, t * .211];
-      a.shade(local, foot[0], -.003, foot[2], .109, .124, .64);
+      a.shade(local, foot[0], -.003, foot[2], .056, .058, .33);
       form(a, local, k * .187, 0, t * .165, [
         [.004, .012, .014, k * .024, t * .046],
         [.372, .021, .022],

@@ -395,6 +395,40 @@ void main(){
     micro=(peen.gb-.5)*.78+(foil.gb-.5)*.44;
     rough+=.142*(peen.a-.5);
     bump=.253;
+  }else if(kind==46){
+    // Graphite-painted service deck, visible through the suspended rails.
+    // A broad satin roll catches the bounce from the dining area.
+    vec4 rolled=texture2D(uNoise,st*vec2(.18,.43));
+    vec4 powder=texture2D(uNoise,st*2.45);
+    rgb*=(.91+.21*rolled.a+.36*(grain.r-.5)+.143*(powder.r-.5));
+    rough+=.13*(rolled.r-.5)+.08*(powder.a-.5);
+    micro=(powder.gb-.5)*.52+(rolled.gb-.5)*.19;
+    bump=.092;
+  }else if(kind==47){
+    // Frilled lettuce. Coordinate x crosses the midrib, y runs along it.
+    vec4 tissue=texture2D(uNoise,uv*vec2(.47,.93));
+    vec4 cells=texture2D(uNoise,uv*vec2(1.47,2.67));
+    float s=abs(2.*uv.x-1.+.034*(tissue.r-.5)),t=uv.y;
+    float rib=1.-smoothstep(.004,.099-.071*t,s);
+    float fork=abs(fract(t*6.2-1.62*s-.54*s*s+.224*tissue.a)-.5);
+    float fine=(1.-smoothstep(.0,.072,fork))*(1.-s);
+    float edge=smoothstep(.55,1.,max(s,t));
+    vec3 fibre=vec3(.481,.597,.237);
+    rgb*=.45+.55*tissue.a+.383*cells.r+.334*edge;
+    rgb=mix(rgb,fibre,.44*rib+.22*fine);
+    ao=.271+.642*smoothstep(.16,.81,t)+.077*s;
+    rough+=.15*(tissue.r-.5)-.08*rib;
+    micro=(cells.gb-.5)*.66+(tissue.gb-.5)*.32;
+    bump=.351;
+  }else if(kind==48){
+    // The wet cut picks up the lamp in small broken highlights.
+    vec4 fibre=texture2D(uNoise,uv*vec2(8.9,1.1));
+    vec4 ink=texture2D(uGoGiArt,uv+(fibre.gb-.5)*vec2(.0021,.0036));
+    rgb*=pow(ink.rgb,vec3(2.2))*(.84+.21*fibre.r);
+    ao=.86+.13*smoothstep(.005,.031,min(.995-uv.y,uv.y-.57));
+    rough+=.122*(fibre.a-.5);
+    micro=(fibre.gb-.5)*.87;
+    bump=.185;
   #endif
   }else if(kind==10){
     float roll=fract((uv.x-uTime*.61*sign(metal-.5))/1.9);

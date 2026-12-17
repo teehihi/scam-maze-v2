@@ -1,4 +1,4 @@
-import { axis, Finish, light, paint, type Atelier, type Skin, type V3 } from './atelier';
+import { axis, Finish, light, paint, type Atelier, type RectUV, type Skin, type V3 } from './atelier';
 import type { Joinery } from './casework';
 import { gogiCard } from './gogiArt';
 import { rotated, type Item } from './fit';
@@ -57,17 +57,19 @@ export function gogiGrill(a: Atelier, stone: Skin) {
 }
 
 function plate(a: Atelier, x: number, z: number, rx: number, rz: number) {
+  const segments = rx > .09 ? 48 : 24;
   // The two walls meet at the lip. Cap only the inner floor of the dish.
   form(a, local, x, 0, z, [
     [.001, rx * .64, rz * .64], [.005, rx * .73, rz * .73],
     [.021, rx, rz], [.024, rx, rz], [.025, rx - .003, rz - .003],
-  ], edge, 24, .67, false);
+  ], edge, segments, .67, false);
   form(a, local, x, 0, z, [
     [.025, rx - .003, rz - .003], [.022, rx * .931, rz * .931],
     [.011, rx * .757, rz * .757], [.009, rx * .655, rz * .655],
-  ], glaze, 24, .67, false);
-  form(a, local, x, 0, z, [[.001, rx * .64, rz * .64], [.009, rx * .655, rz * .655]], glaze, 24, .67);
-  a.shade(local, x, -.008, z, rx * 2.16, rz * 2.09, .43);
+  ], glaze, segments, .67, false);
+  form(a, local, x, 0, z, [[.001, rx * .64, rz * .64], [.009, rx * .655, rz * .655]], glaze, segments, .67);
+  a.shade(local, x, -.008, z, rx * 2.075, rz * 2.06, .277);
+  a.shade(local, x, -.0076, z, rx * 1.88, rz * 1.88, .345);
 }
 
 function place(a: Atelier) {
@@ -84,67 +86,110 @@ function place(a: Atelier) {
     [.093,.035,.035], [.093,.032,.032], [.087,.032,.032], [.066,.03,.03],
   ], porcelain, 24, 1, false);
   a.round(-.137, .066, .022, .03, .003, paint(0x5d3922, Finish.enamel, .18), 24);
-  a.shade(local, -.137, -.008, .022, .098, .1, .55);
+  a.shade(local, -.137, -.008, .022, .072, .074, .357);
 }
 
-// One swatch spread across six overlapping slices. Vary their length and fold
-// each on its own centre line, leaving the cut edge visible above the dish.
+// Smooth a folded sheet across its own triangles, keeping a sharp join
+// where the cut surface meets its edge. UVs stay attached to the fold.
+function sheet(a: Atelier, cols: number, rows: number, sample: (u: number, v: number) => V3,
+  skin: Skin, [u0, v0, u1, v1]: RectUV = [0, 0, 1, 1]) {
+  const grid = Array.from({ length: rows + 1 }, (_, j) =>
+    Array.from({ length: cols + 1 }, (_, i) => sample(i / cols, j / rows)));
+  const normals = grid.map((row, j) => row.map((_, i): V3 => {
+    const left = row[Math.max(0, i - 1)], right = row[Math.min(cols, i + 1)];
+    const bottom = grid[Math.max(0, j - 1)][i], top = grid[Math.min(rows, j + 1)][i];
+    const x = right[0] - left[0], y = right[1] - left[1], z = right[2] - left[2];
+    const dx = top[0] - bottom[0], dy = top[1] - bottom[1], dz = top[2] - bottom[2];
+    const nx = y * dz - z * dy, ny = z * dx - x * dz, nz = x * dy - y * dx;
+    const length = Math.hypot(nx, ny, nz) || 1;
+    return [nx / length, ny / length, nz / length];
+  }));
+  const du = (u1 - u0) / cols, dv = (v1 - v0) / rows;
+  for (let j = 0; j < rows; ++j) {
+    const lo = grid[j], hi = grid[j + 1], n = normals[j], m = normals[j + 1];
+    for (let i = 0; i < cols; ++i)
+      a.quad(lo[i], lo[i + 1], hi[i + 1], hi[i], skin,
+        [u0 + i * du, v0 + j * dv, u0 + (i + 1) * du, v0 + (j + 1) * dv],
+        n[i], n[i + 1], m[i + 1], m[i]);
+  }
+  return grid;
+}
+
+// The April sharing plate. Soft, overlapping edges let the cut at the
+// front cast a narrow shadow onto the one tucked beneath it.
 function shortRibs(a: Atelier) {
   plate(a, 0, 0, .175, .115);
-  const cut = paint(0xffffff, Finish.gogiArtwork, .38);
+  const rng = random(317);
+  const face = paint(0xffeeeb, Finish.gogiBeef, .38);
+  const bottom = ([x, , z]: V3): V3 => [x, .011, z];
   for (let i = 0; i < 6; i++) {
-    const x = -.116 + .046 * i, length = .084 + .009 * Math.cos(11 * i + 4);
-    const u = .549 + i * .074;
-    const side = paint(i % 2 ? 0xac303b : 0xc73c49, Finish.enamel, .42);
-    const pt = (j: number, k: number, base = false): V3 => {
-      const t = k / 9, corner = j * j * Math.pow(2 * t - 1, 6);
-      return [x + j * (.026 - .004 * corner) + .004 * Math.sin(6 * t + i),
-        base ? .011 : .023 + .0025 * Math.sin(t * 11 + i) - j * .0035 - .003 * corner,
-        (1 - 2 * t) * (length - .008 * corner) + .007 * j * Math.sin(i)];
-    };
-    for (let k = 0; k < 9; k++) {
-      for (const j of [-1, 0]) {
-        const left = u + (j + 1) * .036;
-        a.quad(pt(j, k), pt(j + 1, k), pt(j + 1, k + 1), pt(j, k + 1), cut,
-          [left, .573 + k * .0465, left + .036, .573 + (k + 1) * .0465]);
-      }
-      for (const j of [-1, 1])
-        a.quad(pt(j, k), pt(j, k + 1), pt(j, k + 1, true), pt(j, k, true), side);
+    const x = -.116 + .046 * i, length = .081 + .009 * rng();
+    const u = .549 + i * .074, angle = .112 * (rng() - .5);
+    const side = paint(i % 2 ? 0x9a2434 : 0xb4363e, Finish.enamel, .45);
+    const phase = i * 2.12;
+    const grid = sheet(a, 9, 17, (s, t) => {
+      const side = s * 2 - 1, end = t * 2 - 1;
+      const corner = side ** 2 * end ** 6;
+      const bend = Math.sin(5.6 * t + phase);
+      const fold = Math.sin(8 * t + 1.6 * s + phase) + .31 * Math.cos(18 * t - 4 * s);
+      const lip = Math.sqrt(Math.max(0, 1 - side ** 4));
+      return [
+        x + (s - .5) * (.054 + .003 * bend - .007 * corner) + .004 * bend + angle * end * .1,
+        .0195 + .0028 * fold + .004 * lip - side * .0044 - .0022 * corner,
+        -end * (length - .01 * corner) + .006 * Math.sin(phase + 2 * s) + .002 * bend,
+      ];
+    }, face, [u, .575, u + .072, .99]);
+    const edge = (l: V3, r: V3) => a.quad(l, r, bottom(r), bottom(l), side);
+    const last = grid.at(-1)!;
+    for (let j = 0; j < last.length - 1; ++j) {
+      edge(grid[0][j + 1], grid[0][j]);
+      edge(last[j], last[j + 1]);
     }
-    for (const k of [0, 9]) for (const j of [-1, 0])
-      a.quad(pt(j, k), pt(j + 1, k), pt(j + 1, k, true), pt(j, k, true), side);
+    for (let j = 1; j < grid.length; j++) {
+      edge(grid[j - 1][0], grid[j][0]);
+      edge(grid[j].at(-1)!, grid[j - 1].at(-1)!);
+    }
   }
 }
 
 function salad(a: Atelier) {
   plate(a, 0, 0, .158, .124);
   const rng = random(32);
-  const herbs = [0x528726, 0x86a32c, 0x477521, 0x70a732, 0x97b939];
-  a.oval(0, .037, 0, .116, .027, .081, 0x416521, 16, 7);
-  for (let j = 0; j < 23; j++) {
-    const turn = j * 2.4, ct = Math.cos(turn), st = Math.sin(turn);
-    const reach = .154 - j * .003, lift = .025 + j * .0027 + .018 * rng();
-    const color = paint(herbs[j % herbs.length], Finish.enamel, .65);
-    const p = (i: number, k: number): V3 => {
-      const f = i / 9, tip = f ** 3, s = k / 4;
-      const r = reach * f + tip * (.006 * Math.sin(k * 2.63 + j) - .018 * s * s);
-      const w = .046 * s * (1 + .141 * Math.sin(i * 2 + j)) * Math.sin(f * 1.83);
-      const h = .018 + f * lift + .014 * Math.sin(f * 4)
-        + Math.abs(w) * (.41 + .18 * Math.cos(i * 2 + j)) + .006 * tip * Math.cos(k * 2.15 + j);
-      return [r * ct - st * w, h, (r * st + ct * w) * .82];
-    };
-    for (let i = 0; i < 9; i++) {
-      for (let k = -4; k < 4; k++)
-        a.quad(p(i, k), p(i, k + 1), p(i + 1, k + 1), p(i + 1, k), color);
-      a.tube(p(i, 0), p(i + 1, 0), .0017, 0xc9d475, 4, .001, false);
-    }
+  const herbs = [0x417926, 0x639829, 0x35701f, 0x659e3a, 0x7ca636];
+  a.shade(local, 0, .0016, 0, .223, .164, .38);
+  for (let j = 0; j < 27; j++) {
+    const turn = j * 2.4 + rng() * .39, ct = Math.cos(turn), st = Math.sin(turn);
+    const outside = j < 12;
+    const reach = (outside ? .134 : .147 - j * .00372) + .012 * rng();
+    const lift = (outside ? .024 : .018 + j * .00223) + .017 * rng();
+    const span = (outside ? .045 : .032) + .012 * rng(), phase = tau * rng();
+    const leaf = paint(herbs[j % herbs.length], Finish.gogiGreens, .54);
+    // The low outside leaves overlap the lip. Round and curl the tips,
+    // then vary the high folds of the smaller leaves in the centre.
+    sheet(a, outside ? 24 : 18, 15, (u, v) => {
+      const s = u * 2 - 1, tip = v ** 3;
+      const wave = Math.sin(9 * s + phase - v * 5.9);
+      const edge = .54 * wave + .46 * Math.sin(16 * s + v * 8.1 + phase);
+      const r = reach * v + tip * (.012 * edge - .033 * s * s);
+      const w = span * s * (.061 + Math.sin(2.21 * v)) * (1 + .132 * Math.sin(15 * v + phase))
+        + .009 * Math.sin(4.2 * v) * Math.cos(phase);
+      const h = .012 + v * lift + .014 * Math.sin(v * 3.26)
+        + Math.abs(w) * (.39 + .266 * Math.cos(v * 8 + phase))
+        + .0042 * v * wave + .0075 * tip * edge + .007 * s * v * Math.sin(phase);
+      return [r * ct - st * w, h, (r * st + ct * w) * .805];
+    }, leaf);
   }
+  // Broken, lightly dressed cubes nest in the inner leaves.
   for (let j = 0; j < 10; j++) {
-    const x = .042 * Math.cos(j * 2.4), z = .035 * Math.sin(j * 2.4);
-    const h = .076 + rng() * .031;
-    a.box(x, h, z, .024, .035, .03, j % 3 ? porcelain : 0xf6d497, j);
+    const x = .043 * Math.cos(j * 2.4), z = .035 * Math.sin(j * 2.4);
+    const h = .081 + rng() * .025, w = .009 + .006 * rng(), d = .012 + .004 * rng();
+    const b = rotated(local, x, z, .04, j);
+    form(a, b, 0, h, 0, [
+      [-.016, w * .85, d * .88], [-.013, w, d], [.009, w, d, .003],
+      [.013, w * .89, d * .93, .004, -.002],
+    ], j % 3 ? porcelain : 0xf4d391, 12, .39);
     for (let k = 0; k < 3; k++)
-      a.oval(x + .012 * (rng() - .5), h + .018, z + .012 * (rng() - .5), .002, .001, .003, 0xad7b3c, 6, 3);
+      a.oval(x + .013 * (rng() - .5), h + .013, z + .013 * (rng() - .5), .0014, .0009, .0023, 0xad7b3c, 6, 3, j + k);
   }
 }
 
@@ -184,7 +229,7 @@ function rolls(a: Atelier) {
       const a = Math.PI * i / 8;
       return [x + r * Math.cos(a) + t * .003, .026 + r * Math.sin(a), z + (t - .5) * .079];
     };
-    const ink = paint(0xffffff, Finish.gogiArtwork, .41);
+    const ink = paint(0xffefeb, Finish.gogiBeef, .41);
     for (let i = 0; i < 16; i++) {
       const u = .55 + .089 * j + i * .0055;
       a.quad(pt(i, 0), pt(i + 1, 0), pt(i + 1, 1), pt(i, 1), ink, [u, .581, u + .0055, .982]);

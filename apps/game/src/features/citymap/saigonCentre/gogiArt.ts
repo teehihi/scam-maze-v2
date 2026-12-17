@@ -39,8 +39,9 @@ export function printGogi(c: CanvasRenderingContext2D) {
   }
   // Irregular fat seams and two scales of transverse muscle fibres. The
   // full-width swatch supplies a different portion to each modelled slice.
-  function rib(w: number, h: number) {
-    c.fillStyle = gradient(h, '#ad2232', '#ec6864', '#b7243e', '#ea5b5c', '#96172c');
+  function rib(w: number, h: number, fresh = false) {
+    c.fillStyle = fresh ? gradient(h, '#861028', '#cb4d59', '#a2172c', '#d14d53', '#8e1f33')
+      : gradient(h, '#ad2232', '#ec6864', '#b7243e', '#ea5b5c', '#96172c');
     c.fillRect(0, 0, w, h);
     for (let j = 0; j < 35; j++) {
       const x = w * rand(), y = h * rand();
@@ -63,11 +64,21 @@ export function printGogi(c: CanvasRenderingContext2D) {
     }
     for (let j = 0; j < 6; j++) {
       const x = w * (j + .08 + rand() * .4) / 6;
+      const width = rand(), l = rand(), r = rand();
       c.strokeStyle = '#ffdeca';
-      c.lineWidth = w * (.014 + rand() * .023);
       c.beginPath();
-      c.moveTo(x, -h * .03);
-      c.bezierCurveTo(x - w * rand() * .13, h * .46, x + w * rand() * .112, h * .6, x - w * .019, h * 1.06);
+      if (fresh) {
+        // Each cut traverses a different part of the branching fat cap.
+        const skew = Math.sin(5 * j + .9) * w;
+        c.lineWidth = w * (.005 + width * width * .017);
+        c.moveTo(x - .092 * skew, -h * .01);
+        c.bezierCurveTo(x - w * l * .098, h * .46, x + w * (r - .54) * .195, h * .54,
+          x + .123 * skew, h * 1.02);
+      } else {
+        c.lineWidth = w * (.014 + width * .023);
+        c.moveTo(x, -h * .03);
+        c.bezierCurveTo(x - w * l * .13, h * .46, x + w * r * .112, h * .6, x - w * .019, h * 1.06);
+      }
       c.stroke();
     }
     for (let j = 0; j < 1700; j++) {
@@ -159,7 +170,20 @@ export function printGogi(c: CanvasRenderingContext2D) {
   c.beginPath();
   c.rect(0, 0, 468, 442);
   c.clip();
-  rib(468, 442);
+  rib(468, 442, true);
+  // Secondary branches break up the broad fat seams on the cut surface.
+  // Keep the drawing inside this swatch, away from all menu artwork.
+  const vein = random(181);
+  c.lineCap = 'round';
+  for (let i = 0; i < 207; i++) {
+    const x = 468 * vein(), y = 442 * vein(), lean = (vein() - .5) * 62;
+    c.strokeStyle = i % 3 ? '#ffd7c6bd' : '#8b08297d';
+    c.lineWidth = .37 + 2.65 * vein();
+    c.beginPath();
+    c.moveTo(x, y);
+    c.bezierCurveTo(x - 9, y + 9, x + lean, y + 13, x + lean, y + vein() * 58);
+    c.stroke();
+  }
   c.restore();
   c.save();
   c.translate(556, 444);

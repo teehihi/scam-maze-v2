@@ -7,9 +7,9 @@ import { gogiSpots } from './gogiLighting';
 import { gogiPlan } from './gogiPlan';
 import type { Space } from './programme';
 
-const charcoal = paint(0x302f35, Finish.enamel, .84, .18);
-const dark = paint(0x201e22, Finish.enamel, .89);
-const graphite = paint(0x3e3e47, Finish.enamel, .73);
+const charcoal = paint(0x333138, Finish.gogiDeck, .77, .13);
+const dark = paint(0x262429, Finish.gogiDeck, .83);
+const graphite = paint(0x423e40, Finish.gogiDeck, .694, .11);
 const duct = paint(0x575760, Finish.brushedBand, .64, .42);
 const foil = paint(0xb0b4ba, Finish.brushedRail, .33, .64);
 const crease = steel(0x3b3b43, .52);

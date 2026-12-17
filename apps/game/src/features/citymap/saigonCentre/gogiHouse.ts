@@ -18,7 +18,7 @@ const lamp = light(0xffe5bc, 1.36);
 const concrete = paint(0x696764, Finish.stone, .84);
 
 export function gogiHouseScheme(s: Scheme): Scheme {
-  return {...s, fascia:veneer(0xa47a5d), lining:gogiTile, ceiling:paint(0x1c1b23, Finish.enamel, .97),
+  return {...s, fascia:veneer(0xa47a5d), lining:gogiTile, ceiling:paint(0x343337, Finish.gogiDeck, .799, .068),
     cabinetry:gogiCabinet, top:paint(0xcfb88b,Finish.gogiQuartz,.316), fabric:gogiCloth, trim:gogiOlive,
     floor:paint(0x686a72,Finish.stone,.74), backing:concrete, end:concrete, lamp};
 }

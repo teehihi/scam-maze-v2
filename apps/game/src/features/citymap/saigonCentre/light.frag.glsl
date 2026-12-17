@@ -251,7 +251,16 @@ vec3 finishColour(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float glow,v
         indirect*=1.-.183*upright*exp(-2.2*wall);
         indirect+=vec3(1.,.935,.774)*table*(.27+.846*top-.22*down);
         indirect+=vec3(1.,.932,.837)*track*(.205+.516*top+1.427*rimWash);
-        indirect+=vec3(.31,.291,.252)*smoothstep(2.76,3.35,offset)*(.39+down);
+        // Warm reflected pools on the exposed slab, cooler spill along
+        // the duct edges. The fixtures remain dark in the gaps between.
+        if(vFx.x>45.5 && vFx.x<46.5){
+          float bounce=.36*map.r+.57*map.g+.19*coveLight;
+          float rake=clamp(dot(N,normalize(vec3(.46,-.65,-.605))),0.,1.);
+          indirect+=vec3(.868,.831,.794)*(.121+.263*rake+bounce)*(.58+.63*down);
+          env=mix(env,vec3(.154,.149,.151)+vec3(.395,.376,.342)*bounce,.74);
+        }else{
+          indirect+=vec3(.31,.291,.252)*smoothstep(2.76,3.35,offset)*(.39+down);
+        }
         indirect+=vec3(.446,.77,1.)*map.b*(.32+.39*top);
         indirect+=upright*(vec3(.661,.78,.486)*.512*coveLight+vec3(1.,.768,.546)*1.982*benchLight);
         // Catch the underside of each intake and a soft highlight on the bell.
@@ -278,7 +287,7 @@ vec3 finishColour(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float glow,v
             env+=vec3(1.,.963,.866)*pow(min(1.,glint*1.198),28.)*9.45;
           }
         }
-        ao=mix(ao,.97,floorMask*.79)*(1.-map.a*floorMask*.796);
+        ao=mix(ao,.97,floorMask*.79)*(1.-map.a*floorMask*.729);
       }
       #endif
       #ifdef SC_WEST_HALL
