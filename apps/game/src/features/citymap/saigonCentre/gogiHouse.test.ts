@@ -209,6 +209,15 @@ it('draws thin rounded GoGi steel utensils with a real spoon well and stable res
     expect(Math.min(...pts.filter(({z}) => z > .08).map(p => p.y))).toBeLessThan(.0012);
     const supported = pts.filter(({x,z}) => x < .132 && x > .124 && Math.abs(z+.041) <= .0112);
     expect(supported.some(({y}) => y >= .0147 && y < .017)).toBe(true);
+    // Verify the metal carries genuine local texture charts, including the
+    // spoon's planar UVs across its draw and the normalized stem length.
+    const uv=mesh.geometry.getAttribute('uv');
+    const chart=pts.map((p,n)=>({ ...p,u:uv.getX(n),v:uv.getY(n) }));
+    const scoop=chart.filter(({x,z})=>x>.156&&z<-.085);
+    const handleChart=chart.filter(({x,z})=>x>.16&&z>-.055);
+    expect(Math.max(...scoop.map(p=>p.u))-Math.min(...scoop.map(p=>p.u))).toBeGreaterThan(.66);
+    expect(Math.max(...scoop.map(p=>p.v))-Math.min(...scoop.map(p=>p.v))).toBeGreaterThan(.76);
+    expect(Math.max(...handleChart.map(p=>p.v))-Math.min(...handleChart.map(p=>p.v))).toBeGreaterThan(.63);
   } finally {
     discardBatch(group);
     mat.dispose();

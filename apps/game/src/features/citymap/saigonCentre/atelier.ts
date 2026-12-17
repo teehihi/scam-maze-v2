@@ -9,12 +9,13 @@ export const Finish = {
   brushedRail:33, brushedBand:34, railGlass:35, wovenSeat:36, wovenBack:37,
   underglaze:38, displayBack:39, carton:40, honedTile:41, tenantArtwork:42, gogiArtwork:43, gogiQuartz:44, gogiFlue:45,
   gogiDeck:46, gogiGreens:47, gogiBeef:48,
-  gogiPanel:49, gogiHoned:50, gogiTicket:51, gogiHood:52, gogiWool:53, gogiCutlery:54,
+  gogiPanel:49, gogiHoned:50, gogiTicket:51, gogiHood:52, gogiWool:53, gogiCutlery:54, gogiCutleryBowl:55,
 } as const;
 export type Pigment = {rgb:number;finish:number;rough:number;metal:number;glow:number};
 export type Skin = number | Pigment;
 export type V3 = [number,number,number];
 export type RectUV = [number,number,number,number];
+export type UV = readonly [number,number];
 export type Studio = {solid:T.ShaderMaterial;clear:T.ShaderMaterial;shadow:T.ShaderMaterial};
 export const GALLERY_LAYER=27;
 export const paint=(rgb:number,finish:number=0,rough=.53,metal=0,glow=0):Pigment=>({rgb,finish,rough,metal,glow});
@@ -86,18 +87,19 @@ export class Atelier {
   get triangles(){return (this.solid.faces.length+this.clear.faces.length+this.shadow.faces.length)/3;}
 
   /** Indexed prop from offline authored geometry, in this atelier's local metres. */
-  retailMesh(vertices: readonly V3[], normals: readonly V3[], indices: readonly number[], skin:Skin, origin:V3, yaw=0) {
+  retailMesh(vertices: readonly V3[], normals: readonly V3[], indices: readonly number[], skin:Skin, origin:V3, yaw=0, chart?:readonly UV[]) {
     const m=colour(skin), buf=this.target(m), start=buf.pos.length/3;
     const c=Math.cos(yaw), s=Math.sin(yaw);
     for(let j=0;j<vertices.length;j++){
+      const uv=chart?.[j];
       const [x,y,z]=vertices[j], [nx,ny,nz]=normals[j];
       buf.vertex([origin[0]+c*x+s*z,origin[1]+y,origin[2]-s*x+c*z],
-        [c*nx+s*nz,ny,-s*nx+c*nz],0,0,m);
+        [c*nx+s*nz,ny,-s*nx+c*nz],uv?.[0]??0,uv?.[1]??0,m);
     }
     for(const i of indices)buf.faces.push(start+i);
   }
 
-  quad(a:V3,b:V3,c:V3,d:V3,skin:Skin,uv:RectUV=uv1,normalA?:V3,normalB?:V3,normalC?:V3,normalD?:V3) {
+  quad(a:V3,b:V3,c:V3,d:V3,skin:Skin,uv:RectUV=uv1,normalA?:V3,normalB?:V3,normalC?:V3,normalD?:V3, chart?:readonly [UV,UV,UV,UV]) {
     const m=colour(skin),buf=this.target(m),i=buf.pos.length/3;
     // The end of a petal or folded fabric panel can taper to a point.
     // Use the other triangle when two corners coincide.
@@ -108,8 +110,14 @@ export class Atelier {
       if(!n[0]&&!n[1]&&!n[2])return;
     }
     const o=normalB??n;
-    buf.vertex(a,n,uv[0],uv[1],m);buf.vertex(b,o,uv[2],uv[1],m);
-    buf.vertex(c,normalC??o,uv[2],uv[3],m);buf.vertex(d,normalD??n,uv[0],uv[3],m);
+    if(chart){
+      const [u,v,w,t]=chart;
+      buf.vertex(a,n,u[0],u[1],m);buf.vertex(b,o,v[0],v[1],m);
+      buf.vertex(c,normalC??o,w[0],w[1],m);buf.vertex(d,normalD??n,t[0],t[1],m);
+    }else{
+      buf.vertex(a,n,uv[0],uv[1],m);buf.vertex(b,o,uv[2],uv[1],m);
+      buf.vertex(c,normalC??o,uv[2],uv[3],m);buf.vertex(d,normalD??n,uv[0],uv[3],m);
+    }
     buf.faces.push(i,i+1,i+2,i,i+2,i+3);
   }
   block(bay:Bay,u:number,y:number,v:number,w:number,h:number,d:number,skin:Skin) {

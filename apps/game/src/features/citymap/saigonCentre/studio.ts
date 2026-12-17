@@ -23,6 +23,8 @@ import solid from './finish.frag.glsl?raw';
 import flooring from './flooring.glsl?raw';
 import clear from './glass.frag.glsl?raw';
 import shadow from './shade.frag.glsl?raw';
+import gogiCutleryNormal from './art/gogi-cutlery-normal.png';
+import gogiCutlerySurface from './art/gogi-cutlery-surface.png';
 
 /** Periodic mineral height, grain derivatives and aggregate in one RGBA tile. */
 function makeGrain(){
@@ -97,6 +99,21 @@ export function makeStudio(){
   }
   const materials:T.ShaderMaterial[]=[];
   let grillLights: T.DataTexture | undefined;
+  let cutlery: readonly [T.Texture, T.Texture] | undefined, cutleryLoads = 0;
+  const cutleryReady = {value: 0};
+  function loadCutlery() {
+    if (cutlery) return cutlery;
+    const loader = new T.TextureLoader();
+    const load = (url:string, name:string) => {
+      const tex = loader.load(url, () => { if (++cutleryLoads === 2) cutleryReady.value = 1; });
+      tex.name=name;
+      tex.colorSpace=T.NoColorSpace;
+      tex.wrapS=T.RepeatWrapping; tex.wrapT=T.RepeatWrapping;
+      tex.anisotropy=4;
+      return tex;
+    };
+    return cutlery=[load(gogiCutleryNormal,'GoGi brushed steel · normal'),load(gogiCutlerySurface,'GoGi brushed steel · roughness and colour')];
+  }
   function studio(deck:Deck,exterior=false):Studio {
     const gallery=usesHallLightField(deck);
     const local:Record<string,T.IUniform>=gallery?{
@@ -109,6 +126,10 @@ export function makeStudio(){
       const grill = units.find(s => s.id === gogiHouseUnit)!;
       local.uGoGiArt = grillArt.sampler;
       local.uGoGiTill = till;
+      const [normal,surface]=loadCutlery();
+      local.uGoGiCutleryNormal={value:normal};
+      local.uGoGiCutlerySurface={value:surface};
+      local.uGoGiCutleryReady=cutleryReady;
       local.uGoGiLayout = { value: new T.Vector4(grill.front.x, grill.front.z, grill.width, grill.depth) };
       local.uGoGiField = { value: grillLights ??= gogiLightField(grill) };
       const wave=units.find(s=>s.id===waveUnit)!;
@@ -157,6 +178,7 @@ export function makeStudio(){
   }
   function dispose(){
     grillLights?.dispose();
+    cutlery?.forEach(tex=>tex.dispose());
     grillArt.dispose();
     street.uStreet.value?.dispose();street.uStreet.value=null;
     print.dispose();grain.dispose();campaigns.dispose();folio.dispose();sport.dispose();dining.dispose();

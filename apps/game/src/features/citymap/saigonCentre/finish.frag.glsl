@@ -4,6 +4,18 @@ uniform sampler2D uInsert;
 #ifdef SC_DINING
 uniform sampler2D uGoGiArt;
 uniform sampler2D uGoGiTill;
+uniform sampler2D uGoGiCutleryNormal;
+uniform sampler2D uGoGiCutlerySurface;
+uniform float uGoGiCutleryReady;
+vec3 gogiMicroNormal(vec3 p,vec3 N,vec2 uv,vec3 m){
+  vec3 dx=dFdx(p),dy=dFdy(p);
+  vec2 ux=dFdx(uv),uy=dFdy(uv);
+  vec3 Bdy=cross(dy,N),Bdx=cross(N,dx);
+  vec3 T=Bdy*ux.x+Bdx*uy.x,B=Bdy*ux.y+Bdx*uy.y;
+  float s=max(dot(T,T),dot(B,B));
+  if(s<1e-14)return N;
+  return normalize(N*max(.38,m.z)+(T*m.x+B*m.y)*inversesqrt(s));
+}
 #endif
 #ifdef SC_CROWNS
 uniform vec4 uCrowns[SC_CROWNS];
@@ -42,6 +54,9 @@ void main(){
   vec4 grain=texture2D(uNoise,st*.27);
   vec2 micro=texture2D(uNoise,st*1.51).gb-.5;
   float bump=.017;
+  #ifdef SC_DINING
+  float steelGrain=.5;
+  #endif
   #ifdef SC_CROWNS
   float shelter=0.,exposure=uWet;
   #endif
@@ -480,14 +495,22 @@ void main(){
     rough+=.092*(textileA.r-.5);
     micro=vec2(textileA.g,textileB.b)-.5;
     bump=.066;
-  }else if(kind==54){
-    // Drawn stainless; lengthwise marks are fine enough to integrate as
-    // a quiet satin lobe. A real bevel, not a painted stripe, catches light.
-    vec4 stroke=texture2D(uNoise,st*vec2(15.6,1.15));
-    rgb*=.942+.106*stroke.r+.069*stroke.a;
-    rough+=.21*(stroke.r-.5);
-    micro=(stroke.gb-.5)*.43;
-    bump=.024;
+  }else if(kind==54||kind==55){
+    // Two baked linear raster maps in the authored chart: direction stays
+    // attached to the object through instancing and at every camera angle.
+    if(uGoGiCutleryReady>.5){
+      vec3 surface=texture2D(uGoGiCutlerySurface,uv).rgb;
+      vec3 mapped=texture2D(uGoGiCutleryNormal,uv).rgb*2.-1.;
+      bool rolled=rough<.215;
+      // The shallow cup is polished after stamping. Keep small drawing
+      // streaks there without giving it the coarse brushing of the handles.
+      vec2 strength=kind==55 ? (rolled ? vec2(.105,.17) : vec2(.262,.37)) : vec2(.545,.63);
+      N=gogiMicroNormal(p,N,uv,vec3(mapped.xy*strength,mapped.z));
+      rough=clamp(mix(surface.r,.285,kind==55 ? .48:.09)+(rough-.30)*.52,.17,.52);
+      rgb*=kind==55 ? .921+.158*surface.g : .871+.259*surface.g;
+      steelGrain=mix(surface.b,.33,kind==55 ? .43:.08);
+    }
+    bump=0.;
   #endif
   }else if(kind==10){
     float roll=fract((uv.x-uTime*.61*sign(metal-.5))/1.9);
@@ -725,13 +748,15 @@ void main(){
   if(kind==15)env=mix(vec3(.26,.214,.187),env,.31);
   #ifdef SC_DINING
   if(kind==36||kind==37)env=mix(vec3(.186,.203,.237),env,.165);
-  if(kind==54){
-    // The recessed cove and pale tabletop are much broader sources than
-    // the display/window proxy. Limit sharp bloom-sized silver highlights.
-    vec3 diffuse=mix(vec3(.187,.203,.218),vec3(.681,.695,.652),smoothstep(-.25,.67,ray.y));
-    float band=exp(-pow((ray.x-.29)/.369,2.));
-    float shoulder=pow(max(0.,dot(ray,normalize(vec3(.56,.53,.66)))),4.);
-    env=mix(diffuse+vec3(.155,.144,.121)*band+vec3(.183,.206,.23)*shoulder,min(env,vec3(1.08)),.19);
+  if(kind==54||kind==55){
+    // Reflected room: a cool dark ceiling, warm quartz bounce, and two
+    // broad ceiling strips. The raster roughness changes their spread;
+    // fine groove normals break the edges while the utensil stays steel.
+    vec3 bounce=mix(vec3(.208,.159,.105),vec3(.234,.252,.274),smoothstep(-.42,.66,ray.y));
+    float cove=exp(-pow((ray.z+.62)/(.104+rough*.387),2.))*smoothstep(.13,.55,ray.y);
+    float fill=exp(-pow((ray.x-.42)/(.094+rough*.493),2.))*smoothstep(.21,.8,ray.y);
+    vec3 room=bounce+(vec3(1.44,1.35,1.19)*cove+vec3(.83,.94,1.15)*fill)*(.82+.57*steelGrain);
+    env=mix(room,min(env,vec3(2.24)),.134);
   }
   if(kind==49||kind==50){
     // The rough finish diffuses the high-contrast display window reflection.
