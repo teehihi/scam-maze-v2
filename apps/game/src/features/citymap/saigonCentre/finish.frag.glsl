@@ -557,7 +557,9 @@ void main(){
     rough=clamp(rough+.04*(grain.r-.45),.37,.76);
     bump=.003;
   }else if(kind==64){
-    rgb=pow(texture2D(uGoGiProps,uv).rgb,vec3(2.2));
+    vec4 ink=texture2D(uGoGiProps,uv);
+    if(ink.a<.46)discard;
+    rgb=pow(ink.rgb,vec3(2.2));
     rough=.79;
     bump=0.;
   }else if(kind==65){
@@ -566,6 +568,18 @@ void main(){
     rough=.91;
     micro=(fibre.gb-.5)*.33;
     bump=.025;
+  }else if(kind==66){
+    // Cast and hand-painted grill glaze on the dispenser, not the food
+    // on the dining plates. Scale the char and fine pores in the lid UVs.
+    vec4 mottled=texture2D(uNoise,uv*vec2(2.62,3.46));
+    vec2 grid=mat2(.965,-.262,.262,.965)*uv*vec2(5.2,3.36);
+    grid+=.08*(mottled.gb-.5);
+    vec2 marks=exp(-pow(abs(fract(grid+.5)-.5)*vec2(7.7,8.5),vec2(2.)));
+    float scorch=clamp(.53*marks.x+.34*marks.y,0.,.67);
+    rgb=mix(rgb*(.85+.46*mottled.r),rgb*vec3(.33,.30,.29),scorch);
+    rough=clamp(.43+.19*scorch+.15*(mottled.a-.49),.35,.65);
+    micro=(mottled.gb-.5)*.67;
+    bump=.045;
   }else if(kind==62){
     // Honed stone at the GoGi service stations: a soft layered mineral
     // body and small tonal grains, without isolated shiny white flecks.

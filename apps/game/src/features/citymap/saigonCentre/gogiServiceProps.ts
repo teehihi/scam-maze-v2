@@ -1,6 +1,7 @@
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter } from 'three';
 import { Finish, locate, paint, porcelain, type Atelier, type RectUV, type Skin, type V3 } from './atelier';
 import { form } from './forms';
+import { grillNapkin } from './gogiGrillNapkin';
 import type { Bay } from './geometry';
 
 type Ring = readonly [height: number, radius: number];
@@ -53,7 +54,7 @@ const gasket = paint(0x252525,Finish.gogiPanel,.86);
 
 function rect(i: number): RectUV {
   const col=i%4, row=Math.floor(i/4);
-  return [(col*128+4)/512,1-((row+1)*128-4)/256,((col+1)*128-4)/512,1-(row*128+4)/256];
+  return [(col*128+4)/512,1-((row+1)*128-4)/512,((col+1)*128-4)/512,1-(row*128+4)/512];
 }
 
 function band(a: Atelier,b: Bay,u: number,y: number,v: number,
@@ -75,7 +76,7 @@ function band(a: Atelier,b: Bay,u: number,y: number,v: number,
 }
 
 export function gogiPropPrint() {
-  const canvas=document.createElement('canvas'); canvas.width=512; canvas.height=256;
+  const canvas=document.createElement('canvas'); canvas.width=512; canvas.height=512;
   const c=canvas.getContext('2d')!;
   const copy = [
     ['TƯƠNG','ĐẬU NÀNH','#e8cf9c','#73332d'],
@@ -96,6 +97,9 @@ export function gogiPropPrint() {
     c.fillRect(x+35,y+89,58,2);
     c.fillStyle=paper;c.font='9px sans-serif';c.fillText(i<3?'BẾP · SAIGON':'ĐỒ UỐNG',x+64,y+117,90);
   }
+  c.fillStyle='#ece1ce';c.textAlign='center';
+  c.font='bold 34px sans-serif';c.fillText('GoGi',64,321,110);
+  c.font='11px sans-serif';c.fillText('KOREAN BBQ',64,348,110);
   const t=new CanvasTexture(canvas);
   t.name='GoGi · service prop labels';
   t.minFilter=LinearMipmapLinearFilter;t.magFilter=LinearFilter;t.anisotropy=4;
@@ -145,36 +149,7 @@ export function coolerDrink(a:Atelier,b:Bay,u:number,y:number,v:number,row:numbe
   band(a,b,u,y,v,r+.00052,can?.025:.047,can?.072:.068,3+row,-Math.PI*.5+(column%3-1)*.11,2.8);
 }
 
-export function napkinBox(a:Atelier,b:Bay,u:number,y:number,v:number) {
-  // Round, low ABS shell with an actual cut-out and folded removable top
-  // tissue. The visible slot does not sit on top of a second solid lid.
-  const shell=paint(0x393836,Finish.gogiPanel,.8), paper=paint(0xf2ede0,Finish.gogiPaper,.91);
-  const lx=.117,lz=.071,h=.089;
-  form(a,b,u,y,v,[[.002,lx-.011,lz-.008],[.008,lx-.004,lz-.002],
-    [.018,lx,lz],[h-.009,lx,lz],[h,lx-.008,lz-.007]],shell,28,.25,false);
-  const outline=Array.from({length:28},(_,i):[number,number]=>{
-    const t=i*Math.PI/14, p=(x:number)=>Math.sign(x)*Math.pow(Math.abs(x),.25);
-    const [x,,z]=locate(b,u+(lx-.008)*p(Math.cos(t)),y+h,v+(lz-.007)*p(Math.sin(t)));
-    return [x,z];
-  });
-  const slot=[[-.081,-.009],[.081,-.009],[.081,.009],[-.081,.009]].map(([x,z]):[number,number]=>{
-    const p=locate(b,u+x,y+h,v+z);return [p[0],p[2]];
-  });
-  a.plane(outline,y+h,shell,[slot]);
-  a.block(b,u,y+h-.014,v,.171,.006,.022,gasket);
-  for(const k of [-1,1]) a.block(b,u,y+h-.005,v+k*.01,.166,.008,.004,shell);
-  for(const k of [-1,1]) a.block(b,u+k*(lx-.021),y+.003,v,.017,.006,lz*1.35,gasket);
-  a.shade(b,u,y-.008,v,.257,.163,.57);
-  const tissue=(i:number,j:number):V3=>{
-    const x=i/12*2-1,f=j/7,edge=Math.pow(Math.abs(x),2.6);
-    return locate(b,u+x*(.073-.014*f)-.008*f,y+h-.008+(.045-.018*edge)*f+.004*Math.sin(7*x)*f,
-      v+.004*Math.sin(x*8)*(.36+.64*f)+.017*f*f);
-  };
-  for(let j=0;j<7;j++) for(let i=0;i<12;i++){
-    const x=tissue(i,j),b0=tissue(i+1,j),c=tissue(i+1,j+1),d=tissue(i,j+1);
-    a.quad(x,b0,c,d,paper);a.quad(b0,x,d,c,paper);
-  }
-}
+export const napkinBox = grillNapkin;
 
 export function serviceDishes(a:Atelier,b:Bay,u:number,y:number,v:number,count:number,r:number) {
   a.shade(b,u,y-.008,v,r*2.09,r*2.09,.42);

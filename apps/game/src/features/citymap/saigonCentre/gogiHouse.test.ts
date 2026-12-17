@@ -307,7 +307,7 @@ it('keeps updated service props seated inside their cart and cooler envelopes', 
     }
     for(const [fn,maxHeight] of [
       [(a:Atelier)=>sauceBottle(a,b,0,0,0,2),.2],
-      [(a:Atelier)=>napkinBox(a,b,0,0,0),.156],
+      [(a:Atelier)=>napkinBox(a,b,0,0,0),.235],
     ] as const) {
       const {group,bounds}=emit(fn);
       try {
