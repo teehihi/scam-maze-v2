@@ -1,3 +1,4 @@
+import { gogiHouseUnit, gogiWall } from './gogiHouse';
 import { surfaceBrand } from './campaignArtwork';
 import { type Atelier, black, brass, Finish, glass, light, locate, paint, steel, veneer } from './atelier';
 import { menuCard } from './diningPrint';
@@ -27,7 +28,7 @@ export function restaurantHead(a: Atelier, d: Deck, s: Space, mill: Mill, st: Sc
     h = d.soffit - y;
   const noodle = use === 'noodles',
     grill = use === 'grill';
-  const fascia = s.id===boteyoriUnit || s.id===tamonariUnit ? st.fascia : noodle ? paint(0x892a1d, Finish.enamel, 0.385) : grill ? ebon : st.fascia;
+  const fascia = s.id===boteyoriUnit || s.id===tamonariUnit || s.id===gogiHouseUnit ? st.fascia : noodle ? paint(0x892a1d, Finish.enamel, 0.385) : grill ? ebon : st.fascia;
   const height = noodle ? 2.56 : grill ? 2.687 : 2.756,
     cap = diningCeiling - height;
   a.block(b, 0, y + (diningCeiling + h) / 2, 0.098, w, h - diningCeiling, 0.222, grill ? ebon : chalk);
@@ -111,7 +112,7 @@ export function restaurantWindow(
     noodle = s.use === 'noodles',
     hot = s.id === 'L5-12';
   const base = hot ? 0.732 : grill ? 0.637 : 0.418;
-  const frame = s.id===boteyoriUnit || s.id===tamonariUnit ? st.trim : noodle ? cedar : grill || hot ? ebon : st.trim;
+  const frame = s.id===boteyoriUnit || s.id===tamonariUnit || s.id===gogiHouseUnit ? st.trim : noodle ? cedar : grill || hot ? ebon : st.trim;
   a.block(b, 0, y + base * 0.5, 0, w, base, 0.164, st.cabinetry);
   a.face(b, 0, y + (base + height) * 0.5, 0.024, w, height - base, glass(0x9ebfba, grill ? 0.128 : 0.103));
   const n = Math.max(2, Math.round(w / (grill ? 0.944 : 1.374)));
@@ -133,7 +134,13 @@ export function restaurantWindow(
     else if (s.id===asanomoriUnit && mill) asanomoriMenu(a,b,x,y+1.418,v-.068,.767,1.548,mill);
     else if (s.id===boteyoriUnit && mill) boteyoriCard(a,b,x,y+1.418,v-.068,.767,1.548,mill);
     else if (s.id===tamonariUnit && mill) tamonariCard(a,b,x,y+1.418,v-.068,.767,1.548,mill);
-    else menuCard(a, b, x, y + 1.418, v - 0.068, 0.767, 1.548, s.use);
+    else {
+      menuCard(a,b,x,y+1.418,v-.068,.767,1.548,s.use);
+      if (mill && s.id===gogiHouseUnit) {
+        a.face(b,x,y+2.094,v-.071,.721,.148,st.fascia);
+        mill.print.sign(a,b,x,y+2.094,v-.074,.66,.10,surfaceBrand(s),0xffedcf,3,.34);
+      }
+    }
     for (const k of [-1, 1]) a.block(b, x + k * 0.312, y + 1.409, -0.064, 0.026, 1.616, 0.106, frame);
   }
   if (s.id === asanomoriUnit) return; // keep the original display glazing open to the timber-and-opal interior
@@ -182,6 +189,7 @@ function landscape(a: Atelier, s: Space, side: number, y: number, st: Scheme) {
   const len = s.depth - 4.18;
   if (len < 2.46) return;
   const b = rotated(s.front, side * (s.width / 2 - 0.143), len * 0.5 + 1.138, len, (-side * Math.PI) / 2);
+  if (s.id === gogiHouseUnit) return gogiWall(a,b,y+2.159,len);
   const seed = (s.variant % 19) * 0.387 + side * 1.52;
   const hot = s.use === 'grill';
   const top = y + 2.159;

@@ -1,3 +1,4 @@
+import { gogiCloth, gogiExhaust, gogiHouseUnit, gogiTabletop, gogiTimber } from './gogiHouse';
 import { dinerChair } from './chairPlan';
 import { sorinTableCloth, sorinUnit } from './sushiSorin';
 import { asanomoriCover, asanomoriGlobe, asanomoriUnit } from './asanomori';
@@ -174,8 +175,9 @@ function table(c: Joinery, i: Item) {
   const { a, y, s, st } = c,
     { b, number: n } = i;
   const asanomori = s.id === asanomoriUnit, boteyori = s.id === boteyoriUnit, tamonari = s.id===tamonariUnit;
-  const wood = tamonari ? tamonariWood : boteyori ? boteyoriWood : undefined;
-  const cover = tamonari ? tamonariCloth : boteyori ? boteyoriCloth : undefined;
+  const gogi = s.id === gogiHouseUnit;
+  const wood = gogi ? gogiTimber : tamonari ? tamonariWood : boteyori ? boteyoriWood : undefined;
+  const cover = gogi ? gogiCloth : tamonari ? tamonariCloth : boteyori ? boteyoriCloth : undefined;
   const grill = s.use === 'grill',
     booth = i.kind === 'booth',
     tone = asanomori ? 0 : (s.variant + (booth ? 1 : 0)) % 3;
@@ -203,13 +205,13 @@ function table(c: Joinery, i: Item) {
     0.32,
   );
   a.block(b, 0, top - 0.083, 0, 1.283, 0.045, 0.712, asanomori || boteyori || tamonari ? st.cabinetry : walnut);
-  if (booth) c.put(tamonari ? 'TAMONARI UDON moss booth' : boteyori ? 'BOTEYORI timber booth' : 'L5 booth ' + tone, (a) => wallSeat(a,tone,cover,wood), b, 0, floor, 0.709);
+  if (booth) c.put(gogi ? 'GOGÌ HOUSE timber booth' : tamonari ? 'TAMONARI UDON moss booth' : boteyori ? 'BOTEYORI timber booth' : 'L5 booth ' + tone, (a) => wallSeat(a,tone,cover,wood), b, 0, floor, 0.709);
   for (const k of [-1, 1]) {
     for (const m of [-1, 1]) {
       if (!(booth && k === 1)) {
         const { u, v, angle } = dinerChair(n, m, k);
         const sorin=s.id===sorinUnit;
-        c.put(tamonari ? 'TAMONARI UDON moss chair' : boteyori ? 'BOTEYORI leather chair' : sorin ? 'SUSHI SORIN coral chair' : 'L5 chair ' + tone,
+        c.put(gogi ? 'GOGÌ HOUSE timber chair' : tamonari ? 'TAMONARI UDON moss chair' : boteyori ? 'BOTEYORI leather chair' : sorin ? 'SUSHI SORIN coral chair' : 'L5 chair ' + tone,
           a => slingSeat(a,tone,cover??(sorin?sorinTableCloth:undefined),wood), b,u,floor,v,1,1,1,angle);
       }
       if (asanomori) {
@@ -238,7 +240,8 @@ function table(c: Joinery, i: Item) {
     }
   }
   if (!asanomori && n % 3 === 2 && n % 4 !== 1) c.put('L5 iced tea 2', (a) => tumbler(a, 2), b, 0.396, top, 0.224);
-  if (boteyori) boteyoriTableTop(a,b,top);
+  if (gogi) gogiTabletop(a,b,top,n);
+  else if (boteyori) boteyoriTableTop(a,b,top);
   else if (grill || s.id === 'L5-12') {
     // Flush clay and steel griddle between the four covers.
     a.round(...locate(b, 0, top + 0.006, 0), 0.151, 0.012, black, 14);
@@ -249,6 +252,7 @@ function table(c: Joinery, i: Item) {
   if (asanomori) asanomoriGlobe(a,b,y+diningCeiling,n);
   else if (boteyori) boteyoriPendant(a,b,y+diningCeiling,n);
   else if (tamonari) tamonariPendant(a,b,y+diningCeiling);
+  else if (gogi) gogiExhaust(a,b,y,y+diningCeiling);
   else lantern(a, b, y + diningCeiling, 1.103 + 0.051 * (n % 3), grill);
 }
 export function diningRoom(c: Joinery, r: Room, i: Item) {

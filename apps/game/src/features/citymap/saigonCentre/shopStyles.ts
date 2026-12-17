@@ -1,3 +1,4 @@
+import { gogiHouseScheme, gogiHouseUnit } from './gogiHouse';
 import { isLastSportBay, lastSportScheme } from './lastSportBays';
 import { isQuietCorner, quietScheme } from './quietCorners';
 import { isFineDetails, fineScheme } from './fineDetails';
@@ -528,5 +529,5 @@ export function interiorScheme({ use: u, variant: v, form, id }: Space): Scheme 
     s.top = paint(0xf3e7d3, Finish.stone, .35);
     s.trim = bronze;
   }
-  return s;
+  return id === gogiHouseUnit ? gogiHouseScheme(s) : s;
 }

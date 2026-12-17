@@ -1,3 +1,4 @@
+import { gogiHouseUnit } from './gogiHouse';
 import {
   Atelier,
   axis,
@@ -392,7 +393,7 @@ export function hotPass(c: Joinery, i: Item) {
     a.block(b, x, y + 0.591, edge - 0.027, 1.416, 0.378, 0.058, card);
     if(s.id===sorinUnit && x<0){ sorinTill(a,b,x,y+.594,edge-.060,mill); continue; }
     if((s.id===boteyoriUnit || s.id===tamonariUnit) && mill.print.suppliedSign(s.id,a,b,x,y+.596,edge-.065,.251)) continue;
-    if(s.id==='L5-23' && x<0 && mill.print.suppliedSign(s.id,a,b,x,y+.594,edge-.062,.301)) continue;
+    if((s.id==='L5-23' || s.id===gogiHouseUnit) && x<0 && mill.print.suppliedSign(s.id,a,b,x,y+.594,edge-.062,.301)) continue;
     mill.print.sign(
       a,
       b,
@@ -469,7 +470,8 @@ export function host(c: Joinery, i: Item) {
   if (s.id===asanomoriUnit) asanomoriMenu(a,b,0,y+.56,-d/2-.032,.761,.651,mill);
   else if (s.id===boteyoriUnit) boteyoriCard(a,b,0,y+.56,-d/2-.032,.761,.651,mill);
   else if (s.id===tamonariUnit) tamonariCard(a,b,0,y+.56,-d/2-.032,.761,.651,mill);
-  else menuCard(a, b, 0, y + 0.56, -d / 2 - 0.032, 0.761, 0.651, s.use, false, true);
+  else if (!(s.id===gogiHouseUnit && mill.print.suppliedSign(s.id,a,b,0,y+.56,-d/2-.032,.235)))
+    menuCard(a, b, 0, y + 0.56, -d / 2 - 0.032, 0.761, 0.651, s.use, false, true);
   terminal(a, b, 0.078, y + 1.0165, 0.012);
   const edge = rotated(b, -0.285, -0.225, 0.251, 0.04);
   a.block(edge, 0, y + 1.236, 0, 0.243, 0.44, 0.031, trim);
