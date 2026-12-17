@@ -39,12 +39,14 @@ it('uses the site palette and keeps seats mounted on the existing fixture anchor
   const item=room.items.find(i=>i.kind==='booth')!;
   const put=vi.fn<Joinery['put']>();
   diningRoom({a:new Atelier(),s:room.s,y:deck.y,soffit:deck.soffit,st,mill:{} as Joinery['mill'],put},room,item);
-  expect(put.mock.calls.some(([key,,b])=>key==='GOGÌ HOUSE timber booth'&&b===item.b)).toBe(true);
+  const booths=put.mock.calls.filter(([key,,b])=>key==='GOGÌ HOUSE timber booth'&&b===item.b);
+  expect(booths.map(([, , ,u,,v])=>[u,v])).toEqual([[0,-.709],[0,.709]]);
+  expect(put.mock.calls.some(([key])=>/chair/.test(key))).toBe(false);
 });
 it('keeps the new booth rails and ceiling grid inside the existing envelopes',()=>{
   const a=new Atelier(), box=vi.spyOn(a,'box'), block=vi.spyOn(a,'block');
   gogiBoothBack(a);
-  expect(box).toHaveBeenCalledTimes(8);
+  expect(box).toHaveBeenCalledTimes(14);
   expect(box.mock.calls.every(([x,y,z,w,h,d])=>
     Math.abs(x)+w/2<=.903 && y+h/2<.986 && Math.abs(z)+d/2<=.282)).toBe(true);
   const {front,width,depth}=room.s, h=deck.y+diningCeiling;

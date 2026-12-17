@@ -1,4 +1,4 @@
-import { gogiCeilingGrid, gogiHouseUnit, gogiWall } from './gogiHouse';
+import { gogiCeilingGrid, gogiEave, gogiHouseUnit, gogiWall, gogiWindowLattice } from './gogiHouse';
 import { surfaceBrand } from './campaignArtwork';
 import { type Atelier, black, brass, Finish, glass, light, locate, paint, steel, veneer } from './atelier';
 import { menuCard } from './diningPrint';
@@ -50,8 +50,14 @@ export function restaurantHead(a: Atelier, d: Deck, s: Space, mill: Mill, st: Sc
     1.474,
   );
   if (!fine) return height;
+  if (s.id===gogiHouseUnit) {
+    gogiEave(a,b,w,y+diningCeiling-.043);
+    const u=Math.min(w*.278,4.16);
+    mill.print.sign(a,b,u,signY,-.167,Math.min(w*.251,3.08),.174,
+      'QUÁN THỊT NƯỚNG HÀN QUỐC',0xffedcd,3,1.18);
+  }
   const run = Math.floor(w / 0.253);
-  if (grill || use === 'sushi') {
+  if (s.id!==gogiHouseUnit && (grill || use === 'sushi')) {
     for (let j = 0; j < run; j++)
       a.block(
         b,
@@ -113,13 +119,18 @@ export function restaurantWindow(
     hot = s.id === 'L5-12';
   const base = hot ? 0.732 : grill ? 0.637 : 0.418;
   const frame = s.id===boteyoriUnit || s.id===tamonariUnit || s.id===gogiHouseUnit ? st.trim : noodle ? cedar : grill || hot ? ebon : st.trim;
-  a.block(b, 0, y + base * 0.5, 0, w, base, 0.164, st.cabinetry);
+  const gogi = s.id === gogiHouseUnit;
+  a.block(b, 0, y + base * 0.5, 0, w, base, 0.164, gogi ? st.lining : st.cabinetry);
   a.face(b, 0, y + (base + height) * 0.5, 0.024, w, height - base, glass(0x9ebfba, grill ? 0.128 : 0.103));
   const n = Math.max(2, Math.round(w / (grill ? 0.944 : 1.374)));
   for (let j = 0; j <= n; j++)
     a.block(b, w * (j / n - 0.5), y + (base + height) * 0.5, 0, 0.046, height - base, 0.126, frame);
   a.block(b, 0, y + base, 0, w, 0.058, 0.19, frame);
   if (!fine) return;
+  if (gogi) {
+    gogiWindowLattice(a,b,y,base,n);
+    return;
+  }
   const left = (b.x - s.front.x) * s.front.dx + (b.z - s.front.z) * s.front.dz < 0;
   const sign = left ? 1 : -1;
   a.block(b, 0, y + 0.081, -0.084, w, 0.129, 0.017, ebon);
@@ -136,10 +147,6 @@ export function restaurantWindow(
     else if (s.id===tamonariUnit && mill) tamonariCard(a,b,x,y+1.418,v-.068,.767,1.548,mill);
     else {
       menuCard(a,b,x,y+1.418,v-.068,.767,1.548,s.use);
-      if (mill && s.id===gogiHouseUnit) {
-        a.face(b,x,y+2.094,v-.071,.721,.148,st.fascia);
-        mill.print.sign(a,b,x,y+2.094,v-.074,.66,.10,surfaceBrand(s),0xffedcf,3,.34);
-      }
     }
     for (const k of [-1, 1]) a.block(b, x + k * 0.312, y + 1.409, -0.064, 0.026, 1.616, 0.106, frame);
   }

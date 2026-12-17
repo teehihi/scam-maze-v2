@@ -18,8 +18,8 @@ const grey = paint(0xb8ad9e, Finish.stone, .78);
 
 export function gogiHouseScheme(s: Scheme): Scheme {
   return {...s, fascia:paint(0x2e2721,Finish.slats,.61), lining:charcoal, ceiling:0x272726,
-    cabinetry:gogiTimber, top:paint(0xb4aea2,Finish.stone,.56), fabric:gogiCloth, trim:iron,
-    floor:paint(0x9a9287,Finish.stone,.62), backing:charcoal, end:grey, lamp};
+    cabinetry:gogiTimber, top:paint(0xa8a6a1,Finish.stone,.72), fabric:gogiCloth, trim:iron,
+    floor:paint(0x797672,Finish.stone,.89), backing:charcoal, end:grey, lamp};
 }
 
 // Black telescopic exhausts are aligned with existing table centers and never
@@ -78,8 +78,14 @@ export function gogiWall(a:Atelier,b:Bay,y:number,len:number) {
 export function gogiBoothBack(a: Atelier) {
   for (const x of [-.855, -.292, .292, .855])
     a.box(x,.743,.241,.058,.476,.064,gogiTimber);
-  for (const y of [.584,.679,.775])
-    a.box(0,y,.244,1.78,.088,.052,gogiTimber);
+  // Broad staggered boards with quiet grain contrast, not an open railing.
+  const cuts = [[-.88,-.42,.12,.88],[-.88,-.19,.50,.88],[-.88,-.59,.28,.88]];
+  for (const [i,y] of [.59,.69,.79].entries())
+    for(let j=0;j<3;j++){
+      const l=cuts[i][j], r=cuts[i][j+1];
+      a.box((l+r)/2,y,.244,r-l-.003,.097,.052,
+        veneer([0x995d31,0xb37844,0xad6c38,0xb9814c][(i*3+j)%4]));
+    }
   a.box(0,.936,.238,1.804,.081,.086,gogiTimber);
 }
 
@@ -95,10 +101,58 @@ export function gogiCeilingGrid(a: Atelier, b: Bay, width: number, depth: number
   for(let i=0;i<columns;i++)for(let j=0;j<rows;j++){
     const x=spanW*((i+.5)/columns-.5), z=.22+spanD*(j+.5)/rows;
     if((i+j)%3===1){
-      const w=Math.min(spanW/columns-.16,1.28), d=Math.min(spanD/rows-.16,1.17);
+      const w=Math.min(spanW/columns-.10,1.63), d=Math.min(spanD/rows-.10,1.41);
       a.block(b,x,h-.033,z,w,.049,d,grey);
     }
     a.block(b,x,h-.067,z,.167,.048,.167,iron);
     a.block(b,x,h-.093,z,.104,.012,.104,lamp);
+  }
+}
+
+// The exact-branch historical street-side photo shows a charcoal brick plinth
+// and black lattice (rather than a timber/glass storefront). Fit it inside the
+// already approved window bay and leave the door/corridor envelope alone.
+// https://www.tripadvisor.co.uk/Restaurant_Review-g293925-d14888124-Reviews-Gogi_House_Saigon_Centre-Ho_Chi_Minh_City.html
+export function gogiWindowLattice(a: Atelier, b: Bay, floor: number, sill: number, count: number) {
+  const h=.44, sw=b.width/count;
+  for(let j=0;j<count;j++) {
+    const cx=sw*(j+.5)-b.width/2, panel=sw-.081;
+    for(const k of [-1,1])
+      a.block(b,cx,floor+sill+h/2+k*h/2,-.046,panel,.028,.06,iron);
+    const pieces=Math.max(2,Math.round(panel/.22)), dx=panel/pieces;
+    for(let n=0;n<pieces;n++){
+      const x=cx-panel/2+n*dx;
+      for(const k of [-1,1]){
+        const bottom=floor+sill+.025, top=floor+sill+h-.025;
+        a.beam(locate(b,x,bottom+(k>0?0:top-bottom),-.044),
+          locate(b,x+dx,top-(k>0?0:top-bottom),-.044),.019,.021,iron);
+      }
+    }
+  }
+}
+
+const tray = steel(0x8e8b82,.52), dish = paint(0xd7cdbb,Finish.enamel,.45);
+export function gogiPlace(a: Atelier,b: Bay, m: number, k: number, top: number) {
+  const x=m*.397,z=k*.224;
+  a.block(b,x,top+.009,z,.212,.012,.147,tray);
+  a.round(...locate(b,x-m*.015,top+.020,z),.064,.016,dish,12);
+  for(const q of [-1,1])
+    a.beam(locate(b,x+m*.092+q*.008,top+.017,z-.055),
+      locate(b,x+m*.092+q*.008,top+.017,z+.057),.005,.006,tray);
+}
+
+// Original low tile-edge silhouette, inspired by the opening photo; remain
+// inside the original header projection and clear of the entry sightline.
+// https://znews.vn/asian-corner-goc-am-thuc-chau-a-tai-sai-gon-centre-post672091.html
+export function gogiEave(a: Atelier, b: Bay, width: number, y: number) {
+  const edge=steel(0x555259,.55), span=width-.08, count=Math.max(1,Math.round(span/.3)), pitch=span/count;
+  a.block(b,0,y-.037,-.172,span,.055,.134,iron);
+  for(let i=0;i<count;i++){
+    const u=(i+.5)*pitch-span/2;
+    for(let j=0;j<6;j++){
+      const x1=u+(j/6-.5)*pitch,x2=u+((j+1)/6-.5)*pitch;
+      const profile=(x:number)=>y+.057*Math.cos((x-u)*Math.PI/pitch);
+      a.beam(locate(b,x1,profile(x1),-.221),locate(b,x2,profile(x2),-.221),.039,.066,edge);
+    }
   }
 }

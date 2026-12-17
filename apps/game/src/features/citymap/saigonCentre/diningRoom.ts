@@ -1,4 +1,4 @@
-import { gogiBoothBack, gogiCloth, gogiExhaust, gogiHouseUnit, gogiTabletop, gogiTimber } from './gogiHouse';
+import { gogiBoothBack, gogiCloth, gogiExhaust, gogiHouseUnit, gogiPlace, gogiTabletop, gogiTimber } from './gogiHouse';
 import { dinerChair } from './chairPlan';
 import { sorinTableCloth, sorinUnit } from './sushiSorin';
 import { asanomoriCover, asanomoriGlobe, asanomoriUnit } from './asanomori';
@@ -209,16 +209,22 @@ function table(c: Joinery, i: Item) {
     0.32,
   );
   a.block(b, 0, top - 0.083, 0, 1.283, 0.045, 0.712, asanomori || boteyori || tamonari ? st.cabinetry : walnut);
-  if (booth) c.put(gogi ? 'GOGÌ HOUSE timber booth' : tamonari ? 'TAMONARI UDON moss booth' : boteyori ? 'BOTEYORI timber booth' : 'L5 booth ' + tone, (a) => wallSeat(a,tone,cover,wood,gogi), b, 0, floor, 0.709);
+  if (gogi) {
+    // Both bench backs stay inside the same table item envelope and use the
+    // existing opposed chair positions; never shift the table or centre aisle.
+    for(const k of [-1,1])
+      c.put('GOGÌ HOUSE timber booth',a=>wallSeat(a,tone,cover,wood,true),b,0,floor,k*.709,1,1,1,k===1?0:Math.PI);
+  } else if (booth) c.put(tamonari ? 'TAMONARI UDON moss booth' : boteyori ? 'BOTEYORI timber booth' : 'L5 booth ' + tone, (a) => wallSeat(a,tone,cover,wood), b, 0, floor, 0.709);
   for (const k of [-1, 1]) {
     for (const m of [-1, 1]) {
-      if (!(booth && k === 1)) {
+      if (!gogi && !(booth && k === 1)) {
         const { u, v, angle } = dinerChair(n, m, k);
         const sorin=s.id===sorinUnit;
-        c.put(gogi ? 'GOGÌ HOUSE timber chair' : tamonari ? 'TAMONARI UDON moss chair' : boteyori ? 'BOTEYORI leather chair' : sorin ? 'SUSHI SORIN coral chair' : 'L5 chair ' + tone,
+        c.put(tamonari ? 'TAMONARI UDON moss chair' : boteyori ? 'BOTEYORI leather chair' : sorin ? 'SUSHI SORIN coral chair' : 'L5 chair ' + tone,
           a => slingSeat(a,tone,cover??(sorin?sorinTableCloth:undefined),wood), b,u,floor,v,1,1,1,angle);
       }
-      if (asanomori) {
+      if (gogi) gogiPlace(a,b,m,k,top);
+      else if (asanomori) {
         const u=m*.398, v=k*.209;
         asanomoriCover(c,b,u,top,v,(n+(k>0?1:0)+(m>0?1:0))%3);
         if (k<0 && m>0 && n%3===0) meal(c,b,0,top,0,.014,0);
@@ -243,7 +249,7 @@ function table(c: Joinery, i: Item) {
         );
     }
   }
-  if (!asanomori && n % 3 === 2 && n % 4 !== 1) c.put('L5 iced tea 2', (a) => tumbler(a, 2), b, 0.396, top, 0.224);
+  if (!gogi && !asanomori && n % 3 === 2 && n % 4 !== 1) c.put('L5 iced tea 2', (a) => tumbler(a, 2), b, 0.396, top, 0.224);
   if (gogi) gogiTabletop(a,b,top,n);
   else if (boteyori) boteyoriTableTop(a,b,top);
   else if (grill || s.id === 'L5-12') {
