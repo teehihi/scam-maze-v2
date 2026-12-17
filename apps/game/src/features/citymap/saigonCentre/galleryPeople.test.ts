@@ -44,13 +44,13 @@ it('keeps waiting, conversation and walking positions off fixtures, stairs and e
           expect((Math.sin(p.yaw) * dx + Math.cos(p.yaw) * dz) / Math.hypot(dx, dz), id).toBeGreaterThan(0.78);
           continue;
         }
-        const end = p.endZ ?? p.z;
-        const count = Math.max(1, Math.ceil(Math.abs(end - p.z) / 0.065));
+        const [endX,endZ] = p.staffStop ?? [p.x,p.endZ ?? p.z];
+        const count = Math.max(1, Math.ceil(Math.hypot(endX-p.x,endZ-p.z) / 0.065));
         for (let k = 0; k <= count; k++) {
-          const z = p.z + ((end - p.z) * k) / count;
-          expect(m.canStand(d, p.x, z, d.y, 0.32, true), id).toBe(true);
+          const x = p.x + ((endX - p.x) * k) / count, z = p.z + ((endZ - p.z) * k) / count;
+          expect(m.canStand(d, x, z, d.y, 0.32, true), id).toBe(true);
           const other = places.filter((q) => q !== p);
-          expect(Math.min(...other.map((q) => Math.hypot(q.x - p.x, q.z - z))), id).toBeGreaterThan(0.78);
+          expect(Math.min(...other.map((q) => Math.hypot(q.x - x, q.z - z))), id).toBeGreaterThan(0.78);
         }
       }
       const scene = new T.Group(),
@@ -193,3 +193,52 @@ it('grounds the shipped rigs and frees joint accessories without retiring the fl
   shader.dispose();
   expect(disposals).toBe(1);
 }, 30000);
+
+it('keeps the GoGi host and server on their own short staff runs with an in-place greeting', async () => {
+  const d=LEVELS.find(level=>level.label==='L5')!;
+  const staff=galleryPlaces(d).filter(p=>p.role.startsWith('gogi-'));
+  expect(staff.map(p=>p.role).sort()).toEqual(['gogi-host','gogi-runner','gogi-server']);
+  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  loader.register(()=>({name:'staff-motion-measurement',loadMaterial:async()=>new T.MeshStandardMaterial()}));
+  for(const p of staff){
+    const bits=readFileSync('public/assets/testbus/ow/models/'+p.asset+'.optimized.glb');
+    const gltf=await loader.parseAsync(Uint8Array.from(bits).buffer,'');
+    expect(gltf.animations.map(a=>a.name)).toEqual(['idle','walk','welcome']);
+    expect(gltf.animations.every(a=>a.tracks.some(t=>t.name==='GoGiGround.position'))).toBe(true);
+    const actor=bindGuest(p,gltf.scene,gltf.animations,d);
+    try{
+      const initial=actor.root.position.clone();
+      const [ex,ez]=p.staffStop!;
+      const axis=new T.Vector2(ex-p.x,ez-p.z),span=axis.length();
+      axis.normalize();
+      let max=0;
+      for(let i=0;i<185;i++){
+        actor.tick(1/30,p.x-4,p.z-1,[]);
+        const rel=new T.Vector2(actor.root.position.x-p.x,actor.root.position.z-p.z);
+        expect(Math.abs(rel.x*axis.y-rel.y*axis.x)).toBeLessThan(.002);
+        expect(rel.dot(axis)).toBeGreaterThanOrEqual(-.002);
+        expect(rel.dot(axis)).toBeLessThan(span+.002);
+        max=Math.max(max,rel.dot(axis));
+        if(i%24===0){
+          actor.root.updateMatrixWorld(true);
+          const low=new T.Box3().setFromObject(gltf.scene,true).min.y-d.y;
+          expect(Math.abs(low),p.role+" frame "+i).toBeLessThan(.022);
+        }
+      }
+      expect(max).toBeGreaterThan(span*.92);
+      expect(initial.y).toBe(d.y);
+      if(p.role==='gogi-host'){
+        const position=actor.root.position.clone();
+        const chest=gltf.scene.getObjectByName('spine_01')!;
+        const neutral=chest.quaternion.clone();
+        let lean=0;
+        for(let i=0;i<31;i++){
+          actor.tick(1/30,position.x+2*Math.sin(p.yaw),position.z+2*Math.cos(p.yaw),[]);
+          lean=Math.max(lean,chest.quaternion.angleTo(neutral));
+          expect(actor.root.position.distanceTo(position)).toBeLessThan(.001);
+        }
+        expect(lean).toBeGreaterThan(.11);
+      }
+    }finally{actor.dispose();}
+  }
+});

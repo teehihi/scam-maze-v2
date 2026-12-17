@@ -181,18 +181,23 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
       o.boundingSphere = new T.Sphere(o.worldToLocal(p), 1.21 / o.getWorldScale(new T.Vector3()).x);
     }
   });
-  let current: T.AnimationAction | undefined,
-    time = 0;
-  function play(name: string) {
+  const staff = role === 'gogi-host' || role === 'gogi-server' || role === 'gogi-runner';
+  const shoes:T.SkinnedMesh[]=[];
+  if(staff)model.traverse(o=>{if(o instanceof T.SkinnedMesh&&/^Asset_shoes/.test(o.name))shoes.push(o);});
+  const shoeBounds=new T.Box3(),shoeVertex=new T.Vector3(),baseY=model.position.y;
+  let current: T.AnimationAction | undefined,time=0,blendFloor=0;
+  function play(name: string, speed = 1) {
     const clip = clips.find((c) => c.name.toLowerCase() === name);
     if (!clip) return;
     const action = mixer.clipAction(clip);
-    if (current === action) return;
-    if (current) current.fadeOut(0.25);
-    action
-      .reset()
-      .fadeIn(current ? 0.25 : 0)
-      .play();
+    if (current === action) { action.setEffectiveTimeScale(speed);return; }
+    if (current) {current.fadeOut(0.25);if(staff)blendFloor=.26;}
+    action.reset().setEffectiveTimeScale(speed);
+    if (name === 'welcome') {
+      action.setLoop(T.LoopOnce,1);
+      action.clampWhenFinished=true;
+    }
+    action.fadeIn(current ? 0.25 : 0).play();
     current = action;
   }
   const service = [
@@ -206,13 +211,58 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
   const end = place.endZ ?? -4.5;
   let destination = end,
     wait = 0;
+  let atEnd = false, staffWait = role === 'gogi-host' ? 2.75 : role === 'gogi-runner' ? 1.9 : 1.2;
+  let greeting = 0, welcomeAgain = 0, guestWasNear = false;
+  const easeYaw = (target:number,dt:number) => {
+    const delta=target-root.rotation.y;
+    const shortest=Math.atan2(Math.sin(delta),Math.cos(delta));
+    root.rotation.y+=T.MathUtils.clamp(shortest,-dt*5.1,dt*5.1);
+  };
+  function staffTick(dt:number,px:number,pz:number) {
+    const vx=px-root.position.x,vz=pz-root.position.z;
+    const look=Math.atan2(vx,vz), relative=look-yaw;
+    const near=role==='gogi-host' && vx*vx+vz*vz<3.15**2 && Math.cos(relative)>.42;
+    welcomeAgain=Math.max(0,welcomeAgain-dt);
+    if (near&&!guestWasNear&&welcomeAgain===0) {
+      greeting=1.28;welcomeAgain=7.4;
+      // Finish the turn before taking the next staff-only crossing.
+      staffWait=Math.max(staffWait,2.4);
+    }
+    guestWasNear=near;
+    if (greeting>0) {
+      greeting=Math.max(0,greeting-dt);
+      easeYaw(yaw+T.MathUtils.clamp(Math.atan2(Math.sin(relative),Math.cos(relative)),-.46,.46),dt);
+      play('welcome');return;
+    }
+    staffWait=Math.max(0,staffWait-dt);
+    if (staffWait>0 || !place.staffStop) {
+      easeYaw(yaw,dt);play('idle');return;
+    }
+    const target=atEnd ? [x,z] : place.staffStop;
+    const dx=target[0]-root.position.x,dz=target[1]-root.position.z;
+    const length=Math.hypot(dx,dz);
+    if(length<.002){
+      atEnd=!atEnd;staffWait=role==='gogi-host'?4.8:2.2;
+      play('idle');return;
+    }
+    const angle=Math.atan2(dx,dz);
+    easeYaw(angle,dt);
+    if (Math.cos(angle-root.rotation.y)<.91) {play('idle');return;}
+    const speed=role==='gogi-host'?.84:.98;
+    const step=Math.min(length,dt*speed);
+    const nextX=root.position.x+step*dx/length,nextZ=root.position.z+step*dz/length;
+    if (Math.hypot(px-nextX,pz-nextZ)<.71 && vx*dx+vz*dz>0) {play('idle');return;}
+    root.position.x=nextX;root.position.z=nextZ;
+    play('walk',speed/(1.359*height/1.7));
+  }
   function tick(dt: number, px: number, pz: number, walls: Bay[]) {
     const dist = Math.hypot(root.position.x - px, root.position.z - pz);
     root.visible = dist < 22 && (role === 'walk' || !screened(walls, px, pz, root.position.x, root.position.z));
 
     if (!root.visible) return;
     time += dt;
-    if (role === 'walk') {
+    if (staff) staffTick(dt,px,pz);
+    else if (role === 'walk') {
       const dz = destination - root.position.z,
         step = Math.sign(dz) * Math.min(Math.abs(dz), dt * 1.19);
       const clear =
@@ -238,6 +288,26 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     pose?.(time);
     gesture?.tick(time, dt, px - x, pz - z);
     mixer.update(dt);
+    if(staff){
+      model.position.y=baseY;
+      // Clip height is baked offline. Only a short crossfade can lift both
+      // feet: ground the blended pose from the actual skinned shoe soles.
+      if(blendFloor>0&&shoes.length){
+        root.updateMatrixWorld(true);
+        let low=Infinity;
+        for(const shoe of shoes){
+          shoeBounds.makeEmpty();
+          const vertices=shoe.geometry.attributes.position.count;
+          for(let j=0;j<vertices;j+=2){
+            shoe.getVertexPosition(j,shoeVertex).applyMatrix4(shoe.matrixWorld);
+            shoeBounds.expandByPoint(shoeVertex);
+          }
+          low=Math.min(low,shoeBounds.min.y);
+        }
+        model.position.y+=T.MathUtils.clamp(d.y-low,-.073,.073);
+        blendFloor=Math.max(0,blendFloor-dt);
+      }
+    }
   }
   return {
     root,

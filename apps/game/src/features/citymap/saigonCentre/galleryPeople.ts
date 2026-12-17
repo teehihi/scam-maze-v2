@@ -2,6 +2,7 @@ import { yawOf } from './atelier';
 import { alcoveChair, barChair, dinerChair, teaChair, type ChairSite } from './chairPlan';
 import { floorPlan, type Item } from './fit';
 import { point } from './geometry';
+import { gogiHouseUnit } from './gogiPlan';
 import type { Deck } from './plan';
 
 type Job = 'attend' | 'browse' | 'reader' | 'cook' | 'bar' | 'talk' | 'chat' | 'walk' | 'queue';
@@ -11,10 +12,11 @@ export type Place = {
   z: number;
   yaw: number;
   height: number;
-  role: Job | 'service' | 'seat';
+  role: Job | 'service' | 'seat' | 'gogi-host' | 'gogi-server' | 'gogi-runner';
   seatHeight?: number;
   barSeat?: number;
   endZ?: number;
+  staffStop?: readonly [number, number];
 };
 type Mark = [asset: string, job: Job, x: number, z: number, yaw: number, height: number, endZ?: number];
 // Coordinates in the architecture's local frame. The moving runs occupy
@@ -123,6 +125,19 @@ export function galleryPlaces(d: Deck): Place[] {
     seat('yoshida', 1.717, tea, teaChair(4, 0, 1, tea.b.width));
     seat('linh', 1.609, tea, teaChair(4, 0, -1, tea.b.width));
   } else {
+    const grill = floorPlan(d).rooms.find(({s}) => s.id === gogiHouseUnit)!.s;
+    // Short staff-only runs. The first is behind the till, the second
+    // between the pass and prep counter; neither crosses a public aisle.
+    const out = Math.atan2(grill.front.dz, -grill.front.dx);
+    for (const [job,height,u,v,to] of [
+      ['host',1.746,1.65,1.425,2.62],
+      ['runner',1.722,-.44,9.11,.58],
+      ['server',1.658,4.11,12.13,5.54],
+    ] as const) {
+      const [x,z] = point(grill.front,u,v);
+      places.push({ asset:'npc-gogi-'+job, role:`gogi-${job}`,
+        x,z,yaw:out,height,staffStop:point(grill.front,to,v) });
+    }
     const counter = floorPlan(d)
       .rooms.find((r) => r.s.id === 'L5-14')!
       .items.find((i) => i.kind === 'counter')!;

@@ -105,7 +105,8 @@ function apron(a: Atelier, h: number, top: T.Vector3, waist: T.Vector3, chef: bo
 // Retire their private geometry before disposing of the GLB textures.
 export function standingPose(model: T.Group, p: Place, studio?: Studio) {
   const role = p.role;
-  if (role === 'walk' || role === 'service' || role === 'queue' || role === 'seat') return;
+  if (role === 'walk' || role === 'service' || role === 'queue' || role === 'seat' ||
+      role === 'gogi-host' || role === 'gogi-server' || role === 'gogi-runner') return;
   const rig = humanRig(model);
   const read = role === 'reader',
     counter = role === 'attend' || role === 'bar' || role === 'cook';
