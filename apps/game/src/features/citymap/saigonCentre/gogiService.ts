@@ -5,9 +5,9 @@ import { gogiCheckout } from './gogiCheckout';
 import type { Item } from './fit';
 import { form } from './forms';
 import type { Bay } from './geometry';
-import { gogiCabinet, gogiCloth, gogiOlive, gogiTimber } from './gogiHouse';
+import { gogiCabinet, gogiCloth, gogiDiningOak, gogiOlive, gogiTimber } from './gogiHouse';
 
-const slate = paint(0x29282a, Finish.granite, .31);
+const slate = paint(0x484544, Finish.gogiHonedSlate, .76);
 const tillTop = paint(slate.rgb, Finish.gogiHoned, .59);
 const tillFront = paint(gogiCabinet.rgb, Finish.gogiPanel, .81);
 const frame = paint(0x191c21, Finish.enamel, .42);
@@ -156,9 +156,9 @@ function runner({ a, y }: Joinery, { b, depth: d }: Item) {
     a.block(b, u, y + .527, 0, .022, .682, d - .13, gogiTimber);
   }
   a.block(b, 0, y + .52, d / 2 - .06, w - .14, .697, .032, frame);
-  a.block(b, .111, y + .527, 0, .03, .682, d - .113, gogiTimber);
+  a.block(b, .111, y + .527, 0, .03, .682, d - .113, gogiDiningOak);
   for (const h of [.17, .496, .864]) {
-    a.block(b, 0, y + h, 0, w - .099, .04, d - .065, gogiTimber);
+    a.block(b, 0, y + h, 0, w - .099, .04, d - .065, gogiDiningOak);
     a.block(b, 0, y + h + .022, 0, w - .113, .008, d - .076, slate);
   }
   for (const k of [-1, 1])
@@ -172,7 +172,7 @@ function runner({ a, y }: Joinery, { b, depth: d }: Item) {
   condiments(a, b, .557, y + .89, .096);
   dishes(a, b, -.23, y + .89, .087, 4);
   dishes(a, b, -.48, y + .89, .027, 6);
-  a.block(b, .158, y + .966, -.058, .252, .151, .166, frame);
+  a.block(b, .158, y + .966, -.058, .252, .151, .166, paint(0x30302f, Finish.gogiPanel, .79));
   a.block(b, .158, y + 1.045, -.058, .15, .009, .021, silver);
   a.block(b, .158, y + 1.075, -.058, .107, .054, .007, chalk);
 }

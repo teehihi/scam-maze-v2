@@ -548,6 +548,18 @@ void main(){
     ao*=1.-.36*joint;
     micro=(grit.gb-.5)*.61;
     bump=.032;
+  }else if(kind==62){
+    // Honed stone at the GoGi service stations: a soft layered mineral
+    // body and small tonal grains, without isolated shiny white flecks.
+    vec2 cut=mat2(.91,-.414,.414,.91)*st;
+    vec4 strata=texture2D(uNoise,cut*vec2(.61,2.55));
+    vec4 grit=texture2D(uNoise,cut*vec2(2.96,4.7));
+    float seams=smoothstep(.58,.72,strata.r)*(.45+.55*grain.r);
+    float stone=1.+.23*(strata.a-.45)+.19*(grain.r-.45)+.14*(grit.a-.5)-.106*seams;
+    rgb*=stone;
+    rough=clamp(rough+.122*(grit.r-.5)+.084*(strata.r-.5),.69,.86);
+    micro=(grit.gb-.5)*.24;
+    bump=.017;
   }else if(kind>=56&&kind<=59){
     if(uGoGiFurnitureReady>.5){
       // Bottom row quartz/oak, top row wool/hide. Keep derivatives from the
@@ -563,6 +575,13 @@ void main(){
       // Keep the small matching welt a shade deeper than actual cloth.
       if(kind==58)rgb*=smoothstep(.68,.89,vFx.y)*.19+.81;
       rough=finish.r;
+      if(kind==59){
+        // Preserve the dark upholstery and its pores; the rubbed matte
+        // surface takes a soft edge light rather than a clear-coat streak.
+        float edge=pow(1.-sat(dot(N,V)),2.7);
+        rough=clamp(.48*rough+.49,.69,.91);
+        rgb=rgb*(.91+.15*finish.g)+sqrt(rgb)*edge*.033;
+      }
       ao*=mix(.75,1.,finish.g);
       if(kind==58)rgb+=sqrt(rgb)*.052*pow(1.-sat(dot(N,V)),2.8);
     }
@@ -808,7 +827,13 @@ void main(){
     vec3 diffuse=mix(vec3(.159,.137,.117),vec3(.39,.399,.385),smoothstep(-.17,.81,ray.y));
     float tube=exp(-pow((ray.z+.19)/(.26+.56*rough),2.))*smoothstep(.25,.87,ray.y);
     float strength=kind==56?.44:kind==57?.24:kind==58?.07:.19;
-    env=mix(diffuse+vec3(.91,.85,.71)*tube*strength,min(env,vec3(1.57)),.39);
+    env=mix(diffuse+vec3(.91,.85,.71)*tube*(kind==59?.055:strength),
+      min(env,vec3(kind==59?.62:1.57)),kind==59?.14:.39);
+  }
+  if(kind==62){
+    float soft=pow(sat(dot(ray,normalize(vec3(-.32,.84,.43)))),3.);
+    vec3 room=vec3(.119,.109,.103)+soft*vec3(.30,.266,.221);
+    env=mix(room,min(env,vec3(.58)),.14);
   }
   if(kind==54||kind==55){
     // Reflected room: a cool dark ceiling, warm quartz bounce, and two
