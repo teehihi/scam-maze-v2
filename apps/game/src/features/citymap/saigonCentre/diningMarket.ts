@@ -1,3 +1,4 @@
+import { surfaceBrand } from './campaignArtwork';
 import { fineStock } from './fineDetails';
 import {
   Atelier,
@@ -87,9 +88,9 @@ export function marketFront(a: Atelier, d: Deck, s: Space, mill: Mill, fine: boo
       mill.print.suppliedSign(s.id,a,end,0,bottom+.176,0,Math.min(run*.79/3,.26));
     } else {
       if (!(gelora && mill.print.suppliedSign(s.id, a, b, 0, bottom + .18, v, .305, k < 0)))
-        mill.print.sign(a, b, 0, bottom + .178, v, w * .51, .273, s.id==='L5-17' ? 'BÁNH NGỌT' : s.name, 0xfff4d6, 3, 1.35, k < 0);
+        mill.print.sign(a, b, 0, bottom + .178, v, w * .51, .273, s.id==='L5-17' ? 'BÁNH NGỌT' : surfaceBrand(s), 0xfff4d6, 3, 1.35, k < 0);
       if (!(gelora && mill.print.suppliedSign(s.id, a, end, 0, bottom + .18, 0, .305)))
-        mill.print.sign(a, end, 0, bottom + .176, 0, run * .8, .203, s.id==='L5-17' ? 'BÁNH' : s.name, 0xfff3e6, 3, 1.75);
+        mill.print.sign(a, end, 0, bottom + .176, 0, run * .8, .203, s.id==='L5-17' ? 'BÁNH' : surfaceBrand(s), 0xfff3e6, 3, 1.75);
     }
     for (const x of [-0.364, 0.364]) {
       const u = x * span;

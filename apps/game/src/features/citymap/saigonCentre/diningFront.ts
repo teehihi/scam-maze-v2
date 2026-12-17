@@ -1,3 +1,4 @@
+import { surfaceBrand } from './campaignArtwork';
 import { type Atelier, black, brass, Finish, glass, light, locate, paint, steel, veneer } from './atelier';
 import { menuCard } from './diningPrint';
 import { sorinUnit, sorinWindowMenu } from './sushiSorin';
@@ -42,7 +43,7 @@ export function restaurantHead(a: Atelier, d: Deck, s: Space, mill: Mill, st: Sc
     -0.168,
     Math.min(w * 0.616, 5.37),
     Math.min(cap * 0.73, 0.512),
-    s.id==='L5-23' && mill.print.hasSuppliedSign(s.id) ? 'SUSHI' : s.name,
+    s.id==='L5-23' && mill.print.hasSuppliedSign(s.id) ? 'SUSHI' : surfaceBrand(s),
     0xffefcb,
     st.style,
     1.474,

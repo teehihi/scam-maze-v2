@@ -1,3 +1,4 @@
+import { surfaceBrand, tenantCampaign } from './campaignArtwork';
 import { isLastSportBay } from './lastSportBays';
 import { isQuietCorner } from './quietCorners';
 import { isFineDetails } from './fineDetails';
@@ -268,7 +269,7 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
       a.block(b, 0, y + h - 0.15, -0.043, w - 0.07, 0.026, 0.042, warm);
     } else {
       a.block(b, 0, y + lh + cap * 0.5, -0.083, 1.53, 1.42, 0.2, red);
-      mill.print.sign(a, b, 0, y + lh + cap * 0.5, -0.192, 1.39, 0.531, s.name, 0xfffef2, 3, 1.9);
+      mill.print.sign(a, b, 0, y + lh + cap * 0.5, -0.192, 1.39, 0.531, surfaceBrand(s), 0xfffef2, 3, 1.9);
     }
   } else if (s.id === 'L1-08') {
     // Raised ivory artwork on the existing charcoal retail header.
@@ -364,7 +365,7 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
       -0.041,
       Math.min(w * 0.83, 6.78),
       height,
-      upperPerformance ? s.displayName ?? s.name : s.id===pearlSteepUnit ? pearlSteepName : s.id === sunwinkUnit ? s.displayName ?? s.name : s.name,
+      s.id === pearlSteepUnit ? pearlSteepName : surfaceBrand(s),
       st.logo,
       st.style,
       st.logo < 0x777777 ? 0.07 : 1.29,
@@ -429,9 +430,6 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   return lh;
 }
 
-// Only these seven existing gallery-side lease plates carry renamed public tenants.
-const publicGalleryPlates = new Set(['L1-03', 'L1-04', 'L1-08', 'L1-09', 'L3-36', 'L3-37', 'L5-23']);
-
 function galleryWindow(
   a: Atelier,
   wall: Bay,
@@ -472,7 +470,7 @@ function galleryWindow(
       -0.116,
       Math.min(4.91, (span * 0.76) / panels),
       Math.min(cap * 0.58, 0.646),
-      publicGalleryPlates.has(s.id) ? s.displayName ?? s.name : s.name,
+      surfaceBrand(s),
       st.logo,
       st.style,
       st.logo < 0x777777 ? 0.084 : 1.31,
@@ -627,8 +625,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       sign * 0.134,
       span - 0.16,
       0.322,
-      s.name,
-      st.logo,
+      surfaceBrand(s),      st.logo,
       st.style,
       st.logo < 0x777777 ? 0.07 : 1.32,
       sign > 0,
@@ -689,9 +686,9 @@ function streetWindow(a: Atelier, s: Space, st: Scheme, d: Deck, mill: Mill, fin
   for (let i = 0; i < n; i++) {
     const u = ((i - (n - 1) / 2) * span) / 3.2;
     a.block(outside, u, y + 1.95, -0.063, 1.61, 3.17, 0.09, blackOut);
-    mill.print.poster(a, outside, u, y + 1.95, -0.11, 1.51, 3.06, (st.print + i) % 8);
+    mill.print.poster(a, outside, u, y + 1.95, -0.11, 1.51, 3.06, (st.print + i) % 8, false, false, tenantCampaign(s));
   }
-  mill.print.sign(a, outside, 0, y + 3.904, -0.098, w - 0.7, 0.537, s.name, st.logo, st.style, 1.5);
+  mill.print.sign(a, outside, 0, y + 3.904, -0.098, w - 0.7, 0.537, surfaceBrand(s), st.logo, st.style, 1.5);
 }
 
 function shopLights(a: Atelier, d: Deck, b: Bay, depth: number, st: Scheme, food: boolean, metal: Skin) {
@@ -838,7 +835,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
         else if (s.id === 'L1-14') mill.print.joMelon(a,sign,0,y+2.665,-0.048,.28);
         else if (s.id === 'L2-17') mill.print.lacrocsMark(a,sign,0,y+2.665,-0.048,.29);
         else if (s.id === 'L1-15') mill.print.bossy(a,sign,0,y+2.665,-0.048,.19);
-        else mill.print.sign(a, sign, 0, y + 2.665, -0.048, 0.692, 0.367, s.id === sunwinkUnit ? 'SW' : s.name.slice(0, 2), st.logo, st.style, 1.37);
+        else mill.print.sign(a, sign, 0, y + 2.665, -0.048, 0.692, 0.367, s.id === sunwinkUnit ? 'SW' : surfaceBrand(s).slice(0, 2), st.logo, st.style, 1.37);
       }
     }
   }

@@ -1,3 +1,4 @@
+import { surfaceBrand } from './campaignArtwork';
 import {
   Atelier,
   axis,
@@ -257,7 +258,7 @@ function kitchen(c: Joinery, i: Item) {
     const x = k * 2.777;
     a.block(b, x, y + 1.648, 0.369, 1.123, 2.236, 0.044, shadow);
     a.block(b, x, y + 1.861, 0.324, 1.038, 1.777, 0.035, depth);
-    c.mill.print.sign(a, b, x, y + 1.92, 0.302, 0.803, 0.234, c.s.name, 0xe8d9c0, 1, 0.14);
+    c.mill.print.sign(a, b, x, y + 1.92, 0.302, 0.803, 0.234, surfaceBrand(c.s), 0xe8d9c0, 1, 0.14);
   }
   for (let j = 0; j < 2; j++) {
     const x = -6.04;

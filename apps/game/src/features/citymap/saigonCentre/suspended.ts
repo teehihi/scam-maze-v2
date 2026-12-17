@@ -1,3 +1,4 @@
+import { featureCampaign } from './campaignArtwork';
 import { Atelier, axis, brass, light, locate, nickel, steel } from './atelier';
 import { point, sides } from './geometry';
 import { ATRIUM, ROOF } from './plan';
@@ -36,7 +37,7 @@ export function suspendedDisplay(a:Atelier,mill:Mill){
     for(const s of [-1,1]){
       a.tube(locate(flag,s*w*.45,top,0),locate(flag,s*w*.45,ROOF-.2,0),.009,0x48423b,6);
       a.block(flag,0,s<0?top:bottom,0,w+.15,.076,.11,steel(0x6e6c66));
-      mill.print.poster(a,flag,0,(top+bottom)/2,s*.025,w,top-bottom,design,s>0);
+      mill.print.poster(a,flag,0,(top+bottom)/2,s*.025,w,top-bottom,design,s>0,false,design === 1 ? featureCampaign('L1-04', 'watch') : featureCampaign('L1-41', 'cosmetics'));
     }
   }
   // Folded wire forms inspired by the temporary opening installation.

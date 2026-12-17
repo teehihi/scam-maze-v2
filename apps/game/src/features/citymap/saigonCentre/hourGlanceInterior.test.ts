@@ -43,14 +43,17 @@ it('replaces exactly the three owned watch-column posters and checkout card whil
     expect(prior.hourGlancePoster).not.toHaveBeenCalled();
     expect(prior.poster).toHaveBeenCalledTimes(1);
     const position=print.hourGlancePoster.mock.calls[0];
-    expect(prior.poster.mock.calls[0]).toEqual([...position,1]);
+    expect(prior.poster.mock.calls[0]).toEqual([...position,1,false,false,{title:'MÉRIDIEN',use:'watch'}]);
   }
   expect(modified).toEqual([1,2,3,9]);
 });
 
-it('retains the existing atrium watch-banner atlas reference strictly outside the tenant patch',()=>{
+it('retains the five atrium frames with exact contemporary mall campaigns',()=>{
   const print=mockPrint(), mill={print} as unknown as Mill;
   galleryPanels(new Atelier(),mill);
   expect(print.hourGlancePoster).not.toHaveBeenCalled();
-  expect(print.poster.mock.calls.map(args=>args[7])).toEqual([1,6,0,7,5]);
+  expect(print.poster.mock.calls.map(args=>args[10])).toEqual([
+    {title:'XERVOIX',use:'perfume'}, {title:'ELIXELLE',use:'cosmetics'}, {title:'COUCH',use:'bags'},
+    {title:'THE HOUR GLANCE',use:'watch'}, {title:'LỘC THỊNH',use:'jewels'},
+  ]);
 });

@@ -1,4 +1,4 @@
-import { leLoiBeautySign } from './tenantIdentity';
+import { featureCampaign, surfaceBrand, tenantCampaign } from './campaignArtwork';
 import { Atelier, axis, brass, black, Finish, light, locate, paint, steel, veneer, type Skin } from './atelier';
 import { carryOn } from './clothing';
 import { arc, form } from './forms';
@@ -194,7 +194,7 @@ export function leLoiWindow(a: Atelier, s: Space, b: Bay, mill: Mill, fine: bool
     }
     if (hero && watches) {
       if (s.id === 'L1-04') mill.print.hourGlancePoster(a, bay, 0, y + 2.08, -0.147, pitch - 0.25, 2.73);
-      else mill.print.poster(a, bay, 0, y + 2.08, -0.147, pitch - 0.25, 2.73, 1);
+      else mill.print.poster(a, bay, 0, y + 2.08, -0.147, pitch - 0.25, 2.73, 1, false, false, tenantCampaign(s));
       continue;
     }
     a.block(
@@ -225,7 +225,7 @@ export function leLoiWindow(a: Atelier, s: Space, b: Bay, mill: Mill, fine: bool
           dial(a, bay, x, center + h, -0.242, j ? 0.099 : 0.161, j === 0);
         }
         if (s.id === 'L1-04') mill.print.suppliedSign(s.id, a, bay, 0, y + 2.677, -0.129, Math.min(0.237, (pitch - 0.28) / 3));
-        else mill.print.sign(a, bay, 0, y + 2.677, -0.129, pitch - 0.28, 0.237, s.name, 0xffe3a7, 1, 0.49);
+        else mill.print.sign(a, bay, 0, y + 2.677, -0.129, pitch - 0.28, 0.237, surfaceBrand(s), 0xffe3a7, 1, 0.49);
       }
     } else {
       const levels = hero ? 1 : 3;
@@ -248,7 +248,7 @@ export function leLoiWindow(a: Atelier, s: Space, b: Bay, mill: Mill, fine: bool
           mill.print.vuituoiWord(a,bay,0,titleY,titleV,Math.min(.15,width*38/328));
         } else if (!(streetFashion && mill.print.suppliedSign(s.id,a,bay,0,titleY,titleV,Math.min(.32,width/3)))) {
           mill.print.sign(a,bay,0,titleY,titleV,width,.32,
-            streetFashion || leLoiBeautySign(s.id) ? s.displayName ?? s.name : s.name,0x261d1e,1,.11);
+            surfaceBrand(s),0x261d1e,1,.11);
         }
       }
     }
@@ -319,12 +319,14 @@ export function galleryPanels(a: Atelier, mill: Mill) {
       }
       mill.print.sign(a, b, 0, y + 1.448, -0.061, 4.14, 0.578, 'SAIGON CENTRE', 0xffe7b8, 1, 1.37);
     } else if (i === 14 || i === 12) {
-      const prints = i === 14 ? [0, 7, 5] : [1, 6];
+      const prints = i === 14
+        ? [featureCampaign('L1-08', 'bags'), featureCampaign('L1-04', 'watch'), featureCampaign('L1-22', 'jewels')]
+        : [featureCampaign('L1-06', 'perfume'), featureCampaign('L1-07', 'cosmetics')];
       for (const [j, art] of prints.entries()) {
         const x = ((j - (prints.length - 1) / 2) * w) / prints.length;
         a.block(b, x, y + 2.221, -0.029, 1.714, 3.297, 0.031, walnut);
         a.block(b, x, y + 2.221, -0.052, 1.499, 3.143, 0.023, edge);
-        mill.print.poster(a, b, x, y + 2.221, -0.067, 1.44, 3.092, art);
+        mill.print.poster(a, b, x, y + 2.221, -0.067, 1.44, 3.092, j, false, false, art);
         for (const k of [-1, 1]) a.block(b, x + k * 0.829, y + 2.221, -0.052, 0.023, 3.28, 0.053, champagne);
       }
     }

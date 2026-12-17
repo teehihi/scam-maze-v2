@@ -1,3 +1,4 @@
+import { mallCampaign } from './campaignArtwork';
 import * as T from 'three';
 import { Atelier, axis, black, brass, Finish, glass, light, locate, nickel, paint, place, steel, yawOf, type Skin } from './atelier';
 import { panel, point, side } from './geometry';
@@ -125,7 +126,7 @@ export function truss(a:Atelier,f:Flight,mill:Mill) {
     }
     const b=side(point(bank,-half-.09,BANK_HALF+.055),point(bank,-half-.09,BANK_HALF-.095));
     a.block(b,0,deck.y+1.78,0,.58,3.56,.177,black);
-    mill.print.poster(a,b,0,deck.y+2.3,-.093,.513,1.217,deck.index,true,true);
+    mill.print.poster(a,b,0,deck.y+2.3,-.093,.513,1.217,deck.index,true,true,mallCampaign);
   }
 }
 

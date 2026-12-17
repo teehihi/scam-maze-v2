@@ -1,3 +1,4 @@
+import { surfaceBrand, tenantCampaign } from './campaignArtwork';
 import { isLastSportBay, lastSportMark, lastSportStock } from './lastSportBays';
 import { isQuietCorner, quietMark, quietStock } from './quietCorners';
 import { isFineDetails, fineMark, fineStock } from './fineDetails';
@@ -287,7 +288,7 @@ export function cashDesk(c: Joinery, i: Item) {
         kenzooCampaign(a,b,u,y+1.165,-.175,.215,.312,c.mill);
       else if (id === charlesNeatUnit && i.number === 13)
         charlesNeatCampaign(c, b, u, y + 1.165, -0.175, 0.215, 0.312);
-      else c.mill.print.poster(a, b, u, y + 1.165, -0.175, 0.215, 0.312, st.print);
+      else c.mill.print.poster(a, b, u, y + 1.165, -0.175, 0.215, 0.312, st.print, false, false, tenantCampaign(c.s));
     }
   }
 }
@@ -616,7 +617,7 @@ function propsWall(c: Joinery, item: Item) {
         c.mill.print.hourGlancePoster(a,p,0,y+h*.55,.109,pw-.052,h-.765);
       } else if (s.id === charlesNeatUnit && charlesNeatPanels.has(i)) {
         charlesNeatCampaign(c, p, 0, y + h * 0.55, 0.109, pw - 0.052, h - 0.765);
-      } else c.mill.print.poster(a, p, 0, y + h * 0.55, 0.109, pw - 0.052, h - 0.765, st.print);
+      } else c.mill.print.poster(a, p, 0, y + h * 0.55, 0.109, pw - 0.052, h - 0.765, st.print, false, false, tenantCampaign(s));
       continue;
     }
     if (fill) {
@@ -730,7 +731,7 @@ function showcase(c: Joinery, item: Item) {
         const z=d*.318;
         a.face(b,x,y+1.68,z,width,2.37,st.lining);
         b1AtelierSign(c,s.id,b,x,y+1.69,z-.003,width*.88,.40);
-      } else c.mill.print.poster(a, b, x, y + 1.68, d * 0.318, width, 2.37, st.print);
+      } else c.mill.print.poster(a, b, x, y + 1.68, d * 0.318, width, 2.37, st.print, false, false, tenantCampaign(s));
     } else if (s.use === 'shoes') {
       for (let j = 0; j < 4; j++) {
         const level = y + 0.491 + j * 0.482;
@@ -752,7 +753,7 @@ function showcase(c: Joinery, item: Item) {
 function beautyCampaign(c: Joinery, b: Bay, u: number, y: number, v: number, w: number, h: number, inside = false) {
   if (c.s.id === fairwayUnit) return fairwayBackdrop(c,b,u,y,v,w,h,inside);
   if (c.s.id !== 'B1-12') {
-    c.mill.print.poster(c.a, b, u, y, v, w, h, c.st.print, inside);
+    c.mill.print.poster(c.a, b, u, y, v, w, h, c.st.print, inside, false, tenantCampaign(c.s));
     return;
   }
   const offset = inside ? 0.002 : -0.002;
@@ -973,7 +974,7 @@ function displayIsland(c: Joinery, item: Item) {
   }
   else if (w > 1 && s.form === 'island') {
     if (!((s.id==='B1-12' || leLoiBeautySign(s.id)) && c.mill.print.suppliedSign(s.id,a,b,0,y+h*.5,-d/2+.031,Math.min(.218,w*.23))))
-    c.mill.print.sign(a, b, 0, y + h * 0.5, -d / 2 + 0.031, w * 0.78, 0.198, s.name, 0xfff5df, st.style, 0.75);
+    c.mill.print.sign(a, b, 0, y + h * 0.5, -d / 2 + 0.031, w * 0.78, 0.198, surfaceBrand(s), 0xfff5df, st.style, 0.75);
   }
 }
 function runway(c: Joinery, i: Item) {
