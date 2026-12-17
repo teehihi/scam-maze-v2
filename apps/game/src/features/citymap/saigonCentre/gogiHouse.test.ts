@@ -1,7 +1,7 @@
 import { Box3, Group, Mesh, ShaderMaterial } from 'three';
 import { expect, it, vi } from 'vitest';
 import { sampleLibrary } from './assemblies';
-import { Atelier, axis, discardBatch } from './atelier';
+import { Atelier, axis, discardBatch, Finish } from './atelier';
 import type { Joinery } from './casework';
 import { diningCeiling, restaurantHead, restaurantSoffit } from './diningFront';
 import { diningRoom } from './diningRoom';
@@ -14,6 +14,7 @@ import { gogiBench } from './gogiSeats';
 import { gogiGrill } from './gogiTable';
 import { gogiUtensils } from './gogiUtensils';
 import { gogiTongs } from './gogiTongs';
+import { coolerDrink, gogiBeverages, napkinBox, sauceBottle } from './gogiServiceProps';
 import furniture from './art/gogi-dining-mesh.json';
 import { createCentreMotion } from './motion';
 import { LEVELS } from './plan';
@@ -278,4 +279,41 @@ it('keeps the Blender dining geometry within the GoGi footprint with real slab e
   expect(max(seat,1)).toBeCloseTo(.477,3);
   expect(furniture.oak.uv.length).toBe(wood.length*2);
   expect(Math.max(...furniture.cushion.uv)-Math.min(...furniture.cushion.uv)).toBeGreaterThan(4);
+});
+
+it('keeps updated service props seated inside their cart and cooler envelopes', () => {
+  const material=new ShaderMaterial();
+  const b=axis(0,0);
+  const emit=(fn:(a:Atelier)=>void)=>{
+    const a=new Atelier();fn(a);
+    const group=a.emit(new Group(),{solid:material,shadow:material,clear:material},'GoGi prop');
+    const mesh=group.children.find(o=>o.name.endsWith('-solid')) as Mesh;
+    return {group,mesh,bounds:new Box3().setFromObject(mesh)};
+  };
+  try {
+    for(let row=0;row<gogiBeverages.length;row++){
+      const {group,mesh,bounds}=emit(a=>coolerDrink(a,b,0,0,0,row,2));
+      try {
+        expect(bounds.min.y).toBeGreaterThanOrEqual(-.00001);
+        expect(bounds.max.y).toBeLessThan(.248);
+        expect(bounds.max.x-bounds.min.x).toBeLessThan(.071);
+        const traits=mesh.geometry.getAttribute('traits');
+        const uv=mesh.geometry.getAttribute('uv');
+        const labels=Array.from({length:traits.count},(_,i)=>i)
+          .filter(i=>traits.getX(i)===Finish.gogiPropPaper);
+        expect(labels.length).toBeGreaterThan(40);
+        expect(labels.every(i=>uv.getX(i)>0&&uv.getX(i)<1&&uv.getY(i)>0&&uv.getY(i)<1)).toBe(true);
+      } finally {discardBatch(group);}
+    }
+    for(const [fn,maxHeight] of [
+      [(a:Atelier)=>sauceBottle(a,b,0,0,0,2),.2],
+      [(a:Atelier)=>napkinBox(a,b,0,0,0),.156],
+    ] as const) {
+      const {group,bounds}=emit(fn);
+      try {
+        expect(bounds.min.y).toBeGreaterThanOrEqual(-.00001);
+        expect(bounds.max.y).toBeLessThan(maxHeight);
+      } finally {discardBatch(group);}
+    }
+  } finally {material.dispose();}
 });

@@ -4,6 +4,7 @@ uniform sampler2D uInsert;
 #ifdef SC_DINING
 uniform sampler2D uGoGiArt;
 uniform sampler2D uGoGiTill;
+uniform sampler2D uGoGiProps;
 uniform sampler2D uGoGiCutleryNormal;
 uniform sampler2D uGoGiCutlerySurface;
 uniform float uGoGiCutleryReady;
@@ -548,6 +549,23 @@ void main(){
     ao*=1.-.36*joint;
     micro=(grit.gb-.5)*.61;
     bump=.032;
+  }else if(kind==63){
+    // Filled glass/PET and satin printed cans have smooth moulded profiles.
+    // Soft shifts in the wall thickness, without emissive fake liquid.
+    float thickness=pow(1.-sat(dot(N,V)),2.15);
+    rgb*=.94+.18*thickness+.13*(grain.r-.46);
+    rough=clamp(rough+.04*(grain.r-.45),.37,.76);
+    bump=.003;
+  }else if(kind==64){
+    rgb=pow(texture2D(uGoGiProps,uv).rgb,vec3(2.2));
+    rough=.79;
+    bump=0.;
+  }else if(kind==65){
+    vec4 fibre=texture2D(uNoise,st*vec2(9.8,5.6));
+    rgb*=.94+.11*fibre.a+.071*grain.r;
+    rough=.91;
+    micro=(fibre.gb-.5)*.33;
+    bump=.025;
   }else if(kind==62){
     // Honed stone at the GoGi service stations: a soft layered mineral
     // body and small tonal grains, without isolated shiny white flecks.
@@ -829,6 +847,11 @@ void main(){
     float strength=kind==56?.44:kind==57?.24:kind==58?.07:.19;
     env=mix(diffuse+vec3(.91,.85,.71)*tube*(kind==59?.055:strength),
       min(env,vec3(kind==59?.62:1.57)),kind==59?.14:.39);
+  }
+  if(kind==63){
+    float strip=exp(-pow((ray.z+.45)/(.16+rough*.43),2.));
+    vec3 reflected=mix(vec3(.10,.105,.106),vec3(.36,.34,.32),smoothstep(-.29,.63,ray.y));
+    env=mix(reflected+vec3(.58,.53,.47)*strip*.49,min(env,vec3(.92)),.23);
   }
   if(kind==62){
     float soft=pow(sat(dot(ray,normalize(vec3(-.32,.84,.43)))),3.);

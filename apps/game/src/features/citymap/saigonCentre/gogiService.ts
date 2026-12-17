@@ -1,7 +1,8 @@
-import { Finish, glass, light, locate, paint, porcelain, steel, veneer, type Atelier } from './atelier';
+import { Finish, glass, light, locate, paint, steel, veneer, type Atelier } from './atelier';
 import type { Joinery } from './casework';
 import { gogiCard } from './gogiArt';
 import { gogiCheckout } from './gogiCheckout';
+import { coolerDrink, napkinBox, sauceBottle, serviceBin, serviceDishes } from './gogiServiceProps';
 import type { Item } from './fit';
 import { form } from './forms';
 import type { Bay } from './geometry';
@@ -11,6 +12,7 @@ const slate = paint(0x484544, Finish.gogiHonedSlate, .76);
 const tillTop = paint(slate.rgb, Finish.gogiHoned, .59);
 const tillFront = paint(gogiCabinet.rgb, Finish.gogiPanel, .81);
 const frame = paint(0x191c21, Finish.enamel, .42);
+const powderFrame = paint(0x353738, Finish.gogiPanel, .85);
 const oak = veneer(0xb6895b);
 const silver = paint(0xb9bdc1, Finish.brushedBand, .32, .68);
 const opal = light(0xffebcd, 1.74);
@@ -69,22 +71,26 @@ function waitingBench({ a, y }: Joinery, { b }: Item) {
 function promotion({ a, y, mill, s }: Joinery, { b }: Item) {
   const w = b.width;
   a.block(b, 0, y + .058, 0, w - .04, .088, .398, frame);
-  a.block(b, 0, y + 1.025, 0, w, 1.876, .121, frame);
+  a.block(b, 0, y + 1.025, 0, w, 1.876, .121, powderFrame);
   gogiCard(a, b, 0, y + 1.033, -.062, w - .047, 1.808, true);
   mill.print.suppliedSign(s.id, a, b, .356, y + 1.876, -.065, .078);
 }
 
 function dishes(a: Atelier, b: Bay, u: number, y: number, v: number, count: number, r = .116) {
-  for (let j = 0; j < count; j++) {
-    const p = locate(b, u, y + .017 + j * .02, v);
-    a.round(...p, r * .72, .032, j % 2 ? chalk : porcelain, 16, r);
-  }
-  a.round(...locate(b, u, y + count * .02 + .014, v), r * .825, .003, chalk, 16);
+  serviceDishes(a,b,u,y,v,count,r);
 }
 
 function cooler({ a, y }: Joinery, { b, depth }: Item) {
   const w = b.width, front = -depth / 2;
-  a.block(b, 0, y + 1.088, .099, w, 2.146, depth - .198, frame);
+  a.block(b, 0, y + 1.088, .099, w, 2.146, depth - .198, powderFrame);
+  const back=depth/2;
+  const seam=paint(0x272829,Finish.gogiPanel,.92);
+  // The cooler's service panel faces a booth: folded return and vents,
+  // not a reflective blank black plane against the diner.
+  a.face(b,0,y+.493,back+.001,w-.075,.822,powderFrame,undefined,true);
+  for (const x of [-1,1]) a.block(b,x*(w/2-.037),y+.492,back,.006,.824,.003,seam);
+  for (const h of [.080,.906]) a.block(b,0,y+h,back,w-.074,.006,.003,seam);
+  for (let j=0;j<7;j++) a.block(b,0,y+.133+j*.033,back,w*.64,.008,.003,seam);
   a.block(b, 0, y + .186, front + .111, w, .333, .22, silver);
   for (let j = 0; j < 7; j++) a.face(b, 0, y + .092 + .033 * j, front - .001, w - .125, .018, frame);
   a.block(b, 0, y + 2.062, front + .104, w, .196, .208, frame);
@@ -97,7 +103,7 @@ function cooler({ a, y }: Joinery, { b, depth }: Item) {
   }
   for (const k of [-1, 1])
     a.face(b, k * .19, y + 2.059, front - .009, .205, .006, light(0x9eddec, 1.4));
-  a.face(b, 0, y + 1.154, front + .195, w - .049, 1.61, light(0x5692ac, .64));
+  a.face(b, 0, y + 1.154, front + .195, w - .049, 1.61, paint(0x56707a, Finish.gogiPanel, .83, 0, .24));
   for (const k of [-1, 1]) {
     a.block(b, k * (w / 2 - .019), y + 1.155, front + .098, .039, 1.615, .2, silver);
     a.block(b, k * (w / 2 - .051), y + 1.155, front + .04, .016, 1.612, .033, light(0xc3f9ff, 2.7));
@@ -109,36 +115,19 @@ function cooler({ a, y }: Joinery, { b, depth }: Item) {
     for (let col = 0; col < count; ++col) {
       if ((j === 2 && col < 2) || (j === 1 && col === 5)) continue;
       const u = (col - (count - 1) / 2) * .09;
-      const tone = [0x697031, 0xca7735, 0x99c8d9, 0x9b2631, 0x1d6144][j];
-      const bottle = paint(tone, Finish.enamel, .24, .17, .17);
-      const neck = j === 3 || j === 1 ? .142 : .24;
-      if (j % 2 === 0)
-        form(a, b, u, shelf, front + .104, [
-          [.012,.03,.03],[.028,.034,.034],[.171,.034,.034],[.207,.016,.016],[neck,.016,.016],
-        ], bottle, 10);
-      else a.round(...locate(b, u, shelf + .078, front + .104), .034, .13, bottle, 10);
-      a.round(...locate(b, u, shelf + .092, front + .104), .035, j % 2 ? .024 : .064, j === 2 ? frame : chalk, 10);
-      a.round(...locate(b, u, shelf + neck, front + .104), j % 2 ? .032 : .018, .011, silver, 10);
-      a.face(b, u, shelf + .091, front + .067, .032, .011, j === 2 ? chalk : bottle);
-      if (j % 2 === 1)
-        a.round(...locate(b, u, shelf + .212, front + .104), .034, .13, col < 3 ? bottle : frame, 10);
+      coolerDrink(a,b,u,shelf+.011,front+.110,j,col);
     }
     a.block(b, 0, shelf, front + .016, w - .074, .027, .018, frame);
   }
   a.face(b, 0, y + 1.155, front, w - .069, 1.61, glass(0x4d8cb3, .28));
-  a.block(b, w / 2 - .074, y + 1.144, front - .019, .029, .422, .04, frame);
+  const grip=w/2-.074;
+  for(const k of [-1,1]) a.block(b,grip,y+1.144+k*.164,front-.019,.021,.029,.048,frame);
+  a.tube(locate(b,grip,y+.958,front-.045),locate(b,grip,y+1.33,front-.045),.010,silver,16);
 }
 
 function condiments(a: Atelier, b: Bay, u: number, y: number, v: number) {
   a.block(b, u, y + .013, v, .309, .026, .166, gogiTimber);
-  for (const [j, tone] of [0x542726, 0xba4821, 0xaf8a43].entries()) {
-    const x = u + .089 * (j - 1), h = j === 1 ? .158 : .197;
-    form(a, b, x, y, v, [
-      [.026,.034,.034],[h - .044,.039,.039],[h - .014,.023,.023],[h,.022,.022],
-    ], paint(tone, Finish.enamel, .28), 12);
-    a.round(...locate(b, x, y + h + .012, v), .025, .024, frame, 12);
-    a.round(...locate(b, x, y + h + .038, v), .011, .029, silver, 8, .005);
-  }
+  for (let j=0;j<3;j++) sauceBottle(a,b,u+.09*(j-1),y+.026,v+[.02,-.019,.012][j],j);
 }
 
 // An open two-shelf station breaks the run down the aisle. Keep the service
@@ -166,15 +155,12 @@ function runner({ a, y }: Joinery, { b, depth: d }: Item) {
   a.block(b, .471, y + .796, -.329, .121, .013, .019, frame);
   for (let j = 0; j < 3; j++) {
     dishes(a, b, -.634 + j * .269, y + .522, -.153, 5 + j * 2, .104);
-    a.block(b, -.634 + j * .269, y + .279, -.104, .235, .17, .347, j % 2 ? frame : slate);
-    a.block(b, -.634 + j * .269, y + .32, -.278, .095, .025, .016, silver);
+    serviceBin(a,b,-.634+j*.269,y+.194,-.104,j%2?0x3b3734:0x4b4944);
   }
   condiments(a, b, .557, y + .89, .096);
   dishes(a, b, -.23, y + .89, .087, 4);
   dishes(a, b, -.48, y + .89, .027, 6);
-  a.block(b, .158, y + .966, -.058, .252, .151, .166, paint(0x30302f, Finish.gogiPanel, .79));
-  a.block(b, .158, y + 1.045, -.058, .15, .009, .021, silver);
-  a.block(b, .158, y + 1.075, -.058, .107, .054, .007, chalk);
+  napkinBox(a,b,.158,y+.89,-.058);
 }
 
 // Short satellite stations. The same carcase turns towards the service aisle

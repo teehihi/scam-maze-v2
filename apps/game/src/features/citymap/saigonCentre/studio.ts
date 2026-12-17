@@ -8,6 +8,7 @@ import { gardenCrowns } from './terraceGarden';
 import { usesHallLightField } from './hallLighting';
 import { printGogi } from './gogiArt';
 import { checkoutPrint } from './gogiCheckoutPrint';
+import { gogiPropPrint } from './gogiServiceProps';
 import { gogiLightField } from './gogiLighting';
 import { gogiHouseUnit } from './gogiPlan';
 import { makePrintRoom } from './printRoom';
@@ -102,6 +103,7 @@ export function makeStudio(){
   }
   const materials:T.ShaderMaterial[]=[];
   let grillLights: T.DataTexture | undefined;
+  let propLabels: T.CanvasTexture | undefined;
   let cutlery: readonly [T.Texture, T.Texture] | undefined, cutleryLoads = 0;
   const cutleryReady = {value: 0};
   function loadCutlery() {
@@ -141,6 +143,7 @@ export function makeStudio(){
       const grill = units.find(s => s.id === gogiHouseUnit)!;
       local.uGoGiArt = grillArt.sampler;
       local.uGoGiTill = till;
+      local.uGoGiProps = { value: propLabels ??= gogiPropPrint() };
       const [normal,surface]=loadCutlery();
       local.uGoGiCutleryNormal={value:normal};
       local.uGoGiCutlerySurface={value:surface};
@@ -198,6 +201,7 @@ export function makeStudio(){
   }
   function dispose(){
     grillLights?.dispose();
+    propLabels?.dispose();propLabels=undefined;
     cutlery?.forEach(tex=>tex.dispose());
     furniture?.forEach(tex=>tex.dispose());
     grillArt.dispose();
