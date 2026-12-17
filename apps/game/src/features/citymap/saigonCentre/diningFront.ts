@@ -1,4 +1,4 @@
-import { gogiHouseUnit, gogiWall } from './gogiHouse';
+import { gogiCeilingGrid, gogiHouseUnit, gogiWall } from './gogiHouse';
 import { surfaceBrand } from './campaignArtwork';
 import { type Atelier, black, brass, Finish, glass, light, locate, paint, steel, veneer } from './atelier';
 import { menuCard } from './diningPrint';
@@ -232,6 +232,11 @@ export function restaurantSoffit(a: Atelier, d: Deck, s: Space, st: Scheme) {
   const hot = s.use === 'grill' || s.use === 'noodles';
   const finish = s.id===boteyoriUnit || s.id===tamonariUnit ? st.ceiling : hot ? black : chalk;
   a.block(b, 0, h + 0.084, depth * 0.5, w - 0.192, 0.168, depth - 0.268, finish);
+  if (s.id === gogiHouseUnit) {
+    for (const sign of [-1, 1]) landscape(a,s,sign,d.y,st);
+    gogiCeilingGrid(a,b,w,depth,h);
+    return;
+  }
   for (const sign of [-1, 1]) {
     landscape(a, s, sign, d.y, st);
     const x = sign * (w / 2 - 0.379);

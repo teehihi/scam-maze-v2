@@ -7,16 +7,18 @@ import type { Scheme } from './shopStyles';
 // https://shopping.saigoncentre.com.vn/vi/thuong-hieu/gogi-house
 // https://pasgo.vn/nha-hang/nha-hang-gogi-house-saigon-centre-2396
 export const gogiHouseUnit = 'L5-11';
-export const gogiTimber = veneer(0x563324);
-export const gogiCloth = paint(0x51453f, Finish.textile, .77);
-const iron = steel(0x2b2b2c, .48), rim = steel(0x858280, .35);
+// The supplied video shows honey-toned booth dividers and a dark ceiling grid.
+// https://www.tiktok.com/@motminhthoi148/video/7551793910356528392
+export const gogiTimber = veneer(0xb27848);
+export const gogiCloth = paint(0x57514b, Finish.textile, .77);
+const iron = steel(0x242526, .34), rim = steel(0x858280, .35);
 const lamp = light(0xffce89, 1.25);
 const charcoal = paint(0x514d48, Finish.brick, .79);
 const grey = paint(0xb8ad9e, Finish.stone, .78);
 
 export function gogiHouseScheme(s: Scheme): Scheme {
   return {...s, fascia:paint(0x2e2721,Finish.slats,.61), lining:charcoal, ceiling:0x272726,
-    cabinetry:gogiTimber, top:veneer(0x4d3024), fabric:gogiCloth, trim:iron,
+    cabinetry:gogiTimber, top:paint(0xb4aea2,Finish.stone,.56), fabric:gogiCloth, trim:iron,
     floor:paint(0x9a9287,Finish.stone,.62), backing:charcoal, end:grey, lamp};
 }
 
@@ -29,9 +31,9 @@ export function gogiExhaust(a: Atelier, b: Bay, floor: number, ceiling: number) 
   a.tube(at(shaftStart),at(ceiling-.025),.084,iron,12);
   a.tube(at(shaftStart+.23),at(shaftStart+.28),.089,rim,12);
   a.round(...at(ceiling-.034),.143,.058,iron,12);
-  form(a,b,0,base,0,[[0,.226,.226],[.037,.232,.232],[.064,.225,.225],
-    [.205,.103,.103],[.285,.088,.088]],iron,16);
-  a.round(...at(base+.023),.226,.023,rim,16);
+  form(a,b,0,base,0,[[0,.225,.225],[.038,.238,.238],[.092,.232,.232],
+    [.149,.194,.194],[.211,.119,.119],[.25,.088,.088]],iron,16);
+  a.round(...at(base+.023),.226,.020,iron,16);
   a.round(...at(base+.014),.188,.017,iron,16);
 }
 
@@ -70,4 +72,33 @@ export function gogiWall(a:Atelier,b:Bay,y:number,len:number) {
     a.block(b,u-panel*.5,y,-.054,.032,1.381,.023,gogiTimber);
   }
   for(const s of [-1,1])a.block(b,0,y+s*.683,-.041,len-.061,.029,.046,gogiTimber);
+}
+
+// Keep the booth envelope and aisle clearance. Only replace the visual back.
+export function gogiBoothBack(a: Atelier) {
+  for (const x of [-.855, -.292, .292, .855])
+    a.box(x,.743,.241,.058,.476,.064,gogiTimber);
+  for (const y of [.584,.679,.775])
+    a.box(0,y,.244,1.78,.088,.052,gogiTimber);
+  a.box(0,.936,.238,1.804,.081,.086,gogiTimber);
+}
+
+// Dark recessed grid and warm square downlights above the existing room.
+export function gogiCeilingGrid(a: Atelier, b: Bay, width: number, depth: number, h: number) {
+  const columns = Math.max(2, Math.round((width-.55)/1.76));
+  const rows = Math.max(2, Math.round((depth-.55)/1.74));
+  const spanW=width-.44, spanD=depth-.44;
+  for(let i=0;i<=columns;i++)
+    a.block(b,spanW*(i/columns-.5),h-.026,depth/2,.088,.067,spanD,iron);
+  for(let j=0;j<=rows;j++)
+    a.block(b,0,h-.026,.22+spanD*j/rows,spanW,.067,.09,iron);
+  for(let i=0;i<columns;i++)for(let j=0;j<rows;j++){
+    const x=spanW*((i+.5)/columns-.5), z=.22+spanD*(j+.5)/rows;
+    if((i+j)%3===1){
+      const w=Math.min(spanW/columns-.16,1.28), d=Math.min(spanD/rows-.16,1.17);
+      a.block(b,x,h-.033,z,w,.049,d,grey);
+    }
+    a.block(b,x,h-.067,z,.167,.048,.167,iron);
+    a.block(b,x,h-.093,z,.104,.012,.104,lamp);
+  }
 }

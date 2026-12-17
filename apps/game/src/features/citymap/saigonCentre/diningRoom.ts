@@ -1,4 +1,4 @@
-import { gogiCloth, gogiExhaust, gogiHouseUnit, gogiTabletop, gogiTimber } from './gogiHouse';
+import { gogiBoothBack, gogiCloth, gogiExhaust, gogiHouseUnit, gogiTabletop, gogiTimber } from './gogiHouse';
 import { dinerChair } from './chairPlan';
 import { sorinTableCloth, sorinUnit } from './sushiSorin';
 import { asanomoriCover, asanomoriGlobe, asanomoriUnit } from './asanomori';
@@ -80,11 +80,14 @@ export function slingSeat(a: Atelier, tone: number, skin: Skin = cloth[tone], ti
   }
   for (const j of [-5, 5]) a.tube(at(j, 0.599), at(j, 0.796), 0.023, timber, 7);
 }
-function wallSeat(a: Atelier, tone: number, material: Skin = cloth[tone], timber: Skin = walnut) {
+function wallSeat(a: Atelier, tone: number, material: Skin = cloth[tone], timber: Skin = walnut, slatted = false) {
   a.box(0, 0.201, 0, 1.736, 0.371, 0.482, timber);
   a.box(0, 0.048, 0, 1.729, 0.063, 0.489, black);
-  a.box(0, 0.455, 0.244, 1.804, 0.886, 0.054, frame);
-  a.box(0, 0.936, 0.238, 1.804, 0.099, 0.086, timber);
+  if (slatted) gogiBoothBack(a);
+  else {
+    a.box(0, 0.455, 0.244, 1.804, 0.886, 0.054, frame);
+    a.box(0, 0.936, 0.238, 1.804, 0.099, 0.086, timber);
+  }
   a.box(0, 0.119, -0.247, 1.705, 0.019, 0.019, warm);
   for (const k of [-1, 1]) {
     const u = k * 0.443;
@@ -104,6 +107,7 @@ function wallSeat(a: Atelier, tone: number, material: Skin = cloth[tone], timber
       12,
       0.38,
     );
+    if (slatted) continue;
     form(
       a,
       root,
@@ -205,7 +209,7 @@ function table(c: Joinery, i: Item) {
     0.32,
   );
   a.block(b, 0, top - 0.083, 0, 1.283, 0.045, 0.712, asanomori || boteyori || tamonari ? st.cabinetry : walnut);
-  if (booth) c.put(gogi ? 'GOGÌ HOUSE timber booth' : tamonari ? 'TAMONARI UDON moss booth' : boteyori ? 'BOTEYORI timber booth' : 'L5 booth ' + tone, (a) => wallSeat(a,tone,cover,wood), b, 0, floor, 0.709);
+  if (booth) c.put(gogi ? 'GOGÌ HOUSE timber booth' : tamonari ? 'TAMONARI UDON moss booth' : boteyori ? 'BOTEYORI timber booth' : 'L5 booth ' + tone, (a) => wallSeat(a,tone,cover,wood,gogi), b, 0, floor, 0.709);
   for (const k of [-1, 1]) {
     for (const m of [-1, 1]) {
       if (!(booth && k === 1)) {
