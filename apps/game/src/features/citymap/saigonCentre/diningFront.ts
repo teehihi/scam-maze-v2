@@ -1,4 +1,4 @@
-import { gogiCeilingGrid, gogiHouseUnit, gogiOlive, gogiTile, gogiWall } from './gogiHouse';
+import { gogiCeilingGrid, gogiHouseUnit, gogiOlive, gogiWall } from './gogiHouse';
 import { surfaceBrand } from './campaignArtwork';
 import { type Atelier, black, brass, Finish, glass, light, locate, paint, steel, veneer } from './atelier';
 import { menuCard } from './diningPrint';
@@ -132,8 +132,7 @@ export function restaurantWindow(
   if (!fine) return;
   if (gogi) {
     const side=(b.x-s.front.x)*s.front.dx+(b.z-s.front.z)*s.front.dz;
-    if(side>0) a.block(b,-w*.201,y+1.185,.154,Math.min(w*.56,2.88),1.601,.048,gogiTile);
-    else if(mill){
+    if(side<0&&mill){
       const x=-w*.206, z=.109;
       a.block(b,x,y+1.105,z,1.105,1.934,.111,ebon);
       menuCard(a,b,x,y+1.101,z-.062,1.026,1.833,'grill');

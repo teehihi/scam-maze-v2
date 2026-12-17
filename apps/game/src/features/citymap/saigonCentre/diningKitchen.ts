@@ -1,4 +1,4 @@
-import { gogiCabinet, gogiHouseUnit } from './gogiHouse';
+import { gogiCabinet, gogiHouseUnit, gogiTile } from './gogiHouse';
 import {
   Atelier,
   axis,
@@ -466,6 +466,8 @@ export function host(c: Joinery, i: Item) {
     a.block(b,0,y+.105,0,w-.12,.16,d-.098,iron);
     a.block(b,0,y+.561,0,w-.035,.855,d-.039,gogiCabinet);
     a.block(b,0,y+1.005,0,w,.052,d,black);
+    // The tiled backboard is behind the POS, not between the host and corridor.
+    a.block(b,0,y+1.633,d/2-.025,w-.027,1.22,.043,gogiTile);
     for(const x of [-w/6,w/6])
       a.block(b,x,y+.565,-d/2+.003,.009,.844,.022,iron);
     mill.print.sign(a,b,0,y+.774,-d/2+.007,.71,.106,'GOGÌ HOUSE',0xffefe2,3,.94);
