@@ -23,7 +23,7 @@ const SPAN = 64;
 const STEP = 8;
 const CELL = SPAN / RES;
 const CHUNK = 16;
-const MAX_Y = 16;
+const LOW_ROOF_LIMIT = 16;
 
 /** Camera-local rain shelter data. Only real canopies are inputs, never colliders or lots. */
 export class CityRainShelterField {
@@ -33,13 +33,16 @@ export class CityRainShelterField {
   readonly bounds = new T.Vector4();
   private x = Infinity;
   private z = Infinity;
+  private readonly ceiling:number;
   constructor(covers: readonly FlatRainCover[]) {
+    // Preserve the original precision for all lower awning fields.
+    this.ceiling=covers.some(c=>c.roofY>LOW_ROOF_LIMIT&&c.roofY<=32)?32:LOW_ROOF_LIMIT;
     this.texture.minFilter = this.texture.magFilter = T.NearestFilter;
     this.texture.generateMipmaps = false;
     this.texture.unpackAlignment = 1;
     for (const c of covers) {
       if (!([c.x0,c.x1,c.z0,c.z1,c.roofY].every(Number.isFinite) &&
-        c.roofY > 0 && c.roofY <= MAX_Y && c.x1 > c.x0 && c.z1 > c.z0)) continue;
+        c.roofY > 0 && c.roofY <= this.ceiling && c.x1 > c.x0 && c.z1 > c.z0)) continue;
       for (let z = Math.floor(c.z0 / CHUNK); z <= Math.floor(c.z1 / CHUNK); z++) {
         for (let x = Math.floor(c.x0 / CHUNK); x <= Math.floor(c.x1 / CHUNK); x++) {
           const key = x + ":" + z;
@@ -55,7 +58,7 @@ export class CityRainShelterField {
     const v = Math.floor(z / STEP) * STEP - SPAN / 2;
     if (u === this.x && v === this.z) return false;
     this.x = u; this.z = v;
-    this.bounds.set(u, v, 1 / SPAN, MAX_Y);
+    this.bounds.set(u, v, 1 / SPAN, this.ceiling);
     this.bytes.fill(0);
     const covers = new Set<FlatRainCover>();
     for (let iz = Math.floor(v / CHUNK); iz <= Math.floor((v + SPAN) / CHUNK); iz++) {
@@ -68,7 +71,7 @@ export class CityRainShelterField {
       const x1 = Math.min(RES - 1, Math.floor((c.x1 - u) / CELL - .5));
       const z0 = Math.max(0, Math.ceil((c.z0 - v) / CELL - .5));
       const z1 = Math.min(RES - 1, Math.floor((c.z1 - v) / CELL - .5));
-      const roof = Math.floor(c.roofY / MAX_Y * 255);
+      const roof = Math.floor(c.roofY / this.ceiling * 255);
       for (let iz=z0; iz<=z1; iz++) for (let ix=x0; ix<=x1; ix++) {
         const i = ix + iz * RES;
         if (roof > this.bytes[i]) this.bytes[i] = roof;

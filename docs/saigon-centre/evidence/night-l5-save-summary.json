@@ -1,0 +1,157 @@
+{
+  "tested_production_checkpoint": "84ca20600d8ebc7b49bbfb888a9965e75c682cac",
+  "tested_source_tree_no_evidence_or_pilots": "abd17591d7d70d911fc1add66e95097b4315b406",
+  "scope": "Independent real-input L5 tail at exact final position/heading of earlier walk, and independent real-input L2 Save/Continue fixture; not one recording",
+  "l5": {
+    "exit": 0,
+    "complete": true,
+    "native_pixels": [
+      416,
+      234
+    ],
+    "frames": 760,
+    "video_s": 38.0,
+    "horizontal_m": 67.43103,
+    "max_single_horizontal_step_m": 0.21001,
+    "all_frames_l5_floor_y_m": 22.12,
+    "first_captured_frame_after_spawn": {
+      "index": 0,
+      "x": -10.81455,
+      "y": 22.12,
+      "z": 6.61305,
+      "yaw": 14.1446,
+      "pitch": -0.0336,
+      "zone": "Saigon Centre · L5"
+    },
+    "last": {
+      "index": 759,
+      "x": 13.42006,
+      "y": 22.12,
+      "z": -2.78747,
+      "yaw": 18.0968,
+      "pitch": -0.0798,
+      "zone": "Saigon Centre · L5"
+    },
+    "stops": [
+      {
+        "name": "TSUKI sample stand",
+        "before": {
+          "x": -13.75447,
+          "y": 22.12,
+          "z": 6.6349,
+          "yaw": 12.5696,
+          "pitch": -0.0882,
+          "zone": "Saigon Centre · L5"
+        },
+        "contact": {
+          "x": -13.77346,
+          "y": 22.12,
+          "z": 5.79491,
+          "yaw": 12.5696,
+          "pitch": -0.0882,
+          "zone": "Saigon Centre · L5"
+        },
+        "after": {
+          "x": -13.77821,
+          "y": 22.12,
+          "z": 5.79491,
+          "yaw": 12.5696,
+          "pitch": -0.0882,
+          "zone": "Saigon Centre · L5"
+        }
+      }
+    ],
+    "shots": {
+      "21-menu": {
+        "index": 101,
+        "x": -13.77821,
+        "y": 22.12,
+        "z": 5.79491,
+        "yaw": 12.578,
+        "pitch": -0.4368,
+        "zone": "Saigon Centre · L5",
+        "original_png_sha256": "05aeeea618574e99346541482d351a8c483cf35bfd34b2109ff2947765fc5e5f"
+      },
+      "22-sushi": {
+        "index": 279,
+        "x": -9.33991,
+        "y": 22.12,
+        "z": -3.44381,
+        "yaw": 13.2122,
+        "pitch": -0.0714,
+        "zone": "Saigon Centre · L5",
+        "original_png_sha256": "38457b68fa0a0169b5849c900c7aba8a43217a368fa3223f995c491c9ee148e6"
+      },
+      "22-bar": {
+        "index": 334,
+        "x": -12.06921,
+        "y": 22.12,
+        "z": -3.38208,
+        "yaw": 12.0068,
+        "pitch": -0.0924,
+        "zone": "Saigon Centre · L5",
+        "original_png_sha256": "138f4bb65156d2765554360b4fbb2d5a44bd807df124526abbc1e591fe9d9d66"
+      },
+      "23-lau": {
+        "index": 673,
+        "x": 4.61324,
+        "y": 22.12,
+        "z": -2.30579,
+        "yaw": 17.2064,
+        "pitch": 0.0462,
+        "zone": "Saigon Centre · L5",
+        "original_png_sha256": "19316cb65cb517dc18458cd6805c57d93c2aa4eb237f0c5def7b0a635dadf532"
+      },
+      "24-hot-pot": {
+        "index": 752,
+        "x": 13.42006,
+        "y": 22.12,
+        "z": -2.78747,
+        "yaw": 18.0968,
+        "pitch": -0.0798,
+        "zone": "Saigon Centre · L5",
+        "original_png_sha256": "3154051e4ab69602ef1f56ddd32f82821e1b30ebf6106c5424e70515ceb575b2"
+      }
+    },
+    "video_sha256": "4386163917d94cb0559592b5903fdd4bf8083c91944debceb7a0d3be035996b6",
+    "trace_sha256": "ab6df6c5e52605a040f4926b5b633232fdf80ab433655c97a87a9ba7925e131c"
+  },
+  "l2_save_resume": {
+    "exit": 0,
+    "start": "known seeded L2 fixture before actual gameplay",
+    "travel_m": 1.26,
+    "drift_m": 0,
+    "save_before_resume": {
+      "position": [
+        489.28965173474995,
+        6.52,
+        -29.02813265355887
+      ],
+      "yaw": 1.0213853,
+      "placement": {
+        "version": 1,
+        "space": "saigon",
+        "pitch": 0.5529999999999999
+      },
+      "time": "2026-12-14T17:06:02.582Z",
+      "started": true
+    },
+    "save_after_resume": {
+      "position": [
+        489.28965173474995,
+        6.52,
+        -29.02813265355887
+      ],
+      "yaw": 1.0213853,
+      "placement": {
+        "version": 1,
+        "space": "saigon",
+        "pitch": 0.5529999999999999
+      },
+      "time": "2026-12-14T17:07:34.032Z",
+      "started": true
+    },
+    "original_png_sha256": "2cdb7706e7fa994beea481bf793cb207f04243ecc8846ef4e6e791936ce575ea"
+  },
+  "performance_scope": "Chromium 158 software SwiftShader. Motion/layout evidence only, not a hardware benchmark."
+}

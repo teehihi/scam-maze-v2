@@ -4,6 +4,7 @@ export default {
       boarding: "Boarding House 59",
       residence: "Sông Xanh Residences",
       market: "Bình Tây Market",
+      saigonCentre: "Saigon Centre",
       landmark: "Landmark 81 District",
       showroom: "VinFast Showroom",
     },

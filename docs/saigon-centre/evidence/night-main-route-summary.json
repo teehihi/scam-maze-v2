@@ -1,0 +1,449 @@
+{
+  "remote_base": "0c90775600522733c59edacc72585db2acbb975d",
+  "tested_source_tree": "abd17591d7d70d911fc1add66e95097b4315b406",
+  "viewport": [
+    416,
+    234
+  ],
+  "renderer": "Chromium 158.0.8127.0 SwiftShader software",
+  "run_status": "time_limit_after_reaching_all_seven_floors; final TSUKI interior and hot-pot checkpoints not in this recording",
+  "exit_code": 124,
+  "samples": 6564,
+  "length_m": 758.69788,
+  "max_horizontal_step_m": 0.2405,
+  "engine_seconds": 328.1925,
+  "route_landed": [
+    "L1",
+    "B1",
+    "B2",
+    "B1",
+    "L1",
+    "L2",
+    "L3",
+    "L4",
+    "L5"
+  ],
+  "first": {
+    "index": 0,
+    "time": 0.0425,
+    "zone": "Lê Lợi",
+    "x": -98.5,
+    "y": 0.16,
+    "z": -1
+  },
+  "last": {
+    "index": 6563,
+    "time": 328.1925,
+    "zone": "Saigon Centre · L5",
+    "x": -10.60456,
+    "y": 22.12,
+    "z": 6.61149
+  },
+  "door_witnesses": {
+    "le_loi": {
+      "pass_index": 183,
+      "position": [
+        2.2,
+        2.2
+      ],
+      "closed_index": 229
+    },
+    "l4_out": {
+      "pass_index": 5608,
+      "position": [
+        1.28,
+        -1.28
+      ],
+      "closed_index": 5656
+    },
+    "l4_in": {
+      "pass_index": 5835,
+      "position": [
+        1.28,
+        -1.28
+      ],
+      "closed_index": 5874
+    }
+  },
+  "escalator_passive_carries": [
+    {
+      "start": {
+        "index": 1099,
+        "time": 54.9925,
+        "zone": "Saigon Centre · L1",
+        "x": -5.14705,
+        "y": 0.49402,
+        "z": 12.43874
+      },
+      "end": {
+        "index": 1117,
+        "time": 55.8925,
+        "zone": "Saigon Centre · L1",
+        "x": -5.6501,
+        "y": 0.27415,
+        "z": 12.43874
+      },
+      "height_m": -0.21987,
+      "keys_released": true
+    },
+    {
+      "start": {
+        "index": 1725,
+        "time": 86.2925,
+        "zone": "Saigon Centre · B1",
+        "x": 0.09435,
+        "y": -4.62992,
+        "z": 24.35437
+      },
+      "end": {
+        "index": 1747,
+        "time": 87.3925,
+        "zone": "Saigon Centre · B1",
+        "x": -0.51729,
+        "y": -4.90585,
+        "z": 24.35437
+      },
+      "height_m": -0.27593,
+      "keys_released": true
+    },
+    {
+      "start": {
+        "index": 2620,
+        "time": 131.0425,
+        "zone": "Saigon Centre · B2",
+        "x": -8.93412,
+        "y": -8.70291,
+        "z": 22.65136
+      },
+      "end": {
+        "index": 2637,
+        "time": 131.8925,
+        "zone": "Saigon Centre · B2",
+        "x": -8.46149,
+        "y": -8.48969,
+        "z": 22.65136
+      },
+      "height_m": 0.21322,
+      "keys_released": true
+    },
+    {
+      "start": {
+        "index": 3000,
+        "time": 150.0425,
+        "zone": "Saigon Centre · B1",
+        "x": -15.38488,
+        "y": -3.98056,
+        "z": 10.73143
+      },
+      "end": {
+        "index": 3018,
+        "time": 150.9425,
+        "zone": "Saigon Centre · B1",
+        "x": -14.88183,
+        "y": -3.76069,
+        "z": 10.73143
+      },
+      "height_m": 0.21987,
+      "keys_released": true
+    },
+    {
+      "start": {
+        "index": 3463,
+        "time": 173.1925,
+        "zone": "Saigon Centre · L1",
+        "x": -15.19075,
+        "y": 1.16577,
+        "z": 10.72974
+      },
+      "end": {
+        "index": 3481,
+        "time": 174.0925,
+        "zone": "Saigon Centre · L1",
+        "x": -14.70109,
+        "y": 1.41403,
+        "z": 10.72974
+      },
+      "height_m": 0.24826,
+      "keys_released": true
+    },
+    {
+      "start": {
+        "index": 4017,
+        "time": 200.8925,
+        "zone": "Saigon Centre · L2",
+        "x": -15.18677,
+        "y": 6.92147,
+        "z": 10.73032
+      },
+      "end": {
+        "index": 4035,
+        "time": 201.7925,
+        "zone": "Saigon Centre · L2",
+        "x": -14.68698,
+        "y": 7.14865,
+        "z": 10.73032
+      },
+      "height_m": 0.22718,
+      "keys_released": true
+    },
+    {
+      "start": {
+        "index": 4805,
+        "time": 240.2925,
+        "zone": "Saigon Centre · L3",
+        "x": -15.37722,
+        "y": 12.0349,
+        "z": 10.73042
+      },
+      "end": {
+        "index": 4823,
+        "time": 241.1925,
+        "zone": "Saigon Centre · L3",
+        "x": -14.87742,
+        "y": 12.26208,
+        "z": 10.73042
+      },
+      "height_m": 0.22718,
+      "keys_released": true
+    },
+    {
+      "start": {
+        "index": 6289,
+        "time": 314.4925,
+        "zone": "Saigon Centre · L4",
+        "x": -15.1939,
+        "y": 17.31823,
+        "z": 10.73159
+      },
+      "end": {
+        "index": 6307,
+        "time": 315.3925,
+        "zone": "Saigon Centre · L4",
+        "x": -14.69411,
+        "y": 17.54541,
+        "z": 10.73159
+      },
+      "height_m": 0.22718,
+      "keys_released": true
+    }
+  ],
+  "screenshots": [
+    {
+      "index": 80,
+      "time": 4.0425,
+      "zone": "Saigon Centre · Lê Lợi",
+      "x": -88.21506,
+      "y": 0.16,
+      "z": -1.32213,
+      "name": "01-le-loi",
+      "sha256": "3efa7600612e99aa6c736bfd0538b850f83bf19ab1acda10793e7bc60f509ee1"
+    },
+    {
+      "index": 625,
+      "time": 31.2925,
+      "zone": "Saigon Centre · L1",
+      "x": -11.69651,
+      "y": 0.72,
+      "z": 4.07408,
+      "name": "02-ete",
+      "sha256": "4a651bb0d1daef447e34ff4e5f2c37011519b626bee222e1d2b83fa0dd92b736"
+    },
+    {
+      "index": 908,
+      "time": 45.4425,
+      "zone": "Saigon Centre · L1",
+      "x": -7.1065,
+      "y": 0.72,
+      "z": 27.14444,
+      "name": "03-gent",
+      "sha256": "948b4c367e28f58d2682ea96ee7c4fe2d1270162315f802e0faabced9b38d0f8"
+    },
+    {
+      "index": 1327,
+      "time": 66.3925,
+      "zone": "Saigon Centre · B1",
+      "x": -14.95996,
+      "y": -4.28,
+      "z": 5.08278,
+      "name": "04-mat",
+      "sha256": "69fe10c357c465ce8db9d3cf34e37b0ffd7b6182a4eaab5d54a85305551eb895"
+    },
+    {
+      "index": 1419,
+      "time": 70.9925,
+      "zone": "Saigon Centre · B1",
+      "x": -10.33996,
+      "y": -4.28,
+      "z": 5.08477,
+      "name": "05-mau",
+      "sha256": "0f3de67c22b29621884c644b9032ef689cb6b6a14d962dd92c09da8127d8585b"
+    },
+    {
+      "index": 1887,
+      "time": 94.3925,
+      "zone": "Saigon Centre · B2",
+      "x": -18.2673,
+      "y": -9.08,
+      "z": 19.63493,
+      "name": "06-da",
+      "sha256": "9c018e4f5717ed8276f1d30166b7d541bf556b9832739481a26c6bd560c6fcd6"
+    },
+    {
+      "index": 2142,
+      "time": 107.1425,
+      "zone": "Saigon Centre · B2",
+      "x": -15.34153,
+      "y": -9.08,
+      "z": -2.6788,
+      "name": "07-la-mie",
+      "sha256": "791a019365d6a99d175eec7f46ccda3b4c09ee2f2141e738480b1c0dd9cede7d"
+    },
+    {
+      "index": 2271,
+      "time": 113.5925,
+      "zone": "Saigon Centre · B2",
+      "x": -13.33973,
+      "y": -9.08,
+      "z": 4.7882,
+      "name": "08-tables",
+      "sha256": "0d257153e90fa5402e8bd74eaf0be117e1073ce535fc0efdb02837ae524265d8"
+    },
+    {
+      "index": 3338,
+      "time": 166.9425,
+      "zone": "Saigon Centre · L1",
+      "x": -24.61861,
+      "y": 0.72,
+      "z": 14.27065,
+      "name": "09-information",
+      "sha256": "d6809d93116fc5414edcd816c885e5272c9e7568357c89feb1ee45737b8f3177"
+    },
+    {
+      "index": 3556,
+      "time": 177.8425,
+      "zone": "Saigon Centre · L2",
+      "x": -2.32283,
+      "y": 6.52,
+      "z": 10.73172,
+      "name": "10-les-pas",
+      "sha256": "9c6bdc010f765f47c50dd62fe542e18f5a5d82e870b6fa212bc75419aaa07d28"
+    },
+    {
+      "index": 3853,
+      "time": 192.6925,
+      "zone": "Saigon Centre · L2",
+      "x": -20.19852,
+      "y": 6.52,
+      "z": 1.4821,
+      "name": "11-mui",
+      "sha256": "ab635fd8d9f473039cd6889072954dd1d74f5cb54917feb72273791bf8ef91d1"
+    },
+    {
+      "index": 4118,
+      "time": 205.9425,
+      "zone": "Saigon Centre · L3",
+      "x": -2.07172,
+      "y": 11.72,
+      "z": 10.73074,
+      "name": "12-family",
+      "sha256": "35ee3acce482e6542e4a1440fd76f0b18508b91135e63d3fe5526aaeb79a6387"
+    },
+    {
+      "index": 4404,
+      "time": 220.2425,
+      "zone": "Saigon Centre · L3",
+      "x": -40.29338,
+      "y": 11.72,
+      "z": 5.72929,
+      "name": "13-song",
+      "sha256": "39b010f6b3cba8c743ff575e9c3ac0eb35faea39ee819295afb7388fb2806c30"
+    },
+    {
+      "index": 4518,
+      "time": 225.9425,
+      "zone": "Saigon Centre · L3",
+      "x": -44.2976,
+      "y": 11.72,
+      "z": 0.47989,
+      "name": "14-training",
+      "sha256": "cd9841ecaf4c146e432b129fd34cd3317f61ad8d099bdaf97ccdbffc147437c6"
+    },
+    {
+      "index": 4952,
+      "time": 247.6425,
+      "zone": "Saigon Centre · L4",
+      "x": -3.4355,
+      "y": 16.92,
+      "z": 6.54274,
+      "name": "15-nep",
+      "sha256": "4d1f105d73b3782afa5e00872b60c6050c71804709c8af5698211c6395d05670"
+    },
+    {
+      "index": 5145,
+      "time": 257.2925,
+      "zone": "Saigon Centre · L4",
+      "x": -29.99028,
+      "y": 16.92,
+      "z": 7.66312,
+      "name": "16-tea",
+      "sha256": "0df7b38f9d4914c4566f0f0e54379368cad4e09b1f31fddf45decec30a9efb38"
+    },
+    {
+      "index": 5541,
+      "time": 277.0925,
+      "zone": "Saigon Centre · L4",
+      "x": -47.82023,
+      "y": 16.92,
+      "z": 3.44854,
+      "name": "17-books",
+      "sha256": "71a2a8ad399266e0a6f71f97fa3d0f952b7e054fec79529853eb94b5dfd799b0"
+    },
+    {
+      "index": 5710,
+      "time": 285.5425,
+      "zone": "Saigon Centre · L4",
+      "x": -53.27787,
+      "y": 16.92,
+      "z": 14.40826,
+      "name": "18-garden",
+      "sha256": "3e93715a8b02d374910e4ac611193cf9fd884643606f6d015f511ef5ac3bc067"
+    },
+    {
+      "index": 5908,
+      "time": 295.4425,
+      "zone": "Saigon Centre · L4",
+      "x": -47.81961,
+      "y": 16.92,
+      "z": 4.67059,
+      "name": "back-inside",
+      "sha256": "f5ad69d20791d093f7586508ecd5c6d35328f2ea8781f3f6675536597baf2eb8"
+    },
+    {
+      "index": 6409,
+      "time": 320.4925,
+      "zone": "Saigon Centre · L5",
+      "x": -2.28885,
+      "y": 22.12,
+      "z": 10.73165,
+      "name": "19-mot",
+      "sha256": "03e6add9afe713fb36de1d2e67f9a97915c6e4317228df0939c6ca2580475f44"
+    },
+    {
+      "index": 6528,
+      "time": 326.4425,
+      "zone": "Saigon Centre · L5",
+      "x": -7.87461,
+      "y": 22.12,
+      "z": 6.59561,
+      "name": "20-tsuki",
+      "sha256": "2970ddcfc629e518485f568e1661dc3bbca947d4060bf4b3365c73564c649608"
+    }
+  ],
+  "trace_sha256": "49ac92f0e5fa4de89f8a500c17040508790505edb1389967232677af71375f28",
+  "mp4_sha256": "f92d825ebb46c68295ee2e06b529946a294b233a6f354ecf5ba642f2330f675a",
+  "notes": [
+    "One initial URL start followed by real browser keys and in-game pointer-look; no later spawn or cut.",
+    "Decoded source coverage includes street, L1, basements, L2, L3, L4 garden and L5 through TSUKI frontage.",
+    "No audio track. Not a hardware performance benchmark."
+  ]
+}

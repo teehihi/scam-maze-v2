@@ -1,6 +1,7 @@
 import type { StageCityAsset } from "./cityAssetReveal";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { fleetTextureLOD } from "../testbus/openworld/simulation/streetFleetTexture";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { CityRect } from "./cityGen";
@@ -331,6 +332,7 @@ export function mountVinfastShowroom(parent:T.Object3D, scene:T.Scene, software:
 
   let gone=false, started=false, currentDistance=Infinity;
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  if (software) loader.register(fleetTextureLOD);
   const disposeVehicles=(object:T.Object3D)=>{
     const geo=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),maps=new Set<T.Texture>();
     object.traverse(n=>{if(n instanceof T.Mesh){geo.add(n.geometry);for(const m of Array.isArray(n.material)?n.material:[n.material]){

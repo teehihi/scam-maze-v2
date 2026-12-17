@@ -1,0 +1,31 @@
+{
+  "perf": {
+    "renderer": {
+      "calls": 317,
+      "triangles": 412345,
+      "sceneCallUpperBound": 22800,
+      "frameMs": 542.2000000000002,
+      "fps": 1.84433788270011,
+      "geometries": 195,
+      "textures": 132
+    },
+    "heap": 584284197
+  },
+  "pos": {
+    "x": 406,
+    "y": 1.4305575652518259e-12,
+    "z": -34
+  },
+  "scene": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "AAARealisticRainSystem",
+    "",
+    "",
+    "RoomLightsPermanent",
+    "SaigonExteriorWorld"
+  ]
+}

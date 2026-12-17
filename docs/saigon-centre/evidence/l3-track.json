@@ -1,0 +1,203 @@
+{
+  "source": "fb23cc7cd6ea53c65d27296e37b8ceaa20d5d119",
+  "tree": "d9739537dcc736b20646a86689bac5906781a993",
+  "path": "Public corridor → south threshold of L3-28 → training platform → back footwear wall → corridor",
+  "entry": "/saigon?debug=1&hud=0&perf=1&perfTrace=1&perfHud=0&t=469.15,-27.27&ty=11.72&yaw=.812&pitch=.09&hour=13&weather=clear",
+  "units": "Metres in mall coordinates relative to world (509.5, 0, -33). Angles in radians. y is the player's feet.",
+  "purpose": "Walkability and sample poses in a shared software-rendered test environment. The 320 × 180 PNGs come from this single input pass. Larger stills are independent diagnostics.",
+  "mode": "track",
+  "date": "2026-12-14T13:25:52.340Z",
+  "platform": "linux",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "viewport": [
+    320,
+    180
+  ],
+  "browser": "158.0.8127.0",
+  "renderer": {
+    "vendor": "Google Inc. (Google)",
+    "name": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "timerQueries": true
+  },
+  "errors": [
+    "net::ERR_EMPTY_RESPONSE https://fonts.googleapis.com/css2",
+    "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+  ],
+  "controls": "One URL spawn. Playwright keys and DOM mouse drags. Engine time is capped. Renderer counts are sampled, without a hardware frame-rate claim.",
+  "trace": {
+    "frames": 271,
+    "seconds": 12.8911,
+    "wallMs": 279396.3,
+    "lengthXZ": 21.39353,
+    "maxStepXZ": 0.21001,
+    "maxDeltaY": 0,
+    "maxDeltaT": 0.05,
+    "start": {
+      "index": 0,
+      "time": 0.05,
+      "x": -40.35,
+      "y": 11.72,
+      "z": 5.73,
+      "yaw": 0.812,
+      "pitch": 0.09,
+      "zone": "Saigon Centre · L3",
+      "frame": 135,
+      "calls": 123,
+      "triangles": 435773
+    },
+    "end": {
+      "index": 270,
+      "time": 12.8911,
+      "x": -44.31871,
+      "y": 11.72,
+      "z": 5.53047,
+      "yaw": -0.0028,
+      "pitch": -0.057,
+      "zone": "Saigon Centre · L3",
+      "frame": 476,
+      "calls": 132,
+      "triangles": 471818
+    },
+    "sha256": "9424bd97fc997e2a44e41b2a1b7411def57b3c1fec8dac5ac8de264f5e224692"
+  },
+  "floors": {
+    "Saigon Centre · L3": {
+      "samples": 271,
+      "minY": 11.72,
+      "maxY": 11.72,
+      "maxCalls": 132,
+      "maxTriangles": 471818
+    }
+  },
+  "events": [
+    [
+      21,
+      "+KeyW"
+    ],
+    [
+      39,
+      "-KeyW"
+    ],
+    [
+      76,
+      "+KeyW"
+    ],
+    [
+      93,
+      "-KeyW"
+    ],
+    [
+      129,
+      "+KeyW"
+    ],
+    [
+      143,
+      "-KeyW"
+    ],
+    [
+      188,
+      "+KeyW"
+    ],
+    [
+      207,
+      "-KeyW"
+    ],
+    [
+      227,
+      "+KeyS"
+    ],
+    [
+      270,
+      "-KeyS"
+    ]
+  ],
+  "shots": {
+    "song": {
+      "index": 3,
+      "time": 0.2,
+      "x": -40.35,
+      "y": 11.72,
+      "z": 5.73,
+      "yaw": 0.812,
+      "pitch": 0.09,
+      "zone": "Saigon Centre · L3",
+      "frame": 138,
+      "calls": 123,
+      "triangles": 435773,
+      "sha256": "7789fbcbc2ffcd45ea707ad493858f277ec000a26d4b089f3596eacf07fbcc35"
+    },
+    "threshold": {
+      "index": 66,
+      "time": 3.284,
+      "x": -43.94603,
+      "y": 11.72,
+      "z": 5.72873,
+      "yaw": 0.0098,
+      "pitch": 0.048,
+      "zone": "Saigon Centre · L3",
+      "frame": 220,
+      "calls": 121,
+      "triangles": 436942,
+      "sha256": "6b332eaca81096b88ee674aeb6f7192122a078b72ddff33910d3a9356dc5ea5e"
+    },
+    "platform": {
+      "index": 111,
+      "time": 5.4124,
+      "x": -44.2648,
+      "y": 11.72,
+      "z": 2.60377,
+      "yaw": 0.686,
+      "pitch": -0.162,
+      "zone": "Saigon Centre · L3",
+      "frame": 273,
+      "calls": 89,
+      "triangles": 330958,
+      "sha256": "bd6ad00bc8192e302edc9661311cd8d20a6b1735bfedb0b8c88a9340c627a64a"
+    },
+    "running": {
+      "index": 162,
+      "time": 7.7593,
+      "x": -44.28855,
+      "y": 11.72,
+      "z": 0.51693,
+      "yaw": 0.749,
+      "pitch": -0.0696,
+      "zone": "Saigon Centre · L3",
+      "frame": 336,
+      "calls": 88,
+      "triangles": 330374,
+      "sha256": "3b5ae3113c665a376be2906bb3182c9daf8986d67a7ef7f62b5416f8aac9fba3"
+    },
+    "training": {
+      "index": 183,
+      "time": 8.714,
+      "x": -44.28855,
+      "y": 11.72,
+      "z": 0.51693,
+      "yaw": 0.0056,
+      "pitch": -0.0486,
+      "zone": "Saigon Centre · L3",
+      "frame": 362,
+      "calls": 80,
+      "triangles": 366668,
+      "sha256": "28b54e0621faad16b3d6ffe40010a20d9e97a3d32064eb2cb3cbd2003ccc3099"
+    },
+    "shoes": {
+      "index": 217,
+      "time": 10.3635,
+      "x": -44.29985,
+      "y": 11.72,
+      "z": -3.26094,
+      "yaw": 0.1022,
+      "pitch": -0.099,
+      "zone": "Saigon Centre · L3",
+      "frame": 404,
+      "calls": 68,
+      "triangles": 312966,
+      "sha256": "ce2e0b2712cbbd8f412609b2f759f957b3e2956f97c537c10dfe00eeefa94c60"
+    }
+  },
+  "stops": [],
+  "crossings": [],
+  "rides": []
+}

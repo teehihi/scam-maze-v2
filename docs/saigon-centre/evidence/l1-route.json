@@ -1,0 +1,544 @@
+{
+  "entry": "/saigon",
+  "dateUTC": "2026-12-14",
+  "gameSourceTree": "913dfafc0ce767aa4e790188fbe6b68fb4119177",
+  "coordinates": "Local metres: subtract 509.5 from world X and add 33 to world Z. Y is the foot elevation. Angles are radians.",
+  "timing": "Zero-based ticks. Times use game seconds from the start of the input pass, not wall time or measured hardware FPS.",
+  "walk": {
+    "path": "/saigon?debug=1&hud=0&perf=1&perfTrace=1&perfHud=0&t=411,-34&ty=0.17&yaw=-1.66&pitch=0.21&hour=13&weather=clear",
+    "browser": "158.0.8127.0",
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "buffer": [
+      1600,
+      900
+    ],
+    "ticks": 594,
+    "duration": 29.7,
+    "pressedTicks": {
+      "KeyW": 368,
+      "ShiftLeft": 174,
+      "KeyD": 23
+    },
+    "dragTicks": 291,
+    "maxStepSeconds": 0.05,
+    "maxHorizontalStep": 0.44001,
+    "maxVerticalStep": 0.07228,
+    "traceSHA256": "041de07be6474311992db77c3cb528596de61256263c0e2befbc588c5d07d426",
+    "errors": [
+      "net::ERR_EMPTY_RESPONSE https://fonts.googleapis.com/css2",
+      "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+    ],
+    "events": [
+      {
+        "name": "start",
+        "tick": 0,
+        "time": 0.05,
+        "feet": [
+          -98.5,
+          0.16,
+          -1
+        ],
+        "yaw": -1.66,
+        "pitch": 0.21,
+        "leafTravel": [
+          0,
+          0
+        ],
+        "keys": [],
+        "zone": "Lê Lợi"
+      },
+      {
+        "name": "le-loi",
+        "tick": 46,
+        "time": 2.35,
+        "feet": [
+          -87.98679,
+          0.16,
+          -1.33036
+        ],
+        "yaw": -1.6054,
+        "pitch": 0.147,
+        "leafTravel": [
+          0,
+          0
+        ],
+        "keys": [],
+        "zone": "Saigon Centre · Lê Lợi",
+        "pngSHA256": "86730e2af440956eaa43fa5fe3efb30f39f3dfce13b24df5533fef6c91445394"
+      },
+      {
+        "name": "firstDoorMotion",
+        "tick": 84,
+        "time": 4.25,
+        "feet": [
+          -77.39936,
+          0.16,
+          -1.31767
+        ],
+        "yaw": -1.7062,
+        "pitch": 0.042,
+        "leafTravel": [
+          0.1518,
+          0.1518
+        ],
+        "keys": [
+          "KeyW"
+        ],
+        "zone": "Saigon Centre · Lê Lợi"
+      },
+      {
+        "name": "bothLeavesBeyond2.12",
+        "tick": 97,
+        "time": 4.9,
+        "feet": [
+          -74.698,
+          0.70452,
+          -0.92561
+        ],
+        "yaw": -1.7692,
+        "pitch": 0.0588,
+        "leafTravel": [
+          2.1252,
+          2.1252
+        ],
+        "keys": [
+          "KeyW"
+        ],
+        "zone": "Saigon Centre · Lê Lợi"
+      },
+      {
+        "name": "bothLeavesAt2.20",
+        "tick": 98,
+        "time": 4.95,
+        "feet": [
+          -74.49469,
+          0.71371,
+          -0.87305
+        ],
+        "yaw": -1.8238,
+        "pitch": 0.0714,
+        "leafTravel": [
+          2.2,
+          2.2
+        ],
+        "keys": [
+          "KeyW"
+        ],
+        "zone": "Saigon Centre · Lê Lợi"
+      },
+      {
+        "name": "pastEntrance",
+        "tick": 116,
+        "time": 5.85,
+        "feet": [
+          -70.92128,
+          0.72,
+          0.35841
+        ],
+        "yaw": -1.912,
+        "pitch": 0.084,
+        "leafTravel": [
+          2.2,
+          2.2
+        ],
+        "keys": [
+          "KeyW"
+        ],
+        "zone": "Saigon Centre · L1"
+      },
+      {
+        "name": "bothLeavesWithin0.005",
+        "tick": 139,
+        "time": 7,
+        "feet": [
+          -66.7523,
+          0.72,
+          2.76427
+        ],
+        "yaw": -2.1472,
+        "pitch": -0.0042,
+        "leafTravel": [
+          0,
+          0
+        ],
+        "keys": [
+          "KeyW"
+        ],
+        "zone": "Saigon Centre · L1"
+      },
+      {
+        "name": "cosmetics",
+        "tick": 349,
+        "time": 17.5,
+        "feet": [
+          -11.69882,
+          0.72,
+          4.08534
+        ],
+        "yaw": 0.6962,
+        "pitch": -0.1764,
+        "leafTravel": [
+          0,
+          0
+        ],
+        "keys": [],
+        "zone": "Saigon Centre · L1",
+        "pngSHA256": "083598bb6e236fdde753d9378ba17bd3e990c32b7dd0b6a2dd6d55e52e446e4a"
+      },
+      {
+        "name": "fashion",
+        "tick": 580,
+        "time": 29.05,
+        "feet": [
+          -7.13832,
+          0.72,
+          27.31988
+        ],
+        "yaw": -3.1468,
+        "pitch": -0.105,
+        "leafTravel": [
+          0,
+          0
+        ],
+        "keys": [],
+        "zone": "Saigon Centre · L1",
+        "pngSHA256": "ba4b978fa09c800a672a9e25a63731631743907a3677305e9d1f0d50479f6a67"
+      },
+      {
+        "name": "end",
+        "tick": 593,
+        "time": 29.7,
+        "feet": [
+          -7.13832,
+          0.72,
+          27.31988
+        ],
+        "yaw": -3.1468,
+        "pitch": -0.105,
+        "leafTravel": [
+          0,
+          0
+        ],
+        "keys": [],
+        "zone": "Saigon Centre · L1"
+      }
+    ]
+  },
+  "probe": {
+    "path": "/saigon?debug=1&hud=0&perf=1&perfTrace=1&perfHud=0&t=411,-34&ty=0.17&yaw=-1.66&pitch=0.21&hour=13&weather=clear",
+    "browser": "158.0.8127.0",
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "buffer": [
+      416,
+      234
+    ],
+    "ticks": 671,
+    "duration": 33.1552,
+    "pressedTicks": {
+      "KeyW": 420,
+      "ShiftLeft": 176,
+      "KeyD": 23,
+      "KeyS": 5
+    },
+    "dragTicks": 319,
+    "maxStepSeconds": 0.05,
+    "maxHorizontalStep": 0.44001,
+    "maxVerticalStep": 0.07219,
+    "traceSHA256": "aa609bb6a80f5ecb7e8559beda005361233e6cb6a446e07a18dcef7fa5659237",
+    "errors": [
+      "net::ERR_EMPTY_RESPONSE https://fonts.googleapis.com/css2",
+      "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+    ],
+    "events": [
+      {
+        "name": "start",
+        "tick": 0,
+        "time": 0.05,
+        "feet": [
+          -98.5,
+          0.16,
+          -1
+        ],
+        "yaw": -1.66,
+        "pitch": 0.21,
+        "leafTravel": [
+          0,
+          0
+        ],
+        "keys": [],
+        "zone": "Lê Lợi"
+      },
+      {
+        "name": "le-loi",
+        "tick": 47,
+        "time": 2.3442,
+        "feet": [
+          -88.0794,
+          0.16,
+          -1.32598
+        ],
+        "yaw": -1.6054,
+        "pitch": 0.147,
+        "leafTravel": [
+          0,
+          0
+        ],
+        "keys": [],
+        "zone": "Saigon Centre · Lê Lợi"
+      },
+      {
+        "name": "firstDoorMotion",
+        "tick": 87,
+        "time": 4.1935,
+        "feet": [
+          -77.54607,
+          0.16,
+          -1.32237
+        ],
+        "yaw": -1.702,
+        "pitch": 0.042,
+        "leafTravel": [
+          0.1518,
+          0.1518
+        ],
+        "keys": [
+          "KeyW"
+        ],
+        "zone": "Saigon Centre · Lê Lợi"
+      },
+      {
+        "name": "bothLeavesBeyond2.12",
+        "tick": 100,
+        "time": 4.8435,
+        "feet": [
+          -74.8406,
+          0.69102,
+          -0.95734
+        ],
+        "yaw": -1.7104,
+        "pitch": 0.042,
+        "leafTravel": [
+          2.1252,
+          2.1252
+        ],
+        "keys": [
+          "KeyW"
+        ],
+        "zone": "Saigon Centre · Lê Lợi"
+      },
+      {
+        "name": "bothLeavesAt2.20",
+        "tick": 101,
+        "time": 4.8935,
+        "feet": [
+          -74.63454,
+          0.70822,
+          -0.91681
+        ],
+        "yaw": -1.765,
+        "pitch": 0.0588,
+        "leafTravel": [
+          2.2,
+          2.2
+        ],
+        "keys": [
+          "KeyW"
+        ],
+        "zone": "Saigon Centre · Lê Lợi"
+      },
+      {
+        "name": "pastEntrance",
+        "tick": 120,
+        "time": 5.8435,
+        "feet": [
+          -70.86114,
+          0.72,
+          0.37633
+        ],
+        "yaw": -1.9162,
+        "pitch": 0.084,
+        "leafTravel": [
+          2.2,
+          2.2
+        ],
+        "keys": [
+          "KeyW"
+        ],
+        "zone": "Saigon Centre · L1"
+      },
+      {
+        "name": "bothLeavesWithin0.005",
+        "tick": 143,
+        "time": 6.9935,
+        "feet": [
+          -66.70058,
+          0.72,
+          2.80661
+        ],
+        "yaw": -2.1388,
+        "pitch": -0.0042,
+        "leafTravel": [
+          0,
+          0
+        ],
+        "keys": [
+          "KeyW"
+        ],
+        "zone": "Saigon Centre · L1"
+      },
+      {
+        "name": "cosmetics",
+        "tick": 388,
+        "time": 19.2209,
+        "feet": [
+          -11.77591,
+          0.72,
+          4.09253
+        ],
+        "yaw": 0.6962,
+        "pitch": -0.1764,
+        "leafTravel": [
+          0,
+          0
+        ],
+        "keys": [],
+        "zone": "Saigon Centre · L1"
+      },
+      {
+        "name": "fashion",
+        "tick": 619,
+        "time": 30.6434,
+        "feet": [
+          -7.13699,
+          0.72,
+          27.27856
+        ],
+        "yaw": -3.1468,
+        "pitch": -0.105,
+        "leafTravel": [
+          0,
+          0
+        ],
+        "keys": [],
+        "zone": "Saigon Centre · L1"
+      },
+      {
+        "name": "end",
+        "tick": 670,
+        "time": 33.1552,
+        "feet": [
+          -7.14276,
+          0.72,
+          29.86492
+        ],
+        "yaw": -3.1426,
+        "pitch": -0.231,
+        "leafTravel": [
+          0,
+          0
+        ],
+        "keys": [
+          "KeyW"
+        ],
+        "zone": "Saigon Centre · L1"
+      }
+    ],
+    "contacts": [
+      {
+        "name": "ÉTÉ",
+        "faceZ": 2.84,
+        "tail": [
+          {
+            "index": 340,
+            "x": -13.45253,
+            "z": 3.14574,
+            "gap": 0.30574
+          },
+          {
+            "index": 341,
+            "x": -13.4532,
+            "z": 3.14574,
+            "gap": 0.30574
+          },
+          {
+            "index": 342,
+            "x": -13.45387,
+            "z": 3.14574,
+            "gap": 0.30574
+          },
+          {
+            "index": 343,
+            "x": -13.45455,
+            "z": 3.14574,
+            "gap": 0.30574
+          },
+          {
+            "index": 344,
+            "x": -13.45522,
+            "z": 3.14574,
+            "gap": 0.30574
+          },
+          {
+            "index": 345,
+            "x": -13.45589,
+            "z": 3.14574,
+            "gap": 0.30574
+          }
+        ]
+      },
+      {
+        "name": "GENT",
+        "faceZ": 30.14,
+        "tail": [
+          {
+            "index": 665,
+            "x": -7.14171,
+            "z": 29.86492,
+            "gap": 0.27508
+          },
+          {
+            "index": 666,
+            "x": -7.14192,
+            "z": 29.86492,
+            "gap": 0.27508
+          },
+          {
+            "index": 667,
+            "x": -7.14213,
+            "z": 29.86492,
+            "gap": 0.27508
+          },
+          {
+            "index": 668,
+            "x": -7.14234,
+            "z": 29.86492,
+            "gap": 0.27508
+          },
+          {
+            "index": 669,
+            "x": -7.14255,
+            "z": 29.86492,
+            "gap": 0.27508
+          },
+          {
+            "index": 670,
+            "x": -7.14276,
+            "z": 29.86492,
+            "gap": 0.27508
+          }
+        ]
+      }
+    ]
+  },
+  "film": {
+    "codec_name": "h264",
+    "width": 1600,
+    "height": 900,
+    "pix_fmt": "yuv420p",
+    "avg_frame_rate": "20/1",
+    "duration": "29.700000",
+    "nb_read_frames": "594",
+    "bytes": 17529906,
+    "sha256": "9b83ac7a3bb5dfc858adf2962fe594fe1c2672cc51b3858725d6a40ce876d617"
+  }
+}

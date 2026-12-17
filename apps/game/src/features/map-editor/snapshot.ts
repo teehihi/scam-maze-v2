@@ -142,7 +142,7 @@ export function captureSaigonEditorSnapshot(base: string): SaigonEditorSnapshot 
       }
     });
     for (const a of map.areaLabels??[]) {
-      const labels={market:"Chợ Bình Tây",boarding:"Nhà trọ Alex",residence:"Chung cư Sông Xanh",landmark:"Landmark 81",showroom:"Showroom VinFast"};
+      const labels={market:"Chợ Bình Tây",boarding:"Nhà trọ Alex",residence:"Chung cư Sông Xanh",landmark:"Landmark 81",showroom:"Showroom VinFast",saigonCentre:"Saigon Centre"};
       features.push({id:`fixed:${a.key}`,kind:"protected",geometry:"point",points:[xy(a)],label:labels[a.key],locked:true});
     }
     features.push({id:"fixed:alex-room",kind:"protected",geometry:"point",points:[xy(ROOM_ANCHOR)],label:"Phòng 6.07",locked:true});

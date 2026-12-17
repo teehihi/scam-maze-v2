@@ -1,4 +1,5 @@
 import type { StreetFleet } from "../simulation/streetFleet";
+import { fleetTextureLOD } from "../simulation/streetFleetTexture";
 import { registerSaigonStreetPeople } from "./saigonStreetPeople";
 import { planAuthoredMainRouteHouse, type CityBuildingAssetSlot } from "../../../citymap/cityBuildingAssetPlan";
 import { approvedBinhTayLayout } from "./binhTayExpansionPlan";
@@ -300,6 +301,7 @@ export function buildSaigonDistricts(
   let disposed = false;
   const rng = random(202611);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  if (software && options.cityExpansion) loader.register(fleetTextureLOD);
   const shade = contactMaterial(0.56);
 
   // =========================================================================

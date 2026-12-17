@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { fleetTextureLOD } from "../testbus/openworld/simulation/streetFleetTexture";
+import { retainedApproach } from "./saigonCentre/site";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import type { City, CityProp, CityStreet } from "./cityGen";
@@ -303,7 +305,7 @@ export function buildCityPedestrianPlan(
   const corridors = extension.corridorStreetIds
     .map((id) => streetById.get(id))
     .filter((street): street is CityStreet => Boolean(street))
-    .map(makeCorridor)
+    .map(street=>makeCorridor(city.saigonCentre ? retainedApproach(street) : street))
     .filter((corridor): corridor is SidewalkCorridor => corridor !== null);
   const sidewalkSegments = collectSidewalkSegments(city, corridors);
   const corridorsUsed = new Set(sidewalkSegments.map((segment) => segment.corridor.street.id)).size;
@@ -590,6 +592,7 @@ export class CityPedestrianPopulation {
 
   private async loadResidentTemplates(): Promise<void> {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    if (this.software) loader.register(fleetTextureLOD);
     const [assets, glasses] = await Promise.all([Promise.all(RESIDENT_MODEL_ASSETS.map(async (asset) => {
       try {
         const gltf = await loader.loadAsync(`/assets/testbus/ow/models/${asset.file}`);

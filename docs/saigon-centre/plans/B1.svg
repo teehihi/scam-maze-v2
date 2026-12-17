@@ -1,0 +1,676 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1240" width="1800" height="1240">
+<rect width="1800" height="1240" fill="#f5f3ec"/>
+<g font-family="Arial, DejaVu Sans, sans-serif">
+<text x="55" y="46" fill="#2a685f" font-size="14" font-weight="700" text-anchor="start">SCAMMAZE   /   SAIGON CENTRE                                    PUBLIC FLOOR PLAN</text>
+<text x="55" y="103" fill="#153540" font-size="53" font-weight="700" text-anchor="start">B1</text>
+<text x="177" y="97" fill="#153540" font-size="31" font-weight="500" text-anchor="start">Accessories &amp; beauty</text>
+<text x="1402" y="66" fill="#153540" font-size="20" font-weight="600" text-anchor="end">-4.28 m    /    8,524 m² of deck</text>
+<text x="1402" y="97" fill="#153540" font-size="14" font-weight="500" text-anchor="end">37 public zones    /    14 exposed columns</text>
+<polygon points="79,142 1418.6,142 1418.6,1130.5 79,1130.5" fill="#e6e2d8" fill-opacity="1" stroke="#c1b9ad" stroke-width="1.5"/>
+<polygon points="150,750 490,200 550,175 1390,175 1390,820 1400,820 1400,1088 720,1088 720,800 300,800" fill="#fffefa" fill-opacity="1" stroke="#153540" stroke-width="2.1"/>
+<polygon points="421.1,570.8 429,570.8 429,578.7 421.1,578.7" fill="#596061" fill-opacity="1" stroke="none" stroke-width="1"/>
+<polygon points="513.6,479.7 521.5,479.7 521.5,487.6 513.6,487.6" fill="#596061" fill-opacity="1" stroke="none" stroke-width="1"/>
+<polygon points="513.6,570.8 521.5,570.8 521.5,578.7 513.6,578.7" fill="#596061" fill-opacity="1" stroke="none" stroke-width="1"/>
+<polygon points="606.1,570.8 614,570.8 614,578.7 606.1,578.7" fill="#596061" fill-opacity="1" stroke="none" stroke-width="1"/>
+<polygon points="606.1,662.1 614,662.1 614,669.9 606.1,669.9" fill="#596061" fill-opacity="1" stroke="none" stroke-width="1"/>
+<polygon points="698.5,206 706.5,206 706.5,214 698.5,214" fill="#596061" fill-opacity="1" stroke="none" stroke-width="1"/>
+<polygon points="698.5,297.2 706.5,297.2 706.5,305.1 698.5,305.1" fill="#596061" fill-opacity="1" stroke="none" stroke-width="1"/>
+<polygon points="698.5,479.7 706.5,479.7 706.5,487.6 698.5,487.6" fill="#596061" fill-opacity="1" stroke="none" stroke-width="1"/>
+<polygon points="698.5,570.8 706.5,570.8 706.5,578.7 698.5,578.7" fill="#596061" fill-opacity="1" stroke="none" stroke-width="1"/>
+<polygon points="791.1,297.2 799,297.2 799,305.1 791.1,305.1" fill="#596061" fill-opacity="1" stroke="none" stroke-width="1"/>
+<polygon points="791.1,479.7 799,479.7 799,487.6 791.1,487.6" fill="#596061" fill-opacity="1" stroke="none" stroke-width="1"/>
+<polygon points="1161.1,935.6 1169,935.6 1169,943.5 1161.1,943.5" fill="#596061" fill-opacity="1" stroke="none" stroke-width="1"/>
+<polygon points="1253.6,935.6 1261.5,935.6 1261.5,943.5 1253.6,943.5" fill="#596061" fill-opacity="1" stroke="none" stroke-width="1"/>
+<polygon points="1346,1026.8 1354,1026.8 1354,1034.8 1346,1034.8" fill="#596061" fill-opacity="1" stroke="none" stroke-width="1"/>
+<g><title>B1-01    ·  core</title>
+<polygon points="1238.3,511.2 817.5,511.2 817.5,180.2 1238.3,180.2" fill="#afa69a" fill-opacity="0.21" stroke="#afa69a" stroke-width="1.6"/>
+</g>
+<g><title>B1-02    ·  core</title>
+<polygon points="1385,511.2 1239.1,511.2 1239.1,180.2 1385,180.2" fill="#afa69a" fill-opacity="0.21" stroke="#afa69a" stroke-width="1.6"/>
+</g>
+<g><title>B1-03  WC  ·  wc</title>
+<polygon points="797.4,276.2 726.2,276.2 726.2,180.2 797.4,180.2" fill="#906f44" fill-opacity="0.21" stroke="#906f44" stroke-width="1.6"/>
+<polygon points="794.7,200.4 781.5,200.4 781.5,182 794.7,182" fill="#906f44" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="781.5,200.4 768.4,200.4 768.4,182 781.5,182" fill="#906f44" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="768.4,200.4 755.2,200.4 755.2,182 768.4,182" fill="#906f44" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="755.2,200.4 742.1,200.4 742.1,182 755.2,182" fill="#906f44" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="742.1,200.4 729,200.4 729,182 742.1,182" fill="#906f44" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="787.4,262.5 787.4,193.7 795.6,193.7 795.6,262.5" fill="#906f44" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="771.5,277.4 752.1,277.4 752.1,275 771.5,275" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="761.8" cy="228.2" r="11.2" fill="#906f44"/>
+<text x="761.8" y="232.29999999999998" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">03</text>
+</g>
+<g><title>B1-04  CHILVANA  ·  fashion</title>
+<polygon points="689.9,262.2 549.9,262.2 549.9,189 689.9,189" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
+<polygon points="687.3,197.9 642.6,197.9 642.6,190.8 687.3,190.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="642.2,197.9 597.6,197.9 597.6,190.8 642.2,190.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="597.2,197.9 552.5,197.9 552.5,190.8 597.2,190.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="681.6,250.4 681.6,224.9 688.2,224.9 688.2,250.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="681.6,224.6 681.6,199.1 688.2,199.1 688.2,224.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="558.2,224.9 558.2,250.4 551.6,250.4 551.6,224.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="558.2,199.1 558.2,224.6 551.6,224.6 551.6,199.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="653.6,231.2 630.9,231.2 630.9,223.1 653.6,223.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="678.9,232.8 655.5,232.8 655.5,221.4 678.9,221.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="609.3,232.8 585.9,232.8 585.9,221.4 609.3,221.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="584.4,232.8 561,232.8 561,221.4 584.4,221.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="642.9,263.4 596.9,263.4 596.9,261 642.9,261" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="619.9" cy="225.6" r="11.2" fill="#ba7646"/>
+<text x="619.9" y="229.7" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">04</text>
+</g>
+<g><title>B1-05  KITTY KENSINGTON  ·  bags</title>
+<polygon points="280.6,715.5 246.1,771.2 170.4,724.4 204.8,668.7" fill="#637e8a" fill-opacity="0.21" stroke="#637e8a" stroke-width="1.6"/>
+<polygon points="211.1,675.6 195.3,701.1 189.2,697.3 205,671.8" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="195.1,701.4 179.3,726.9 173.3,723.1 189,697.6" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="266.1,716.4 237.8,698.8 241.2,693.2 269.6,710.8" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="237.4,698.6 209.1,681.1 212.5,675.5 240.9,693" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="212.1,740.4 240.5,757.9 237,763.5 208.6,746" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="183.4,722.6 211.8,740.2 208.3,745.8 179.9,728.2" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="275.6,716.6 268.4,728.2 261.6,724.1 268.9,712.4" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="252.1,754.6 244.9,766.3 238.1,762.1 245.3,750.5" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="235.2,709.5 219.9,700 224,693.3 239.4,702.8" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="270.6,733.8 258,754.1 256.1,752.9 268.6,732.6" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="225.5" cy="719.9" r="11.2" fill="#637e8a"/>
+<text x="225.5" y="724" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">05</text>
+</g>
+<g><title>B1-06  RECHÉRIE  ·  fashion</title>
+<polygon points="335.6,626.4 281,714.8 205.3,668 259.9,579.6" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
+<polygon points="266.1,586.5 240.3,628.3 234.2,624.6 260.1,582.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="240.1,628.7 214.2,670.5 208.1,666.7 234,624.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="321.2,627.3 292.8,609.8 296.3,604.2 324.7,621.7" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="292.5,609.6 264.1,592 267.6,586.4 296,604" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="246.9,684 275.3,701.5 271.9,707.1 243.5,689.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="218.2,666.2 246.6,683.8 243.1,689.4 214.8,671.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="330.6,627.5 317,649.6 310.3,645.4 323.9,623.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="293.4,687.9 279.7,709.9 273,705.7 286.6,683.7" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="294.7,618.6 282.8,637.9 275.9,633.6 287.8,614.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="271,660.1 255.1,685.8 245.4,679.8 261.3,654.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="319.2,655.1 299.3,687.4 297.3,686.1 317.3,653.9" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="270.4" cy="647.2" r="11.2" fill="#ba7646"/>
+<text x="270.4" y="651.3000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">06</text>
+</g>
+<g><title>B1-07  PETAL WARDROBE  ·  fashion</title>
+<polygon points="390.6,537.5 336,625.8 260.3,579 314.9,490.7" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
+<polygon points="321.1,497.5 295.3,539.3 289.2,535.6 315.1,493.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="295.1,539.6 269.3,581.4 263.2,577.7 289,535.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="376.2,538.3 347.8,520.8 351.3,515.2 379.7,532.7" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="347.5,520.6 319.1,503.1 322.6,497.4 351,515" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="302,594.9 330.4,612.5 326.9,618.1 298.5,600.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="273.3,577.2 301.7,594.7 298.2,600.3 269.8,582.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="349.7,529.6 337.8,548.9 330.9,544.6 342.8,525.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="326,571.1 310.2,596.8 300.5,590.8 316.3,565.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="376.4,562.6 352.2,601.8 350.2,600.6 374.4,561.4" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="325.5" cy="558.2" r="11.2" fill="#ba7646"/>
+<text x="325.5" y="562.3000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">07</text>
+</g>
+<g><title>B1-08  JOVENARA  ·  fashion</title>
+<polygon points="430.9,472.3 391,536.8 315.3,490 355.2,425.5" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
+<polygon points="361.4,432.4 342.9,462.3 336.9,458.5 355.3,428.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="342.7,462.6 324.3,492.5 318.2,488.7 336.7,458.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="416.5,473.2 388.1,455.6 391.6,450 419.9,467.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="387.8,455.4 359.4,437.9 362.9,432.3 391.2,449.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="357,505.9 385.4,523.5 381.9,529.1 353.5,511.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="328.3,488.2 356.7,505.7 353.2,511.4 324.8,493.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="385.5,466.3 370.2,456.8 374.4,450.1 389.7,459.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="424,485.6 399.8,524.7 397.9,523.5 422.1,484.4" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="373.1" cy="481.1" r="11.2" fill="#ba7646"/>
+<text x="373.1" y="485.20000000000005" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">08</text>
+</g>
+<g><title>B1-09  OVELA DENIM  ·  denim</title>
+<polygon points="478.6,395.2 431.3,471.6 355.6,424.8 402.9,348.4" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
+<polygon points="409.1,355.2 386.9,391.1 380.9,387.4 403,351.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="386.7,391.4 364.5,427.3 358.5,423.6 380.7,387.7" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="464.2,396 435.8,378.5 439.3,372.9 467.6,390.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="435.5,378.3 407.1,360.7 410.5,355.1 438.9,372.7" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="397.3,440.8 425.7,458.3 422.2,464 393.8,446.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="368.6,423 396.9,440.6 393.5,446.2 365.1,428.7" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="439.5,384.3 427.6,403.6 420.7,399.4 432.6,380.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="417.7,422.9 405.4,442.6 395.7,436.6 408,416.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="468,414.4 443.8,453.6 441.9,452.3 466.1,413.2" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="417.1" cy="410" r="11.2" fill="#ba7646"/>
+<text x="417.1" y="414.1" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">09</text>
+</g>
+<g><title>B1-10  HOI VAN  ·  fashion</title>
+<polygon points="524.7,298.6 469.1,388.4 403.3,347.7 458.8,257.9" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
+<polygon points="465,264.7 438.7,307.3 432.7,303.5 459,261" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="438.5,307.6 412.2,350.2 406.2,346.4 432.5,303.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="510.2,299.4 486.8,284.9 490.3,279.3 513.7,293.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="486.5,284.7 463,270.2 466.5,264.6 489.9,279.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="440,360.6 463.5,375.1 460,380.7 436.6,366.2" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="416.3,345.9 439.7,360.4 436.2,366 412.8,351.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="488.5,294.1 476.5,313.4 469.7,309.2 481.6,289.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="464.5,336 448.2,362.4 438.5,356.4 454.8,330" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="510,324.5 485.8,363.6 483.8,362.4 508,323.3" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="464" cy="323.1" r="11.2" fill="#ba7646"/>
+<text x="464" y="327.20000000000005" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">10</text>
+</g>
+<g><title>B1-11  Style by CNJ  ·  jewels</title>
+<polygon points="532.2,425.6 532.2,320.6 572.4,320.6 572.4,425.6" fill="#c08997" fill-opacity="0.21" stroke="#c08997" stroke-width="1.6"/>
+<polygon points="534,424.5 534,391.7 544.6,391.7 544.6,424.5" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="570.6,391.7 570.6,424.5 560,424.5 560,391.7" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="534,389.5 534,356.7 544.6,356.7 544.6,389.5" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="570.6,356.7 570.6,389.5 560,389.5 560,356.7" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="534,354.5 534,321.7 544.6,321.7 544.6,354.5" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="570.6,321.7 570.6,354.5 560,354.5 560,321.7" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="551.4,392.1 551.4,354.1 553.2,354.1 553.2,392.1" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<circle cx="552.3" cy="373.1" r="11.2" fill="#c08997"/>
+<text x="552.3" y="377.20000000000005" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">11</text>
+</g>
+<g><title>B1-12  YVES ROCHEUX  ·  cosmetics</title>
+<polygon points="701.9,323.2 701.9,391.8 651.3,391.8 651.3,323.2" fill="#c08997" fill-opacity="0.21" stroke="#c08997" stroke-width="1.6"/>
+<polygon points="700.1,324.3 700.1,356.4 689.5,356.4 689.5,324.3" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="653.1,356.4 653.1,324.3 663.7,324.3 663.7,356.4" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="700.1,358.6 700.1,390.7 689.5,390.7 689.5,358.6" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="653.1,390.7 653.1,358.6 663.7,358.6 663.7,390.7" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="677.5,343.4 677.5,371.6 675.7,371.6 675.7,343.4" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<circle cx="676.6" cy="357.5" r="11.2" fill="#c08997"/>
+<text x="676.6" y="361.6" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">12</text>
+</g>
+<g><title>B1-13  CÔ SÀI THÀNH  ·  perfume</title>
+<polygon points="701.9,406.9 701.9,467.8 651.3,467.8 651.3,406.9" fill="#c08997" fill-opacity="0.21" stroke="#c08997" stroke-width="1.6"/>
+<polygon points="700.1,408 700.1,436.3 689.5,436.3 689.5,408" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="653.1,436.3 653.1,408 663.7,408 663.7,436.3" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="700.1,438.5 700.1,466.7 689.5,466.7 689.5,438.5" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="653.1,466.7 653.1,438.5 663.7,438.5 663.7,466.7" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="677.5,424.9 677.5,449.8 675.7,449.8 675.7,424.9" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<circle cx="676.6" cy="437.4" r="11.2" fill="#c08997"/>
+<text x="676.6" y="441.5" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">13</text>
+</g>
+<g><title>B1-14  EVORIAN LEATHER  ·  bags</title>
+<polygon points="771.2,467.1 771.2,523.8 728.4,523.8 728.4,467.1" fill="#637e8a" fill-opacity="0.21" stroke="#637e8a" stroke-width="1.6"/>
+<polygon points="769.4,468.2 769.4,522.7 758.8,522.7 758.8,468.2" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="730.2,522.7 730.2,468.2 740.8,468.2 740.8,522.7" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="750.7,483.8 750.7,507.1 748.9,507.1 748.9,483.8" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<circle cx="749.8" cy="495.5" r="11.2" fill="#637e8a"/>
+<text x="749.8" y="499.6" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">14</text>
+</g>
+<g><title>B1-15  BAGAMI  ·  bags</title>
+<polygon points="609.1,516.9 528.9,516.9 528.9,476.2 609.1,476.2" fill="#637e8a" fill-opacity="0.21" stroke="#637e8a" stroke-width="1.6"/>
+<polygon points="608,515.1 570.1,515.1 570.1,504.5 608,504.5" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="570.1,478 608,478 608,488.6 570.1,488.6" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="567.9,515.1 530,515.1 530,504.5 567.9,504.5" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="530,478 567.9,478 567.9,488.6 530,488.6" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="585.4,497.5 552.6,497.5 552.6,495.7 585.4,495.7" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<circle cx="569" cy="496.6" r="11.2" fill="#637e8a"/>
+<text x="569" y="500.70000000000005" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">15</text>
+</g>
+<g><title>B1-16  NACRE LUCENT  ·  jewels</title>
+<polygon points="609,609.5 520.9,609.5 520.9,542.3 609,542.3" fill="#c08997" fill-opacity="0.21" stroke="#c08997" stroke-width="1.6"/>
+<polygon points="607.9,607.7 566.1,607.7 566.1,597.1 607.9,597.1" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="566.1,544.1 607.9,544.1 607.9,554.7 566.1,554.7" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="563.9,607.7 522,607.7 522,597.1 563.9,597.1" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="522,544.1 563.9,544.1 563.9,554.7 522,554.7" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="583,576.8 546.9,576.8 546.9,575 583,575" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<circle cx="565" cy="575.9" r="11.2" fill="#c08997"/>
+<text x="565" y="580" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">16</text>
+</g>
+<g><title>B1-17  DELSARY  ·  luggage</title>
+<polygon points="520.9,698.5 520.9,626.3 609,626.3 609,698.5" fill="#637e8a" fill-opacity="0.21" stroke="#637e8a" stroke-width="1.6"/>
+<polygon points="522,628.1 563.9,628.1 563.9,638.7 522,638.7" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="563.9,696.7 522,696.7 522,686.1 563.9,686.1" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="566.1,628.1 607.9,628.1 607.9,638.7 566.1,638.7" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="607.9,696.7 566.1,696.7 566.1,686.1 607.9,686.1" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="546.9,661.5 583,661.5 583,663.3 546.9,663.3" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<circle cx="565" cy="662.4" r="11.2" fill="#637e8a"/>
+<text x="565" y="666.5" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">17</text>
+</g>
+<g><title>B1-18  SABLUME  ·  bags</title>
+<polygon points="708.4,609.5 637.8,609.5 637.8,542.3 708.4,542.3" fill="#637e8a" fill-opacity="0.21" stroke="#637e8a" stroke-width="1.6"/>
+<polygon points="707.3,607.7 674.2,607.7 674.2,597.1 707.3,597.1" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="674.2,544.1 707.3,544.1 707.3,554.7 674.2,554.7" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="672,607.7 638.9,607.7 638.9,597.1 672,597.1" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="638.9,544.1 672,544.1 672,554.7 638.9,554.7" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="687.6,576.8 658.6,576.8 658.6,575 687.6,575" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<circle cx="673.1" cy="575.9" r="11.2" fill="#637e8a"/>
+<text x="673.1" y="580" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">18</text>
+</g>
+<g><title>B1-19  CLARROW  ·  shoes</title>
+<polygon points="708.4,626.3 708.4,698.5 637.8,698.5 637.8,626.3" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
+<polygon points="706.6,627.4 706.6,661.3 696,661.3 696,627.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="639.6,661.3 639.6,627.4 650.2,627.4 650.2,661.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="706.6,663.5 706.6,697.4 696,697.4 696,663.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="639.6,697.4 639.6,663.5 650.2,663.5 650.2,697.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="674,647.6 674,677.2 672.2,677.2 672.2,647.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<circle cx="673.1" cy="662.4" r="11.2" fill="#ba7646"/>
+<text x="673.1" y="666.5" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">19</text>
+</g>
+<g><title>B1-20  LOOMFIVE  ·  bags</title>
+<polygon points="782,542.3 782,629.1 753.5,629.1 753.5,542.3" fill="#637e8a" fill-opacity="0.21" stroke="#637e8a" stroke-width="1.6"/>
+<polygon points="775.5,543.4 775.5,584.6 760.1,584.6 760.1,543.4" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="775.5,586.8 775.5,628 760.1,628 760.1,586.8" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<circle cx="767.8" cy="585.7" r="11.2" fill="#637e8a"/>
+<text x="767.8" y="589.8000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">20</text>
+</g>
+<g><title>B1-21  MÂY MISONG  ·  salon</title>
+<polygon points="444,583.6 444,698.9 387.7,698.9 387.7,583.6" fill="#c08997" fill-opacity="0.21" stroke="#c08997" stroke-width="1.6"/>
+<polygon points="396.6,586.2 396.6,641.1 389.5,641.1 389.5,586.2" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="396.6,641.4 396.6,696.3 389.5,696.3 389.5,641.4" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="432.2,591.9 397.8,591.9 397.8,585.3 432.2,585.3" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="397.8,690.6 432.2,690.6 432.2,697.2 397.8,697.2" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="425.4,593.4 425.4,608 417.6,608 417.6,593.4" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="445.2,620.2 445.2,662.3 442.9,662.3 442.9,620.2" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="415.8" cy="641.3" r="11.2" fill="#c08997"/>
+<text x="415.8" y="645.4" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">21</text>
+</g>
+<g><title>B1-22  BRISCOVI  ·  luggage</title>
+<polygon points="307.2,727.3 402,727.3 402,796.1 307.2,796.1" fill="#637e8a" fill-opacity="0.21" stroke="#637e8a" stroke-width="1.6"/>
+<polygon points="308.3,729.1 353.5,729.1 353.5,739.7 308.3,739.7" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="353.5,794.3 308.3,794.3 308.3,783.7 353.5,783.7" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="355.7,729.1 400.9,729.1 400.9,739.7 355.7,739.7" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="400.9,794.3 355.7,794.3 355.7,783.7 400.9,783.7" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="335.6,760.8 373.6,760.8 373.6,762.6 335.6,762.6" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<circle cx="354.6" cy="761.7" r="11.2" fill="#637e8a"/>
+<text x="354.6" y="765.8000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">22</text>
+</g>
+<g><title>B1-23  JACQORA  ·  shoes</title>
+<polygon points="417.2,733.3 483.9,733.3 483.9,796.1 417.2,796.1" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
+<polygon points="419.8,787.2 450.4,787.2 450.4,794.3 419.8,794.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="450.7,787.2 481.3,787.2 481.3,794.3 450.7,794.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="425.5,745.1 425.5,786 418.9,786 418.9,745.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="475.6,786 475.6,745.1 482.2,745.1 482.2,786" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="427,754.5 441.6,754.5 441.6,762.3 427,762.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="427.6,732.2 473.6,732.2 473.6,734.4 427.6,734.4" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="450.6" cy="764.7" r="11.2" fill="#ba7646"/>
+<text x="450.6" y="768.8000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">23</text>
+</g>
+<g><title>B1-24  SOFTSTRIDE  ·  shoes</title>
+<polygon points="484.7,733.3 551.6,733.3 551.6,796.1 484.7,796.1" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
+<polygon points="487.3,787.2 518,787.2 518,794.3 487.3,794.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="518.3,787.2 549,787.2 549,794.3 518.3,794.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="493,745.1 493,786 486.4,786 486.4,745.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="543.3,786 543.3,745.1 549.9,745.1 549.9,786" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="494.5,754.5 509.1,754.5 509.1,762.3 494.5,762.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="495.2,732.2 541.1,732.2 541.1,734.4 495.2,734.4" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="518.2" cy="764.7" r="11.2" fill="#ba7646"/>
+<text x="518.2" y="768.8000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">24</text>
+</g>
+<g><title>B1-25  CROMELLO  ·  bags</title>
+<polygon points="552.4,733.3 625.3,733.3 625.3,796.1 552.4,796.1" fill="#637e8a" fill-opacity="0.21" stroke="#637e8a" stroke-width="1.6"/>
+<polygon points="555,787.2 588.7,787.2 588.7,794.3 555,794.3" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="589,787.2 622.7,787.2 622.7,794.3 589,794.3" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="560.7,745.1 560.7,786 554.1,786 554.1,745.1" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="617,786 617,745.1 623.6,745.1 623.6,786" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="562.2,754.5 576.8,754.5 576.8,762.3 562.2,762.3" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="565.9,732.2 611.9,732.2 611.9,734.4 565.9,734.4" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="588.9" cy="764.7" r="11.2" fill="#637e8a"/>
+<text x="588.9" y="768.8000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">25</text>
+</g>
+<g><title>B1-26  PAZELLE  ·  shoes</title>
+<polygon points="626.1,733.3 696.3,733.3 696.3,796.1 626.1,796.1" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
+<polygon points="628.7,787.2 661,787.2 661,794.3 628.7,794.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="661.4,787.2 693.7,787.2 693.7,794.3 661.4,794.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="634.4,745.1 634.4,786 627.8,786 627.8,745.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="688,786 688,745.1 694.6,745.1 694.6,786" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="635.9,754.5 650.5,754.5 650.5,762.3 635.9,762.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="638.2,732.2 684.2,732.2 684.2,734.4 638.2,734.4" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="661.2" cy="764.7" r="11.2" fill="#ba7646"/>
+<text x="661.2" y="768.8000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">26</text>
+</g>
+<g><title>B1-27  OWNDAZE  ·  optics</title>
+<polygon points="963.5,653.2 819.5,653.2 819.5,543.1 963.5,543.1" fill="#c08997" fill-opacity="0.21" stroke="#c08997" stroke-width="1.6"/>
+<polygon points="960.9,552 914.9,552 914.9,544.9 960.9,544.9" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="914.5,552 868.5,552 868.5,544.9 914.5,544.9" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="868.1,552 822.1,552 822.1,544.9 868.1,544.9" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="955.2,641.4 955.2,597.5 961.8,597.5 961.8,641.4" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="955.2,597.1 955.2,553.2 961.8,553.2 961.8,597.1" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="827.8,597.5 827.8,641.4 821.2,641.4 821.2,597.5" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="827.8,553.2 827.8,597.1 821.2,597.1 821.2,553.2" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="957.8,649.6 923.3,649.6 923.3,641.6 957.8,641.6" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="859.8,649.6 825.3,649.6 825.3,641.6 859.8,641.6" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="926.6,622.3 902.2,622.3 902.2,610.9 926.6,610.9" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="952.5,622.3 928.1,622.3 928.1,610.9 952.5,610.9" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="925.7,586.9 903,586.9 903,578.8 925.7,578.8" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="952.5,588.6 928.1,588.6 928.1,577.2 952.5,577.2" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="880.9,622.3 856.5,622.3 856.5,610.9 880.9,610.9" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="855,622.3 830.6,622.3 830.6,610.9 855,610.9" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="880.9,588.6 856.5,588.6 856.5,577.2 880.9,577.2" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="855,588.6 830.6,588.6 830.6,577.2 855,577.2" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="914.5,654.4 868.5,654.4 868.5,652.1 914.5,652.1" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="891.5" cy="598.2" r="11.2" fill="#c08997"/>
+<text x="891.5" y="602.3000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">27</text>
+</g>
+<g><title>B1-28  ANNA COQUELLE  ·  bags</title>
+<polygon points="1051.5,653.2 964.3,653.2 964.3,543.1 1051.5,543.1" fill="#637e8a" fill-opacity="0.21" stroke="#637e8a" stroke-width="1.6"/>
+<polygon points="1048.9,552 1008.1,552 1008.1,544.9 1048.9,544.9" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1007.7,552 966.9,552 966.9,544.9 1007.7,544.9" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1043.2,641.4 1043.2,597.5 1049.8,597.5 1049.8,641.4" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1043.2,597.1 1043.2,553.2 1049.8,553.2 1049.8,597.1" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="972.6,597.5 972.6,641.4 966,641.4 966,597.5" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="972.6,553.2 972.6,597.1 966,597.1 966,553.2" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1048,649.6 1027.4,649.6 1027.4,641.6 1048,641.6" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="988.4,649.6 967.9,649.6 967.9,641.6 988.4,641.6" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1040.5,622.3 1018.6,622.3 1018.6,610.9 1040.5,610.9" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1040.9,586.9 1018.2,586.9 1018.2,578.8 1040.9,578.8" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="997.3,622.3 975.4,622.3 975.4,610.9 997.3,610.9" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="997.3,588.6 975.4,588.6 975.4,577.2 997.3,577.2" fill="#637e8a" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1023.8,654.4 992,654.4 992,652.1 1023.8,652.1" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="1007.9" cy="598.2" r="11.2" fill="#637e8a"/>
+<text x="1007.9" y="602.3000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">28</text>
+</g>
+<g><title>B1-29  CONVERSTAR  ·  shoes</title>
+<polygon points="1207.7,653.2 1052.3,653.2 1052.3,543.1 1207.7,543.1" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
+<polygon points="1205.1,552 1155.3,552 1155.3,544.9 1205.1,544.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1154.9,552 1105.1,552 1105.1,544.9 1154.9,544.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1104.7,552 1054.9,552 1054.9,544.9 1104.7,544.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1199.4,641.4 1199.4,597.5 1206,597.5 1206,641.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1199.4,597.1 1199.4,553.2 1206,553.2 1206,597.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1060.6,597.5 1060.6,641.4 1054,641.4 1054,597.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1060.6,553.2 1060.6,597.1 1054,597.1 1054,553.2" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1199.1,649.6 1164.6,649.6 1164.6,641.6 1199.1,641.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1095.4,649.6 1060.9,649.6 1060.9,641.6 1095.4,641.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1162,620.2 1146.6,620.2 1146.6,612.9 1162,612.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1196.7,622.3 1169.4,622.3 1169.4,610.9 1196.7,610.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1165.6,586.9 1142.9,586.9 1142.9,578.8 1165.6,578.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1196.7,588.6 1169.4,588.6 1169.4,577.2 1196.7,577.2" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1113.4,620.2 1098,620.2 1098,612.9 1113.4,612.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1090.6,622.3 1063.4,622.3 1063.4,610.9 1090.6,610.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1119.4,588.6 1092.1,588.6 1092.1,577.2 1119.4,577.2" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1090.6,588.6 1063.4,588.6 1063.4,577.2 1090.6,577.2" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1153,654.4 1107,654.4 1107,652.1 1153,652.1" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="1130" cy="598.2" r="11.2" fill="#ba7646"/>
+<text x="1130" y="602.3000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">29</text>
+</g>
+<g><title>B1-30  PRISM EDIT  ·  cosmetics</title>
+<polygon points="871.9,682.3 974,682.3 974,708.8 871.9,708.8" fill="#c08997" fill-opacity="0.21" stroke="#c08997" stroke-width="1.6"/>
+<polygon points="873,687.9 904.8,687.9 904.8,703.3 873,703.3" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="907,687.9 938.9,687.9 938.9,703.3 907,703.3" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="941.1,687.9 972.9,687.9 972.9,703.3 941.1,703.3" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<circle cx="923" cy="695.6" r="11.2" fill="#c08997"/>
+<text x="923" y="699.7" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">30</text>
+</g>
+<g><title>B1-31  LUXI LOOP  ·  cosmetics</title>
+<polygon points="994.9,790.7 877.2,790.7 877.2,766.2 994.9,766.2" fill="#c08997" fill-opacity="0.21" stroke="#c08997" stroke-width="1.6"/>
+<polygon points="993.8,786.1 956.8,786.1 956.8,770.8 993.8,770.8" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="954.6,786.1 917.5,786.1 917.5,770.8 954.6,770.8" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="915.3,786.1 878.3,786.1 878.3,770.8 915.3,770.8" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<circle cx="936.1" cy="778.5" r="11.2" fill="#c08997"/>
+<text x="936.1" y="782.6" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">31</text>
+</g>
+<g><title>B1-32  MIRROR CRATE  ·  cosmetics</title>
+<polygon points="1066.8,776.1 1066.8,692.1 1144.1,692.1 1144.1,776.1" fill="#c08997" fill-opacity="0.21" stroke="#c08997" stroke-width="1.6"/>
+<polygon points="1135.2,773.5 1135.2,734.3 1142.3,734.3 1142.3,773.5" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1135.2,733.9 1135.2,694.7 1142.3,694.7 1142.3,733.9" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1078.6,767.8 1106.1,767.8 1106.1,774.4 1078.6,774.4" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1106.5,767.8 1134,767.8 1134,774.4 1106.5,774.4" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1106.1,700.4 1078.6,700.4 1078.6,693.8 1106.1,693.8" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1134,700.4 1106.5,700.4 1106.5,693.8 1134,693.8" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1099.9,765.8 1099.9,744 1108,744 1108,765.8" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1098.2,723.5 1098.2,703.2 1109.6,703.2 1109.6,723.5" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1065.7,757.1 1065.7,711.1 1068,711.1 1068,757.1" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="1105.5" cy="734.1" r="11.2" fill="#c08997"/>
+<text x="1105.5" y="738.2" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">32</text>
+</g>
+<g><title>B1-33  MELISSE ATELIER  ·  shoes</title>
+<polygon points="1211.2,776.1 1144.9,776.1 1144.9,692.1 1211.2,692.1" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
+<polygon points="1208.6,701 1178.2,701 1178.2,693.9 1208.6,693.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1177.9,701 1147.5,701 1147.5,693.9 1177.9,693.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1202.9,764.3 1202.9,733.4 1209.5,733.4 1209.5,764.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1202.9,733.1 1202.9,702.2 1209.5,702.2 1209.5,733.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1153.2,733.4 1153.2,764.3 1146.6,764.3 1146.6,733.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1153.2,702.2 1153.2,733.1 1146.6,733.1 1146.6,702.2" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1192.5,737.2 1192.5,719.2 1200.4,719.2 1200.4,737.2" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1201.1,777.2 1155.1,777.2 1155.1,775 1201.1,775" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="1178.1" cy="734.1" r="11.2" fill="#ba7646"/>
+<text x="1178.1" y="738.2" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">33</text>
+</g>
+<g><title>B1-34  JELLY HOP  ·  shoes</title>
+<polygon points="1144.9,899.1 1144.9,812.2 1211.2,812.2 1211.2,899.1" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
+<polygon points="1202.3,896.5 1202.3,855.8 1209.4,855.8 1209.4,896.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1202.3,855.5 1202.3,814.8 1209.4,814.8 1209.4,855.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1156.7,890.8 1201.1,890.8 1201.1,897.4 1156.7,897.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1201.1,820.5 1156.7,820.5 1156.7,813.9 1201.1,813.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1148.5,895.6 1148.5,875.1 1156.5,875.1 1156.5,895.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1148.5,836.2 1148.5,815.7 1156.5,815.7 1156.5,836.2" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1172.5,888.5 1172.5,865.8 1180.6,865.8 1180.6,888.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1172.9,841.8 1172.9,826.4 1180.1,826.4 1180.1,841.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1143.8,871.5 1143.8,839.8 1146.1,839.8 1146.1,871.5" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="1178.1" cy="855.7" r="11.2" fill="#ba7646"/>
+<text x="1178.1" y="859.8000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">34</text>
+</g>
+<g><title>B1-35  XYZ GRANDSTEP  ·  sport</title>
+<polygon points="1252.6,899.1 1252.6,543.1 1385,543.1 1385,899.1" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
+<polygon points="1376.1,896.5 1376.1,846.7 1383.2,846.7 1383.2,896.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1376.1,846.3 1376.1,796.5 1383.2,796.5 1383.2,846.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1376.1,796.2 1376.1,746.4 1383.2,746.4 1383.2,796.2" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1376.1,746 1376.1,696.2 1383.2,696.2 1383.2,746" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1376.1,695.8 1376.1,646 1383.2,646 1383.2,695.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1376.1,645.7 1376.1,595.9 1383.2,595.9 1383.2,645.7" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1376.1,595.5 1376.1,545.7 1383.2,545.7 1383.2,595.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1264.4,890.8 1301,890.8 1301,897.4 1264.4,897.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1301.4,890.8 1337.9,890.8 1337.9,897.4 1301.4,897.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1338.3,890.8 1374.9,890.8 1374.9,897.4 1338.3,897.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1301,551.4 1264.4,551.4 1264.4,544.8 1301,544.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1337.9,551.4 1301.4,551.4 1301.4,544.8 1337.9,544.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1374.9,551.4 1338.3,551.4 1338.3,544.8 1374.9,544.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1256.2,840.4 1256.2,805.9 1264.2,805.9 1264.2,840.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1256.2,636.4 1256.2,601.8 1264.2,601.8 1264.2,636.4" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1281.7,756.6 1281.7,731.8 1293.1,731.8 1293.1,756.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1281.7,782.9 1281.7,758.1 1293.1,758.1 1293.1,782.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1281.7,809.1 1281.7,784.4 1293.1,784.4 1293.1,809.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1281.7,835.5 1281.7,810.7 1293.1,810.7 1293.1,835.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1281.7,861.8 1281.7,837 1293.1,837 1293.1,861.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1281.7,888.1 1281.7,863.3 1293.1,863.3 1293.1,888.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1311.6,756.6 1311.6,731.8 1323,731.8 1323,756.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1311.6,782.9 1311.6,758.1 1323,758.1 1323,782.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1311.6,809.1 1311.6,784.4 1323,784.4 1323,809.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1311.6,835.5 1311.6,810.7 1323,810.7 1323,835.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1311.6,861.8 1311.6,837 1323,837 1323,861.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1311.6,888.1 1311.6,863.3 1323,863.3 1323,888.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1343.1,755.5 1343.1,732.8 1351.2,732.8 1351.2,755.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1341.5,782.9 1341.5,758.1 1352.9,758.1 1352.9,782.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1341.5,809.1 1341.5,784.4 1352.9,784.4 1352.9,809.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1341.5,835.5 1341.5,810.7 1352.9,810.7 1352.9,835.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1341.5,861.8 1341.5,837 1352.9,837 1352.9,861.8" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1341.5,888.1 1341.5,863.3 1352.9,863.3 1352.9,888.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1281.7,710.5 1281.7,685.7 1293.1,685.7 1293.1,710.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1281.7,684.1 1281.7,659.4 1293.1,659.4 1293.1,684.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1281.7,657.9 1281.7,633.1 1293.1,633.1 1293.1,657.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1281.7,631.6 1281.7,606.8 1293.1,606.8 1293.1,631.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1281.7,605.3 1281.7,580.5 1293.1,580.5 1293.1,605.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1281.7,579 1281.7,554.2 1293.1,554.2 1293.1,579" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1311.6,710.5 1311.6,685.7 1323,685.7 1323,710.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1311.6,684.1 1311.6,659.4 1323,659.4 1323,684.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1311.6,657.9 1311.6,633.1 1323,633.1 1323,657.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1311.6,631.6 1311.6,606.8 1323,606.8 1323,631.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1311.6,605.3 1311.6,580.5 1323,580.5 1323,605.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1311.6,579 1311.6,554.2 1323,554.2 1323,579" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1341.5,710.5 1341.5,685.7 1352.9,685.7 1352.9,710.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1341.5,684.1 1341.5,659.4 1352.9,659.4 1352.9,684.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1341.5,657.9 1341.5,633.1 1352.9,633.1 1352.9,657.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1341.5,631.6 1341.5,606.8 1352.9,606.8 1352.9,631.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1341.5,605.3 1341.5,580.5 1352.9,580.5 1352.9,605.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1341.5,579 1341.5,554.2 1352.9,554.2 1352.9,579" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1251.5,744.1 1251.5,698.1 1253.8,698.1 1253.8,744.1" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="1318.8" cy="721.1" r="11.2" fill="#ba7646"/>
+<text x="1318.8" y="725.2" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">35</text>
+</g>
+<g><title>B1-36  G2FOLD  ·  fashion</title>
+<polygon points="726.5,920.1 928.8,920.1 928.8,1038.8 726.5,1038.8" fill="#ba7646" fill-opacity="0.21" stroke="#ba7646" stroke-width="1.6"/>
+<polygon points="729.1,1029.9 778.1,1029.9 778.1,1037 729.1,1037" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="778.5,1029.9 827.5,1029.9 827.5,1037 778.5,1037" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="827.8,1029.9 876.8,1029.9 876.8,1037 827.8,1037" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="877.2,1029.9 926.2,1029.9 926.2,1037 877.2,1037" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="734.8,931.9 734.8,980.1 728.2,980.1 728.2,931.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="734.8,980.5 734.8,1028.7 728.2,1028.7 728.2,980.5" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="920.5,980.1 920.5,931.9 927.1,931.9 927.1,980.1" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="920.5,1028.7 920.5,980.5 927.1,980.5 927.1,1028.7" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="746.8,923.7 781.3,923.7 781.3,931.7 746.8,931.7" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="874,923.7 908.5,923.7 908.5,931.7 874,931.7" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="791.5,946.9 817,946.9 817,958.3 791.5,958.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="764.5,946.9 790,946.9 790,958.3 764.5,958.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="737.6,946.9 763,946.9 763,958.3 737.6,958.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="791.5,972.2 817,972.2 817,983.6 791.5,983.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="764.5,972.2 790,972.2 790,983.6 764.5,983.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="737.6,972.2 763,972.2 763,983.6 737.6,983.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="792.9,999.2 815.6,999.2 815.6,1007.3 792.9,1007.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="764.5,997.5 790,997.5 790,1008.9 764.5,1008.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="737.6,997.5 763,997.5 763,1008.9 737.6,1008.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="838.3,946.9 863.8,946.9 863.8,958.3 838.3,958.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="865.3,946.9 890.8,946.9 890.8,958.3 865.3,958.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="892.3,946.9 917.8,946.9 917.8,958.3 892.3,958.3" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="838.3,972.2 863.8,972.2 863.8,983.6 838.3,983.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="865.3,972.2 890.8,972.2 890.8,983.6 865.3,983.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="892.3,972.2 917.8,972.2 917.8,983.6 892.3,983.6" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="838.3,997.5 863.8,997.5 863.8,1008.9 838.3,1008.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="865.3,997.5 890.8,997.5 890.8,1008.9 865.3,1008.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="892.3,997.5 917.8,997.5 917.8,1008.9 892.3,1008.9" fill="#ba7646" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="804.7,919 850.7,919 850.7,921.3 804.7,921.3" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="827.7" cy="979.5" r="11.2" fill="#ba7646"/>
+<text x="827.7" y="983.6" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">36</text>
+</g>
+<g><title>B1-37  NIOSPIRA  ·  cafe</title>
+<polygon points="929.6,920.1 1098.3,920.1 1098.3,1038.8 929.6,1038.8" fill="#236458" fill-opacity="0.21" stroke="#236458" stroke-width="1.6"/>
+<polygon points="932.9,1027.1 986.7,1027.1 986.7,1036.3 932.9,1036.3" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="987,1027.1 1040.9,1027.1 1040.9,1036.3 987,1036.3" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1041.2,1027.1 1095,1027.1 1095,1036.3 1041.2,1036.3" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="955,1010.4 1073,1010.4 1073,1019.6 955,1019.6" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="975.6,945.8 996.8,945.8 996.8,966 975.6,966" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="975.6,981.4 996.8,981.4 996.8,1001.6 975.6,1001.6" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="939.3,945.8 960.5,945.8 960.5,966 939.3,966" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="939.3,981.4 960.5,981.4 960.5,1001.6 939.3,1001.6" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1031.1,945.8 1052.3,945.8 1052.3,966 1031.1,966" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1031.1,981.4 1052.3,981.4 1052.3,1001.6 1031.1,1001.6" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1067.4,945.8 1088.6,945.8 1088.6,966 1067.4,966" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1067.4,981.4 1088.6,981.4 1088.6,1001.6 1067.4,1001.6" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1086.9,925.8 1094.6,925.8 1094.6,933.5 1086.9,933.5" fill="#236458" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="991,919 1037,919 1037,921.3 991,921.3" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="1014" cy="979.5" r="11.2" fill="#236458"/>
+<text x="1014" y="983.6" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">37</text>
+</g>
+<g><title>B1-38    ·  core</title>
+<polygon points="1099.1,1079.8 1099.1,972.7 1263.4,972.7 1263.4,1079.8" fill="#afa69a" fill-opacity="0.21" stroke="#afa69a" stroke-width="1.6"/>
+</g>
+<g><title>B1-39  WC  ·  wc</title>
+<polygon points="1287.7,951.8 1392.1,951.8 1392.1,1058.7 1287.7,1058.7" fill="#906f44" fill-opacity="0.21" stroke="#906f44" stroke-width="1.6"/>
+<polygon points="1290.5,1038.5 1302.8,1038.5 1302.8,1056.9 1290.5,1056.9" fill="#906f44" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1302.8,1038.5 1315.2,1038.5 1315.2,1056.9 1302.8,1056.9" fill="#906f44" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1315.2,1038.5 1327.5,1038.5 1327.5,1056.9 1315.2,1056.9" fill="#906f44" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1327.5,1038.5 1339.9,1038.5 1339.9,1056.9 1327.5,1056.9" fill="#906f44" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1339.9,1038.5 1352.3,1038.5 1352.3,1056.9 1339.9,1056.9" fill="#906f44" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1352.3,1038.5 1364.6,1038.5 1364.6,1056.9 1352.3,1056.9" fill="#906f44" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1364.6,1038.5 1377,1038.5 1377,1056.9 1364.6,1056.9" fill="#906f44" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1377,1038.5 1389.4,1038.5 1389.4,1056.9 1377,1056.9" fill="#906f44" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1297.7,965.5 1297.7,1045.2 1289.5,1045.2 1289.5,965.5" fill="#906f44" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="1330.2,950.7 1349.6,950.7 1349.6,953 1330.2,953" fill="#fffefa" fill-opacity="1" stroke="none" stroke-width="1"/>
+<circle cx="1339.9" cy="1005.3" r="11.2" fill="#906f44"/>
+<text x="1339.9" y="1009.4" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">39</text>
+</g>
+<g><title>B1-40  WAVE BRUSH  ·  cosmetics</title>
+<polygon points="1008.8,891.8 948.9,891.8 948.9,879.5 1008.8,879.5" fill="#c08997" fill-opacity="0.21" stroke="#c08997" stroke-width="1.6"/>
+<polygon points="1007.7,891.2 980,891.2 980,880.1 1007.7,880.1" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<polygon points="977.8,891.2 950,891.2 950,880.1 977.8,880.1" fill="#c08997" fill-opacity="0.45" stroke="none" stroke-width="0"/>
+<circle cx="978.9" cy="885.7" r="11.2" fill="#c08997"/>
+<text x="978.9" y="889.8000000000001" fill="#fff" font-size="11.7" font-weight="700" text-anchor="middle">40</text>
+</g>
+<polygon points="869.4,718.4 1003.6,718.4 1003.6,753.2 869.4,753.2" fill="#324255" fill-opacity="1" stroke="none" stroke-width="1"/>
+<text x="936.5" y="739.8" fill="#fff" font-size="16" font-weight="700" text-anchor="middle">←       →</text>
+<polygon points="645.4,326.7 645.4,452.4 610.6,452.4 610.6,326.7" fill="#324255" fill-opacity="1" stroke="none" stroke-width="1"/>
+<text x="628" y="393.5" fill="#fff" font-size="16" font-weight="700" text-anchor="middle" transform="rotate(90 628 393.5)">←       →</text>
+<polygon points="932.4,837.6 1058.6,837.6 1058.6,872.4 932.4,872.4" fill="#324255" fill-opacity="1" stroke="none" stroke-width="1"/>
+<text x="995.5" y="859" fill="#fff" font-size="16" font-weight="700" text-anchor="middle">←       →</text>
+<polygon points="756,717.5 756,759.5 720.5,759.5 720.5,717.5" fill="#324255" fill-opacity="1" stroke="none" stroke-width="1"/>
+<text x="738.5" y="744.5" fill="#fff" font-size="16" font-weight="700" text-anchor="middle">A</text>
+<polygon points="771,381 771,423 735.5,423 735.5,381" fill="#324255" fill-opacity="1" stroke="none" stroke-width="1"/>
+<text x="753.5" y="408" fill="#fff" font-size="16" font-weight="700" text-anchor="middle">B</text>
+<text x="49" y="649" fill="#153540" font-size="14" font-weight="700" text-anchor="middle" transform="rotate(-90 49 649)">LÊ LỢI</text>
+<text x="716" y="130" fill="#153540" font-size="14" font-weight="700" text-anchor="middle">NAM KỲ KHỞI NGHĨA</text>
+<text x="1446" y="649" fill="#153540" font-size="14" font-weight="700" text-anchor="middle" transform="rotate(90 1446 649)">HUỲNH THÚC KHÁNG</text>
+<text x="716" y="1155" fill="#153540" font-size="14" font-weight="700" text-anchor="middle">PASTEUR</text>
+<rect x="1482" y="81" width="14" height="14" fill="#236458"/>
+<text x="1509" y="94" fill="#153540" font-size="15" font-weight="500" text-anchor="start">Dining &amp; food</text>
+<rect x="1482" y="111" width="14" height="14" fill="#ba7646"/>
+<text x="1509" y="124" fill="#153540" font-size="15" font-weight="500" text-anchor="start">Fashion &amp; sports</text>
+<rect x="1482" y="141" width="14" height="14" fill="#c08997"/>
+<text x="1509" y="154" fill="#153540" font-size="15" font-weight="500" text-anchor="start">Beauty &amp; fine goods</text>
+<rect x="1482" y="171" width="14" height="14" fill="#586fb1"/>
+<text x="1509" y="184" fill="#153540" font-size="15" font-weight="500" text-anchor="start">Home &amp; technology</text>
+<rect x="1482" y="201" width="14" height="14" fill="#637e8a"/>
+<text x="1509" y="214" fill="#153540" font-size="15" font-weight="500" text-anchor="start">Accessories</text>
+<rect x="1482" y="231" width="14" height="14" fill="#afa69a"/>
+<text x="1509" y="244" fill="#153540" font-size="15" font-weight="500" text-anchor="start">Service cores</text>
+<rect x="1482" y="261" width="14" height="14" fill="#906f44"/>
+<text x="1509" y="274" fill="#153540" font-size="15" font-weight="500" text-anchor="start">Public facilities</text>
+<rect x="1482" y="291" width="14" height="14" fill="#324255"/>
+<text x="1509" y="304" fill="#153540" font-size="15" font-weight="500" text-anchor="start">Lifts &amp; moving stairs</text>
+<text x="1482" y="49" fill="#153540" font-size="14" font-weight="700" text-anchor="start">USE</text>
+<text x="1482" y="366" fill="#153540" font-size="14" font-weight="700" text-anchor="start">UNIT INDEX</text>
+<text x="1482" y="401" fill="#906f44" font-size="11" font-weight="700" text-anchor="start">03</text>
+<text x="1504" y="401" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">WC</text>
+<text x="1482" y="426" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">04</text>
+<text x="1504" y="426" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CHILVANA</text>
+<text x="1482" y="451" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">05</text>
+<text x="1504" y="451" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">KITTY KENSINGTON</text>
+<text x="1482" y="476" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">06</text>
+<text x="1504" y="476" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">RECHÉRIE</text>
+<text x="1482" y="501" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">07</text>
+<text x="1504" y="501" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">PETAL WARDROBE</text>
+<text x="1482" y="526" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">08</text>
+<text x="1504" y="526" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">JOVENARA</text>
+<text x="1482" y="551" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">09</text>
+<text x="1504" y="551" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">OVELA DENIM</text>
+<text x="1482" y="576" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">10</text>
+<text x="1504" y="576" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">HOI VAN</text>
+<text x="1482" y="601" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">11</text>
+<text x="1504" y="601" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">Style by CNJ</text>
+<text x="1482" y="626" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">12</text>
+<text x="1504" y="626" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">YVES ROCHEUX</text>
+<text x="1482" y="651" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">13</text>
+<text x="1504" y="651" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CÔ SÀI THÀNH</text>
+<text x="1482" y="676" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">14</text>
+<text x="1504" y="676" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">EVORIAN LEATHER</text>
+<text x="1482" y="701" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">15</text>
+<text x="1504" y="701" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">BAGAMI</text>
+<text x="1482" y="726" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">16</text>
+<text x="1504" y="726" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">NACRE LUCENT</text>
+<text x="1482" y="751" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">17</text>
+<text x="1504" y="751" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">DELSARY</text>
+<text x="1482" y="776" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">18</text>
+<text x="1504" y="776" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">SABLUME</text>
+<text x="1482" y="801" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">19</text>
+<text x="1504" y="801" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CLARROW</text>
+<text x="1482" y="826" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">20</text>
+<text x="1504" y="826" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">LOOMFIVE</text>
+<text x="1482" y="851" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">21</text>
+<text x="1504" y="851" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">MÂY MISONG</text>
+<text x="1482" y="876" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">22</text>
+<text x="1504" y="876" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">BRISCOVI</text>
+<text x="1482" y="901" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">23</text>
+<text x="1504" y="901" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">JACQORA</text>
+<text x="1482" y="926" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">24</text>
+<text x="1504" y="926" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">SOFTSTRIDE</text>
+<text x="1482" y="951" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">25</text>
+<text x="1504" y="951" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CROMELLO</text>
+<text x="1482" y="976" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">26</text>
+<text x="1504" y="976" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">PAZELLE</text>
+<text x="1482" y="1001" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">27</text>
+<text x="1504" y="1001" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">OWNDAZE</text>
+<text x="1482" y="1026" fill="#637e8a" font-size="11" font-weight="700" text-anchor="start">28</text>
+<text x="1504" y="1026" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">ANNA COQUELLE</text>
+<text x="1482" y="1051" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">29</text>
+<text x="1504" y="1051" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">CONVERSTAR</text>
+<text x="1482" y="1076" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">30</text>
+<text x="1504" y="1076" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">PRISM EDIT</text>
+<text x="1482" y="1101" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">31</text>
+<text x="1504" y="1101" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">LUXI LOOP</text>
+<text x="1482" y="1126" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">32</text>
+<text x="1504" y="1126" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">MIRROR CRATE</text>
+<text x="1629" y="401" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">33</text>
+<text x="1651" y="401" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">MELISSE ATELIER</text>
+<text x="1629" y="426" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">34</text>
+<text x="1651" y="426" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">JELLY HOP</text>
+<text x="1629" y="451" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">35</text>
+<text x="1651" y="451" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">XYZ GRANDSTEP</text>
+<text x="1629" y="476" fill="#ba7646" font-size="11" font-weight="700" text-anchor="start">36</text>
+<text x="1651" y="476" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">G2FOLD</text>
+<text x="1629" y="501" fill="#236458" font-size="11" font-weight="700" text-anchor="start">37</text>
+<text x="1651" y="501" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">NIOSPIRA</text>
+<text x="1629" y="526" fill="#906f44" font-size="11" font-weight="700" text-anchor="start">39</text>
+<text x="1651" y="526" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">WC</text>
+<text x="1629" y="551" fill="#c08997" font-size="11" font-weight="700" text-anchor="start">40</text>
+<text x="1651" y="551" fill="#153540" font-size="11.7" font-weight="500" text-anchor="start">WAVE BRUSH</text>
+<path d="M79 1177v7h100v-7m-50 0v7" fill="none" stroke="#153540" stroke-width="2"/>
+<text x="79" y="1206" fill="#153540" font-size="12" font-weight="500" text-anchor="start">0</text>
+<text x="129" y="1206" fill="#153540" font-size="12" font-weight="500" text-anchor="middle">5</text>
+<text x="179" y="1206" fill="#153540" font-size="12" font-weight="500" text-anchor="middle">10 m</text>
+<text x="252" y="1206" fill="#153540" font-size="15" font-weight="500" text-anchor="start">Game coordinates   ·   +X to the right, +Z down   ·   Includes service cores and terraces, excludes the shaft and slab openings.</text>
+<text x="1741" y="1206" fill="#153540" font-size="15" font-weight="700" text-anchor="end">Interpretive plan   /   B1</text>
+</g></svg>

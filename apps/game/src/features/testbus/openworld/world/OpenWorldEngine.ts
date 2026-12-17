@@ -91,7 +91,7 @@ import { BITEXCO_POS, buildSaigonDistricts, LANDMARK81_POS, type SaigonDistricts
 import { WorldStreamer, type StreamingStats } from "./WorldStreamer";
 import { AtmosphereSystem, type AtmosphereState, type WeatherPreset } from "./AtmosphereSystem";
 import { freezeStaticMatrices, mergeStaticMeshesByMaterial } from "./meshBatcher";
-import { onPbrTextureLoaded, SAIGON_SHADER_UNIFORMS } from "./pbrTextures";
+import { onPbrTextureLoaded, SAIGON_SHADER_UNIFORMS, useSmallStreetPhotos } from "./pbrTextures";
 
 export type LandmarkWaypoint = "room" | "balcony" | "hem" | "bus" | "bitexco" | "landmark81";
 
@@ -342,6 +342,8 @@ export class OpenWorldEngine {
   }
   /** Optional multilevel extension. Vanilla TestBus retains its original movement and actions. */
   public cityPedestrianGround:((x:number,z:number)=>number|undefined)|undefined;
+  /** Scoped to the city camera. Room, preview and probe passes retain their masks. */
+  public prepareCityPass?: (camera:T.PerspectiveCamera) => (()=>void) | undefined;
   public cityStructure: {
     floorAt(x: number, z: number, y: number): number | undefined;
     resolve(x: number, z: number, feet: T.Vector3): { x: number; z: number } | undefined;
@@ -736,6 +738,9 @@ export class OpenWorldEngine {
       if (this.disposed) return;
       this.lastAssetAt = this.elapsed;
       this.shadowProgramsDirty = true;
+      // On software renderers the decoded source and its GPU copy compete for
+      // the same memory. Upload only what actually reaches the visible set.
+      if (this.software && cityExpansion) return;
       obj.traverse((n) => {
         if (n instanceof T.Mesh && n.material) {
           const mats = Array.isArray(n.material) ? n.material : [n.material];
@@ -762,11 +767,13 @@ export class OpenWorldEngine {
       this.roomLightsGroup.visible = roomLightsWereOn;
     };
     this.onStreetFixtureReady = onAssetLoaded;
-    this.unsubPbrWarmup = onPbrTextureLoaded(enqueueTex);
+    if (!this.software || !cityExpansion) this.unsubPbrWarmup = onPbrTextureLoaded(enqueueTex);
 
-    const deferOptionalLife = external?.roomFirst || external?.deferDistrictLife;
+    const staggerPreview = !external && cityExpansion && this.software && startMode === "after-world-ready";
+    const deferOptionalLife = external?.roomFirst || external?.deferDistrictLife || staggerPreview;
     const lowTextures = this.cityRenderBudget === "compatibility" && requestedQuality !== "medium" && requestedQuality !== "high";
-    this.deferUnseenSkyline = !!external && lowTextures;
+    if (this.software && cityExpansion && lowTextures) this.unsubPbrWarmup = useSmallStreetPhotos();
+    this.deferUnseenSkyline = (!!external || staggerPreview) && lowTextures;
     const fleet = this.software && deferOptionalLife ? createStreetFleet(lowTextures) : undefined;
     this.streetFleet = fleet;
     const loadBoardingProp = createBoardingPropLoader(fleet && (url => fleet.load(url, true)));
@@ -841,6 +848,7 @@ export class OpenWorldEngine {
       this.traffic,
       this.humanPresence,
       (x,z) => this.cityPedestrianGround?.(x,z),
+      lowTextures,
     );
 
     if (phaseStart !== undefined) {
@@ -867,7 +875,7 @@ export class OpenWorldEngine {
         state: () => this.boardingHouse.gate.operatorState(this.feet),
         command: (command) => this.boardingHouse.gate.setOperatorCommand(command),
       },
-    });
+    }, lowTextures);
     this.exteriorGroup.add(this.storyNpcs.group);
     this.outdoorLightSpecs = [...this.boardingHouse.lightSpecs, ...this.districts.lightSpecs];
 
@@ -1021,7 +1029,7 @@ export class OpenWorldEngine {
         }
       }
     });
-    this.exteriorGroup.traverse((obj) => {
+    if (!this.software || !cityExpansion) this.exteriorGroup.traverse((obj) => {
       if (obj instanceof T.Mesh && obj.material) {
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const mat of mats) {
@@ -1052,6 +1060,7 @@ export class OpenWorldEngine {
     this.syncCamera();
     this.clock.start();
     this.raf = requestAnimationFrame(this.tick);
+    this.districts.startOptionalLife();
   }
 
   private buildStandaloneApartment(): void {
@@ -1332,8 +1341,8 @@ export class OpenWorldEngine {
 
   /** Draws every group once into a tiny target with an enlarged sun shadow box so all depth programs link now. */
   private prewarmShadowPrograms() {
-    this.queueAllSceneTextures();
     if(this.cityRenderBudget==="compatibility" || this.external?.roomFirst)return;
+    this.queueAllSceneTextures();
     const light = this.atmosphere.sunLight;
     const cam = light.shadow.camera as T.OrthographicCamera;
     const saved = { l: cam.left, r: cam.right, t: cam.top, b: cam.bottom, far: cam.far };
@@ -2514,7 +2523,9 @@ export class OpenWorldEngine {
         if (this.stepDist > 0.65) {
           this.stepDist = 0;
           // Embedded, the room plays the player's footsteps (dry / wet walking, as in the neighborhood).
-          if (this.audio.started && !this.external) this.audio.footstep(indoorsNow ? 0.85 : 1.0);
+          if (this.audio.started && !this.external && !this.traffic.audio.interior?.footstep()) {
+            this.audio.footstep(indoorsNow ? 0.85 : 1.0);
+          }
         }
       }
     } else if (!this.onBus) {
@@ -3026,7 +3037,9 @@ export class OpenWorldEngine {
           this.camera.setViewOffset(Wf, Hf, x, Hf - y - h, w, h);
           r.setRenderTarget(rt);
           const updateSun = sm.enabled && sm.needsUpdate;
-          r.render(this.scene, this.camera);
+          const restoreCity=this.prepareCityPass?.(this.camera);
+          try { r.render(this.scene, this.camera); }
+          finally { restoreCity?.(); }
           if (updateSun && !sm.needsUpdate) {
             if (indoors || viewMode) sunFrame.invalidate();
             else sunFrame.recordRender();
@@ -3043,8 +3056,11 @@ export class OpenWorldEngine {
     } else {
       const sm = this.renderer.shadowMap;
       const updateSun = sm.enabled && sm.needsUpdate;
-      if (this.composer) this.composer.render();
-      else this.renderer.render(this.scene, this.camera);
+      const restoreCity=this.prepareCityPass?.(this.camera);
+      try {
+        if (this.composer) this.composer.render();
+        else this.renderer.render(this.scene, this.camera);
+      } finally { restoreCity?.(); }
       if (updateSun && !sm.needsUpdate) {
         if (indoors || viewMode) sunFrame.invalidate();
         else sunFrame.recordRender();

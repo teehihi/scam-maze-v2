@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { fleetTextureLOD } from "../testbus/openworld/simulation/streetFleetTexture";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { disposeScene } from "../testbus/openworld/simulation/scene-kit";
@@ -127,8 +128,10 @@ export function mountCityBuildingAssets(
   stage: StageCityAsset,
   load?: (url: string) => Promise<THREE.Object3D>,
   onAdded?: (bounds: CityBuildingAssetSlot["building"]) => void,
+  software = false,
 ) {
   const loader = load ? undefined : new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  if (software) loader?.register(fleetTextureLOD);
   const read = load ?? ((url: string) => loader!.loadAsync(url).then(gltf => gltf.scene));
   const cache = new Map<CityBuildingAssetId, CacheRecord>();
   // The city owns the hidden templates and instances, disposing their shared materials/buffers once.

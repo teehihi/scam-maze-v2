@@ -1,0 +1,81 @@
+import { type Atelier, axis, Finish, light, nickel, paint, porcelain, steel } from './atelier';
+import type { Joinery } from './casework';
+import type { Item } from './fit';
+import { arc, form } from './forms';
+import type { Bay } from './geometry';
+import type { Scheme } from './shopStyles';
+import type { Mill } from './studio';
+
+export const cnjUnit = 'L2-34';
+export const cnjNavy = paint(0x182944, Finish.enamel, .49);
+// Warm dark mounting plate, distinct from the neighboring B1 sign system.
+const plaque = paint(0x231b19, Finish.enamel, .64);
+const ink = paint(0x1b202b, Finish.enamel, .44);
+const pale = paint(0xe6decf, Finish.fabric, .68);
+const gold = steel(0xc69545, .36);
+const root = axis(0,0);
+
+export function cnjScheme(s: Scheme): Scheme {
+  return {
+    ...s, fascia: cnjNavy, trim: gold, lining: paint(0xd7cebc,Finish.stone,.58),
+    end: ink, cabinetry: ink, backing: cnjNavy, top: porcelain,
+    lamp: light(0xfcf0df,1.45), logo: 0xfff8e8, style: 3, ceiling: 0xeee9dd,
+  };
+}
+
+// The Saigon Centre reference is an open jewelry counter: a stacked gold mark
+// over ivory letters on a dark upright board, not a wide announcement banner.
+export function cnjLockup(a: Atelier, b: Bay, u: number, y: number, v: number, size: number, mill: Mill) {
+  mill.print.cnjPlaque(a, b, u, y, v, size);
+}
+
+export function cnjEntranceSign(a: Atelier, b: Bay, y: number, cap: number, mill: Mill) {
+  // Keep a small hall identifier because our approved bay has a lintel and glass.
+  const h = Math.min(.68, cap * .86), w = h * 76 / 70;
+  a.block(b, 0, y, -.044, w + .035, h + .026, .022, plaque);
+  cnjLockup(a, b, 0, y, -.058, h, mill);
+}
+
+export function cnjWallSign(a: Atelier, b: Bay, y: number, w: number, depth: number, mill: Mill) {
+  const width = Math.min(1.34, w - .17), h = 1.78, v = -depth * .5 + .075;
+  const bottom = y + .53;
+  a.block(b, 0, bottom + h * .5, v, width, h, .075, plaque);
+  cnjLockup(a, b, 0, bottom + h * .55, v - .044, Math.min(.88, width * .68), mill);
+}
+
+export function cnjTray(a: Atelier,n: number) {
+  a.box(0,.016,0,.62,.032,.35,porcelain);
+  a.box(0,.035,0,.584,.008,.316,pale);
+  const metal=n===1?nickel:gold, x=n===2?.115:-.11;
+  form(a,root,x,.039,.043,[
+    [0,.085,.053],[.048,.112,.063],[.113,.095,.058],[.180,.052,.045],[.214,.038,.036],
+  ],pale,12,.81);
+  arc(a,root,x,.198,-.024,.076,.112,.0038,metal,14,Math.PI,Math.PI);
+  a.oval(x,.086,-.030,.013,.019,.009,metal,8,4);
+  a.oval(x,.088,-.036,.009,.011,.005,[0x9dc7b9,0xe6e4d8,0xb34651][n],8,4);
+  const ox=n===2?-.176:.167;
+  a.box(ox,.058,-.028,.141,.039,.167,ink);
+  for(const off of [-.038,.039]){
+    arc(a,root,ox+off,.100,-.043,.026,.027,.005,metal,10,0,Math.PI*2);
+    a.oval(ox+off,.129,-.045,.010,.008,.010,porcelain,8,4);
+  }
+}
+
+export function cnjStock(c: Joinery,i: Item,y: number) {
+  const { b, depth: d } = i;
+  const n=Math.max(1,Math.floor((b.width-.16)/.7)), step=(b.width-.16)/n;
+  for(let j=0;j<n;j++){
+    const v=(j+i.number)%3;
+    c.put('L2 CNJ jewelry '+v,a=>cnjTray(a,v),b,(j-(n-1)*.5)*step,y,0,
+      Math.min(1,step/.68),1,Math.min(1,(d-.16)/.4));
+  }
+}
+
+export function cnjCaseFace(c: Joinery,i: Item,h: number) {
+  const { a,y,mill }=c,{ b,depth }=i;
+  const pos=-depth*.5+.019, w=b.width;
+  a.block(b,0,y+h*.10,pos,w-.10,.049,.028,gold);
+  a.block(b,0,y+h*.61,pos,w-.12,.019,.018,gold);
+  a.block(b,0,y+h*.40,pos,.68,.32,.025,plaque);
+  cnjLockup(a,b,0,y+h*.40,pos-.017,.22,mill);
+}

@@ -11,7 +11,8 @@ describe("approved authored props and Alex entrance",()=>{
     const list=[...edits.values()];
     expect(list).toHaveLength(54);
     expect(list.filter(approvedDraftPropUsage)).toHaveLength(54);
-    expect(list.filter(e=>e.after?.propKind==="street-light")).toHaveLength(36);
+    expect(list.filter(e=>e.after?.propKind==="street-light")).toHaveLength(35);
+    expect(resolveDraftProp(map,"boulevard","bin",538,118.97910039163503)?.after?.points[0]).toEqual([538,119.07321828653212]);
     expect(list.filter(e=>!e.before&&e.after?.propKind==="tree")).toHaveLength(9);
     expect(list.filter(e=>e.after?.propKind==="sign")).toHaveLength(2);
     expect(list.find(e=>e.after?.propKind==="bench")?.after).toMatchObject({points:[[-15.61,-19.21]],propAngle:90});

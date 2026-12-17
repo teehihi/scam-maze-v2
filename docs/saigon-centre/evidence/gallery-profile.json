@@ -1,0 +1,500 @@
+{
+  "mode": "galleryprofile",
+  "driver": "apps/game/scripts/qa-saigon-centre.mjs",
+  "before": "32a57f8",
+  "after": "98209d8",
+  "viewport": [
+    704,
+    396
+  ],
+  "renderer": {
+    "vendor": "Google Inc. (Google)",
+    "name": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "timerQueries": true
+  },
+  "browser": "158.0.8127.0",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "os": [
+    "6.18.64",
+    "6.18.64"
+  ],
+  "flags": [
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--no-zygote",
+    "--single-process",
+    "--in-process-gpu",
+    "--enable-precise-memory-info",
+    "--disable-features=UseSkiaRenderer,CanvasOopRasterization",
+    "--disable-accelerated-2d-canvas",
+    "--renderer-process-limit=1",
+    "--js-flags=--max-old-space-size=1472"
+  ],
+  "date": [
+    "2026-12-14T07:29:44.516Z",
+    "2026-12-14T07:55:20.446Z"
+  ],
+  "launchToReadyMs": [
+    15845,
+    15965
+  ],
+  "peakChromiumRssMiB": [
+    2439.48,
+    2550.74
+  ],
+  "errors": [
+    [
+      "net::ERR_EMPTY_RESPONSE https://fonts.googleapis.com/css2",
+      "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+    ],
+    [
+      "net::ERR_EMPTY_RESPONSE https://fonts.googleapis.com/css2",
+      "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+    ]
+  ],
+  "views": {
+    "handbags": {
+      "feet": {
+        "x": 503.22,
+        "y": -4.28,
+        "z": -28.259999999999998
+      },
+      "yaw": -0.7,
+      "pitch": -0.09,
+      "hour": 13,
+      "weather": "clear",
+      "verticalFov": 64,
+      "before": {
+        "calls": 67,
+        "triangles": 306609,
+        "geometries": 122,
+        "textures": 85,
+        "jsHeapMiB": 473.83,
+        "retailPeakJobMs": 23.4,
+        "readIntervalsMs": [
+          582.3,
+          688.1,
+          602.1,
+          731.3,
+          553.6,
+          651.2,
+          762,
+          568.1
+        ],
+        "readMeanMs": 642.34,
+        "engineFrameMs": 656.64,
+        "engineFPS": 1.52,
+        "floors": [
+          "B1"
+        ],
+        "pending": 0
+      },
+      "after": {
+        "calls": 80,
+        "triangles": 323083,
+        "geometries": 126,
+        "textures": 88,
+        "jsHeapMiB": 497.57,
+        "retailPeakJobMs": 61.4,
+        "readIntervalsMs": [
+          940.5,
+          846.8,
+          1007.2,
+          927.2,
+          758.8,
+          853.5,
+          709.6,
+          882.2
+        ],
+        "readMeanMs": 865.73,
+        "engineFrameMs": 861.07,
+        "engineFPS": 1.16,
+        "floors": [
+          "B1"
+        ],
+        "pending": 0
+      }
+    },
+    "lip": {
+      "feet": {
+        "x": 498,
+        "y": -4.28,
+        "z": -28.09
+      },
+      "yaw": -2.85,
+      "pitch": -0.23,
+      "hour": 13,
+      "weather": "clear",
+      "verticalFov": 64,
+      "before": {
+        "calls": 74,
+        "triangles": 266203,
+        "geometries": 154,
+        "textures": 86,
+        "jsHeapMiB": 516.35,
+        "retailPeakJobMs": 23.4,
+        "readIntervalsMs": [
+          669.1,
+          616.5,
+          567.8,
+          631.7,
+          598.3,
+          628.3,
+          652.7,
+          556.1
+        ],
+        "readMeanMs": 615.06,
+        "engineFrameMs": 997.74,
+        "engineFPS": 1,
+        "floors": [
+          "B1"
+        ],
+        "pending": 0
+      },
+      "after": {
+        "calls": 71,
+        "triangles": 269525,
+        "geometries": 165,
+        "textures": 89,
+        "jsHeapMiB": 518.17,
+        "retailPeakJobMs": 61.4,
+        "readIntervalsMs": [
+          782.6,
+          929,
+          791.5,
+          945.9,
+          836.5,
+          749.3,
+          688,
+          720
+        ],
+        "readMeanMs": 805.35,
+        "engineFrameMs": 1273.83,
+        "engineFPS": 0.79,
+        "floors": [
+          "B1"
+        ],
+        "pending": 0
+      }
+    },
+    "optics": {
+      "feet": {
+        "x": 495.03,
+        "y": -4.28,
+        "z": -28.16
+      },
+      "yaw": 0.06,
+      "pitch": -0.05,
+      "hour": 13,
+      "weather": "clear",
+      "verticalFov": 64,
+      "before": {
+        "calls": 72,
+        "triangles": 491039,
+        "geometries": 157,
+        "textures": 86,
+        "jsHeapMiB": 497.91,
+        "retailPeakJobMs": 23.4,
+        "readIntervalsMs": [
+          672.2,
+          550.6,
+          626.3,
+          696.2,
+          626.7,
+          753.4,
+          739.2,
+          675.7
+        ],
+        "readMeanMs": 667.54,
+        "engineFrameMs": 724.41,
+        "engineFPS": 1.38,
+        "floors": [
+          "B1"
+        ],
+        "pending": 0
+      },
+      "after": {
+        "calls": 80,
+        "triangles": 396737,
+        "geometries": 172,
+        "textures": 90,
+        "jsHeapMiB": 557.53,
+        "retailPeakJobMs": 61.4,
+        "readIntervalsMs": [
+          733.1,
+          847.5,
+          668.3,
+          683.7,
+          694.3,
+          707.9,
+          766.1,
+          691.8
+        ],
+        "readMeanMs": 724.09,
+        "engineFrameMs": 886.63,
+        "engineFPS": 1.13,
+        "floors": [
+          "B1"
+        ],
+        "pending": 0
+      }
+    },
+    "crossing": {
+      "feet": {
+        "x": 489.3,
+        "y": -4.28,
+        "z": -22.130000000000003
+      },
+      "yaw": -0.87,
+      "pitch": -0.04,
+      "hour": 13,
+      "weather": "clear",
+      "verticalFov": 64,
+      "before": {
+        "calls": 117,
+        "triangles": 617137,
+        "geometries": 175,
+        "textures": 88,
+        "jsHeapMiB": 543.2,
+        "retailPeakJobMs": 51.9,
+        "readIntervalsMs": [
+          801.5,
+          825.4,
+          1439.5,
+          1411.1,
+          1539.7,
+          1691.5,
+          1566.3,
+          1128.8
+        ],
+        "readMeanMs": 1300.47,
+        "engineFrameMs": 920.52,
+        "engineFPS": 1.09,
+        "floors": [
+          "B1",
+          "L1"
+        ],
+        "pending": 0
+      },
+      "after": {
+        "calls": 130,
+        "triangles": 557535,
+        "geometries": 193,
+        "textures": 91,
+        "jsHeapMiB": 571.88,
+        "retailPeakJobMs": 61.4,
+        "readIntervalsMs": [
+          757.9,
+          793.9,
+          779.9,
+          773.2,
+          812.4,
+          853.9,
+          797.1,
+          812.1
+        ],
+        "readMeanMs": 797.55,
+        "engineFrameMs": 886.63,
+        "engineFPS": 1.13,
+        "floors": [
+          "B1",
+          "L1"
+        ],
+        "pending": 0
+      }
+    },
+    "well": {
+      "feet": {
+        "x": 507.71,
+        "y": 6.52,
+        "z": -21.22
+      },
+      "yaw": 2.72,
+      "pitch": -0.22,
+      "hour": 13,
+      "weather": "clear",
+      "verticalFov": 64,
+      "before": {
+        "calls": 86,
+        "triangles": 286315,
+        "geometries": 155,
+        "textures": 90,
+        "jsHeapMiB": 603.83,
+        "retailPeakJobMs": 51.9,
+        "readIntervalsMs": [
+          732.6,
+          556.7,
+          628.1,
+          614.8,
+          669.4,
+          639.1,
+          638.7,
+          641.1
+        ],
+        "readMeanMs": 640.06,
+        "engineFrameMs": 797.75,
+        "engineFPS": 1.25,
+        "floors": [
+          "L1",
+          "L2"
+        ],
+        "pending": 0
+      },
+      "after": {
+        "calls": 86,
+        "triangles": 311241,
+        "geometries": 157,
+        "textures": 94,
+        "jsHeapMiB": 664.68,
+        "retailPeakJobMs": 61.4,
+        "readIntervalsMs": [
+          769.4,
+          690.9,
+          637.4,
+          637.3,
+          642.3,
+          827.2,
+          1189.5,
+          688.9
+        ],
+        "readMeanMs": 760.36,
+        "engineFrameMs": 858.3,
+        "engineFPS": 1.17,
+        "floors": [
+          "L1",
+          "L2"
+        ],
+        "pending": 0
+      }
+    },
+    "fashion": {
+      "feet": {
+        "x": 493.59,
+        "y": 6.52,
+        "z": -27.63
+      },
+      "yaw": -0.99,
+      "pitch": -0.04,
+      "hour": 13,
+      "weather": "clear",
+      "verticalFov": 64,
+      "before": {
+        "calls": 97,
+        "triangles": 280027,
+        "geometries": 204,
+        "textures": 91,
+        "jsHeapMiB": 624.25,
+        "retailPeakJobMs": 51.9,
+        "readIntervalsMs": [
+          470.6,
+          487.6,
+          466.7,
+          450.6,
+          436.3,
+          444.1,
+          985.4,
+          501.8
+        ],
+        "readMeanMs": 530.39,
+        "engineFrameMs": 1055.51,
+        "engineFPS": 0.95,
+        "floors": [
+          "L1",
+          "L2"
+        ],
+        "pending": 0
+      },
+      "after": {
+        "calls": 108,
+        "triangles": 317483,
+        "geometries": 223,
+        "textures": 94,
+        "jsHeapMiB": 686.02,
+        "retailPeakJobMs": 61.4,
+        "readIntervalsMs": [
+          585.3,
+          603,
+          593.9,
+          526.4,
+          530.3,
+          566.9,
+          508.2,
+          497.3
+        ],
+        "readMeanMs": 551.41,
+        "engineFrameMs": 1136.62,
+        "engineFPS": 0.88,
+        "floors": [
+          "L1",
+          "L2"
+        ],
+        "pending": 0
+      }
+    },
+    "watch": {
+      "feet": {
+        "x": 489.07,
+        "y": 6.52,
+        "z": -28.33
+      },
+      "yaw": 0.03,
+      "pitch": -0.14,
+      "hour": 13,
+      "weather": "clear",
+      "verticalFov": 64,
+      "before": {
+        "calls": 97,
+        "triangles": 303297,
+        "geometries": 220,
+        "textures": 91,
+        "jsHeapMiB": 618.59,
+        "retailPeakJobMs": 51.9,
+        "readIntervalsMs": [
+          548.3,
+          498.3,
+          513.4,
+          879.8,
+          1196.1,
+          1194.8,
+          1270.5,
+          903.4
+        ],
+        "readMeanMs": 875.57,
+        "engineFrameMs": 707.75,
+        "engineFPS": 1.41,
+        "floors": [
+          "L1",
+          "L2"
+        ],
+        "pending": 0
+      },
+      "after": {
+        "calls": 92,
+        "triangles": 317889,
+        "geometries": 244,
+        "textures": 95,
+        "jsHeapMiB": 573.12,
+        "retailPeakJobMs": 61.4,
+        "readIntervalsMs": [
+          660.5,
+          648.8,
+          659,
+          729.5,
+          748.9,
+          733.2,
+          676.7,
+          682.7
+        ],
+        "readMeanMs": 692.41,
+        "engineFrameMs": 731.08,
+        "engineFPS": 1.37,
+        "floors": [
+          "L1",
+          "L2"
+        ],
+        "pending": 0
+      }
+    }
+  }
+}

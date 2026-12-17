@@ -1,5 +1,6 @@
 import type { StreetFleet } from "../testbus/openworld/simulation/streetFleet";
 import { marketWestMouth } from './cityMarketWestLinks';
+import { retainedApproach } from './saigonCentre/site';
 import { LTT_SOUTH_LINK, LTT_WEST_JOIN } from "./cityLttLandmarkBypass";
 import { browserFrameWork } from "../../game/world/streaming/frameWorkQueue";
 import { CITY_PICKUP_SIZE, CITY_TRAFFIC_BUDGET, cityPriorityCandidates, cityTrafficSlot, spawnSpotClear, trafficCityCategory, type CityTrafficCategory } from "./cityTrafficSupply";
@@ -253,6 +254,7 @@ export function extendTrafficGraph(
   const radius = options.radiusM === undefined ? Number.POSITIVE_INFINITY : Math.max(0, options.radiusM);
 
   const eligibleCandidates: StreetCandidate[] = city.streets
+    .map(st=>city.saigonCentre ? retainedApproach(st) : st)
     .filter((st) => (st.klass === "avenue" || st.klass === "street" || st.klass === "bridge") && !st.insideBlock && st.points.length === 2)
     .filter((st) => st.widthM >= 6)
     .map((st) => {

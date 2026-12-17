@@ -1,19 +1,22 @@
-import { RESIDENCE_LEVELS, type Level } from "./cityResidencePlan";
+import { RESIDENCE_LEVELS, type Level, type LiftLanding } from "./cityResidencePlan";
 
-const levels = [...RESIDENCE_LEVELS].reverse();
-
-type LiftSelectorOptions = {
-  current: Level;
+type LiftSelectorOptions<L extends LiftLanding> = {
+  current: L;
   title: string;
   hint: string;
   currentLabel: string;
-  label: (level: Level) => string;
-  onSelect: (level: Level) => boolean;
+  label: (level: L) => string;
+  onSelect: (level: L) => boolean;
   onClose: () => void;
 };
 
 /** A cab-local choice surface. Keep pointer lock; looking back at and clicking the COP still works. */
-export function openResidenceLiftSelector(options: LiftSelectorOptions): () => void {
+export function openResidenceLiftSelector(options: LiftSelectorOptions<Level>): () => void {
+  return openLiftSelector(RESIDENCE_LEVELS, options);
+}
+
+export function openLiftSelector<L extends LiftLanding>(stops: readonly L[], options: LiftSelectorOptions<L>): () => void {
+  const levels = [...stops].reverse();
   const previous = document.activeElement;
   const dialog = document.createElement("section");
   dialog.dataset.residenceLiftSelector = "";

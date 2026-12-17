@@ -3,6 +3,7 @@ export { SHOWROOM_LOT } from "./cityAuthoredSiteBounds";
 import type { StageCityAsset } from "./cityAssetReveal";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { fleetTextureLOD } from "../testbus/openworld/simulation/streetFleetTexture";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { hoardingMaterial, hoardingPanelMesh } from "./cityExtraLots";
 import type { City, CityRect } from "./cityGen";
@@ -161,6 +162,7 @@ export function mountCityShowroom(parent: T.Object3D, city: City, surface: CityS
 
   const display = new T.Group(); display.name = "showroom-display-vehicles"; group.add(display);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  if (software) loader.register(fleetTextureLOD);
   let disposed = false, started = false, currentDistance = Infinity;
   const mounted: { row: number; cars: T.Group }[] = [];
 

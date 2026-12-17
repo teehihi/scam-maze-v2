@@ -11,6 +11,8 @@ import { mergeStaticMeshesByMaterial } from "../testbus/openworld/world/meshBatc
 import { mountParkModels } from "./cityParkModels";
 import type { DraftCityPlan } from "./draftCityPlan";
 import { approvedDraftPropUsage, draftPropEdits } from "./draftGameProps";
+import { placeStreetFurniture, propSize } from "../khupho/world/streetFurniture";
+import { fitFurnitureFootprint } from "./cityRoadFurnitureClearance";
 
 export function mountDraftProps(
   root: T.Object3D, plan: DraftCityPlan, ground: (x: number, z: number) => number, software: boolean, movedTrees: ReadonlyMap<string, number>,
@@ -68,6 +70,19 @@ export function mountDraftProps(
       solids.push(rect(x,z,.31,.3));
       lightSpecs.push({ x:x+DRAFT_STREET_LIGHT_ARM_M*Math.sin(direction),y:y+h-.08,z:z+DRAFT_STREET_LIGHT_ARM_M*Math.cos(direction),color:0xffd9a7,distance:11.5,decay:2,intensity:4.1 });
       applied.push(prop.id);
+    } else if (prop.propKind === "bin") {
+      // Draft pavement has no procedural boulevard samplers. Restore the
+      // edited fixture and its matching collision at the exported position.
+      const size = propSize("trash-bin");
+      const scale = size && fitFurnitureFootprint(size,.54,.54,.78);
+      const holder = new T.Group();
+      holder.name = prop.id;
+      holder.position.set(x,y,z);
+      if (scale && placeStreetFurniture(holder,[{kind:"trash-bin",x:0,y:0,z:0,yaw,scale}])) {
+        group.add(holder);
+        solids.push(rect(x,z,.54,.54));
+        applied.push(prop.id);
+      } else failed.push(prop.id);
     } else if (!before && prop.propKind === "bench") {
       const holder = new T.Group();
       holder.name = prop.id;

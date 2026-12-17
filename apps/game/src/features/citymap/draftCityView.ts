@@ -5,14 +5,14 @@ import { draftWallImages } from './draftWallImages';
 import { HOUSES, isHouseType } from '../map-editor/houses';
 import { crosswalkStripes } from '../map-editor/crosswalk';
 import type { City, CityRect } from './cityGen';
-import approvedLayoutJson from './saigonMap741.json?raw';
+import { approvedCityPlan as approvedMap } from './approvedCity';
+import { fleetTextureLOD } from '../testbus/openworld/simulation/streetFleetTexture';
 import { isAlexDraftStreetFrontage, makeDraftStreetFinish } from './draftStreetFinish';
 import { draftHouseVisual } from './draftHouseSet';
 import type { AlexSun } from './draftAlexSun';
 import { footprintBounds, type DraftCityPlan } from './draftCityPlan';
 
 /** The approved v2 city is built in. Only a flagged dev review can override it. */
-const approvedMap = JSON.parse(approvedLayoutJson) as DraftCityPlan;
 const payloads = import.meta.glob<DraftCityPlan>('./draftCityPayload.local.json', { eager: true, import: 'default' });
 const currentSearch = () => typeof location === 'undefined' ? '' : location.search;
 
@@ -107,10 +107,12 @@ export function editDraftNativeHouses(roots:T.Object3D[],plan:DraftCityPlan){
 
 const markMaterial=()=>new T.MeshStandardMaterial({color:'#dccda5',roughness:.86,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 
-export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:((x:number,z:number)=>number), localLight?: {city:Pick<City,"buildings"|"props">;night:()=>number;sun?:AlexSun}){
+export function mountDraftDetails(root:T.Object3D,plan:DraftCityPlan,positions:((x:number,z:number)=>number), localLight?: {city:Pick<City,"buildings"|"props">;night:()=>number;sun?:AlexSun}, software=false){
  const group=new T.Group();group.name='saigon-draft-review-details';root.add(group);
  const walls=draftWallImages();
- const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(walls.register);
+ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+ if (software) loader.register(fleetTextureLOD);
+ loader.register(walls.register);
  const templates=new Map<string,Promise<T.Object3D>>();
  const assetUrls=import.meta.glob<string>('../../../map-editor-assets/houses/*.glb',{eager:true,query:'?url',import:'default'});
  const loaded:string[]=[],failed:string[]=[],pending:Promise<void>[]=[];

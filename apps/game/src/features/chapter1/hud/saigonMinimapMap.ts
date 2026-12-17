@@ -17,6 +17,8 @@ import type { NavGraph, NavPoint, WalkingSurvey } from "./saigonRoutePlanner";
 import { createSaigonThdWalk } from "./saigonThdWalk";
 import { authoredLttPavement } from "./saigonAuthoredPavement";
 import { SAIGON_ROADS } from "./saigonRoads";
+import { CENTRE_PLACE, CENTRE_ROOF } from "../../citymap/saigonCentre/map";
+import { CENTRE_LOT } from "../../citymap/saigonCentre/site";
 
 type Polygon = readonly SurfacePoint[];
 export type MinimapLayer = "water" | "park" | "island" | "sidewalk" | "road" | "building";
@@ -40,7 +42,7 @@ const authoredRoadPolys = SAIGON_ROADS.map(({x0,z0,x1,z1,widthM,pedestrian}) => 
       z0:Math.min(z0,z1)-Math.abs(nz),z1:Math.max(z0,z1)+Math.abs(nz)} };
 });
 
-export type AreaKey="residence"|"market"|"landmark"|"showroom"|"boarding";
+export type AreaKey="residence"|"market"|"landmark"|"showroom"|"boarding"|"saigonCentre";
 export type MapAreaLabel={key:AreaKey;x:number;z:number};
 const areaLabel=(key:AreaKey,r:CityRect):MapAreaLabel=>({key,x:(r.x0+r.x1)/2,z:(r.z0+r.z1)/2});
 
@@ -59,7 +61,7 @@ export interface SaigonMinimapMap {
  * asphalt polygons, not centerline strokes over buildings, water, or blocked alley ends.
  */
 export function createSaigonMinimapMap(
-  city: Pick<City, "buildings" | "water" | "core" | "apartmentClearance"> & Partial<Pick<City, "frame" | "streets">> & { marketLayout?: BinhTayLayout } | undefined,
+  city: Pick<City, "buildings" | "water" | "core" | "apartmentClearance" | "saigonCentre"> & Partial<Pick<City, "frame" | "streets">> & { marketLayout?: BinhTayLayout } | undefined,
   surface: (Pick<CitySurface, "tiles"> & Partial<Pick<CitySurface, "onSurface">>) | null,
   authoredBuildings: readonly CityRect[],
   hasVinfastShowroom = false,
@@ -105,6 +107,11 @@ export function createSaigonMinimapMap(
   if(nativeCityExpansion)add(D32_PECHONIMEX_MOUTH,"road");
   for (const rect of authoredBuildings) add(rect, "building");
   if (city) {
+    if (city.saigonCentre) {
+      add(CENTRE_LOT,"sidewalk");
+      add(CENTRE_LOT,"building",CENTRE_ROOF);
+      areaLabels.push({key:"saigonCentre",x:CENTRE_PLACE.at[0],z:CENTRE_PLACE.at[1]});
+    }
     if (marketExpanded) {
       if (!layout) for (const parcel of BINH_TAY_EXPANSION_PARCELS) add(parcel, "sidewalk");
       // Large roofs are drawn as area footprints, not navigation obstacles.

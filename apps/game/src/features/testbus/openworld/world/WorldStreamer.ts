@@ -148,7 +148,12 @@ export class WorldStreamer {
     this.chunks.push(chunk);
   }
 
+  /** An expansion can locate stacked public levels at one street address. */
+  public authoredZone?: (x:number,y:number,z:number) => string | undefined;
+
   getZone(x: number, y: number, z: number): { zone: string; district: string } {
+    const zone=this.authoredZone?.(x,y,z);
+    if(zone)return {zone,district:tr("district.d1")};
     const rx0 = ROOM_ANCHOR.x + ROOM.x0;
     const rx1 = ROOM_ANCHOR.x + ROOM.x1;
     const rz0 = ROOM_ANCHOR.z + ROOM.z0;

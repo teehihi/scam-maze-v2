@@ -1,0 +1,247 @@
+{
+  "street": {
+    "state": {
+      "feet": {
+        "x": 406,
+        "y": 1.154368817254507e-06,
+        "z": -34
+      },
+      "yaw": -1.57,
+      "pitch": 0.08,
+      "zone": {
+        "zone": "Ly Thai To Street",
+        "district": "District 10 \u00b7 Ho Chi Minh City"
+      },
+      "landmarksReady": 0,
+      "weather": "clear",
+      "timeOfDay": 13
+    },
+    "calls": 317,
+    "tri": 412345,
+    "view": [
+      800,
+      450
+    ],
+    "fov": 64,
+    "memory": {
+      "geometries": 195,
+      "textures": 130
+    },
+    "heap": 629701472,
+    "frames": [
+      65.6,
+      289,
+      199,
+      86.8,
+      75.9,
+      143.2
+    ],
+    "read": [
+      {
+        "ms": 838.3,
+        "calls": 317,
+        "tri": 412345
+      },
+      {
+        "ms": 848.6,
+        "calls": 317,
+        "tri": 412345
+      },
+      {
+        "ms": 1120.5,
+        "calls": 317,
+        "tri": 412345
+      },
+      {
+        "ms": 942.9,
+        "calls": 317,
+        "tri": 412345
+      },
+      {
+        "ms": 967.6,
+        "calls": 317,
+        "tri": 412345
+      },
+      {
+        "ms": 935.8,
+        "calls": 317,
+        "tri": 412345
+      },
+      {
+        "ms": 886.3,
+        "calls": 317,
+        "tri": 412345
+      },
+      {
+        "ms": 777.7,
+        "calls": 317,
+        "tri": 412345
+      },
+      {
+        "ms": 770.2,
+        "calls": 317,
+        "tri": 412345
+      }
+    ],
+    "readMean": 898.6555555555556,
+    "perf": {
+      "calls": 317,
+      "triangles": 412345,
+      "sceneCallUpperBound": 22643,
+      "frameMs": 1324.570588235294,
+      "fps": 0.7549616523890096
+    }
+  },
+  "gate": {
+    "state": {
+      "feet": {
+        "x": 431.5,
+        "y": 0.16,
+        "z": -30.5
+      },
+      "yaw": -1.05,
+      "pitch": 0.1,
+      "zone": {
+        "zone": "Ly Thai To Street",
+        "district": "District 10 \u00b7 Ho Chi Minh City"
+      },
+      "landmarksReady": 0,
+      "weather": "clear",
+      "timeOfDay": 13
+    },
+    "calls": 316,
+    "tri": 363170,
+    "view": [
+      800,
+      450
+    ],
+    "fov": 64,
+    "memory": {
+      "geometries": 211,
+      "textures": 131
+    },
+    "heap": 672123293,
+    "frames": [
+      74.4,
+      68.8,
+      113.8,
+      38.8
+    ],
+    "read": [
+      {
+        "ms": 840.2,
+        "calls": 316,
+        "tri": 363170
+      },
+      {
+        "ms": 774,
+        "calls": 316,
+        "tri": 363170
+      },
+      {
+        "ms": 3349.5,
+        "calls": 316,
+        "tri": 363170
+      },
+      {
+        "ms": 814.7,
+        "calls": 316,
+        "tri": 363170
+      },
+      {
+        "ms": 656.2,
+        "calls": 316,
+        "tri": 363170
+      },
+      {
+        "ms": 992,
+        "calls": 316,
+        "tri": 363170
+      }
+    ],
+    "readMean": 1237.7666666666667,
+    "perf": {
+      "calls": 316,
+      "triangles": 363170,
+      "sceneCallUpperBound": 22781,
+      "frameMs": 1214.8999999999999,
+      "fps": 0.8231130134167423
+    }
+  },
+  "deep": {
+    "state": {
+      "feet": {
+        "x": 486.5,
+        "y": 0.16,
+        "z": -21
+      },
+      "yaw": 1.57,
+      "pitch": 0.03,
+      "zone": {
+        "zone": "Ly Thai To Street",
+        "district": "District 10 \u00b7 Ho Chi Minh City"
+      },
+      "landmarksReady": 0,
+      "weather": "clear",
+      "timeOfDay": 13
+    },
+    "calls": 8529,
+    "tri": 4388025,
+    "view": [
+      800,
+      450
+    ],
+    "fov": 64,
+    "memory": {
+      "geometries": 8939,
+      "textures": 681
+    },
+    "heap": 535826567,
+    "frames": [
+      11787.1,
+      197,
+      182.6,
+      183.4
+    ],
+    "read": [
+      {
+        "ms": 2586.7,
+        "calls": 8529,
+        "tri": 4388025
+      },
+      {
+        "ms": 3320.7,
+        "calls": 8535,
+        "tri": 4391856
+      },
+      {
+        "ms": 2440,
+        "calls": 8529,
+        "tri": 4388025
+      },
+      {
+        "ms": 4771.2,
+        "calls": 8594,
+        "tri": 4506918
+      },
+      {
+        "ms": 3558.4,
+        "calls": 8529,
+        "tri": 4388025
+      },
+      {
+        "ms": 2985.7,
+        "calls": 8529,
+        "tri": 4388025
+      }
+    ],
+    "readMean": 3277.116666666667,
+    "perf": {
+      "calls": 8529,
+      "triangles": 4388025,
+      "sceneCallUpperBound": 22877,
+      "frameMs": 2377.6833333333334,
+      "fps": 0.4205774528427531
+    }
+  }
+}

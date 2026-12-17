@@ -1,5 +1,6 @@
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { fleetTextureLOD } from "../testbus/openworld/simulation/streetFleetTexture";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { streetClips } from "../testbus/openworld/simulation/streetClips";
 import { mountFuelAttendant, STATION_ATTENDANT_ASSET } from "./cityFuelAttendants";
@@ -69,6 +70,7 @@ export function mountPechonimexFuel(station: T.Group, software: boolean, registe
   group.name = "pechonimex-fuel-customers";
   station.add(group);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  if (software) loader.register(fleetTextureLOD);
   const base = import.meta.env.BASE_URL;
   const contact = cityActorContactShadows();
   const customers:Partial<Record<FuelVehicle,Customer>>={};

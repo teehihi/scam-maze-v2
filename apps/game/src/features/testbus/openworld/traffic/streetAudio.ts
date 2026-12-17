@@ -21,6 +21,14 @@ export class SaigonStreetAudio {
   /** Recorded street bed (traffic, scooters, voices; shared with the main menu and the neighborhood). */
   private ambientGain: GainNode | null = null;
   private ambientLevel = 0;
+  private streetTransmission = 1;
+  /** Authored interiors can share the unlocked SFX bus and attenuate the street.
+   * This never changes the traffic simulation or starts an AudioContext. */
+  interior?: {
+    update(master: GainNode, enabled: boolean): number;
+    footstep(): boolean;
+    dispose(): void;
+  };
   private sfxVolume = 1;
   private muted = false;
   /** Seconds until the next horn somewhere in the traffic around the player (street life, not a reaction). */
@@ -135,7 +143,7 @@ export class SaigonStreetAudio {
     category: VehicleCategory,
     urgent = false,
   ) {
-    if (!this.ctx || !this.masterGain || this.ctx.state !== "running") return;
+    if (!this.ctx || !this.masterGain || this.ctx.state !== "running" || !this.streetTransmission) return;
     const minInterval = urgent ? 1.4 : 3.2;
     if (this.simTime - this.lastHornAt < minInterval) return;
 
@@ -143,7 +151,7 @@ export class SaigonStreetAudio {
     if (dist > 44) return;
     this.lastHornAt = this.simTime;
 
-    const gainVal = Math.max(0, 1 - dist / 44) ** 1.6 * (urgent ? 0.46 : 0.28);
+    const gainVal = this.streetTransmission * Math.max(0, 1 - dist / 44) ** 1.6 * (urgent ? 0.46 : 0.28);
     const pan = this.computeStereoPan(srcX, srcZ, listenerX, listenerZ, listenerYaw);
 
     const car = category !== "moto" && this.carHornBuf;
@@ -211,7 +219,8 @@ export class SaigonStreetAudio {
     src.buffer = this.revBuf;
     src.playbackRate.value = 0.92 + Math.random() * 0.24;
     const g = this.ctx.createGain();
-    g.gain.value = full ? Math.max(0, 1 - dist / 48) ** 1.4 * 0.55 : Math.max(0, 1 - dist / 34) ** 1.7 * 0.22;
+    g.gain.value = this.streetTransmission *
+      (full ? Math.max(0, 1 - dist / 48) ** 1.4 * 0.55 : Math.max(0, 1 - dist / 34) ** 1.7 * 0.22);
     const p = this.ctx.createStereoPanner();
     p.pan.value = this.computeStereoPan(srcX, srcZ, listenerX, listenerZ, listenerYaw);
     src.connect(g).connect(p).connect(this.masterGain);
@@ -239,7 +248,7 @@ export class SaigonStreetAudio {
     hp.type = "highpass";
     hp.frequency.value = 2200;
     const g = this.ctx.createGain();
-    g.gain.value = Math.max(0, 1 - dist / 36) * 0.26;
+    g.gain.value = this.streetTransmission * Math.max(0, 1 - dist / 36) * 0.26;
     src.connect(hp).connect(g).connect(this.masterGain);
     src.start(now);
   }
@@ -249,10 +258,10 @@ export class SaigonStreetAudio {
    * Distance-attenuated like the air brake; the door takes about a second, so the thud comes after the hiss.
    */
   playBusDoor(open: boolean, doorX: number, doorZ: number, listenerX: number, listenerZ: number) {
-    if (!this.ctx || !this.masterGain || this.ctx.state !== "running") return;
+    if (!this.ctx || !this.masterGain || this.ctx.state !== "running" || !this.streetTransmission) return;
     const dist = Math.hypot(doorX - listenerX, doorZ - listenerZ);
     if (dist > 30) return;
-    const level = Math.max(0, 1 - dist / 30);
+    const level = this.streetTransmission * Math.max(0, 1 - dist / 30);
     const now = this.ctx.currentTime;
     const len = Math.floor(this.ctx.sampleRate * 0.75);
     const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -344,7 +353,7 @@ export class SaigonStreetAudio {
 
     const dryWhoosh = Math.min(0.055, energy * 0.022);
     const wetSpray = wetness * Math.min(0.16, energy * 0.075);
-    const targetGain = dryWhoosh + wetSpray;
+    const targetGain = (dryWhoosh + wetSpray) * this.streetTransmission;
     const targetFreq = 850 + wetness * 1100 + fastestSpeed * 45;
 
     const now = this.ctx.currentTime;
@@ -370,7 +379,11 @@ export class SaigonStreetAudio {
 
   /** 0..1: the street bed and the street's own horns (1 out on the street, 0 inside). */
   setAmbience(level: number) {
-    this.ambientLevel = Math.max(0, Math.min(1, level));
+    const outside = Math.max(0, Math.min(1, level));
+    this.streetTransmission = this.masterGain && this.ctx?.state === "running" && this.interior
+      ? this.interior.update(this.masterGain, outside > 0)
+      : 1;
+    this.ambientLevel = outside * this.streetTransmission;
   }
   /** Follows the game's sound setting. */
   setMuted(muted: boolean) {
@@ -398,6 +411,8 @@ export class SaigonStreetAudio {
   }
   dispose() {
     this.disposed = true;
+    this.interior?.dispose();
+    this.interior = undefined;
     try {
       this.ctx?.close();
     } catch {

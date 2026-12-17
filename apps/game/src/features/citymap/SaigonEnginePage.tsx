@@ -260,6 +260,7 @@ export function SaigonEnginePage({ onBackToMenu }: { onBackToMenu?: () => void }
           cameraCheckpoints: benchmarks,
           ...(debugEnabled && "houseAssetState" in layer ? { houseAssetState: layer.houseAssetState } : {}),
           getResidenceStreamStats: expansion.getResidenceStreamStats,
+          getCentreStats: expansion.getCentreStats,
           getRenderStats: () => ({
             calls: engine?.renderer.info.render.calls ?? 0,
             triangles: engine?.renderer.info.render.triangles ?? 0,

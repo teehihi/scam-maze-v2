@@ -1,4 +1,7 @@
 import { withNativePropHandles } from './nativeProps';
+import { approvedCityPlan, approvedEditorDraft } from '../citymap/approvedCity';
+import { CENTRE_PLACE, centreFeatures, keepOutsideCentre } from '../citymap/saigonCentre/map';
+import { hasCentreBoundary } from '../citymap/saigonCentre/site';
 import { crossingPreview, RAMP_COLOR, type CrossingPreview } from './crossingPreview';
 import { bindTrackpadZoom } from './trackpadZoom';
 import { crosswalkStripes, MIN_CROSSWALK_LENGTH } from './crosswalk';
@@ -266,6 +269,14 @@ function updatePrepared(){
  if(!editor)return;
  raw=decorateGameHouses(editor.features,gameHouseLooks); byId=new Map(raw.map(f=>[f.id,f]));
  active=decorateGameHouses(editor.effectiveFeatures(),gameHouseLooks);
+ places=places.filter(p=>p.featureId!==CENTRE_PLACE.featureId);
+ if(hasCentreBoundary(id=>byId.get(id))){
+   const fixed=centreFeatures();
+   raw=[...raw.filter(keepOutsideCentre),...fixed];
+   active=[...active.filter(keepOutsideCentre),...fixed];
+   byId=new Map(raw.map(f=>[f.id,f]));
+   places.push(CENTRE_PLACE);
+ }
  placementCandidates=active.filter(f=>['building','road','sidewalk','protected','water'].includes(f.kind)&&f.geometry!=='point').map(feature=>({feature,bb:bbox(feature)}));
  lastPlacement=undefined;
  const preview=crossingPreview(active);
@@ -660,7 +671,14 @@ void(async()=>{
  try {
   const response=await fetch(new URL('./map-editor/saigon-v2.json',document.baseURI));if(!response.ok)throw Error('Không tải được dữ liệu hình học v2.');
   snapshot=await response.json() as Snapshot;editor=new DraftEditor(withNativePropHandles(snapshot));places=mapPlaces(snapshot.features);gameHouseLooks=supportedGameLooks(snapshot.features);
-  try{editor.load();if(editor.protectedImportCount)showToast('Đã giữ các chỉnh sửa khác và trả nhà trọ Alex về gốc.')}catch{showToast('Bản nháp cũ không khớp nền này; giữ nguyên file cũ.',true)}
+  try {
+    // Even an intentionally cleared local draft takes precedence. Never
+    // replace browser storage on boot, or write to the hashed base.
+    if (localStorage.getItem(editor.storageKey) === null && snapshot.base === approvedCityPlan.base)
+      editor.importDraft(approvedEditorDraft());
+    else editor.load();
+    if(editor.protectedImportCount)showToast('Đã giữ các chỉnh sửa khác và trả nhà trọ Alex về gốc.');
+  } catch {showToast('Bản nháp cũ không khớp nền này; giữ nguyên file cũ.',true)}
   el('boot').hidden=true;el('base').textContent='v2 · '+snapshot.base.slice(0,7)+' · '+snapshot.features.length+' đối tượng';updatePrepared();
  }catch(error){const boot=el('boot');boot.textContent=error instanceof Error?error.message:'Không mở được bộ dữ liệu.';boot.dataset.error='true'}
 })();

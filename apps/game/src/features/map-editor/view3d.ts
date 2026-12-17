@@ -6,6 +6,8 @@ import { colorsForHouse, HOUSES, houseAsset, type HouseType } from './houses';
 import type { Feature } from './types';
 import type { StyledHouse } from './gameHouseLook';
 import { isEditableFeature } from './editPermissions';
+import { CENTRE_ID } from '../citymap/saigonCentre/map';
+import { insideCentreLot } from '../citymap/saigonCentre/site';
 import { buildingInspectionFrame, buildingOrbitPoint, stepBuildingOrbit, preferredInspectionModels, type BuildingInspectionStatus, type InspectionFrame } from './buildingInspection';
 
 type Point = Feature['points'][number];
@@ -98,6 +100,7 @@ function appendFeature(out: MeshData, feature: CrossingPreview, selected: boolea
   const style = STYLE[feature.kind];
   const y = style.y;
   const height = feature.median ? .84 : feature.kind === 'building' ? (feature.height ?? 5) :
+    feature.kind === 'protected' && feature.id.startsWith(CENTRE_ID) ? feature.height ?? 0 :
     feature.kind === 'signal' && feature.geometry === 'point' ? (feature.height ?? 3.2) :
     feature.kind === 'sidewalk' ? (feature.curbCut ? 0.025 : y) : 0;
   const baseY = feature.kind === 'sidewalk' ? 0 : y;
@@ -319,12 +322,16 @@ export function createMapView3D(container: HTMLElement, callbacks: MapView3DCall
       if (Math.hypot(inspectionFrame.x - x, inspectionFrame.z - z) < .2) { fitInspection(true); return; }
       setBuildingInspection(null);
     }
-    const y = T.MathUtils.clamp(height, 1.25, 450);
-    const offset = y <= 2 ? 0 : 0.53 * y;
+    // The default 30 m flyover would start against the top of the podium.
+    const overview = lookup.has(CENTRE_ID) && insideCentreLot(x,z) && height>2 && height<=100;
+    const y = overview ? 243 : T.MathUtils.clamp(height, 1.25, 450);
+    const offset = overview ? 230 : y <= 2 ? 0 : 0.53 * y;
+    if (overview) yaw=-.96;
     camera.position.set(x + Math.sin(yaw) * offset, y, z + Math.cos(yaw) * offset);
-    pitch = offset ? -Math.atan2(y, offset) : 0;
+    pitch = offset ? -Math.atan2(y-(overview?70:0), offset) : 0;
     orient();
-    notify(undefined, true);
+    if (overview) callbacks.onViewPoint?.(x,z);
+    else notify(undefined, true);
     if (features) showHouseArt(features);
   }
   function reportInspection() {

@@ -1,4 +1,5 @@
 import { joinMarketWestRoad,marketWestMouth } from './cityMarketWestLinks';
+import { onCentreGround } from './saigonCentre/map';
 import { planBinhTayRearAisle } from "./cityBinhTayRearAisle";
 import { planBenSongConnector } from "./cityBenSongConnector";
 import { planLttLandmarkBypass } from "./cityLttLandmarkBypass";
@@ -273,6 +274,8 @@ export interface City {
     streetName: string;
   };
   apartmentClearance?: CityApartmentClearance;
+  /** Enabled after the approved editor delta has been applied. */
+  saigonCentre?: boolean;
   lttSouthSetback?: boolean;
   urbanRoadPlan?: UrbanStreetPlan;
   retiredRoadSpans?: ReturnType<typeof retireBlockedRoadSpans>["report"];
@@ -2591,7 +2594,7 @@ function subtractRect(rect: CityRect, obstacle: CityRect): CityRect[] {
 }
 
 /** Lưới 1 m: 0 = đi được, 1 = toà nhà, 2 = nước. */
-function rasterize(city: { frame: CityRect; water: Array<CityRect>; buildings: CityBuilding[]; decks?: Array<CityRect> }, step = 0.5): CityWalkGrid {
+export function rasterize(city: { frame: CityRect; water: Array<CityRect>; buildings: CityBuilding[]; decks?: Array<CityRect> }, step = 0.5): CityWalkGrid {
   const f = city.frame;
   const nx = Math.max(1, Math.ceil((f.x1 - f.x0) / step));
   const nz = Math.max(1, Math.ceil((f.z1 - f.z0) / step));
@@ -3052,6 +3055,7 @@ const indexCache = new WeakMap<City, { solid: RectIndex; water: RectIndex; deck:
 
 /** Điểm có đi được không: trong khung, không phải nước, không nằm trong toà nhà (trừ công viên/sân). */
 export function isWalkable(city: City, x: number, z: number): boolean {
+  if (city.saigonCentre && onCentreGround(x,z)) return false;
   const f = city.frame;
   if (x < f.x0 || x > f.x1 || z < f.z0 || z > f.z1) return false;
   let cache = indexCache.get(city);

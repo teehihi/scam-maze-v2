@@ -53,6 +53,8 @@ export interface OutsideView {
   restoreCheckpoint?(pose: PlacedPlayerPose): PlayerFeet | null;
   /** Player outside: moves with the room's keys and look; returns the camera position and whether they are back in. */
   stepPlay(dt: number, input: OutsideLens & { keys: ReadonlySet<string>; yaw: number; pitch: number; door: number }): { position: THREE.Vector3; inRoom: boolean; moved: number; stowArms?: boolean; rideCamera?: { yaw: number; pitch: number }; lookOverride?: { yaw: number; pitch: number } };
+  /** A mounted interior can sound this stride using its actual floor finish. */
+  playInteriorStep?(): boolean;
   /** E outside (bus, ...). */
   interact(): void;
   /** F outside: confirm (seated on the bus, the ride starts). */
@@ -2251,7 +2253,10 @@ export class Engine implements RoomStoryCommands {
           // The street pace is faster than the room's: one step per stride (longer while running), as in the neighborhood.
           this.streetStepAcc += res.moved;
           const stride = this.running ? 2.9 : 1.6;
-          if (this.streetStepAcc > stride) { this.streetStepAcc = 0; this.audio.started && this.audio.footstep(this.running); }
+          if (this.streetStepAcc > stride) {
+            this.streetStepAcc = 0;
+            if (this.audio.started && !out.playInteriorStep?.()) this.audio.footstep(this.running);
+          }
         }
       }
     } else {
