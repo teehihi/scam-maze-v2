@@ -1,4 +1,4 @@
-import { gogiHouseUnit } from './gogiHouse';
+import { gogiCabinet, gogiHouseUnit } from './gogiHouse';
 import {
   Atelier,
   axis,
@@ -462,6 +462,17 @@ export function host(c: Joinery, i: Item) {
   const { a, y, st, s, mill } = c,
     { b, depth: d } = i;
   const w = b.width;
+  if(s.id===gogiHouseUnit){
+    a.block(b,0,y+.105,0,w-.12,.16,d-.098,iron);
+    a.block(b,0,y+.561,0,w-.035,.855,d-.039,gogiCabinet);
+    a.block(b,0,y+1.005,0,w,.052,d,black);
+    for(const x of [-w/6,w/6])
+      a.block(b,x,y+.565,-d/2+.003,.009,.844,.022,iron);
+    mill.print.sign(a,b,0,y+.774,-d/2+.007,.71,.106,'GOGÌ HOUSE',0xffefe2,3,.94);
+    terminal(a,b,-w*.25,y+1.031,.029);
+    return;
+  }
+
   a.block(b, 0, y + 0.098, 0, w - 0.121, 0.164, d - 0.126, iron);
   a.block(b, 0, y + 0.587, 0, w - 0.039, 0.849, d - 0.056, st.cabinetry);
   a.block(b, 0, y + 0.982, 0, w, 0.069, d, st.top);

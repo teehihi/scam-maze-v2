@@ -222,7 +222,10 @@ export function furnish(s: Space): Room {
       for (let j = 0; j < pieces; j++) item('kitchen', (j - (pieces - 1) / 2) * span, d - 0.71, span - 0.028, 0.92);
       if (pass) item('counter', 0, d - 2.76, Math.min(w - 3.46, 11.8), 0.98);
       else if (bar) item('counter', 0, d - 2.38, Math.min(w - 1.96, 11.8), 0.92);
-      if (!bar && w > 6.05) item('host', -entry * 0.5 - 0.41, 1.07, 1.01, 0.72);
+      if (s.id==='L5-11') {
+        const apron=Math.min(a-1.13,entry*.5+1.46);
+        item('host',apron,.88,2.24,.73);
+      } else if (!bar && w > 6.05) item('host', -entry * 0.5 - 0.41, 1.07, 1.01, 0.72);
     }
     const maxV = d - tail,
       first = open ? 0.36 : 1.8,

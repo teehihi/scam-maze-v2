@@ -3,23 +3,23 @@ import { form } from './forms';
 import type { Bay } from './geometry';
 import type { Scheme } from './shopStyles';
 
-// Visual reference: Saigon Centre’s GoGi House directory and branch photos.
-// https://shopping.saigoncentre.com.vn/vi/thuong-hieu/gogi-house
-// https://pasgo.vn/nha-hang/nha-hang-gogi-house-saigon-centre-2396
+// Exact branch, Google Maps gallery: September 2026 storefront; April 2026 seating.
+// https://maps.app.goo.gl/QeJWz18Wn7DgE4Zk7?g_st=ic
+// These photographs supersede the 2016 opening fascia and the unlocated TikTok.
 export const gogiHouseUnit = 'L5-11';
-// The supplied video shows honey-toned booth dividers and a dark ceiling grid.
-// https://www.tiktok.com/@motminhthoi148/video/7551793910356528392
-export const gogiTimber = veneer(0xb27848);
-export const gogiCloth = paint(0x57514b, Finish.textile, .77);
-const iron = steel(0x242526, .34), rim = steel(0x858280, .35);
-const lamp = light(0xffce89, 1.25);
-const charcoal = paint(0x514d48, Finish.brick, .79);
-const grey = paint(0xb8ad9e, Finish.stone, .78);
+export const gogiTimber = veneer(0x8b613d);
+export const gogiCloth = paint(0x53504b, Finish.textile, .81);
+export const gogiOlive = paint(0x57634b, Finish.enamel, .52);
+export const gogiTile = paint(0xa1957f, Finish.tile, .76);
+export const gogiCabinet = paint(0x686561, Finish.enamel, .75);
+const iron = steel(0x252627, .58), rim = steel(0xaaa9a3, .36);
+const lamp = light(0xffe5bc, 1.36);
+const concrete = paint(0x696764, Finish.stone, .84);
 
 export function gogiHouseScheme(s: Scheme): Scheme {
-  return {...s, fascia:paint(0x2e2721,Finish.slats,.61), lining:charcoal, ceiling:0x272726,
-    cabinetry:gogiTimber, top:paint(0xa8a6a1,Finish.stone,.72), fabric:gogiCloth, trim:iron,
-    floor:paint(0x797672,Finish.stone,.89), backing:charcoal, end:grey, lamp};
+  return {...s, fascia:veneer(0x8b6450), lining:gogiTile, ceiling:0x272726,
+    cabinetry:gogiCabinet, top:paint(0xc8b799,Finish.stone,.66), fabric:gogiCloth, trim:gogiOlive,
+    floor:paint(0x676864,Finish.stone,.88), backing:concrete, end:concrete, lamp};
 }
 
 // Black telescopic exhausts are aligned with existing table centers and never
@@ -28,7 +28,10 @@ export function gogiExhaust(a: Atelier, b: Bay, floor: number, ceiling: number) 
   const base = floor + 2.19;
   const at = (h: number) => locate(b,0,h,0);
   const shaftStart = base+.27;
-  a.tube(at(shaftStart),at(ceiling-.025),.084,iron,12);
+  a.tube(at(shaftStart),at(ceiling-.025),.084,rim,18);
+  for(let j=0;j<10;j++)a.round(...at(ceiling-.057-j*.025),.089,.011,iron,16);
+  a.tube(at(base-.178),at(base+.053),.052,rim,16);
+  a.round(...at(base-.168),.069,.025,rim,18);
   a.tube(at(shaftStart+.23),at(shaftStart+.28),.089,rim,12);
   a.round(...at(ceiling-.034),.143,.058,iron,12);
   form(a,b,0,base,0,[[0,.225,.225],[.038,.238,.238],[.092,.232,.232],
@@ -53,81 +56,44 @@ export function gogiTabletop(a: Atelier, b: Bay, top: number, variant: number) {
   }
 }
 
-// Original monochrome hanok-line panels, proportioned to the previous mural
-// frame. No copied branch photo or real-world marks are shipped.
+// Square-tile wall bays capped by olive-painted steel with a hidden warm line.
 export function gogiWall(a:Atelier,b:Bay,y:number,len:number) {
-  a.block(b,0,y,0,len,1.453,.052,iron);
-  a.face(b,0,y,-.028,len-.061,1.389,grey);
-  const N=Math.max(2,Math.round(len/2.17)), panel=len/N;
-  for(let i=0;i<N;i++){
-    const u=(i-(N-1)/2)*panel;
-    const line=(x:number,t:number,v:number,k:number,thick=.014)=>
-      a.beam(locate(b,u+x,y+t,-.035),locate(b,u+v,y+k,-.035),thick,thick,iron);
-    const w=panel*.357;
-    line(-w,-.39,w,-.39,.028); line(-w,.02,w,.02,.027);
-    line(-w-.135,.19,-w*.65,.083,.039); line(-w*.65,.083,w*.65,.083,.031); line(w*.65,.083,w+.135,.19,.039);
-    line(-w+.06,.12,-w*.36,.328,.027); line(-w*.36,.328,w*.36,.328,.027); line(w*.36,.328,w-.06,.12,.027);
-    for(const k of [-.86,-.49,.0,.49,.86]) line(k*w,-.37,k*w,.011,.023);
-    line(-w+.065,-.19,w-.065,-.19,.009);
-    a.block(b,u-panel*.5,y,-.054,.032,1.381,.023,gogiTimber);
-  }
-  for(const s of [-1,1])a.block(b,0,y+s*.683,-.041,len-.061,.029,.046,gogiTimber);
+  a.block(b,0,y-.105,0,len,1.55,.046,gogiTile);
+  a.block(b,0,y+.82,-.048,len,.238,.096,gogiOlive);
+  a.block(b,0,y+.686,-.069,len-.06,.019,.038,lamp);
+  const count=Math.max(2,Math.round(len/2.17));
+  for(let i=0;i<=count;i++)
+    a.block(b,(len-.075)*(i/count-.5),y-.153,-.056,.064,1.824,.075,gogiOlive);
 }
 
-// Keep the booth envelope and aisle clearance. Only replace the visual back.
+// Cushioned backs below the slim natural-oak cap, as seen in the April photo.
 export function gogiBoothBack(a: Atelier) {
-  for (const x of [-.855, -.292, .292, .855])
-    a.box(x,.743,.241,.058,.476,.064,gogiTimber);
-  // Broad staggered boards with quiet grain contrast, not an open railing.
-  const cuts = [[-.88,-.42,.12,.88],[-.88,-.19,.50,.88],[-.88,-.59,.28,.88]];
-  for (const [i,y] of [.59,.69,.79].entries())
-    for(let j=0;j<3;j++){
-      const l=cuts[i][j], r=cuts[i][j+1];
-      a.box((l+r)/2,y,.244,r-l-.003,.097,.052,
-        veneer([0x995d31,0xb37844,0xad6c38,0xb9814c][(i*3+j)%4]));
-    }
-  a.box(0,.936,.238,1.804,.081,.086,gogiTimber);
+  a.box(0,.674,.232,1.742,.442,.095,gogiCloth);
+  for(const x of [-.576,0,.576])
+    a.box(x,.69,.177,.005,.393,.013,concrete);
+  a.box(0,.905,.238,1.804,.077,.086,gogiTimber);
 }
 
-// Dark recessed grid and warm square downlights above the existing room.
+// The ceiling is open, with exposed hangers, dark cross-rails and ducts.
 export function gogiCeilingGrid(a: Atelier, b: Bay, width: number, depth: number, h: number) {
   const columns = Math.max(2, Math.round((width-.55)/1.76));
   const rows = Math.max(2, Math.round((depth-.55)/1.74));
   const spanW=width-.44, spanD=depth-.44;
   for(let i=0;i<=columns;i++)
-    a.block(b,spanW*(i/columns-.5),h-.026,depth/2,.088,.067,spanD,iron);
+    a.block(b,spanW*(i/columns-.5),h-.075,depth/2,.071,.135,spanD,iron);
   for(let j=0;j<=rows;j++)
-    a.block(b,0,h-.026,.22+spanD*j/rows,spanW,.067,.09,iron);
-  for(let i=0;i<columns;i++)for(let j=0;j<rows;j++){
-    const x=spanW*((i+.5)/columns-.5), z=.22+spanD*(j+.5)/rows;
-    if((i+j)%3===1){
-      const w=Math.min(spanW/columns-.10,1.63), d=Math.min(spanD/rows-.10,1.41);
-      a.block(b,x,h-.033,z,w,.049,d,grey);
-    }
-    a.block(b,x,h-.067,z,.167,.048,.167,iron);
-    a.block(b,x,h-.093,z,.104,.012,.104,lamp);
+    a.block(b,0,h-.079,.22+spanD*j/rows,spanW,.069,.088,iron);
+  for(const k of [-1,1]){
+    const u=k*spanW*.337;
+    a.tube(locate(b,u,h-.134,.37),locate(b,u,h-.134,depth-.38),.085,rim,12);
+    a.block(b,k*spanW*.468,h-.249,depth/2,.164,.202,spanD,gogiOlive);
+    a.block(b,k*spanW*.468,h-.351,depth/2,.04,.015,spanD-.13,lamp);
   }
-}
-
-// The exact-branch historical street-side photo shows a charcoal brick plinth
-// and black lattice (rather than a timber/glass storefront). Fit it inside the
-// already approved window bay and leave the door/corridor envelope alone.
-// https://www.tripadvisor.co.uk/Restaurant_Review-g293925-d14888124-Reviews-Gogi_House_Saigon_Centre-Ho_Chi_Minh_City.html
-export function gogiWindowLattice(a: Atelier, b: Bay, floor: number, sill: number, count: number) {
-  const h=.44, sw=b.width/count;
-  for(let j=0;j<count;j++) {
-    const cx=sw*(j+.5)-b.width/2, panel=sw-.081;
-    for(const k of [-1,1])
-      a.block(b,cx,floor+sill+h/2+k*h/2,-.046,panel,.028,.06,iron);
-    const pieces=Math.max(2,Math.round(panel/.22)), dx=panel/pieces;
-    for(let n=0;n<pieces;n++){
-      const x=cx-panel/2+n*dx;
-      for(const k of [-1,1]){
-        const bottom=floor+sill+.025, top=floor+sill+h-.025;
-        a.beam(locate(b,x,bottom+(k>0?0:top-bottom),-.044),
-          locate(b,x+dx,top-(k>0?0:top-bottom),-.044),.019,.021,iron);
-      }
-    }
+  for(let i=0;i<columns;i++)for(let j=0;j<rows;j++){
+    if((i+j)%2===1) continue;
+    const x=spanW*((i+.5)/columns-.5), z=.22+spanD*(j+.5)/rows;
+    a.round(...locate(b,x,h-.102,z),.068,.076,iron,12);
+    a.round(...locate(b,x,h-.144,z),.045,.012,lamp,12);
   }
 }
 
@@ -139,20 +105,4 @@ export function gogiPlace(a: Atelier,b: Bay, m: number, k: number, top: number) 
   for(const q of [-1,1])
     a.beam(locate(b,x+m*.092+q*.008,top+.017,z-.055),
       locate(b,x+m*.092+q*.008,top+.017,z+.057),.005,.006,tray);
-}
-
-// Original low tile-edge silhouette, inspired by the opening photo; remain
-// inside the original header projection and clear of the entry sightline.
-// https://znews.vn/asian-corner-goc-am-thuc-chau-a-tai-sai-gon-centre-post672091.html
-export function gogiEave(a: Atelier, b: Bay, width: number, y: number) {
-  const edge=steel(0x555259,.55), span=width-.08, count=Math.max(1,Math.round(span/.3)), pitch=span/count;
-  a.block(b,0,y-.037,-.172,span,.055,.134,iron);
-  for(let i=0;i<count;i++){
-    const u=(i+.5)*pitch-span/2;
-    for(let j=0;j<6;j++){
-      const x1=u+(j/6-.5)*pitch,x2=u+((j+1)/6-.5)*pitch;
-      const profile=(x:number)=>y+.057*Math.cos((x-u)*Math.PI/pitch);
-      a.beam(locate(b,x1,profile(x1),-.221),locate(b,x2,profile(x2),-.221),.039,.066,edge);
-    }
-  }
 }

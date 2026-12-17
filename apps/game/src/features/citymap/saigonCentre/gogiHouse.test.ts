@@ -15,7 +15,7 @@ const st = interiorScheme(room.s);
 it('keeps the approved L5-11 bay, ceiling height, booths and fixtures',()=>{
   expect(room.s).toMatchObject({name:'KHÓI',displayName:'GOGÌ HOUSE',use:'grill'});
   const sameLayout=furnish({...room.s,displayName:room.s.name});
-  expect(room.items).toEqual(sameLayout.items);
+  expect(room.items.filter(i=>i.kind!=='host')).toEqual(sameLayout.items.filter(i=>i.kind!=='host'));
   expect(room.walls).toEqual(sameLayout.walls);
   expect(diningCeiling).toBe(3.356);
   const a=new Atelier(), block=vi.spyOn(a,'block');
@@ -40,13 +40,13 @@ it('uses the site palette and keeps seats mounted on the existing fixture anchor
   const put=vi.fn<Joinery['put']>();
   diningRoom({a:new Atelier(),s:room.s,y:deck.y,soffit:deck.soffit,st,mill:{} as Joinery['mill'],put},room,item);
   const booths=put.mock.calls.filter(([key,,b])=>key==='GOGÌ HOUSE timber booth'&&b===item.b);
-  expect(booths.map(([, , ,u,,v])=>[u,v])).toEqual([[0,-.709],[0,.709]]);
-  expect(put.mock.calls.some(([key])=>/chair/.test(key))).toBe(false);
+  expect(booths.map(([, , ,u,,v])=>[u,v])).toEqual([[0,.709]]);
+  expect(put.mock.calls.filter(([key])=>/oak chair/.test(key))).toHaveLength(2);
 });
 it('keeps the new booth rails and ceiling grid inside the existing envelopes',()=>{
   const a=new Atelier(), box=vi.spyOn(a,'box'), block=vi.spyOn(a,'block');
   gogiBoothBack(a);
-  expect(box).toHaveBeenCalledTimes(14);
+  expect(box).toHaveBeenCalledTimes(5);
   expect(box.mock.calls.every(([x,y,z,w,h,d])=>
     Math.abs(x)+w/2<=.903 && y+h/2<.986 && Math.abs(z)+d/2<=.282)).toBe(true);
   const {front,width,depth}=room.s, h=deck.y+diningCeiling;
@@ -54,6 +54,6 @@ it('keeps the new booth rails and ceiling grid inside the existing envelopes',()
   gogiCeilingGrid(a,front,width,depth,h);
   expect(block.mock.calls.length).toBeGreaterThan(12);
   expect(block.mock.calls.filter(([,x,y,z,w,hh,d])=>
-    !(Math.abs(x)+w/2<width/2 && z-d/2>=.17 && z+d/2<=depth-.17 && y-hh/2>=h-.1))
+    !(Math.abs(x)+w/2<width/2 && z-d/2>=.17 && z+d/2<=depth-.17 && y-hh/2>=h-.36))
     .map(([,x,y,z,w,hh,d])=>({x,y:y-h,z,w,hh,d,width,depth}))).toEqual([]);
 });
