@@ -480,6 +480,14 @@ void main(){
     rough+=.092*(textileA.r-.5);
     micro=vec2(textileA.g,textileB.b)-.5;
     bump=.066;
+  }else if(kind==54){
+    // Drawn stainless; lengthwise marks are fine enough to integrate as
+    // a quiet satin lobe. A real bevel, not a painted stripe, catches light.
+    vec4 stroke=texture2D(uNoise,st*vec2(15.6,1.15));
+    rgb*=.942+.106*stroke.r+.069*stroke.a;
+    rough+=.21*(stroke.r-.5);
+    micro=(stroke.gb-.5)*.43;
+    bump=.024;
   #endif
   }else if(kind==10){
     float roll=fract((uv.x-uTime*.61*sign(metal-.5))/1.9);
@@ -717,6 +725,14 @@ void main(){
   if(kind==15)env=mix(vec3(.26,.214,.187),env,.31);
   #ifdef SC_DINING
   if(kind==36||kind==37)env=mix(vec3(.186,.203,.237),env,.165);
+  if(kind==54){
+    // The recessed cove and pale tabletop are much broader sources than
+    // the display/window proxy. Limit sharp bloom-sized silver highlights.
+    vec3 diffuse=mix(vec3(.187,.203,.218),vec3(.681,.695,.652),smoothstep(-.25,.67,ray.y));
+    float band=exp(-pow((ray.x-.29)/.369,2.));
+    float shoulder=pow(max(0.,dot(ray,normalize(vec3(.56,.53,.66)))),4.);
+    env=mix(diffuse+vec3(.155,.144,.121)*band+vec3(.183,.206,.23)*shoulder,min(env,vec3(1.08)),.19);
+  }
   if(kind==49||kind==50){
     // The rough finish diffuses the high-contrast display window reflection.
     vec3 soft=mix(vec3(.104,.098,.092),vec3(.434,.419,.401),smoothstep(-.36,.57,ray.y));

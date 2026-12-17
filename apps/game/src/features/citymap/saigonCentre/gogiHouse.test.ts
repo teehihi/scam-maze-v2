@@ -12,6 +12,7 @@ import { gogiLightField, gogiSpots } from './gogiLighting';
 import { sharingTable } from './gogiPlan';
 import { gogiBench } from './gogiSeats';
 import { gogiGrill } from './gogiTable';
+import { gogiUtensils } from './gogiUtensils';
 import { createCentreMotion } from './motion';
 import { LEVELS } from './plan';
 import { interiorScheme } from './shopStyles';
@@ -181,4 +182,35 @@ it('lights each inset well from the same plan and leaves the walking lane clear'
     expect(at(...gogiSpots[0], 1)).toBeGreaterThan(222);
     expect(at(...gogiSpots[1], 1)).toBeLessThan(169);
   } finally { map.dispose(); }
+});
+
+it('draws thin rounded GoGi steel utensils with a real spoon well and stable rests', () => {
+  const a = new Atelier(), mat = new ShaderMaterial();
+  gogiUtensils(a);
+  const group = a.emit(new Group(), { solid: mat, shadow: mat, clear: mat }, 'GoGi cutlery');
+  try {
+    const mesh = group.children.find(o => o.name.endsWith('-solid')) as Mesh;
+    const pos = mesh.geometry.getAttribute('position');
+    const pts = Array.from({ length: pos.count }, (_, i) => ({
+      x: pos.getX(i), y: pos.getY(i), z: pos.getZ(i),
+    }));
+    const narrow = pts.filter(({z}) => z > .058 && z < .092);
+    const chop = narrow.filter(({x}) => x > .119 && x < .135);
+    const handle = narrow.filter(({x}) => x > .159);
+    const extent = (points: typeof pts, axis: 'x' | 'y' | 'z') =>
+      Math.max(...points.map(p => p[axis])) - Math.min(...points.map(p => p[axis]));
+    expect(extent(chop, 'x')).toBeLessThan(.0065);
+    expect(extent(chop, 'x')).toBeGreaterThan(.0044);
+    expect(extent(handle, 'x')).toBeLessThan(.014);
+    const center = pts.filter(({x,z}) => Math.abs(x-.1771) < .0023 && Math.abs(z+.109) < .0024);
+    const rim = pts.filter(({x,z}) => x > .19745 && Math.abs(z+.109) < .008);
+    expect(Math.min(...rim.map(p => p.y)) - Math.max(...center.map(p => p.y))).toBeGreaterThan(.0043);
+    expect(Math.min(...pts.map(p => p.y))).toBeGreaterThan(0);
+    expect(Math.min(...pts.filter(({z}) => z > .08).map(p => p.y))).toBeLessThan(.0012);
+    const supported = pts.filter(({x,z}) => x < .132 && x > .124 && Math.abs(z+.041) <= .0112);
+    expect(supported.some(({y}) => y >= .0147 && y < .017)).toBe(true);
+  } finally {
+    discardBatch(group);
+    mat.dispose();
+  }
 });

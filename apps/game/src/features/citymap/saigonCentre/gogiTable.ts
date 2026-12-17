@@ -5,6 +5,7 @@ import { rotated, type Item } from './fit';
 import { form, random } from './forms';
 import { rect, type Point } from './geometry';
 import { gogiDiningOak } from './gogiHouse';
+import { gogiUtensils } from './gogiUtensils';
 
 const local = axis(0, 0);
 const chrome = paint(0xcbd2da, Finish.brushedRail, .31, .72);
@@ -74,13 +75,7 @@ function plate(a: Atelier, x: number, z: number, rx: number, rz: number) {
 
 function place(a: Atelier) {
   plate(a, 0, 0, .103, .079);
-  // Stainless spoon and chopsticks on a narrow walnut rest.
-  a.box(.151, .009, -.041, .084, .018, .023, edge);
-  for (const u of [.13, .142])
-    a.tube([u, .019, -.125], [u, .022, .094], .002, chrome, 6, .0033);
-  a.tube([.176, .021, -.062], [.176, .022, .096], .0043, chrome, 7);
-  a.oval(.176, .019, -.078, .017, .005, .031, chrome, 10, 5);
-  a.shade(local, .151, -.008, -.041, .116, .048, .41);
+  gogiUtensils(a);
   form(a, local, -.137, 0, .022, [
     [.001,.027,.027], [.008,.029,.029], [.087,.036,.036],
     [.093,.035,.035], [.093,.032,.032], [.087,.032,.032], [.066,.03,.03],
