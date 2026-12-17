@@ -843,7 +843,9 @@ function barKit(c: Joinery, i: Item) {
       c.mill.print.azukiSoraMenu(a,b,0,y+2.71,faceZ-.078,panelH);
       return;
     }
-    const foods = s.id === 'B2-05' ? ['VANI', 'DÂU', 'SÔ CÔ LA', 'BÁNH KEM'] : menu(s.use);
+    const foods = s.id === 'B2-05' ? ['VANI', 'DÂU', 'SÔ CÔ LA', 'BÁNH KEM']
+      : s.id === 'B2-06' ? ['SU VANI', 'SU CACAO', 'SU DÂU', 'SU MATCHA', 'SU KEM']
+        : menu(s.use);
     const panels = Math.min(foods.length, Math.max(1, Math.floor(w / 1.85)));
     const pitch = (w - 0.134) / panels;
     for (let j = 0; j < panels; j++) {
