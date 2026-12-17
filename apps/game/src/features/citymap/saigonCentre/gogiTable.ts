@@ -3,8 +3,7 @@ import type { Joinery } from './casework';
 import { gogiCard } from './gogiArt';
 import { rotated, type Item } from './fit';
 import { form, random } from './forms';
-import { rect, type Point } from './geometry';
-import { gogiDiningOak } from './gogiHouse';
+import { gogiBlenderSlab } from './gogiDiningAssets';
 import { gogiUtensils } from './gogiUtensils';
 import { gogiTongs } from './gogiTongs';
 
@@ -12,6 +11,8 @@ const local = axis(0, 0);
 const chrome = paint(0xcbd2da, Finish.brushedRail, .31, .72);
 const brushed = paint(0x919298, Finish.brushedBand, .45, .62);
 const iron = paint(0x292729, Finish.enamel, .42, .39);
+const apron = paint(0x4d4339, Finish.wood, .76);
+const baseSteel = paint(0x383634, Finish.enamel, .79, .12);
 const glaze = paint(0xf3ecdc, Finish.enamel, .29);
 const edge = paint(0x674335, Finish.enamel, .35);
 const porcelain = paint(0xe5dcc9, Finish.enamel, .38);
@@ -20,18 +21,16 @@ const top = .759;
 
 // Cut an actual well into the stone. A drain channel, perforated annulus,
 // wire grate and charcoal sit at different heights inside the rolled lip.
-export function gogiGrill(a: Atelier, stone: Skin) {
-  const hole = Array.from({ length: 40 }, (_, j): Point =>
-    [.215 * Math.cos(tau * j / 40), .215 * Math.sin(tau * j / 40)]);
-  const outline = rect(-.754, -.427, .754, .427);
-  a.plane(outline, top, stone, [hole]);
-  a.plane(outline, top - .05, stone, [hole], true);
+export function gogiGrill(a: Atelier, _stone: Skin) {
+  gogiBlenderSlab(a);
+  // Recessed frame closes the bearing line below the 38 mm quartz, while
+  // leaving the softened stone edge clearly visible from the seated side.
   for (const k of [-1, 1]) {
-    a.face(local, 0, top - .025, k * .427, 1.508, .05, stone, undefined, k > 0);
-    a.box(k * .752, top - .025, 0, .004, .05, .854, stone);
-    a.box(0, top - .055, k * .391, 1.418, .028, .023, gogiDiningOak);
-    a.box(k * .649, .39, 0, .051, .642, .59, iron);
-    a.box(k * .649, .044, 0, .104, .088, .68, iron);
+    a.box(0, top - .048, k * .356, 1.36, .021, .034, baseSteel);
+    a.box(k * .665, top - .048, 0, .034, .021, .693, baseSteel);
+    a.box(0, top - .055, k * .391, 1.418, .028, .023, apron);
+    a.box(k * .649, .39, 0, .051, .642, .59, baseSteel);
+    a.box(k * .649, .044, 0, .104, .088, .68, baseSteel);
     a.shade(local, k * .649, 0, 0, .214, .79, .58);
   }
   a.box(0, top - .097, 0, 1.371, .088, .75, iron);

@@ -1,4 +1,4 @@
-import { axis, Finish, paint, type Atelier, type V3 } from './atelier';
+import { axis, Finish, paint, type Atelier } from './atelier';
 import { dinerChair } from './chairPlan';
 import type { Joinery } from './casework';
 import type { Item } from './fit';
@@ -7,47 +7,22 @@ import { project } from './geometry';
 import { sharingTable } from './gogiPlan';
 import { gogiDiningOak, gogiExhaust } from './gogiHouse';
 import { gogiMeal } from './gogiTable';
+import { gogiBlenderChair } from './gogiDiningAssets';
 
 const local = axis(0, 0);
 const oak = paint(0x955d39, Finish.wood, .7);
 const cap = paint(0xc28e61, Finish.wood, .66);
 const welt = paint(0x423d41, Finish.enamel, .73);
-const boothCloth = paint(0x565257, Finish.gogiWool, .89);
-const cushion = paint(0x948d8d, Finish.gogiWool, .93);
+const boothCloth = paint(0x494342, Finish.gogiDiningHide, .77);
 const base = paint(0x29262a, Finish.enamel, .69);
 
 // In the April photo, the chair has a small curved wood splat, daylight below
 // it and a fabric seat pad. The rear stiles continue through the seat frame.
 export function gogiChair(a: Atelier) {
-  for (const k of [-1, 1]) {
-    for (const t of [-1, 1]) {
-      const foot: V3 = [k * .211, .006, t * .211];
-      a.shade(local, foot[0], -.003, foot[2], .056, .058, .33);
-      form(a, local, k * .187, 0, t * .165, [
-        [.004, .012, .014, k * .024, t * .046],
-        [.372, .021, .022],
-        [.413, .021, .022],
-      ], oak, 8, .34);
-    }
-    a.box(k * .191, .367, 0, .035, .065, .353, oak);
-    a.box(0, .367, k * .17, .372, .063, .031, oak);
-    form(a, local, k * .187, 0, .165, [
-      [.405, .021, .023], [.67, .017, .021, .019 * k, .035], [.815, .017, .018, k * .025, .047],
-    ], oak, 8, .37);
-  }
-  form(a, local, 0, 0, -.014, [
-    [.389, .198, .177], [.408, .218, .194], [.463, .218, .194], [.48, .201, .177],
-  ], cushion, 20, .34);
-  const rail = (j: number, h: number, edge: number): V3 =>
-    [j * .027, h + .00018 * j * j, .247 + (h - .76) * .12 - j * j * .00052 + edge];
-  for (let j = -8; j < 8; j++) {
-    const lo = .683, hi = .814;
-    for (const s of [-1, 1]) {
-      const edge = s * .012;
-      a.quad(rail(j, lo, edge), rail(j + 1, lo, edge), rail(j + 1, hi, edge), rail(j, hi, edge), gogiDiningOak);
-    }
-    for (const h of [lo, hi])
-      a.quad(rail(j, h, .012), rail(j + 1, h, .012), rail(j + 1, h, -.012), rail(j, h, -.012), oak);
+  gogiBlenderChair(a);
+  for (const k of [-1,1]) for (const t of [-1,1]) {
+    a.shade(local,k*.211,-.0085,t*.211,.046,.048,.51);
+    a.shade(local,k*.211,-.0078,t*.211,.078,.082,.209);
   }
 }
 
@@ -70,6 +45,10 @@ export function gogiBench(a: Atelier) {
     [.907, .906, .076, 0, .023], [.931, .886, .062, 0, .031],
   ], boothCloth, 24, .17);
   a.box(0, .481, .124, 1.803, .014, .144, welt);
+  // A recessed welt and restrained seam catch the booth's front edge, not
+  // a high-contrast strip pretending to be stitching.
+  a.tube([-.858,.439,-.283],[.858,.439,-.283],.00145,welt,7);
+  a.shade(local,0,-.0078,-.17,1.86,.261,.416);
   a.box(0, .948, .186, 1.82, .044, .171, gogiDiningOak);
   a.box(0, .98, .19, 1.82, .022, .166, cap);
   a.box(0, .965, .102, 1.815, .005, .007, oak);

@@ -329,7 +329,7 @@ vec3 finishColour(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float glow,v
         env+=vec3(.86,.91,.99)*nickel*(.047+.036*intake+.74*strip+.19*white)*(.46+.54*gloss);
         env+=vec3(.956,.907,.831)*nickel*pow(abs(reflected.z),20.)*.26*gloss;
         // Honed quartz softens the fixtures into a broad, quiet reflection.
-        if(vFx.x>43.5 && vFx.x<44.5 && top>.9){
+        if(((vFx.x>43.5 && vFx.x<44.5)||(vFx.x>55.5&&vFx.x<56.5)) && top>.9){
           vec2 hit=grill+vec2(-reflected.z,reflected.x)*(2.96-offset)/max(.09,reflected.y);
           vec2 uv=hit/uGoGiLayout.zw+vec2(.5,0.);
           if(all(greaterThan(uv,vec2(0.))) && all(lessThan(uv,vec2(1.)))){

@@ -14,6 +14,7 @@ import { gogiBench } from './gogiSeats';
 import { gogiGrill } from './gogiTable';
 import { gogiUtensils } from './gogiUtensils';
 import { gogiTongs } from './gogiTongs';
+import furniture from './art/gogi-dining-mesh.json';
 import { createCentreMotion } from './motion';
 import { LEVELS } from './plan';
 import { interiorScheme } from './shopStyles';
@@ -254,4 +255,27 @@ it('forms one 242 mm tabletop spring tong with opposed jaws and real resting con
     discardBatch(group);
     mat.dispose();
   }
+});
+
+it('keeps the Blender dining geometry within the GoGi footprint with real slab easing and UVs', () => {
+  const tuples=(m:{p:number[]}) => Array.from({length:m.p.length/3},(_,k)=>m.p.slice(k*3,k*3+3));
+  const slab=tuples(furniture.slab),wood=tuples(furniture.oak),seat=tuples(furniture.cushion);
+  const min=(pts:number[][],axis:number)=>Math.min(...pts.map(p=>p[axis]));
+  const max=(pts:number[][],axis:number)=>Math.max(...pts.map(p=>p[axis]));
+  expect(max(slab,1)).toBeCloseTo(.759,4);
+  expect(max(slab,1)-min(slab,1)).toBeCloseTo(.038,4);
+  expect(max(slab,0)).toBeCloseTo(.754,4);
+  expect(max(slab,2)).toBeCloseTo(.427,4);
+  expect(new Set(slab.map(p=>p[1])).size).toBeGreaterThan(7);
+  expect(Math.min(...slab.map(([x,,z])=>Math.hypot(x,z)))).toBeGreaterThan(.214);
+  for(let n=0;n<furniture.slab.i.length;n+=3) {
+    const [a,b,c]=furniture.slab.i.slice(n,n+3).map(i=>slab[i]);
+    expect(Math.hypot((a[0]+b[0]+c[0])/3,(a[2]+b[2]+c[2])/3)).toBeGreaterThan(.21);
+  }
+  expect(max(wood,1)).toBeLessThan(.842);
+  expect(max(wood,1)).toBeGreaterThan(.806);
+  expect(max(wood,0)).toBeLessThan(.232);
+  expect(max(seat,1)).toBeCloseTo(.477,3);
+  expect(furniture.oak.uv.length).toBe(wood.length*2);
+  expect(Math.max(...furniture.cushion.uv)-Math.min(...furniture.cushion.uv)).toBeGreaterThan(4);
 });

@@ -25,6 +25,9 @@ import clear from './glass.frag.glsl?raw';
 import shadow from './shade.frag.glsl?raw';
 import gogiCutleryNormal from './art/gogi-cutlery-normal.png';
 import gogiCutlerySurface from './art/gogi-cutlery-surface.png';
+import diningColour from './art/gogi-dining-color.png';
+import diningNormal from './art/gogi-dining-normal.png';
+import diningSurface from './art/gogi-dining-surface.png';
 
 /** Periodic mineral height, grain derivatives and aggregate in one RGBA tile. */
 function makeGrain(){
@@ -114,6 +117,18 @@ export function makeStudio(){
     };
     return cutlery=[load(gogiCutleryNormal,'GoGi brushed steel · normal'),load(gogiCutlerySurface,'GoGi brushed steel · roughness and colour')];
   }
+  let furniture: readonly [T.Texture,T.Texture,T.Texture] | undefined, furnitureLoads=0;
+  const furnitureReady={value:0};
+  function loadFurniture() {
+    if(furniture)return furniture;
+    const loader=new T.TextureLoader();
+    const load=(url:string,name:string)=>{
+      const t=loader.load(url,()=>{if(++furnitureLoads===3)furnitureReady.value=1;});
+      t.name=name;t.colorSpace=T.NoColorSpace;t.anisotropy=4;
+      return t;
+    };
+    return furniture=[load(diningColour,'GoGi dining colour'),load(diningNormal,'GoGi dining normals'),load(diningSurface,'GoGi dining roughness and AO')];
+  }
   function studio(deck:Deck,exterior=false):Studio {
     const gallery=usesHallLightField(deck);
     const local:Record<string,T.IUniform>=gallery?{
@@ -130,6 +145,11 @@ export function makeStudio(){
       local.uGoGiCutleryNormal={value:normal};
       local.uGoGiCutlerySurface={value:surface};
       local.uGoGiCutleryReady=cutleryReady;
+      const [colour,detail,traits]=loadFurniture();
+      local.uGoGiFurnitureColour={value:colour};
+      local.uGoGiFurnitureNormal={value:detail};
+      local.uGoGiFurnitureSurface={value:traits};
+      local.uGoGiFurnitureReady=furnitureReady;
       local.uGoGiLayout = { value: new T.Vector4(grill.front.x, grill.front.z, grill.width, grill.depth) };
       local.uGoGiField = { value: grillLights ??= gogiLightField(grill) };
       const wave=units.find(s=>s.id===waveUnit)!;
@@ -179,6 +199,7 @@ export function makeStudio(){
   function dispose(){
     grillLights?.dispose();
     cutlery?.forEach(tex=>tex.dispose());
+    furniture?.forEach(tex=>tex.dispose());
     grillArt.dispose();
     street.uStreet.value?.dispose();street.uStreet.value=null;
     print.dispose();grain.dispose();campaigns.dispose();folio.dispose();sport.dispose();dining.dispose();

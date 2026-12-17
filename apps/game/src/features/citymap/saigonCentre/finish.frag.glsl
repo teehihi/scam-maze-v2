@@ -7,6 +7,10 @@ uniform sampler2D uGoGiTill;
 uniform sampler2D uGoGiCutleryNormal;
 uniform sampler2D uGoGiCutlerySurface;
 uniform float uGoGiCutleryReady;
+uniform sampler2D uGoGiFurnitureColour;
+uniform sampler2D uGoGiFurnitureNormal;
+uniform sampler2D uGoGiFurnitureSurface;
+uniform float uGoGiFurnitureReady;
 vec3 gogiMicroNormal(vec3 p,vec3 N,vec2 uv,vec3 m){
   vec3 dx=dFdx(p),dy=dFdy(p);
   vec2 ux=dFdx(uv),uy=dFdy(uv);
@@ -511,6 +515,25 @@ void main(){
       steelGrain=mix(surface.b,.33,kind==55 ? .43:.08);
     }
     bump=0.;
+  }else if(kind>=56&&kind<=59){
+    if(uGoGiFurnitureReady>.5){
+      // Bottom row quartz/oak, top row wool/hide. Keep derivatives from the
+      // unwrapped coordinates so a tile seam never blurs the weave away.
+      vec2 src=kind==59?st/.119:uv;
+      vec2 at=vec2(float((kind-56)%2),float((kind-56)/2))*.5+.00684+fract(src)*.48632;
+      vec2 ddx=dFdx(src)*.48632,ddy=dFdy(src)*.48632;
+      vec3 grainRgb=textureGrad(uGoGiFurnitureColour,at,ddx,ddy).rgb;
+      vec3 finish=textureGrad(uGoGiFurnitureSurface,at,ddx,ddy).rgb;
+      vec3 m=textureGrad(uGoGiFurnitureNormal,at,ddx,ddy).rgb*2.-1.;
+      N=gogiMicroNormal(p,N,src,vec3(m.xy*(kind==56?.39:kind==57?.57:kind==58?.68:.48),m.z));
+      rgb=pow(grainRgb,vec3(2.2));
+      // Keep the small matching welt a shade deeper than actual cloth.
+      if(kind==58)rgb*=smoothstep(.68,.89,vFx.y)*.19+.81;
+      rough=finish.r;
+      ao*=mix(.75,1.,finish.g);
+      if(kind==58)rgb+=sqrt(rgb)*.052*pow(1.-sat(dot(N,V)),2.8);
+    }
+    bump=0.;
   #endif
   }else if(kind==10){
     float roll=fract((uv.x-uTime*.61*sign(metal-.5))/1.9);
@@ -748,6 +771,12 @@ void main(){
   if(kind==15)env=mix(vec3(.26,.214,.187),env,.31);
   #ifdef SC_DINING
   if(kind==36||kind==37)env=mix(vec3(.186,.203,.237),env,.165);
+  if(kind>=56&&kind<=59){
+    vec3 diffuse=mix(vec3(.159,.137,.117),vec3(.39,.399,.385),smoothstep(-.17,.81,ray.y));
+    float tube=exp(-pow((ray.z+.19)/(.26+.56*rough),2.))*smoothstep(.25,.87,ray.y);
+    float strength=kind==56?.44:kind==57?.24:kind==58?.07:.19;
+    env=mix(diffuse+vec3(.91,.85,.71)*tube*strength,min(env,vec3(1.57)),.39);
+  }
   if(kind==54||kind==55){
     // Reflected room: a cool dark ceiling, warm quartz bounce, and two
     // broad ceiling strips. The raster roughness changes their spread;
