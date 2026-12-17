@@ -61,6 +61,7 @@ void main(){
   float bump=.017;
   #ifdef SC_DINING
   float steelGrain=.5;
+  float glazeWet=0.;
   #endif
   #ifdef SC_CROWNS
   float shelter=0.,exposure=uWet;
@@ -569,17 +570,49 @@ void main(){
     micro=(fibre.gb-.5)*.33;
     bump=.025;
   }else if(kind==66){
-    // Cast and hand-painted grill glaze on the dispenser, not the food
-    // on the dining plates. Scale the char and fine pores in the lid UVs.
-    vec4 mottled=texture2D(uNoise,uv*vec2(2.62,3.46));
-    vec2 grid=mat2(.965,-.262,.262,.965)*uv*vec2(5.2,3.36);
-    grid+=.08*(mottled.gb-.5);
-    vec2 marks=exp(-pow(abs(fract(grid+.5)-.5)*vec2(7.7,8.5),vec2(2.)));
-    float scorch=clamp(.53*marks.x+.34*marks.y,0.,.67);
-    rgb=mix(rgb*(.85+.46*mottled.r),rgb*vec3(.33,.30,.29),scorch);
-    rough=clamp(.43+.19*scorch+.15*(mottled.a-.49),.35,.65);
-    micro=(mottled.gb-.5)*.67;
-    bump=.045;
+    // Colour, roughness and relief are independent. Bark is dry and dark;
+    // a few trails of caramelised sauce catch light without glazing all
+    // the same way. The burnt marks break wherever the soft fat blisters.
+    vec4 coarse=texture2D(uNoise,uv*vec2(2.51,2.89)+vec2(.19,.41));
+    vec4 blister=texture2D(uNoise,uv*vec2(6.8,8.1)+coarse.gb*.41);
+    vec4 pores=texture2D(uNoise,uv*vec2(24.,29.)+blister.gb*.12);
+    vec2 pitted=mat2(.946,-.324,.324,.946)*uv;
+    vec2 grid=pitted*vec2(4.6,3.3)+.14*(coarse.gb-.5)+.084*(blister.gb-.5);
+    vec2 bar=fract(grid+.5)-.5;
+    float breakup=.58*blister.r+.31*coarse.a+.11*pores.r;
+    float burnt=exp(-bar.x*bar.x*125.)*(.43+.57*smoothstep(.33,.73,breakup));
+    burnt+=.46*exp(-bar.y*bar.y*96.)*smoothstep(.28,.72,coarse.r+.17*pores.r);
+    burnt=clamp(burnt,0.,.96);
+    float amber=smoothstep(.274,.667,.54*coarse.r+.46*blister.r);
+    float dark=smoothstep(.36,.71,.66*blister.r+.34*pores.r);
+    vec3 caramel=mix(vec3(.205,.041,.011),vec3(.63,.174,.030),amber);
+    caramel=mix(caramel,vec3(.124,.027,.009),.37*dark);
+    caramel=mix(caramel,vec3(.049,.014,.006),burnt*.82);
+    rgb=caramel*(.83+.35*pores.r+.13*blister.a);
+    glazeWet=(1.-burnt)*smoothstep(.42,.69,.63*blister.r+.37*pores.r);
+    rough=clamp(.46+.26*burnt-.27*glazeWet+.10*(pores.a-.5),.23,.83);
+    micro=(blister.gb-.5)*.89+(pores.gb-.5)*.81;
+    bump=.126;
+  }else if(kind==67){
+    // Irregular lean/fat boundary across the front of the mould. Use
+    // a periodic arc so the fat continues around the corner with no seam.
+    vec2 arc=vec2(cos(uv.x*6.2831853),sin(uv.x*6.2831853));
+    vec4 slow=texture2D(uNoise,arc*.67+vec2(.13,uv.y*.74));
+    vec4 tube=texture2D(uNoise,arc*1.96+vec2(uv.y*.71,uv.y*1.64));
+    vec4 fine=texture2D(uNoise,arc*5.51+vec2(uv.y*1.68,uv.y*3.97));
+    float zone=uv.y+.142*(slow.r-.52)+.09*(tube.g-.5)+.05*(fine.r-.5);
+    float shade=smoothstep(.33,.65,.57*slow.r+.43*tube.r);
+    vec3 fat=mix(vec3(.45,.204,.088),vec3(.88,.552,.311),shade);
+    vec3 lean=mix(vec3(.36,.083,.032),vec3(.72,.268,.144),smoothstep(.28,.66,tube.r));
+    float toasted=smoothstep(.48,.76,zone);
+    float drip=smoothstep(.52,.79,zone+.21*(tube.a-.5));
+    rgb=mix(fat,lean,toasted);
+    rgb=mix(rgb,vec3(.319,.092,.032),drip*(.40+.36*fine.r));
+    float strand=exp(-abs(fract(uv.y*3.9+.61*arc.x+.55*slow.r+.20*fine.r)-.5)*24.);
+    rgb*=.91+.21*fine.r-.11*strand*(1.-drip);
+    rough=clamp(.53+.16*(fine.a-.5)-.19*drip+.08*(slow.r-.5),.32,.75);
+    micro=(tube.gb-.5)*.73+(fine.gb-.5)*.63;
+    bump=.085;
   }else if(kind==62){
     // Honed stone at the GoGi service stations: a soft layered mineral
     // body and small tonal grains, without isolated shiny white flecks.
@@ -866,6 +899,13 @@ void main(){
     float strip=exp(-pow((ray.z+.45)/(.16+rough*.43),2.));
     vec3 reflected=mix(vec3(.10,.105,.106),vec3(.36,.34,.32),smoothstep(-.29,.63,ray.y));
     env=mix(reflected+vec3(.58,.53,.47)*strip*.49,min(env,vec3(.92)),.23);
+  }
+  if(kind==66){
+    // Little local highlights are confined to the wet amber glaze.
+    // Separate from the dry bark, so the lid doesn't read as clear plastic.
+    float key=pow(sat(dot(ray,normalize(vec3(-.33,.82,.46)))),42.);
+    float fill=pow(sat(dot(ray,normalize(vec3(.27,.94,-.21)))),78.);
+    env+=vec3(1.,.82,.64)*glazeWet*(2.47*key+1.27*fill);
   }
   if(kind==62){
     float soft=pow(sat(dot(ray,normalize(vec3(-.32,.84,.43)))),3.);

@@ -9,9 +9,8 @@ const iron=paint(0x38312d,Finish.gogiPanel,.66,.22);
 const edge=paint(0x514137,Finish.gogiVessel,.54,.22);
 const ember=paint(0xe5712e,Finish.gogiVessel,.84,0,.56);
 const inner=paint(0x322119,Finish.gogiPanel,.87);
-const drip=paint(0x985334,Finish.gogiVessel,.56);
-const fat=paint(0xe3a776,Finish.gogiVessel,.57);
-const glaze=paint(0xad522e,Finish.gogiGrillGlaze,.46);
+const fat=paint(0xefb171,Finish.gogiGrillBelly,.55);
+const glaze=paint(0xaf5d34,Finish.gogiGrillGlaze,.45);
 const crust=paint(0x99613e,Finish.gogiVessel,.61);
 const eye=paint(0x2f150e,Finish.gogiVessel,.48);
 const cheeks=paint(0xda8470,Finish.gogiVessel,.67);
@@ -66,47 +65,95 @@ export function grillNapkin(a: Atelier,b: Bay,u: number,y: number,v: number) {
   a.face(b,u,y+.020,v-.090,.072,.028,paint(0xffffff,Finish.gogiPropPaper,.81),grillStampUV);
   // Two layers form the sides so the seating-facing edge shows marbled fat
   // under a caramelised seam instead of looking like a uniformly brown box.
-  const edgeProfile=[[.045,.101,.057],[.051,.109,.064],[.058,.116,.067],
-    [.073,.119,.070],[.086,.118,.070],[.092,.116,.0685],[.097,.114,.067],
-    [.102,.110,.065],[.105,.107,.063]];
-  function crustSide(i:number,j:number):V3 {
-    const [h,rx,rz]=edgeProfile[j],t=i*Math.PI/32;
-    const waviness=Math.sin(7*t+.4)*.0014*Math.sin(Math.PI*j/8);
-    return pos((rx+waviness)*ph(Math.cos(t),.63),h+waviness*.83,(rz+waviness)*ph(Math.sin(t),.63));
+  const edgeProfile=[[.045,.098,.054],[.049,.106,.062],[.056,.116,.067],
+    [.065,.120,.071],[.076,.119,.071],[.087,.118,.071],[.095,.117,.071],
+    [.101,.114,.068],[.106,.110,.066],[.109,.107,.064]];
+  function ridge(t:number){
+    return .0023*Math.sin(4*t+.37)+.0021*Math.sin(7*t-.8)+.0013*Math.sin(11*t+1.07);
   }
-  patch(64,5,crustSide,fat,true,true);
-  patch(64,3,(i,j)=>crustSide(i,j+5),drip,true,true);
-  const n=64, slotZ=.012;
+  function crustSide(i:number,j:number):V3 {
+    const [h,rx,rz]=edgeProfile[j],t=i*Math.PI/40;
+    const taper=Math.sin(Math.PI*j/18),d=ridge(t)*taper;
+    const frontWeight=Math.max(0,-Math.sin(t));
+    const faceEase=Math.max(0,1-Math.abs(Math.cos(t))*1.8)*frontWeight;
+    const wide=1+.026*Math.sin(t-.7)-.024*Math.cos(3*t);
+    const x=(rx+d)*ph(Math.cos(t),.59)*wide+.004*taper*Math.sin(t+.8);
+    const z=(rz+d*(1-.68*faceEase))*ph(Math.sin(t),.59)+.0021*Math.cos(2*t)*taper;
+    return pos(x,h+d*(.74+.35*Math.cos(t)),z);
+  }
+  patch(80,9,crustSide,fat,true,true,(i,j)=>[i/80,j/9]);
+  const n=80, slotZ=.012;
   function onRing(j:number,i:number):V3 {
     const t=i*Math.PI*2/n;
-    const [rx,rz,h,z,e]=[[.107,.063,.105,0,.63],[.097,.053,.113,0,.67],
-      [.062,.034,.115,.004,.57],[.059,.013,.108,slotZ,.35],[.056,.011,.094,slotZ,.35]][j];
-    const nib=j===0||j===4?0:Math.sin(5*t+.2)*.00115+Math.cos(11*t)*.0008;
-    return [(rx+nib)*ph(Math.cos(t),e),h+nib*.85,z+(rz+nib)*ph(Math.sin(t),e)];
+    if(j===0){
+      const p=crustSide(i,9),x=p[0]-b.x,z=p[2]-b.z;
+      return [x*b.dx+z*b.dz-u,p[1]-y,-x*b.dz+z*b.dx-v];
+    }
+    const [rx,rz,h,z,e]=[
+      [.107,.064,.109,0,.59],[.103,.059,.115,.001,.61],[.094,.052,.119,.001,.66],
+      [.081,.043,.119,.003,.67],[.071,.034,.118,.006,.65],[.063,.025,.116,.008,.55],
+      [.059,.014,.111,slotZ,.38],[.056,.012,.094,slotZ,.35],
+    ][j];
+    const amp=[0,.67,.88,.98,.91,.61,.22,.08][j];
+    const lobes=ridge(t)*amp+(Math.sin(2*t+.4)+.7*Math.sin(5*t+2.6))*amp*.0025;
+    const x=(rx+lobes*.42)*ph(Math.cos(t),e)*(1+.019*Math.sin(t-.45))+.004*Math.sin(t+.8)*(1-j/7);
+    const zz=z+(rz+lobes*.36)*ph(Math.sin(t),e);
+    return [x,h+lobes,zz];
   }
-  const lid=(i:number,j:number)=>pos(...onRing(j,i));
-  patch(n,3,lid,glaze,true,true,(i,j)=>{
-    const p=onRing(j,i);return [p[0]/.214+.5,p[2]/.126+.5];
+  const lidRings=Array.from({length:8},(_,j)=>Array.from({length:n+1},(_,i)=>onRing(j,i)));
+  const sample=(j:number,i:number)=>lidRings[j][i];
+  const lid=(i:number,j:number)=>pos(...sample(j,i));
+  patch(n,6,lid,glaze,true,true,(i,j)=>{
+    const p=sample(j,i);return [p[0]/.214+.5,p[2]/.128+.5];
   });
-  patch(n,1,(i,j)=>pos(...onRing(j+3,i)),crust,true,true);
+  patch(n,1,(i,j)=>pos(...sample(j+6,i)),crust,true,true);
   a.block(b,u,y+.086,v+slotZ,.113,.003,.024,inner);
   for(const k of [-1,1]){
-    a.oval(...pos(k*.024,.078,-.070),.0070,.008,.0032,eye,16,8);
-    a.oval(...pos(k*.045,.065,-.069),.0082,.0053,.0026,cheeks,16,8);
+    a.oval(...pos(k*.024,.079,-.072),.0072,.008,.0036,eye,16,8);
+    a.oval(...pos(k*.045,.065,-.071),.0081,.0052,.0026,cheeks,16,8);
   }
-  const smile=(i:number) => pos((i/10-.5)*.028,.067-.0065*Math.sin(i*Math.PI/10),-.0706);
+  const smile=(i:number) => pos((i/10-.5)*.028,.067-.0065*Math.sin(i*Math.PI/10),-.0731);
   for(let i=0;i<10;i++) a.tube(smile(i),smile(i+1),.00155,eye,8);
-  // Restrained highlights: cast decorative scallion and sesame, all firmly
-  // on the sculpted top, in front of (never across) the tissue opening.
-  const green=paint(0x647140,Finish.gogiVessel,.61);
-  const sesame=paint(0xe8c691,Finish.gogiVessel,.72);
-  for(const [i,[x,z]] of [[-.031,-.023],[.016,-.024],[.042,-.016],[-.055,-.011]].entries()){
-    const p=(t:number)=>pos(x+.0055*Math.cos(t),.116+.0008*Math.sin(i),z+.0038*Math.sin(t));
-    for(let k=0;k<10;k++) a.tube(p(k*Math.PI/5),p((k+1)*Math.PI/5),.00115,green,5);
+  // Trace the lid itself to seat the sesame and onion pieces; they
+  // stay in contact even where the scalloped rim rises near the slot.
+  function topAt(x:number,z:number){
+    for(let j=0;j<6;j++)for(let i=0;i<n;i++){
+      const A=sample(j,i),B=sample(j,i+1),C=sample(j+1,i+1),D=sample(j+1,i);
+      for(const [a,b,c] of [[A,B,C],[A,C,D]]){
+        const ax=a[0]-c[0],az=a[2]-c[2],bx=b[0]-c[0],bz=b[2]-c[2];
+        const det=ax*bz-az*bx;
+        if(Math.abs(det)<1e-8)continue;
+        const u=((x-c[0])*bz-(z-c[2])*bx)/det,v=(ax*(z-c[2])-az*(x-c[0]))/det;
+        if(u>=-.0001&&v>=-.0001&&u+v<=1.0001)return c[1]+u*(a[1]-c[1])+v*(b[1]-c[1]);
+      }
+    }
+    return .110;
   }
-  for(let i=0;i<10;i++){
-    const x=Math.sin(i*2.37)*.076,z=-.021-.017*(.5+.5*Math.cos(i*3.11));
-    a.oval(...pos(x,.114,z),.00215,.0009,.0011,sesame,8,5,i*.67);
+  const green=paint(0x667345,Finish.gogiVessel,.56);
+  const sesame=paint(0xe8c894,Finish.gogiVessel,.65);
+  for(const [i,[x,z]] of [[-.031,-.023],[.016,-.024],[.042,-.016],[-.055,-.011],[.007,-.041]].entries()){
+    const p=(t:number) => {
+      const xx=x+.0055*Math.cos(t),zz=z+.0038*Math.sin(t);
+      return pos(xx,topAt(xx,zz)+.0010+.00022*Math.sin(i),zz);
+    };
+    for(let k=0;k<12;k++)a.tube(p(k*Math.PI/6),p((k+1)*Math.PI/6),.00115,green,6);
+  }
+  for(let i=0;i<17;i++){
+    const x=Math.sin(i*2.37)*.077,z=-.020-.024*(.5+.5*Math.cos(i*3.11));
+    a.oval(...pos(x,topAt(x,z)+.0011,z),.00215,.00092,.0011,sesame,8,5,i*.67);
+  }
+  // One small ruffled lettuce cluster underneath the rear-left corner.
+  // The blade is a creased, asymmetrical sheet with lobes, not green beads.
+  const greens=[paint(0x789b45,Finish.gogiVessel,.61),paint(0x688a39,Finish.gogiVessel,.65),
+    paint(0x93aa53,Finish.gogiVessel,.62)];
+  for(let k=0;k<3;k++){
+    const cx=-.080+k*.019;
+    patch(14,9,(i,j)=>{
+      const s=i/7-1,f=j/9,width=(.024+Math.sin(k)*.004)*Math.sin(Math.PI*f*.87);
+      const frill=(.0041*Math.sin(s*13+k*1.7)+.0028*Math.sin(s*26-4*f))*f*Math.abs(s);
+      return pos(cx+s*width-.014*f,.054+.063*f-.017*Math.abs(s)*f+frill,
+        .054+.027*f+.005*Math.sin(s*8+k)*f);
+    },greens[k]);
   }
   const garlic=paint(0xe2bd85,Finish.gogiVessel,.62);
   for(const [x,z,tilt] of [[-.109,-.062,.2],[-.094,-.073,-.37]])
@@ -118,7 +165,7 @@ export function grillNapkin(a: Atelier,b: Bay,u: number,y: number,v: number) {
   const tissue=(i:number,j:number):V3=>{
     const s=i/24*2-1,f=j/18;
     const ribs=.018*Math.sin(7.7*s+.37+.62*f)+.005*Math.sin(14.9*s+.69*f);
-    const waviness=.008*Math.sin(5.3*s+.7)+.003*Math.sin(14*s);
+    const waviness=.005*Math.sin(4.5*s+.62)+.0027*Math.sin(11*s);
     return pos(s*(.050+.033*f)-.009*f,.087+f*(.105-.019*s+waviness),
       slotZ+.004*Math.sin(s*8)*(1-f)+f*(.027+ribs));
   };
