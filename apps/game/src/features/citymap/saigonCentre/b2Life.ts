@@ -9,6 +9,7 @@ import { GALLERY_LAYER, locate, type Studio } from './atelier';
 import { galleryPlaces, type Place } from './galleryPeople';
 import { stoneRise } from './chairPlan';
 import { humanRig, standingPose } from './guestPose';
+import { createGogiMouth, GOGI_CUSTOMER_RANGE, GOGI_SERVICE_SECONDS } from './gogiSpeech';
 import { lowlandsUnit } from './lowlands';
 import { facesVoid, floorPlan } from './fit';
 import { entryReturn } from './arcade';
@@ -170,6 +171,7 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
   model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
   const pose = role === 'seat' ? seatedPose(model, place) : null;
   const gesture = standingPose(model, place, studio);
+  const runnerMouth = role === 'gogi-runner' ? createGogiMouth(model) : undefined;
   const shadow = attachHumanGroundShadow(root, { sheltered: true, height: 0.031, width: 0.836, length: 0.65 });
   root.add(model);
   root.position.set(x, d.y, z);
@@ -214,7 +216,7 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     wait = 0;
   let atEnd = false, staffWait = role === 'gogi-host' ? 2.75 : role === 'gogi-runner' ? 1.9 : 1.2;
   let greeting = 0, welcomeAgain = 0, guestWasNear = false;
-  let runnerService = 0;
+  let runnerService = 0, runnerHasCustomer = false;
   const easeYaw = (target:number,dt:number) => {
     const delta=target-root.rotation.y;
     const shortest=Math.atan2(Math.sin(delta),Math.cos(delta));
@@ -255,7 +257,10 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     const dx=target[0]-root.position.x,dz=target[1]-root.position.z;
     const length=Math.hypot(dx,dz);
     if(length<.002){
-      if(!atEnd && role==='gogi-runner' && place.staffTable && vx*vx+vz*vz<4.8**2) runnerService=3.46;
+      if (!atEnd && role === 'gogi-runner' && place.staffTable && vx*vx+vz*vz < GOGI_CUSTOMER_RANGE**2) {
+        runnerService = GOGI_SERVICE_SECONDS;
+        runnerHasCustomer = true;
+      }
       atEnd=!atEnd;staffWait=role==='gogi-host'?4.8:2.2;
       play('idle');return;
     }
@@ -273,7 +278,11 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     const dist = Math.hypot(root.position.x - px, root.position.z - pz);
     root.visible = dist < 22 && (role === 'walk' || !screened(walls, px, pz, root.position.x, root.position.z));
 
-    if (!root.visible) return;
+    if (!root.visible) {
+      runnerHasCustomer = false;
+      runnerMouth?.tick(0,false,dt);
+      return;
+    }
     time += dt;
     if (staff) staffTick(dt,px,pz);
     else if (role === 'walk') {
@@ -299,6 +308,8 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
       play('idle');
       root.rotation.y = yaw + 0.15 * Math.sin(time * 1.1 + x);
     }
+    if (dist >= GOGI_CUSTOMER_RANGE) runnerHasCustomer = false;
+    runnerMouth?.tick(runnerService,runnerHasCustomer,dt);
     pose?.(time);
     gesture?.tick(time, dt, px - x, pz - z);
     mixer.update(dt);
