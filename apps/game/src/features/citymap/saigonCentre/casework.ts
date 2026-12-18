@@ -46,6 +46,9 @@ import { clovettaItem } from './clovetta';
 import { dsqubedDenimWall, dsqubedPlinth, dsqubedRunway, dsqubedUnit } from './dsqubed';
 import { leLoiBeautySign } from './tenantIdentity';
 import { boutiqueCafe } from './l1/cafe';
+import { chronometers, vitrine } from './l1/bijoux';
+import { fragranceSet, houseFragrance } from './l1/parfums';
+import { displayLining, displayWall, shelfFittings } from './l1/cabinets';
 import { rivageCabinetStock, rivagePilot, rivageUnit, rivageWall } from './rivageTravel';
 import { hurovaTill, hurovaUnit } from './hurova';
 import { homeEditorialTill, isHomeEditorial } from './homeEditorial';
@@ -302,6 +305,14 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
     const scaleX = Math.min(w, 1.34);
     const knit = c.s.id === 'L1-21' && use === 'fashion';
     const x = u + (j - (n - 1) * 0.5) * w;
+    if (use === 'watch' && (c.s.id === 'L1-04' || c.s.id === 'L1-10')) {
+      chronometers(c, b, x, h, v, scaleX, r + level + j);
+      continue;
+    }
+    if (use === 'perfume' && houseFragrance(c.s.id)) {
+      fragranceSet(c, b, x, h, v, scaleX, r + level + j);
+      continue;
+    }
     if (isArcadeSpecialist(c.s.id) && (use==='shoes'||use==='bags'||use==='sport')) {
       arcadeSpecialistStock(c,c.s.id,b,x,h,v,scaleX,r+level+j);
       continue;
@@ -633,6 +644,8 @@ function propsWall(c: Joinery, item: Item) {
       }
       continue;
     }
+    const fitted = displayWall(c);
+    if (fitted) displayLining(c,p,d,h);
     const levels = use === 'luggage' ? 4 : use === 'books' || use === 'market' || use === 'shoes' ? 6 : 5;
     const gap = (h - 0.598) / levels;
     for (let j = 0; j < levels; j++) {
@@ -640,7 +653,9 @@ function propsWall(c: Joinery, item: Item) {
       if (j > 0)
         a.block(p, 0, ht - 0.021, 0.018, p.width, 0.041, d * 0.823, valuables(use) ? displayGlass : st.top);
       const goods = use === 'sport' && j > 2 ? 'shoes' : use;
-      stock(c, goods, p, 0, ht, 0, p.width - 0.055, pattern, j);
+      if (fitted) shelfFittings(c,p,d,ht,pattern,j);
+      const offset = fitted && use === 'jewels' ? -.118 : fitted && use === 'watch' ? .032 : 0;
+      stock(c, goods, p, 0, ht + (fitted && use === 'watch' ? .0435 : 0), offset, p.width - 0.055, pattern, j);
       if (bodyCare(use) || valuables(use) || j % 2 === 1)
         a.block(p, 0, ht - 0.041, -d * 0.359, p.width, 0.014, 0.027, st.lamp);
     }
@@ -911,6 +926,7 @@ function displayIsland(c: Joinery, item: Item) {
         a.block(b, k * (w / 2 - 0.019), boxBase + 0.199, m * (d / 2 - 0.029), 0.025, 0.429, 0.035, trim);
       a.block(b, k * (w / 2 - 0.021), boxBase + 0.207, 0, 0.021, 0.405, d, caseGlass);
     }
+    vitrine(c,item,boxBase);
     if (isCrystal) swarovitStock(c,item,boxBase+.003);
     else if (s.id === tachHourUnit) tachHourStock(c,item,boxBase+.003);
     else if (s.id === cnjUnit) cnjStock(c,item,boxBase+.003);
