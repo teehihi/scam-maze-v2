@@ -14,9 +14,14 @@ it('authors two silent phrases with a closed-mouth listening beat', () => {
   const at = (elapsed: number, person = true) =>
     sampleGogiServiceSpeech(GOGI_SERVICE_SECONDS-elapsed,person,pose);
   for (const time of [-.18,0,.25,1.30,1.67,3.06,3.60]) expect(at(time)).toEqual(createSpeechPose());
-  expect(at(.46).jawOpen).toBeGreaterThan(.5);
-  expect(at(.635).mouthClose).toBeGreaterThan(.65);
-  expect(at(2.28).mouthPucker).toBeGreaterThan(.48);
+  expect(at(.46).jawOpen).toBeGreaterThan(.76);
+  expect(at(.60).mouthStretch).toBeGreaterThan(.4); // the wide E/Ê family
+  expect(at(.674).mouthClose).toBeGreaterThan(.95);
+  expect(at(.867).mouthFunnel).toBeGreaterThan(.65);
+  expect(at(1.07).mouthStretch).toBeGreaterThan(.62); // wide, shallow I/Y
+  expect(at(1.96).mouthPucker).toBe(0); // Ơ is not the rounded O
+  expect(at(2.30).mouthPucker).toBeGreaterThan(.8);
+  expect(at(2.453).mouthClose).toBeGreaterThan(.95); // B closes like M/P
   expect(at(2.28,false)).toEqual(createSpeechPose());
 });
 
@@ -46,6 +51,8 @@ it('moves only the fitted runner mouth in the stopped service beat and stops whe
     expect(shoes.material).toBe(shoesMaterial);
     const speech = shader.uniforms.gogiSpeech.value as T.Vector4;
     expect(speech.lengthSq()).toBe(0);
+    const shape = shader.uniforms.gogiMouthShape.value as T.Vector4;
+    expect(shape.lengthSq()).toBe(0);
     const stop = new T.Vector2(...place.staffStop!);
     const nearX = place.x + 2*Math.sin(place.yaw);
     const nearZ = place.z + 2*Math.cos(place.yaw);
@@ -62,6 +69,7 @@ it('moves only the fitted runner mouth in the stopped service beat and stops whe
     expect(count).toBeGreaterThan(0);
     actor.tick(1/36,nearX+15,nearZ,[]);
     expect(speech.lengthSq()).toBe(0);
+    expect(shape.lengthSq()).toBe(0);
     // Coming back mid-gesture is not a new customer conversation.
     for (let i=0;i<36;i++) {
       actor.tick(1/36,nearX,nearZ,[]);
