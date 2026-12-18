@@ -228,8 +228,9 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
     lookX: number,
     lookZ: number,
     compact: boolean,
+    hour = 13,
   ) {
-    visitors.update(dt, x, z, current && !outside, compact);
+    visitors.update(dt, x, z, current && !outside, compact, hour);
     clock += Math.min(0.2, dt);
     wanted = [];
     const detailRange = outside ? 12.5 : compact ? 19 : 26;

@@ -15,6 +15,7 @@ export type Place = {
   seatHeight?: number;
   barSeat?: number;
   endZ?: number;
+  shopping?: boolean;
 };
 type Mark = [asset: string, job: Job, x: number, z: number, yaw: number, height: number, endZ?: number];
 // Coordinates in the architecture's local frame. The moving runs occupy
@@ -100,6 +101,25 @@ export function galleryPlaces(d: Deck): Place[] {
     height,
     endZ,
   }));
+  if (d.label === 'L1') {
+    // Visitors use their own idle clips, unlike the posed shop staff.
+    places.push(
+      { asset: 'juno3', role: 'walk', x: -29.32, z: 3.04, endZ: -2.31, yaw: Math.PI, height: 1.71 },
+      { asset: 'manvn', role: 'walk', x: -28.15, z: 3.04, endZ: -2.31, yaw: Math.PI, height: 1.76 },
+      { asset: 'aunt-lan', role: 'walk', shopping: true, x: -35.6, z: 2.84, endZ: -3.37, yaw: Math.PI, height: 1.56 },
+      { asset: 'student-mai', role: 'queue', shopping: true, x: -37.0, z: 1.13, yaw: 1.965, height: 1.64 },
+      { asset: 'uncle-hai', role: 'queue', shopping: true, x: -33.94, z: 2.12, yaw: -1.965, height: 1.73 },
+    );
+  }
+  if (d.label === 'L1' && typeof location !== 'undefined') {
+    const query = new URLSearchParams(location.search);
+    if (query.get('debug') === '1' && query.get('staffPreview') === '1') {
+      places.push(
+        { asset: 'server-an', role: 'queue', x: -29.25, z: -5.21, yaw: 0.08, height: 1.58 },
+        { asset: 'cashier-vy', role: 'queue', x: -27.83, z: -5.21, yaw: 0, height: 1.68 },
+      );
+    }
+  }
   if (d.label !== 'L4' && d.label !== 'L5') return places;
   const table = (id: string, n: number) =>
     floorPlan(d)

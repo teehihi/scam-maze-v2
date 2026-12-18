@@ -17,6 +17,8 @@ import type { Deck } from './plan';
 export function diningPlaces(d: Deck): Place[] {
   if (d.label !== 'B2') return [];
   const places: Place[] = [
+    { asset: 'npc-linmei', role: 'browse', x: -25.67, z: 10.56, yaw: -1.5, height: 1.64 },
+    { asset: 'npc-alan', role: 'browse', x: -21.1, z: -1.48, yaw: 2.7, height: 1.76 },
     { asset: 'manvn', role: 'walk', x: -24.1, z: 9.8, yaw: Math.PI, height: 1.72 },
     { asset: 'banhmi-vendor', role: 'service', x: -19.22, z: -5.68, yaw: 0, height: 1.62 },
     { asset: 'juno3', role: 'queue', x: -19.04, z: -2.76, yaw: Math.PI + 0.06, height: 1.65 },
@@ -171,6 +173,20 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
   const gesture = standingPose(model, place, studio);
   const shadow = attachHumanGroundShadow(root, { sheltered: true, height: 0.031, width: 0.836, length: 0.65 });
   root.add(model);
+  if (place.asset === 'cashier-vy') {
+    // This small counter only appears with the isolated staff preview.
+    const box = (size: [number, number, number], y: number, z: number, color: number) => {
+      const part = new T.Mesh(new T.BoxGeometry(...size), new T.MeshStandardMaterial({ color }));
+      part.position.set(y > 0.95 ? -0.18 : 0, y, z);
+      root.add(part);
+      return part;
+    };
+    box([1.06, 0.86, 0.42], 0.43, 0.55, 0x643b31);
+    box([1.12, 0.06, 0.47], 0.89, 0.55, 0x262127);
+    box([0.12, 0.14, 0.08], 0.99, 0.54, 0x302e32);
+    box([0.39, 0.24, 0.04], 1.11, 0.53, 0x212027).rotation.x = 0.32;
+    box([0.35, 0.20, 0.01], 1.12, 0.503, 0x6da59e).rotation.x = 0.32;
+  }
   root.position.set(x, d.y, z);
   root.rotation.y = yaw;
   root.traverse((o) => {
@@ -214,18 +230,22 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     time += dt;
     if (role === 'walk') {
       const dz = destination - root.position.z,
-        step = Math.sign(dz) * Math.min(Math.abs(dz), dt * 1.19);
+        step = Math.sign(dz) * Math.min(Math.abs(dz), dt * (place.shopping ? 0.97 : 1.19));
       const clear =
         Math.hypot(x - px, root.position.z + step - pz) > 0.86 ||
         (Math.abs(dz) > 0.001 && dz * (pz - root.position.z) < 0);
       if (Math.abs(dz) < 0.001) {
         destination = destination === end ? z : end;
-        wait = 1.45;
+        wait = place.shopping ? 5.8 : 1.45;
       }
       wait = Math.max(0, wait - dt);
       const moving = clear && wait === 0 && Math.abs(dz) > 0.001;
       if (moving) root.position.z += step;
-      else if (wait > 0)
+      else if (place.shopping && wait > 0) {
+        // Turn to the display, browse, then face back down the aisle.
+        const turn = T.MathUtils.smoothstep(5.8 - wait, 0, 0.85) + (1 - T.MathUtils.smoothstep(wait, 0, 0.85));
+        root.rotation.y = (destination === end ? turn : 2 - turn) * Math.PI / 2;
+      } else if (wait > 0)
         root.rotation.y =
           (destination === end ? 1 : 0) * Math.PI +
           (destination === end ? -1 : 1) * Math.PI * T.MathUtils.smoothstep(wait, 0, 1.35);
@@ -233,7 +253,7 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     } else if (role === 'service') play(service[Math.floor(time / 3.4) % service.length]);
     else if (role === 'queue') {
       play('idle');
-      root.rotation.y = yaw + 0.15 * Math.sin(time * 1.1 + x);
+      if (place.asset !== 'cashier-vy') root.rotation.y = yaw + 0.15 * Math.sin(time * 1.1 + x);
     }
     pose?.(time);
     gesture?.tick(time, dt, px - x, pz - z);
@@ -291,14 +311,15 @@ export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
     }
   }
   return {
-    update(dt: number, x: number, z: number, active: boolean, compact: boolean) {
+    update(dt: number, x: number, z: number, active: boolean, compact: boolean, hour = 13) {
       group.visible = active;
       if (!active) return;
+      const shoppingHours = hour >= 9 && hour < 22;
       // Give first load to the closest visible guests. The outer ring keeps
       // actors warm across a camera turn but releases distant cafe tables.
       for (let j = people.length - 1; j >= 0; j--) {
         const { place, root } = people[j];
-        if (Math.hypot(x - root.position.x, z - root.position.z) > 33) {
+        if ((place.shopping && !shoppingHours) || Math.hypot(x - root.position.x, z - root.position.z) > 33) {
           pending.push(place);
           people.splice(j, 1)[0].dispose();
         }
@@ -309,7 +330,7 @@ export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
         for (let j = 0; j < pending.length; j++) {
           const p = pending[j],
             gap = Math.hypot(p.x - x, p.z - z);
-          if (gap >= distance || screened(walls, x, z, p.x, p.z)) continue;
+          if ((p.shopping && !shoppingHours) || gap >= distance || screened(walls, x, z, p.x, p.z)) continue;
           best = j;
           distance = gap;
         }

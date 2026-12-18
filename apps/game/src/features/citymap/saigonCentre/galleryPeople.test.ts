@@ -193,3 +193,28 @@ it('grounds the shipped rigs and frees joint accessories without retiring the fl
   shader.dispose();
   expect(disposals).toBe(1);
 }, 30000);
+
+it('lets one neighbor browse the display before walking back along the same aisle', () => {
+  const visits = LEVELS.flatMap(galleryPlaces).filter((p) => p.asset === 'aunt-lan');
+  expect(visits).toHaveLength(1);
+  const place = visits[0];
+  const d = LEVELS.find((level) => level.label === 'L1')!;
+  const model = new T.Group();
+  model.add(new T.Mesh(new T.BoxGeometry(0.4, 1.56, 0.3), new T.MeshBasicMaterial()));
+  const guest = bindGuest(place, model, [], d);
+  const advance = (frames: number) => {
+    for (let i = 0; i < frames; i++) guest.tick(0.05, place.x + 2, place.z, []);
+  };
+  try {
+    advance(160);
+    expect(guest.root.position.z).toBeCloseTo(place.endZ!);
+    expect(guest.root.rotation.y).toBeCloseTo(Math.PI / 2);
+    advance(50);
+    expect(guest.root.position.z).toBeCloseTo(place.endZ!);
+    advance(50);
+    expect(guest.root.position.z).toBeGreaterThan(place.endZ!);
+    expect(guest.root.rotation.y).toBeCloseTo(0);
+  } finally {
+    guest.dispose();
+  }
+});
