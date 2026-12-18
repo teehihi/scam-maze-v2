@@ -194,7 +194,7 @@ it('grounds the shipped rigs and frees joint accessories without retiring the fl
   expect(disposals).toBe(1);
 }, 30000);
 
-it('keeps the GoGi host and server on their own short staff runs with an in-place greeting', async () => {
+it('keeps the GoGi staff on their own runs with an in-place greeting', async () => {
   const d=LEVELS.find(level=>level.label==='L5')!;
   const staff=galleryPlaces(d).filter(p=>p.role.startsWith('gogi-'));
   expect(staff.map(p=>p.role).sort()).toEqual(['gogi-host','gogi-runner','gogi-server']);
@@ -212,11 +212,13 @@ it('keeps the GoGi host and server on their own short staff runs with an in-plac
       const [ex,ez]=p.staffStop!;
       const axis=new T.Vector2(ex-p.x,ez-p.z),span=axis.length();
       axis.normalize();
-      let max=0;
+      let max=0, bend=0;
       for(let i=0;i<185;i++){
         actor.tick(1/30,p.x-4,p.z-1,[]);
         const rel=new T.Vector2(actor.root.position.x-p.x,actor.root.position.z-p.z);
-        expect(Math.abs(rel.x*axis.y-rel.y*axis.x)).toBeLessThan(.002);
+        const deviation = Math.abs(rel.x*axis.y-rel.y*axis.x);
+        if (p.role === 'gogi-runner') bend = Math.max(bend, deviation);
+        else expect(deviation).toBeLessThan(.002);
         expect(rel.dot(axis)).toBeGreaterThanOrEqual(-.002);
         expect(rel.dot(axis)).toBeLessThan(span+.002);
         max=Math.max(max,rel.dot(axis));
@@ -226,6 +228,7 @@ it('keeps the GoGi host and server on their own short staff runs with an in-plac
           expect(Math.abs(low),p.role+" frame "+i).toBeLessThan(.022);
         }
       }
+      if (p.role === 'gogi-runner') expect(bend).toBeGreaterThan(.7);
       expect(max).toBeGreaterThan(span*.92);
       expect(initial.y).toBe(d.y);
       if(p.role==='gogi-host'){
@@ -281,7 +284,8 @@ it('uses the skinned HY3D runner and completes a stopped bow and table indicatio
   const yaw=Math.atan2(p.staffTable![0]-pos.x,p.staffTable![1]-pos.y);
   const stand = {x:p.x+Math.sin(p.yaw)*2,z:p.z+Math.cos(p.yaw)*2};
   try{
-    for(let i=0;i<245;i++){
+    // Cover the longer rounded approach and both phrases at 36 Hz.
+    for(let i=0;i<324;i++){
       runner.tick(1/36,stand.x,stand.z,[]);
       const gap=pos.distanceTo(new T.Vector2(runner.root.position.x,runner.root.position.z));
       if(!reached&&gap<.003){reached=true;}

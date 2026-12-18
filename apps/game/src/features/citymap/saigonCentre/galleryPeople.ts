@@ -16,6 +16,7 @@ export type Place = {
   seatHeight?: number;
   barSeat?: number;
   endZ?: number;
+  staffCorner?: readonly [number, number];
   staffStop?: readonly [number, number];
   staffTable?: readonly [number, number];
 };
@@ -127,17 +128,18 @@ export function galleryPlaces(d: Deck): Place[] {
     seat('linh', 1.609, tea, teaChair(4, 0, -1, tea.b.width));
   } else {
     const grill = floorPlan(d).rooms.find(({s}) => s.id === gogiHouseUnit)!.s;
-    // Short staff-only runs. The first is behind the till, the second
-    // between the pass and prep counter; neither crosses a public aisle.
+    // Hậu comes from the prep aisle, rounds the cart and stops at the
+    // original greeting mark. Keep the host and server on their straight runs.
     const out = Math.atan2(grill.front.dz, -grill.front.dx);
     for (const [job,height,u,v,to] of [
       ['host',1.746,1.65,1.425,2.62],
-      ['runner',1.722,-.44,9.11,.58],
+      ['runner',1.722,2.58,10.65,.58],
       ['server',1.658,4.11,12.13,5.54],
     ] as const) {
       const [x,z] = point(grill.front,u,v);
       places.push({ asset:'npc-gogi-'+job, role:`gogi-${job}`,
-        x,z,yaw:out,height,staffStop:point(grill.front,to,v),
+        x,z,yaw:out,height,staffStop:point(grill.front,to,job==='runner'?9.11:v),
+        staffCorner:job==='runner'?point(grill.front,to,v):undefined,
         staffTable:job==='runner'?point(grill.front,3.5,7.62):undefined });
     }
     const counter = floorPlan(d)

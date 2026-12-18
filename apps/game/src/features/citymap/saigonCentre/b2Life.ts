@@ -9,7 +9,8 @@ import { GALLERY_LAYER, locate, type Studio } from './atelier';
 import { galleryPlaces, type Place } from './galleryPeople';
 import { stoneRise } from './chairPlan';
 import { humanRig, standingPose } from './guestPose';
-import { createGogiMouth, GOGI_CUSTOMER_RANGE, GOGI_SERVICE_SECONDS } from './gogiSpeech';
+import { createGogiMouth } from './gogiSpeech';
+import { createHauStride } from './hauStride';
 import { createHauNativePilot, type HauNativeDonor } from './hauNativeOral';
 import { lowlandsUnit } from './lowlands';
 import { facesVoid, floorPlan } from './fit';
@@ -176,10 +177,13 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     ? createHauNativePilot(model, hauOralDonor) : undefined;
   if (hauOralDonor && !nativeMouth) release(hauOralDonor.scene);
   const runnerMouth = role === 'gogi-runner' ? nativeMouth ?? createGogiMouth(model) : undefined;
+  const hau = d.label === 'L5' && role === 'gogi-runner' && place.asset === 'npc-gogi-runner'
+    && place.staffCorner && place.staffStop
+    ? createHauStride(root, model, place, clips.find(c => c.name === 'idle')!) : undefined;
   const shadow = attachHumanGroundShadow(root, { sheltered: true, height: 0.031, width: 0.836, length: 0.65 });
   root.add(model);
   root.position.set(x, d.y, z);
-  root.rotation.y = yaw;
+  root.rotation.y = hau?.state.yaw ?? yaw;
   root.traverse((o) => {
     o.layers.enable(GALLERY_LAYER);
     if (o instanceof T.SkinnedMesh) {
@@ -190,7 +194,7 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
   });
   const staff = role === 'gogi-host' || role === 'gogi-server' || role === 'gogi-runner';
   const shoes:T.SkinnedMesh[]=[];
-  if(staff)model.traverse(o=>{if(o instanceof T.SkinnedMesh&&[o.name,o.parent?.name??''].some(n=>/^Asset_shoes/.test(n)))shoes.push(o);});
+  if(staff && !hau)model.traverse(o=>{if(o instanceof T.SkinnedMesh&&[o.name,o.parent?.name??''].some(n=>/^Asset_shoes/.test(n)))shoes.push(o);});
   const shoeBounds=new T.Box3(),shoeVertex=new T.Vector3(),baseY=model.position.y;
   let current: T.AnimationAction | undefined,time=0,blendFloor=0;
   function play(name: string, speed = 1) {
@@ -218,9 +222,9 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
   const end = place.endZ ?? -4.5;
   let destination = end,
     wait = 0;
-  let atEnd = false, staffWait = role === 'gogi-host' ? 2.75 : role === 'gogi-runner' ? 1.9 : 1.2;
+  let atEnd = false, staffWait = role === 'gogi-host' ? 2.75 : 1.2;
   let greeting = 0, welcomeAgain = 0, guestWasNear = false;
-  let runnerService = 0, runnerHasCustomer = false;
+
   const gazeTarget=new T.Vector3(), gazeLocal=new T.Vector3();
   const gazeHead=nativeMouth?.skin.skeleton.bones.find(b=>b.name==='head');
   const easeYaw = (target:number,dt:number) => {
@@ -244,17 +248,6 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
       easeYaw(yaw+T.MathUtils.clamp(Math.atan2(Math.sin(relative),Math.cos(relative)),-.46,.46),dt);
       play('welcome');return;
     }
-    if (runnerService>0 && place.staffTable) {
-      runnerService=Math.max(0,runnerService-dt);
-      if (runnerService>3.06) {easeYaw(yaw,dt);play('idle');}
-      else if (runnerService>1.61) {easeYaw(yaw,dt);play('welcome');}
-      else {
-        const [tx,tz]=place.staffTable;
-        easeYaw(Math.atan2(tx-root.position.x,tz-root.position.z),dt);
-        play('pointtable');
-      }
-      return;
-    }
     staffWait=Math.max(0,staffWait-dt);
     if (staffWait>0 || !place.staffStop) {
       easeYaw(yaw,dt);play('idle');return;
@@ -263,10 +256,6 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     const dx=target[0]-root.position.x,dz=target[1]-root.position.z;
     const length=Math.hypot(dx,dz);
     if(length<.002){
-      if (!atEnd && role === 'gogi-runner' && place.staffTable && vx*vx+vz*vz < GOGI_CUSTOMER_RANGE**2) {
-        runnerService = GOGI_SERVICE_SECONDS;
-        runnerHasCustomer = true;
-      }
       atEnd=!atEnd;staffWait=role==='gogi-host'?4.8:2.2;
       play('idle');return;
     }
@@ -285,13 +274,26 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     root.visible = dist < 22 && (role === 'walk' || !screened(walls, px, pz, root.position.x, root.position.z));
 
     if (!root.visible) {
-      runnerHasCustomer = false;
+      if (hau) hau.state.customer = false;
       runnerMouth?.tick(0,false,dt);
       nativeMouth?.gaze(0,0,dt);
       return;
     }
     time += dt;
-    if (staff) staffTick(dt,px,pz);
+    if (hau) {
+      hau.restore();
+      const step = hau.tick(dt, px, pz);
+      root.position.set(step.x, d.y, step.z);
+      root.rotation.y = step.yaw;
+      if (step.clip === 'walk') {
+        // Footfalls drive the whole stride instead of crossfading through
+        // the in-place walk clip, whose feet travel at a fixed speed.
+        if (current) {
+          mixer.stopAllAction();
+          current = undefined;
+        }
+      } else play(step.clip);
+    } else if (staff) staffTick(dt,px,pz);
     else if (role === 'walk') {
       const dz = destination - root.position.z,
         step = Math.sign(dz) * Math.min(Math.abs(dz), dt * 1.19);
@@ -315,11 +317,13 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
       play('idle');
       root.rotation.y = yaw + 0.15 * Math.sin(time * 1.1 + x);
     }
-    if (dist >= GOGI_CUSTOMER_RANGE) runnerHasCustomer = false;
+    const runnerService = hau?.state.service ?? 0;
+    const runnerHasCustomer = hau?.state.customer ?? false;
     runnerMouth?.tick(runnerService,runnerHasCustomer,dt);
     pose?.(time);
     gesture?.tick(time, dt, px - x, pz - z);
     mixer.update(dt);
+    hau?.apply(dt);
     if (nativeMouth && gazeHead) {
       if (runnerHasCustomer && runnerService>0) {
         const towardTable=runnerService<1.61 && place.staffTable;
@@ -333,7 +337,7 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
           towardTable?-.65:T.MathUtils.clamp((gazeLocal.y-1.60)/forward*2,-.36,.36),dt);
       } else nativeMouth.gaze(0,0,dt);
     }
-    if(staff){
+    if(staff && !hau){
       model.position.y=baseY;
       // Clip height is baked offline. Only a short crossfade can lift both
       // feet: ground the blended pose from the actual skinned shoe soles.
@@ -361,6 +365,7 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     dispose() {
       root.removeFromParent();
       shadow.dispose();
+      hau?.dispose();
       gesture?.dispose();
       mixer.stopAllAction();
       mixer.uncacheRoot(model);
