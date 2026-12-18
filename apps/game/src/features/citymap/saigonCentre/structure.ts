@@ -3,6 +3,7 @@ import { difference } from 'polygon-clipping';
 import { exposedRail } from './gardenPlan';
 import { form } from './forms';
 import { supportFinish } from './l1/pillars';
+import { landingRail } from './l1/landings';
 import { adjustable, airReturn, downlight, inspection, lightSlot } from './l1/luminaires';
 import { Atelier, axis, brass, clear, Finish, glass, light, locate, nickel, paint, porcelain, steel, type Skin } from './atelier';
 import { borderDistance, includes, panel, point, sides, type Bay, type Ring } from './geometry';
@@ -37,6 +38,7 @@ export function balustrade(a:Atelier,b:Bay,y:number,atrium=false) {
   a.tube(locate(b,-b.width/2,y+1.142,0),locate(b,b.width/2,y+1.142,0),.032,skin.rod,8);
   for(let i=0;i<count;i++){
     const u=(i+.5)*w-b.width/2;
+    if(y===GROUND.y)landingRail(a,b,y,u,w);
     // Laminated panel with exposed green edges and a steel shoe.
     a.face(b,u,y+.61,0,w-.017,.974,skin.pane);
     a.block(b,u,y+1.087,0,w-.012,.014,.023,skin.edge);

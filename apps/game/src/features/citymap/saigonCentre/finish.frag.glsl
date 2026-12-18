@@ -450,6 +450,30 @@ void main(){
     float roll=fract((uv.x-uTime*.61*sign(metal-.5))/1.9);
     rgb*=1.+.87*aaLine(roll-.03,.011,.009);
     metal=.08;rough=.39;
+  #ifdef SC_L1
+  }else if(kind==46){
+    // Pressed chequers run in opposite directions on alternate pitches.
+    vec2 t=uv*vec2(41.,48.);
+    vec2 f=fract(t)-.5;
+    f.x*=mix(1.,-1.,mod(floor(t.y)+floor(t.x),2.));
+    float rib=length(vec2(f.x*.74+f.y*.68,f.y*.74-f.x*.68)*vec2(.41,1.9));
+    float roll=1.-smoothstep(.13,.19,rib);
+    float fade=1.-smoothstep(.24,.89,max(fwidth(uv.x)*41.,fwidth(uv.y)*48.));
+    float crown=mix(.147,roll,fade);
+    rgb*=.85+.48*crown+.09*(grain.r-.5);
+    rough+=.118*(1.-crown);
+    micro+=vec2(f.x,f.y)*crown;
+    bump=.61;
+  }else if(kind==47){
+    // Narrow rubber ribs leave water channels between mat sections.
+    float u=uv.y/.011;
+    float fade=1.-smoothstep(.27,.85,fwidth(u));
+    float lip=mix(.38,1.-smoothstep(.18,.24,abs(fract(u)-.5)),fade);
+    float joint=aaLine(fract(uv.x/.146)-.5,.011,.014);
+    rgb*=.68+.581*lip-.26*joint+.111*grain.r;
+    micro=vec2(micro.x,micro.y+.67*fade*sin(6.2831853*u));
+    bump=.233;
+  #endif
   }else if(kind==11){
     float teeth=aaLine(fract(uv.x*154.)-.5,.14,min(.16,fwidth(uv.x)*154.));
     #ifdef SC_GALLERY
