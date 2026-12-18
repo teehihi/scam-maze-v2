@@ -92,7 +92,37 @@ for (const role of selected?[selected]:allRoles) {
     }
     return animation;
   }
-  const idle=make('idle'),walk=make('walk');
+  const walk=make('walk');
+  // The Juno standing clip widens and externally rotates the planted
+  // feet for a different body. Keep the handed-off A-pose silhouette
+  // here, with a small shoulder drop and quiet breath above the pelvis.
+  function runnerIdle() {
+    const times=[0,.82,1.63,2.45,3.26];
+    const breath=[0,.59,1,.43,0];
+    actor.scene.updateMatrixWorld(true);
+    const tracks=[];
+    actor.scene.traverse((joint)=>{
+      if(!joint.isBone)return;
+      const [x,y,z]=({
+        upperarm_l:[-.017,0,-.105],upperarm_r:[-.017,0,.105],
+        lowerarm_l:[-.037,0,-.016],lowerarm_r:[-.037,0,.016],
+      })[joint.name]??[0,0,0];
+      const axis=joint.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+      const values=breath.flatMap(w=>{
+        const rx=x+(joint.name==='spine_02'?-.014*w:joint.name==='head'?.012*w:0);
+        const ry=y+(joint.name==='head'?.024*w:0);
+        const rz=z;
+        const change=new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz));
+        return axis.clone().multiply(change).multiply(axis.clone().invert())
+          .multiply(joint.quaternion).normalize().toArray();
+      });
+      tracks.push(new THREE.QuaternionKeyframeTrack(joint.name+'.quaternion',times,values));
+    });
+    const pelvis=actor.scene.getObjectByName('pelvis');
+    tracks.push(new THREE.VectorKeyframeTrack('pelvis.position',times,times.flatMap(()=>pelvis.position.toArray())));
+    return new THREE.AnimationClip('idle',times.at(-1),tracks);
+  }
+  const idle=role==='runner'?runnerIdle():make('idle');
   // In-place clips keep the runtime in charge of moving the capsule.
   // Preserve the vertical foot plant, but drop pelvis drift in floor axes.
   for (const clip of [idle,walk]) {

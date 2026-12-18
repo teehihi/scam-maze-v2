@@ -259,9 +259,22 @@ it('uses the skinned HY3D runner and completes a stopped bow and table indicatio
   const d=LEVELS.find(level=>level.label==='L5')!;
   const p=galleryPlaces(d).find(person=>person.role==='gogi-runner')!;
   const gltf=await loader.parseAsync(Uint8Array.from(b).buffer,'');
+  const planted = ['thigh_l','thigh_r','calf_l','calf_r','foot_l','foot_r'].map(name=>{
+    const joint=gltf.scene.getObjectByName(name)!;
+    return {joint,rest:joint.quaternion.clone()};
+  });
   const actor=bindGuest(p,gltf.scene,gltf.animations,d);
-  const chest=gltf.scene.getObjectByName('spine_01')!;
-  const arm=gltf.scene.getObjectByName('upperarm_r')!;
+  try {
+    for(let i=0;i<26;i++)actor.tick(1/36,p.x-1.3,p.z,[]);
+    for(const {joint,rest} of planted) expect(joint.quaternion.angleTo(rest)).toBeLessThan(.01);
+  } finally {
+    actor.dispose();
+  }
+  // Reload so the route assertion starts from the untouched spawn.
+  const routed=await loader.parseAsync(Uint8Array.from(b).buffer,'');
+  const runner=bindGuest(p,routed.scene,routed.animations,d);
+  const chest=routed.scene.getObjectByName('spine_01')!;
+  const arm=routed.scene.getObjectByName('upperarm_r')!;
   const pos=new T.Vector2(...p.staffStop!);
   let reached=false, bow=0, point=0;
   let neutralChest=chest.quaternion.clone(), neutralArm=arm.quaternion.clone();
@@ -269,20 +282,20 @@ it('uses the skinned HY3D runner and completes a stopped bow and table indicatio
   const stand = {x:p.x+Math.sin(p.yaw)*2,z:p.z+Math.cos(p.yaw)*2};
   try{
     for(let i=0;i<245;i++){
-      actor.tick(1/36,stand.x,stand.z,[]);
-      const gap=pos.distanceTo(new T.Vector2(actor.root.position.x,actor.root.position.z));
+      runner.tick(1/36,stand.x,stand.z,[]);
+      const gap=pos.distanceTo(new T.Vector2(runner.root.position.x,runner.root.position.z));
       if(!reached&&gap<.003){reached=true;}
       if(!reached||gap>=.003)continue;
-      const toward=Math.cos(actor.root.rotation.y-yaw);
+      const toward=Math.cos(runner.root.rotation.y-yaw);
       if(toward<.9)bow=Math.max(bow,chest.quaternion.angleTo(neutralChest));
       else point=Math.max(point,arm.quaternion.angleTo(neutralArm));
       if (gap<.003 && i%15===0) {
-        actor.root.updateMatrixWorld(true);
-        expect(Math.abs(new T.Box3().setFromObject(gltf.scene,true).min.y-d.y)).toBeLessThan(.03);
+        runner.root.updateMatrixWorld(true);
+        expect(Math.abs(new T.Box3().setFromObject(routed.scene,true).min.y-d.y)).toBeLessThan(.03);
       }
     }
     expect(reached).toBe(true);
     expect(bow).toBeGreaterThan(.13);
     expect(point).toBeGreaterThan(.45);
-  }finally{actor.dispose();}
+  }finally{runner.dispose();}
 });
