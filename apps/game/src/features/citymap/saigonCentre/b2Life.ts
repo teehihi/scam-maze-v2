@@ -10,6 +10,7 @@ import { galleryPlaces, type Place } from './galleryPeople';
 import { stoneRise } from './chairPlan';
 import { humanRig, standingPose } from './guestPose';
 import { createGogiMouth, GOGI_CUSTOMER_RANGE, GOGI_SERVICE_SECONDS } from './gogiSpeech';
+import { createHauNativePilot, type HauNativeDonor } from './hauNativeOral';
 import { lowlandsUnit } from './lowlands';
 import { facesVoid, floorPlan } from './fit';
 import { entryReturn } from './arcade';
@@ -159,7 +160,7 @@ function release(model: T.Group) {
   });
   disposeScene(model);
 }
-export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[], d: Deck, studio?: Studio) {
+export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[], d: Deck, studio?: Studio, hauOralDonor?: HauNativeDonor) {
   const root = new T.Group(),
     mixer = new T.AnimationMixer(model);
   const { role, x, z, yaw, height } = place;
@@ -171,7 +172,10 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
   model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
   const pose = role === 'seat' ? seatedPose(model, place) : null;
   const gesture = standingPose(model, place, studio);
-  const runnerMouth = role === 'gogi-runner' ? createGogiMouth(model) : undefined;
+  const nativeMouth = role === 'gogi-runner' && place.asset === 'npc-gogi-runner' && hauOralDonor
+    ? createHauNativePilot(model, hauOralDonor) : undefined;
+  if (hauOralDonor && !nativeMouth) release(hauOralDonor.scene);
+  const runnerMouth = role === 'gogi-runner' ? nativeMouth ?? createGogiMouth(model) : undefined;
   const shadow = attachHumanGroundShadow(root, { sheltered: true, height: 0.031, width: 0.836, length: 0.65 });
   root.add(model);
   root.position.set(x, d.y, z);
@@ -217,6 +221,8 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
   let atEnd = false, staffWait = role === 'gogi-host' ? 2.75 : role === 'gogi-runner' ? 1.9 : 1.2;
   let greeting = 0, welcomeAgain = 0, guestWasNear = false;
   let runnerService = 0, runnerHasCustomer = false;
+  const gazeTarget=new T.Vector3(), gazeLocal=new T.Vector3();
+  const gazeHead=nativeMouth?.skin.skeleton.bones.find(b=>b.name==='head');
   const easeYaw = (target:number,dt:number) => {
     const delta=target-root.rotation.y;
     const shortest=Math.atan2(Math.sin(delta),Math.cos(delta));
@@ -281,6 +287,7 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     if (!root.visible) {
       runnerHasCustomer = false;
       runnerMouth?.tick(0,false,dt);
+      nativeMouth?.gaze(0,0,dt);
       return;
     }
     time += dt;
@@ -313,6 +320,19 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     pose?.(time);
     gesture?.tick(time, dt, px - x, pz - z);
     mixer.update(dt);
+    if (nativeMouth && gazeHead) {
+      if (runnerHasCustomer && runnerService>0) {
+        const towardTable=runnerService<1.61 && place.staffTable;
+        // Estimate customer eye level at the service position; the table
+        // cue directs a short downward glance as the pointing clip starts.
+        gazeTarget.set(towardTable?towardTable[0]:px,d.y+(towardTable?1.15:1.61),towardTable?towardTable[1]:pz);
+        gazeLocal.copy(gazeTarget);
+        root.worldToLocal(gazeLocal);
+        const forward=Math.max(.45,gazeLocal.z);
+        nativeMouth.gaze(gazeLocal.z>0 ? gazeLocal.x/forward*2.8 : 0,
+          towardTable?-.65:T.MathUtils.clamp((gazeLocal.y-1.60)/forward*2,-.36,.36),dt);
+      } else nativeMouth.gaze(0,0,dt);
+    }
     if(staff){
       model.position.y=baseY;
       // Clip height is baked offline. Only a short crossfade can lift both
@@ -366,7 +386,7 @@ export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
     dead = false;
   async function load(p: Place, compact: boolean) {
     loading++;
-    let scene: T.Group | undefined;
+    let scene: T.Group | undefined, hauDonor: HauNativeDonor | undefined;
     try {
       const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
       // That shared 512 px budget makes the photographed face and name tag
@@ -380,7 +400,16 @@ export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
           o.material.map.anisotropy = 4;
       });
       restoreLegacyNpcIrises(scene);
-      const actor = bindGuest(p, scene, gltf.animations, d, studio);
+      // Hậu is the only gallery actor using the fitted oral rig.
+      // If its separate asset fails to load, retain the existing mouth path.
+      if (p.role === 'gogi-runner' && p.asset === 'npc-gogi-runner') {
+        hauDonor = await loader.loadAsync('/assets/testbus/ow/models/npc-gogi-hau-oral.glb').catch(() => undefined);
+        if (dead) {
+          if (hauDonor) release(hauDonor.scene);
+          return;
+        }
+      }
+      const actor = bindGuest(p, scene, gltf.animations, d, studio, hauDonor);
       actor.root.visible = false;
       group.add(actor.root);
       people.push(actor);
