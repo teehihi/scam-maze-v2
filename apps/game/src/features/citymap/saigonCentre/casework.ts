@@ -83,6 +83,7 @@ import { Atelier, black, Finish, glass, light, locate, paint, porcelain, steel }
 import { arcadeShelf, entryReturn } from './arcade';
 import { atelierBags } from './l1/bags';
 import { luggageDetails, travelMill } from './l1/baggage';
+import { salonDesk, salonMill, salonTable, salonWall } from './l1/shoeSalon';
 import { bagBay, bagPlinth, bagShelf, leatherHouse, returnPanelling } from './l1/leatherHouse';
 import { type AddKit } from './assemblies';
 import { beautyCounter, beautyIsland, beautyScreen, beautySilhouette } from './cosmetics';
@@ -160,6 +161,7 @@ export function cashDesk(c: Joinery, i: Item) {
   a.block(b, 0, y + 0.89, -d / 2 + 0.006, w - 0.031, 0.028, 0.042, st.lamp);
   a.block(b, 0, y + 0.181, -d / 2 + 0.004, w - 0.041, 0.012, 0.024, st.trim);
   terminal(a, b, w * 0.13, y + 1.009, 0);
+  if(c.s.id==='L1-02')salonDesk(c,i);
   if (isIntlQuad(c.s.id)) {
     const height=Math.min(.224,w*.25);
     quadMark(c,c.s.id,b,0,y+.56,-d*.5-.014,Math.min(w-.10,1.21),height);
@@ -514,14 +516,17 @@ function propsWall(c: Joinery, item: Item) {
   a.block(b, 0, y + h * 0.5, d * 0.5 - 0.034, w, h, 0.067, st.backing);
   a.block(b, 0, y + 0.194, 0.027, w, 0.35, d - 0.055, st.cabinetry);
   a.block(b, 0, y + 0.367, 0.004, w, 0.044, d - 0.016, st.top);
-  a.block(b, 0, y + h - 0.061, 0.012, w, 0.122, d - 0.024, st.cabinetry);
-  a.block(b, 0, y + h - 0.139, -d * 0.32, w - 0.073, 0.044, 0.071, st.lamp);
+  if(s.id!=='L1-02'){
+    a.block(b, 0, y + h - 0.061, 0.012, w, 0.122, d - 0.024, st.cabinetry);
+    a.block(b, 0, y + h - 0.139, -d * 0.32, w - 0.073, 0.044, 0.071, st.lamp);
+  }
   const columns = Math.max(1, Math.round(w / 1.58)),
     pitch = w / columns;
   const fill = s.id === 'L4-12' ? porcelainBay : s.id === 'L4-13' ? collectibleBay : undefined;
   const west = isWestFashionUnit(s.id) ? s.id : undefined;
   const upright = west ? westFashionRailMetal(west) : fill ? st.cabinetry : st.trim;
-  for (let j = 0; j <= columns; j++) {
+  if(s.id==='L1-02')salonMill(c,b,d,columns);
+  else for (let j = 0; j <= columns; j++) {
     const u = (j - columns * 0.5) * pitch;
     a.block(b, u, y + h * 0.5, 0, 0.046, h, d - 0.023, upright);
   }
@@ -644,6 +649,10 @@ function propsWall(c: Joinery, item: Item) {
         a.block(p, 0, ht, 0, p.width, 0.036, d * 0.846, st.top);
         stock(c, 'fashion', p, 0, ht + 0.019, 0, p.width - 0.052, pattern, k);
       }
+      continue;
+    }
+    if (s.id === 'L1-02') {
+      salonWall(c,p,d,pattern);
       continue;
     }
     const fitted = displayWall(c);
@@ -1208,6 +1217,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (c.s.id === 'L2-03' || c.s.id === 'L2-05') return westFashionPlinth(c, i, c.s.id);
       if(c.s.id===rivageUnit)return rivagePilot(c,i);
       if(c.s.id===xyzUnit)return xyzFeature(c,i);
+      if (i.kind === 'plinth' && c.s.id === 'L1-02') return salonTable(c,i);
       if (i.kind === 'plinth') bagPlinth(c, i);
       return displayIsland(c, i);
     case 'mannequin':

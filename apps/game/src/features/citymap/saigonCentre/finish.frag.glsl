@@ -357,6 +357,32 @@ void main(){
     rough+=.114*detail*(.33-seed+groove)+.052*(pore.a-.5);
     micro=(pore.gb-.5)*.68+detail*toPore;
     bump=.088;
+  }else if(kind==48){
+    vec2 pos=st/.072;
+    vec2 cell=floor(pos);
+    vec2 t=fract(pos)-.5;
+    float depth=rand2(cell);
+    float seamWeight=1.-smoothstep(.436,.482,max(abs(t.x),abs(t.y)));
+    float diagonal=1.-smoothstep(.385,.44,abs(t.x)+abs(t.y));
+    float diamond=mod(cell.x+cell.y,2.);
+    float fade=1.-smoothstep(.28,.94,max(fwidth(pos.x),fwidth(pos.y)));
+    float bake=.78+.24*depth+.258*(diagonal-.33)*mix(-1.,1.,diamond);
+    rgb*=mix(.852,bake*mix(.571,1.,seamWeight),fade);
+    rough+=fade*(.224*(1.-seamWeight)+.098*(depth-.5));
+    micro+=.57*t*fade;
+    bump=.158;
+  }else if(kind==44){
+    // Moiré silk lining behind the salon arches. Use the bay's plane across
+    // both the rectangular reveal and the curved fan above the spring line.
+    vec2 s=vec2(dot(p.xz,vec2(N.z,-N.x)),p.y);
+    float wave=s.y*8.46+1.26*sin(s.x*4.83+.37*s.y)
+      +.29*sin(s.x*9.7+s.y*4.63)+.49*grain.r;
+    float band=.5+.5*sin(6.283185*wave);
+    float glowEdge=pow(band,4.);
+    rgb*=.913+.094*sin(6.283185*(wave+.2))+.077*(grain.r-.5);
+    rgb+=vec3(.087,.09,.095)*glowEdge;
+    rough=.46+.144*band;
+    bump=.023;
   #endif
   }else if(kind==7){
     vec2 gl=uv/vec2(1.58,3.63);
