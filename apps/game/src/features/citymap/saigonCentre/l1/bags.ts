@@ -1,6 +1,7 @@
 import { axis, Finish, paint, steel, type Atelier, type Skin, type V3 } from '../atelier';
 import type { Joinery } from '../casework';
 import type { Bay } from '../geometry';
+import { form } from '../forms';
 import { ring } from './turned';
 import { decimillimetres as unpack, pattern } from './patterns';
 import satchel from './satchel.json';
@@ -125,13 +126,18 @@ function makeBag(a:Atelier,v:number){
     const height=rim[75][1]-(weekend?.014:.006)*Math.pow(f,4);
     return [w*.762*f,height+.0007,0];
   });
-  seam(a,zip,.004,trim);
+  const deck=rim[75][1]-.004;
+  form(a,origin,0,0,0,[[deck-.003,w*.787,d*.43],[deck,w*.785,d*.423]],suede,28,.444);
+  seam(a,zip,.0033,trim);
   backstitch(a,zip.map(p=>scale(p,0,.004,0)),edge);
   const pull=zip[35];
   a.tube(pull,scale(pull,.013,.003,-.016),.002,edge,8);
   a.box(pull[0]+.012,pull[1]+.003,-.021,.008,.003,.016,edge,-.214);
-  a.shade(origin,0,-.0082,-.005,w*2.784,d*3.644,.715);
-  a.shade(origin,0,-.0081,-.003,w*2.135,d*2.281,.631);
+  // Keep the penumbra close to the bottom panel, then seat the four feet.
+  a.shade(origin,0,-.0082,-.001,w*2.53,d*2.99,.272);
+  a.shade(origin,0,-.0081,0,w*2.117,d*2.23,.454);
+  for(const k of [-1,1])for(const j of [-1,1])
+    a.shade(origin,k*w*.647,-.0079,j*d*.643,.036,.037,.593);
 }
 
 export function atelierBags(c:Joinery,b:Bay,x:number,y:number,v:number,width:number,key:number){

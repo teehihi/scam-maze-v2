@@ -82,6 +82,7 @@ import { stylo, styloCasePlaque, styloStock } from './stylo';
 import { Atelier, black, Finish, glass, light, locate, paint, porcelain, steel } from './atelier';
 import { arcadeShelf, entryReturn } from './arcade';
 import { atelierBags } from './l1/bags';
+import { luggageDetails, travelMill } from './l1/baggage';
 import { bagBay, bagPlinth, bagShelf, leatherHouse, returnPanelling } from './l1/leatherHouse';
 import { type AddKit } from './assemblies';
 import { beautyCounter, beautyIsland, beautyScreen, beautySilhouette } from './cosmetics';
@@ -1134,6 +1135,10 @@ export function proxyCase(a: Atelier, i: Item, y: number, st: Scheme, room: Room
 }
 export function casework(c: Joinery, r: Room, i: Item) {
   if (boutiqueCafe(c, i)) return;
+  if (c.s.id === rivageUnit || c.s.id === rimoraUnit) {
+    c = travelMill(c);
+    if (i.kind !== 'wall' || !facesVoid(i.b)) luggageDetails(c, i);
+  }
   const { a, y, st } = c;
   if (r.s.id===g2foldUnit) {
     if (i.kind==='wall') return g2foldWall(c,i);
