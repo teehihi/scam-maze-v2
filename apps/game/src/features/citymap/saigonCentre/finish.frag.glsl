@@ -588,6 +588,13 @@ void main(){
   // window proxy used by vertical display glass at grazing angles.
   float soffit=smoothstep(.55,.99,-N.y)*smoothstep(.12,.44,rough)*smoothstep(-.92,-.26,p.y-uFloor.y);
   env=mix(env,vec3(.219,.18,.149),soffit);
+  #elif defined(SC_L1)
+  // Powder-coated baffles and the high plaster receive the broad room
+  // return. The sharp virtual storefront belongs on vertical glazing.
+  float ceilingMask=smoothstep(.72,.987,-N.y)*smoothstep(.15,.382,rough)
+    *smoothstep(-1.25,-.405,p.y-uFloor.y)*(1.-smoothstep(.18,.63,metal));
+  vec3 roomReturn=mix(vec3(.238,.191,.148),vec3(.297,.266,.223),.5+.5*ray.y);
+  env=mix(env,roomReturn*(.946+.108*grain.r),ceilingMask);
   #endif
   #ifdef SC_CROWNS
     if(kind==20 && p.y<.8 && N.y>.91) {
