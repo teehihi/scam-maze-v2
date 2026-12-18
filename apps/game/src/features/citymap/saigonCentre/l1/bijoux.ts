@@ -119,7 +119,7 @@ export function jewelLine(c:Joinery,b:Bay,y:number,v:number,width:number,key:num
     const style=(n+key)%6;
     const x=(n-(count-1)*.5)*pitch,scale=Math.min(1,pitch/.302);
     const bustStyle=style%2===0;
-    const size=(bustStyle && (style!==2 || shallow))?.794:1;
+    const size=id==='L1-43'&&bustStyle?(style===2?.899:.836):(bustStyle && (style!==2 || shallow))?.794:1;
     c.put('L1 jewellery '+id+' '+style,a=>{
       if(bustStyle)bust(a,colours,style/2);
       else if(style===3)rings(a,colours);
@@ -200,11 +200,19 @@ export function vitrine(c:Joinery,i:Item,base:number){
   const trim=s.id==='L1-34'||s.id==='L1-30'||s.id==='L1-31'?silver:s.id==='L1-43'?rose:gold;
   if(s.use==='jewels'){
     const shallow=s.id==='L1-34';
-    const v=shallow?.242:d*.182;
+    const stepped=s.id==='L1-43';
+    const v=shallow?.242:d*(stepped?.286:.182);
     const span=shallow?.142:.207;
-    a.block(b,0,base+.016,v,w-.169,.026,span,trim);
-    a.block(b,0,base+.036,v,w-.17,.015,span-.008,palette(s.id).bed);
-    jewelLine(c,b,base+.044,v,w-.21,s.variant+i.number,shallow);
+    // A higher rear step keeps pendants above the front rail in the approach view.
+    const rise=stepped?.11:.044, bed=palette(s.id).bed;
+    a.block(b,0,base+rise*.5,v,w-.169,rise-.006,span,bed);
+    a.block(b,0,base+rise-.014,v,w-.167,.005,span+.004,trim);
+    a.block(b,0,base+rise-.004,v,w-.17,.008,span-.008,bed);
+    if(stepped){
+      a.block(b,0,base+.021,v-.104,w-.18,.003,.002,trim);
+      for(let j=-2;j<=2;j++)a.block(b,j*w*.184,base+.053,v-.105,.009,.074,.005,trim);
+    }
+    jewelLine(c,b,base+rise,v,w-.21,s.variant+i.number,shallow);
   }
   // Lock cylinder, gasket, corners, sliding panel seams and under-lip strip.
   const panels=Math.max(1,Math.ceil(w/1.27));

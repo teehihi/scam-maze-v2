@@ -7,7 +7,7 @@ export const Finish = {
   glass:16, shade:17, halo:18, carpet:19, granite:20, mirror:21, slats:22, skylight:23, insert:24, deckBoard:25, leaf:26,
   flute:27, tide:28, scales:29, scaleShadow:30, fleck:31, counterOak:32,
   brushedRail:33, brushedBand:34, railGlass:35, wovenSeat:36, wovenBack:37,
-  underglaze:38, displayBack:39, carton:40, honedTile:41, tenantArtwork:42,
+  underglaze:38, displayBack:39, carton:40, honedTile:41, tenantArtwork:42, calf:43,
 } as const;
 export type Pigment = {rgb:number;finish:number;rough:number;metal:number;glow:number};
 export type Skin = number | Pigment;

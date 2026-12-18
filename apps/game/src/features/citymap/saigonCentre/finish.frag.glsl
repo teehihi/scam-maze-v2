@@ -331,6 +331,33 @@ void main(){
       }
     #endif
     if(kind==19)rgb*=.94+.05*sin(uv.x*12.);
+  #ifdef SC_GROUND
+  }else if(kind==43){
+    // Vegetable-tanned hide. Follow the cut rather than the world projection.
+    vec2 scale=vec2(164.,81.);
+    vec2 q=uv*scale;
+    vec2 cell=floor(q),samplePoint=fract(q);
+    float first=8.,second=8.,seed=.5;
+    vec2 toPore=vec2(0.);
+    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+      vec2 d=vec2(float(i),float(j)),corner=cell+d;
+      vec2 rnd=vec2(rand2(corner),rand2(corner+34.712));
+      vec2 delta=d+.12+.76*rnd-samplePoint;
+      float metric=dot(delta,delta);
+      if(metric<first){second=first;first=metric;seed=rnd.x;toPore=delta;}
+      else second=min(metric,second);
+    }
+    float detail=1.-smoothstep(.32,1.12,max(fwidth(q.x),fwidth(q.y)));
+    float groove=1.-smoothstep(.009,.096,second-first);
+    vec4 pore=texture2D(uNoise,uv*vec2(1.634,.917));
+    float wear=.142*(pore.r-.5)+.079*(grain.r-.5);
+    float relief=detail*(.087*(seed-.54)-.181*groove);
+    rgb*=1.+wear+relief;
+    rgb+=vec3(.031,.017,.009)*pow(1.-sat(dot(N,V)),4.);
+    rough+=.114*detail*(.33-seed+groove)+.052*(pore.a-.5);
+    micro=(pore.gb-.5)*.68+detail*toPore;
+    bump=.088;
+  #endif
   }else if(kind==7){
     vec2 gl=uv/vec2(1.58,3.63);
     vec2 pos=fract(gl);

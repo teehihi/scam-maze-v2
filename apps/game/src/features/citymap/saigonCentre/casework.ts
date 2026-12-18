@@ -80,7 +80,9 @@ import { nacreLucentStock, nacreLucentCasePlaque, nacreLucentScreen, nacreLucent
 import { cnjCaseFace, cnjLockup, cnjStock, cnjUnit, cnjWallSign } from './cnj';
 import { stylo, styloCasePlaque, styloStock } from './stylo';
 import { Atelier, black, Finish, glass, light, locate, paint, porcelain, steel } from './atelier';
-import { arcadeShelf, entryReturn, lobbyStock } from './arcade';
+import { arcadeShelf, entryReturn } from './arcade';
+import { atelierBags } from './l1/bags';
+import { bagBay, bagPlinth, bagShelf, leatherHouse, returnPanelling } from './l1/leatherHouse';
 import { type AddKit } from './assemblies';
 import { beautyCounter, beautyIsland, beautyScreen, beautySilhouette } from './cosmetics';
 import { informationDesk } from './concourse';
@@ -392,9 +394,8 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
       lusshStock(c, b, x, h, v, scaleX, r + Math.floor(j / 2), level);
       continue;
     }
-    if (use === 'bags' && (c.s.id === 'L1-03' || c.s.id === 'L1-08')) {
-      c.put('L1 ' + use + ' bay ' + mix, (a) => lobbyStock(a, mix, false),
-        b, x, h, v, scaleX, .72, 1);
+    if (use === 'bags' && leatherHouse(c.s.id)) {
+      atelierBags(c, b, x, h, v, scaleX, r + level + j);
       continue;
     }
     c.put(
@@ -646,6 +647,7 @@ function propsWall(c: Joinery, item: Item) {
     }
     const fitted = displayWall(c);
     if (fitted) displayLining(c,p,d,h);
+    if (leatherHouse(s.id)) bagBay(c,p,y,d,h);
     const levels = use === 'luggage' ? 4 : use === 'books' || use === 'market' || use === 'shoes' ? 6 : 5;
     const gap = (h - 0.598) / levels;
     for (let j = 0; j < levels; j++) {
@@ -654,6 +656,7 @@ function propsWall(c: Joinery, item: Item) {
         a.block(p, 0, ht - 0.021, 0.018, p.width, 0.041, d * 0.823, valuables(use) ? displayGlass : st.top);
       const goods = use === 'sport' && j > 2 ? 'shoes' : use;
       if (fitted) shelfFittings(c,p,d,ht,pattern,j);
+      if (leatherHouse(s.id)) bagShelf(c,p,ht,d,j);
       const offset = fitted && use === 'jewels' ? -.118 : fitted && use === 'watch' ? .032 : 0;
       stock(c, goods, p, 0, ht + (fitted && use === 'watch' ? .0435 : 0), offset, p.width - 0.055, pattern, j);
       if (bodyCare(use) || valuables(use) || j % 2 === 1)
@@ -1171,8 +1174,10 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (c.s.id === finchUnit) return finchWall(c,i);
       if (c.s.id === kittyUnit && !facesVoid(i.b)) return kittyWall(c,i);
       if (c.s.id === mirrorCrateUnit && !facesVoid(i.b)) return mirrorCrateWall(c,i);
-      if (entryReturn(c.s, i.b))
+      if (entryReturn(c.s, i.b)) {
+        returnPanelling(c, i);
         return arcadeShelf(c.a, c.s, rotated(i.b, 0, 0, i.b.width, Math.PI), c.y, i.depth, true);
+      }
       if (c.s.id === dsqubedUnit && !facesVoid(i.b)) return dsqubedDenimWall(c, i);
       if(c.s.id===rivageUnit && !facesVoid(i.b))return rivageWall(c,i);
       if(c.s.id===xyzUnit && !facesVoid(i.b))return xyzShoeWall(c,i);
@@ -1198,6 +1203,7 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (c.s.id === 'L2-03' || c.s.id === 'L2-05') return westFashionPlinth(c, i, c.s.id);
       if(c.s.id===rivageUnit)return rivagePilot(c,i);
       if(c.s.id===xyzUnit)return xyzFeature(c,i);
+      if (i.kind === 'plinth') bagPlinth(c, i);
       return displayIsland(c, i);
     case 'mannequin':
       if (isWestFashionUnit(c.s.id)) return westFashionRunway(c, i, c.s.id);
