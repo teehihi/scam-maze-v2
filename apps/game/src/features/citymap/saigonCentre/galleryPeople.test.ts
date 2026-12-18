@@ -211,11 +211,24 @@ it('lets one neighbor browse the display before walking back along the same aisl
     // Sample the shipped skin, including the first exchange of support
     // and the pivot at the display. Compare feet in floor coordinates.
     const foot = (name: string) => scene.getObjectByName(name)!.getWorldPosition(new T.Vector3());
+    const grip = scene.getObjectByName('ToteGrip')!;
+    const skin = scene.getObjectByName('skin')!.children[0] as T.SkinnedMesh;
+    const vertex = new T.Vector3();
+    const up = new T.Vector3(0, 1, 0);
     let planted = new T.Vector3();
     for (let i = 0; i < 160; i++) {
       advance(1);
-      if (i >= 30 && i < 128) continue;
       guest.root.updateMatrixWorld(true);
+      const handle = grip.getWorldPosition(new T.Vector3());
+      expect(up.clone().transformDirection(grip.matrixWorld).dot(up)).toBeGreaterThan(0.999);
+      // The handle has a 9 mm radius. Check the deformed hand, not just the joint.
+      let gap = Infinity;
+      for (let j = 0; j < skin.geometry.attributes.position.count; j++) {
+        skin.getVertexPosition(j, vertex).applyMatrix4(skin.matrixWorld);
+        gap = Math.min(gap, vertex.distanceTo(handle));
+      }
+      expect(gap).toBeLessThan(0.009);
+      if (i >= 30 && i < 128) continue;
       const floorGap = new T.Box3().setFromObject(scene, true).min.y - d.y;
       expect(Math.abs(floorGap)).toBeLessThan(0.004);
       if (i === 9) planted = foot('rFoot');

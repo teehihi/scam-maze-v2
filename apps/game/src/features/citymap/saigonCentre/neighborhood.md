@@ -21,7 +21,7 @@ Adapted from [Yinn – Young Asian Female – Rigged](https://www.fab.com/listin
 - server-an uses a 96/4 young and old female mix, short03, MRT's tucked T-shirt, wool pants and MJ cloth shoes with a custom waist apron.
 - cashier-vy uses a 47/53 young and old female mix, middle-aged skin, braid01, MRT's tucked T-shirt, harem pants and ballet flats, a badge and a reaching gesture.
 
-The assets were fitted using the .mhclo barycentric offsets, with covered skin removed, custom shoulder and leg rest poses, original bags, a ten-joint skin and looping idle and walk tracks. Color maps are at most 1024 px. The GLBs use gltfpack mesh simplification and Meshopt compression. Replacement models should face +Z, be grounded at rest and carry in-place idle and walk clips. The gallery scales each to its assigned height.
+The assets were fitted using the .mhclo barycentric offsets, with covered skin removed, custom shoulder and leg rest poses, original bags, a ten-joint base skin and looping idle and walk tracks. Lan also has two elbow joints and a grip joint for the hand-carried tote. Her right fingers curl around its handle. The gallery drives these joints from stride phase. Color maps are at most 1024 px. The GLBs use gltfpack mesh simplification and Meshopt compression. Replacement models should face +Z, be grounded at rest and carry in-place idle and walk clips. The gallery scales each to its assigned height.
 
 ## In-game review
 
