@@ -194,7 +194,7 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     if (current === action) { action.setEffectiveTimeScale(speed);return; }
     if (current) {current.fadeOut(0.25);if(staff)blendFloor=.26;}
     action.reset().setEffectiveTimeScale(speed);
-    if (name === 'welcome') {
+    if (name === 'welcome' || name === 'pointtable') {
       action.setLoop(T.LoopOnce,1);
       action.clampWhenFinished=true;
     }
@@ -214,6 +214,7 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     wait = 0;
   let atEnd = false, staffWait = role === 'gogi-host' ? 2.75 : role === 'gogi-runner' ? 1.9 : 1.2;
   let greeting = 0, welcomeAgain = 0, guestWasNear = false;
+  let runnerService = 0;
   const easeYaw = (target:number,dt:number) => {
     const delta=target-root.rotation.y;
     const shortest=Math.atan2(Math.sin(delta),Math.cos(delta));
@@ -235,6 +236,17 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
       easeYaw(yaw+T.MathUtils.clamp(Math.atan2(Math.sin(relative),Math.cos(relative)),-.46,.46),dt);
       play('welcome');return;
     }
+    if (runnerService>0 && place.staffTable) {
+      runnerService=Math.max(0,runnerService-dt);
+      if (runnerService>3.06) {easeYaw(yaw,dt);play('idle');}
+      else if (runnerService>1.61) {easeYaw(yaw,dt);play('welcome');}
+      else {
+        const [tx,tz]=place.staffTable;
+        easeYaw(Math.atan2(tx-root.position.x,tz-root.position.z),dt);
+        play('pointtable');
+      }
+      return;
+    }
     staffWait=Math.max(0,staffWait-dt);
     if (staffWait>0 || !place.staffStop) {
       easeYaw(yaw,dt);play('idle');return;
@@ -243,6 +255,7 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     const dx=target[0]-root.position.x,dz=target[1]-root.position.z;
     const length=Math.hypot(dx,dz);
     if(length<.002){
+      if(!atEnd && role==='gogi-runner' && place.staffTable && vx*vx+vz*vz<4.8**2) runnerService=3.46;
       atEnd=!atEnd;staffWait=role==='gogi-host'?4.8:2.2;
       play('idle');return;
     }
@@ -345,10 +358,16 @@ export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
     let scene: T.Group | undefined;
     try {
       const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-      if (compact) loader.register(fleetTextureLOD);
+      // That shared 512 px budget makes the photographed face and name tag
+      // unreadable at conversation distance. Preserve this one 2K atlas.
+      if (compact && p.role !== 'gogi-runner') loader.register(fleetTextureLOD);
       const gltf = await loader.loadAsync('/assets/testbus/ow/models/' + p.asset + '.optimized.glb');
       scene = gltf.scene;
       if (dead) return;
+      if (p.role === 'gogi-runner') scene.traverse((o) => {
+        if (o instanceof T.Mesh && o.material instanceof T.MeshStandardMaterial && o.material.map)
+          o.material.map.anisotropy = 4;
+      });
       restoreLegacyNpcIrises(scene);
       const actor = bindGuest(p, scene, gltf.animations, d, studio);
       actor.root.visible = false;

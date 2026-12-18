@@ -1,5 +1,5 @@
-/** Bake two tailored GoGi staff models for the existing humanoid runtime.
- * Usage: node apps/game/scripts/bake-gogi-staff.mjs <folder with Blender GLBs>
+/** Bake tailored GoGi staff models for the existing humanoid runtime.
+ * Usage: node apps/game/scripts/bake-gogi-staff.mjs <folder with Blender GLBs> [host|runner|server]
  * No external requests. Reuses the repository's Juno walk and idle.
  */
 import fs from 'node:fs/promises';
@@ -121,10 +121,34 @@ for (const role of selected?[selected]:allRoles) {
     return new track.constructor(track.name,times,values);
   });
   embed(new THREE.AnimationClip('welcome',1.24,tracks));
+  if(role==='runner'){
+    // Open-hand indication, not a single-finger pose: the source fingers
+    // share mesh. Keep the gesture away from the apron instead of pinching it.
+    const times=[0,.22,.62,1.03,1.54];
+    const weights=[0,.28,1,.92,0];
+    const angles={spine_02:[0,-.075,0],head:[-.035,-.10,0],
+      upperarm_r:[-.83,0,.17],lowerarm_r:[-.24,0,0],hand_r:[.055,-.15,0]};
+    const point=idle.tracks.map(track=>{
+      const base=track.values.slice(0,track.getValueSize());
+      const [,name]=track.name.match(/^(.*)\.quaternion$/)??[];
+      const angles0=angles[name];
+      const values=[];
+      const parent=angles0&&actor.scene.getObjectByName(name).parent;
+      const worldToLocal=parent&&parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+      for(const w of weights){
+        if(!angles0){values.push(...base);continue;}
+        const delta=new THREE.Quaternion().setFromEuler(new THREE.Euler(...angles0.map(a=>w*a)));
+        values.push(...worldToLocal.clone().multiply(delta).multiply(worldToLocal.clone().invert())
+          .multiply(new THREE.Quaternion().fromArray(base)).normalize().toArray());
+      }
+      return new track.constructor(track.name,times,values);
+    });
+    embed(new THREE.AnimationClip('pointtable',times.at(-1),point));
+  }
   const texExt=doc.createExtension(EXTTextureWebP).setRequired(true);
   for(const tex of root.listTextures()){
     const bytes=tex.getImage();if(!bytes)continue;
-    const res=role==='runner'&&tex.getName().includes('fitted-face')?1024:512;
+    const res=role==='runner'?2048:512;
     const out=await sharp(bytes).resize({width:res,height:res,fit:'inside',withoutEnlargement:true}).webp({quality:87}).toBuffer();
     tex.setImage(new Uint8Array(out)).setMimeType('image/webp');
   }

@@ -203,7 +203,8 @@ it('keeps the GoGi host and server on their own short staff runs with an in-plac
   for(const p of staff){
     const bits=readFileSync('public/assets/testbus/ow/models/'+p.asset+'.optimized.glb');
     const gltf=await loader.parseAsync(Uint8Array.from(bits).buffer,'');
-    expect(gltf.animations.map(a=>a.name)).toEqual(['idle','walk','welcome']);
+    expect(gltf.animations.map(a=>a.name)).toEqual(p.role==='gogi-runner'
+      ? ['idle','walk','welcome','pointtable'] : ['idle','walk','welcome']);
     expect(gltf.animations.every(a=>a.tracks.some(t=>t.name==='GoGiGround.position'))).toBe(true);
     const actor=bindGuest(p,gltf.scene,gltf.animations,d);
     try{
@@ -243,15 +244,45 @@ it('keeps the GoGi host and server on their own short staff runs with an in-plac
   }
 });
 
-it('ships the refitted runner with photo-fitted skin, hair and separate uniform marks', () => {
+it('uses the skinned HY3D runner and completes a stopped bow and table indication', async () => {
   const b = readFileSync('public/assets/testbus/ow/models/npc-gogi-runner.optimized.glb');
-  const json = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)));
-  const nodes = json.nodes.map((n: { name?: string }) => n.name);
-  const images = json.images.map((im: { name?: string }) => im.name);
-  expect(nodes).toContain('GoGi reference-fit curl volume');
-  expect(nodes).toContain('GoGi loose silhouette curls');
-  expect(nodes).not.toContain('GoGi short curl clusters 0');
-  expect(images).toContain('GoGi-fitted-face');
-  expect(images).toContain('gogi-back-mascot-from-reference');
-  expect(images).toContain('gogi-apron-mascot-from-reference');
+  const json = JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
+  const nodes = json.nodes.map((n: {name?: string})=>n.name);
+  expect(nodes).toContain('Asset_shoes_gogi_hy3d');
+  expect(nodes.some((n: string | undefined)=>n?.startsWith('GoGi fitted uniform and skin'))).toBe(true);
+  expect(json.skins).toHaveLength(2);
+  expect(json.skins[0].joints).toEqual(json.skins[1].joints);
+  expect(json.images).toHaveLength(1);
+  expect(json.images[0].mimeType).toBe('image/webp');
+  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  loader.register(()=>({name:'runner-inspection',loadMaterial:async()=>new T.MeshStandardMaterial()}));
+  const d=LEVELS.find(level=>level.label==='L5')!;
+  const p=galleryPlaces(d).find(person=>person.role==='gogi-runner')!;
+  const gltf=await loader.parseAsync(Uint8Array.from(b).buffer,'');
+  const actor=bindGuest(p,gltf.scene,gltf.animations,d);
+  const chest=gltf.scene.getObjectByName('spine_01')!;
+  const arm=gltf.scene.getObjectByName('upperarm_r')!;
+  const pos=new T.Vector2(...p.staffStop!);
+  let reached=false, bow=0, point=0;
+  let neutralChest=chest.quaternion.clone(), neutralArm=arm.quaternion.clone();
+  const yaw=Math.atan2(p.staffTable![0]-pos.x,p.staffTable![1]-pos.y);
+  const stand = {x:p.x+Math.sin(p.yaw)*2,z:p.z+Math.cos(p.yaw)*2};
+  try{
+    for(let i=0;i<245;i++){
+      actor.tick(1/36,stand.x,stand.z,[]);
+      const gap=pos.distanceTo(new T.Vector2(actor.root.position.x,actor.root.position.z));
+      if(!reached&&gap<.003){reached=true;}
+      if(!reached||gap>=.003)continue;
+      const toward=Math.cos(actor.root.rotation.y-yaw);
+      if(toward<.9)bow=Math.max(bow,chest.quaternion.angleTo(neutralChest));
+      else point=Math.max(point,arm.quaternion.angleTo(neutralArm));
+      if (gap<.003 && i%15===0) {
+        actor.root.updateMatrixWorld(true);
+        expect(Math.abs(new T.Box3().setFromObject(gltf.scene,true).min.y-d.y)).toBeLessThan(.03);
+      }
+    }
+    expect(reached).toBe(true);
+    expect(bow).toBeGreaterThan(.13);
+    expect(point).toBeGreaterThan(.45);
+  }finally{actor.dispose();}
 });

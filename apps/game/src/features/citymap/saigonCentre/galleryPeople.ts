@@ -17,6 +17,7 @@ export type Place = {
   barSeat?: number;
   endZ?: number;
   staffStop?: readonly [number, number];
+  staffTable?: readonly [number, number];
 };
 type Mark = [asset: string, job: Job, x: number, z: number, yaw: number, height: number, endZ?: number];
 // Coordinates in the architecture's local frame. The moving runs occupy
@@ -136,7 +137,8 @@ export function galleryPlaces(d: Deck): Place[] {
     ] as const) {
       const [x,z] = point(grill.front,u,v);
       places.push({ asset:'npc-gogi-'+job, role:`gogi-${job}`,
-        x,z,yaw:out,height,staffStop:point(grill.front,to,v) });
+        x,z,yaw:out,height,staffStop:point(grill.front,to,v),
+        staffTable:job==='runner'?point(grill.front,3.5,7.62):undefined });
     }
     const counter = floorPlan(d)
       .rooms.find((r) => r.s.id === 'L5-14')!
