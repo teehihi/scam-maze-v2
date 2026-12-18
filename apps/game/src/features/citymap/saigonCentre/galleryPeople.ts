@@ -16,6 +16,14 @@ export type Place = {
   barSeat?: number;
   endZ?: number;
   shopping?: boolean;
+  stroll?: Stroll;
+};
+export type Stroll = {
+  x: number;
+  z: number;
+  pace: number;
+  delay: number;
+  dwell: number;
 };
 type Mark = [asset: string, job: Job, x: number, z: number, yaw: number, height: number, endZ?: number];
 // Coordinates in the architecture's local frame. The moving runs occupy
@@ -102,14 +110,36 @@ export function galleryPlaces(d: Deck): Place[] {
     endZ,
   }));
   if (d.label === 'L1') {
-    // Visitors use their own idle clips, unlike the posed shop staff.
+    // Keep the established walkers separate from the short two-stop visits.
     places.push(
       { asset: 'juno3', role: 'walk', x: -29.32, z: 3.04, endZ: -2.31, yaw: Math.PI, height: 1.71 },
       { asset: 'manvn', role: 'walk', x: -28.15, z: 3.04, endZ: -2.31, yaw: Math.PI, height: 1.76 },
-      { asset: 'aunt-lan', role: 'walk', shopping: true, x: -35.6, z: 2.84, endZ: -3.37, yaw: Math.PI, height: 1.56 },
+      {
+        asset: 'aunt-lan',
+        role: 'walk',
+        shopping: true,
+        x: -35.6,
+        z: 2.84,
+        endZ: -3.37,
+        yaw: Math.PI,
+        height: 1.56,
+      },
       { asset: 'student-mai', role: 'queue', shopping: true, x: -37.0, z: 1.13, yaw: 1.965, height: 1.64 },
       { asset: 'uncle-hai', role: 'queue', shopping: true, x: -33.94, z: 2.12, yaw: -1.965, height: 1.73 },
+      { asset: 'visitor-thu', role: 'queue', shopping: true, x: -27, z: 4, yaw: -1.4, height: 1.58 },
     );
+    const routes: Record<string, Stroll> = {
+      'student-mai': { x: -37, z: -3.7, pace: 1.13, delay: 1.2, dwell: 3.4 },
+      'uncle-hai': { x: -33.94, z: -0.65, pace: 0.82, delay: 2.8, dwell: 5.3 },
+      'visitor-thu': { x: -27, z: -0.75, pace: 0.93, delay: 0.9, dwell: 4.1 },
+      'npc-linmei': { x: -9.77, z: 36.5, pace: 1.02, delay: 3, dwell: 4.5 },
+      'npc-alan': { x: -48.869, z: 0.5, pace: 1.09, delay: 5, dwell: 3.9 },
+      'npc-sofia': { x: -44, z: 5.23, pace: 0.98, delay: 6.8, dwell: 5.7 },
+      'npc-freya': { x: -18.532, z: -3, pace: 0.89, delay: 2.2, dwell: 6 },
+      'npc-yoshida': { x: -3.644, z: 29, pace: 0.92, delay: 4.1, dwell: 4.4 },
+      'npc-alice': { x: -57.626, z: -3.6, pace: 1.14, delay: 1.6, dwell: 3.1 },
+    };
+    for (const p of places) if (routes[p.asset]) p.stroll = routes[p.asset];
   }
   if (d.label === 'L1' && typeof location !== 'undefined') {
     const query = new URLSearchParams(location.search);

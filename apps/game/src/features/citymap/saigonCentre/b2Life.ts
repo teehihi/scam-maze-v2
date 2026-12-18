@@ -1,3 +1,4 @@
+import { guestStroll } from './guestStroll';
 import { browseSeconds, pivotSeconds, shopperGait } from './shopperGait';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -18,12 +19,54 @@ import type { Deck } from './plan';
 export function diningPlaces(d: Deck): Place[] {
   if (d.label !== 'B2') return [];
   const places: Place[] = [
-    { asset: 'npc-linmei', role: 'browse', x: -25.67, z: 10.56, yaw: -1.5, height: 1.64 },
-    { asset: 'npc-alan', role: 'browse', x: -21.1, z: -1.48, yaw: 2.7, height: 1.76 },
+    {
+      asset: 'npc-linmei',
+      stroll: { x: -25.67, z: 5, pace: 0.91, delay: 2.3, dwell: 5.2 },
+      role: 'browse',
+      x: -25.67,
+      z: 10.56,
+      yaw: -1.5,
+      height: 1.64,
+    },
+    {
+      asset: 'npc-alan',
+      stroll: { x: -21.1, z: 3, pace: 1.12, delay: 1, dwell: 3.7 },
+      role: 'browse',
+      x: -21.1,
+      z: -1.48,
+      yaw: 2.7,
+      height: 1.76,
+    },
     { asset: 'manvn', role: 'walk', x: -24.1, z: 9.8, yaw: Math.PI, height: 1.72 },
     { asset: 'banhmi-vendor', role: 'service', x: -19.22, z: -5.68, yaw: 0, height: 1.62 },
-    { asset: 'juno3', role: 'queue', x: -19.04, z: -2.76, yaw: Math.PI + 0.06, height: 1.65 },
-    { asset: 'rowan', role: 'queue', x: -20.01, z: -2.03, yaw: 2.62, height: 1.76 },
+    {
+      asset: 'juno3',
+      stroll: { x: -15.8, z: -2.76, pace: 1.08, delay: 4.4, dwell: 5 },
+      role: 'queue',
+      x: -19.04,
+      z: -2.76,
+      yaw: Math.PI + 0.06,
+      height: 1.65,
+    },
+    {
+      asset: 'rowan',
+      stroll: { x: -20.01, z: 0.85, pace: 1.01, delay: 3.1, dwell: 6.2 },
+      role: 'queue',
+      x: -20.01,
+      z: -2.03,
+      yaw: 2.62,
+      height: 1.76,
+    },
+    {
+      asset: 'visitor-loc',
+      role: 'queue',
+      shopping: true,
+      x: -22.4,
+      z: 6,
+      yaw: 1.45,
+      height: 1.81,
+      stroll: { x: -22.4, z: 1.7, pace: 1.16, delay: 1.7, dwell: 3.5 },
+    },
   ];
   const rooms = floorPlan(d).rooms;
   function seat(asset: string, id: number, side: number, column: number, height: number) {
@@ -173,6 +216,7 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
   const pose = role === 'seat' ? seatedPose(model, place) : null;
   const gesture = standingPose(model, place, studio);
   const shadow = attachHumanGroundShadow(root, { sheltered: true, height: 0.031, width: 0.836, length: 0.65 });
+  const stroll = place.stroll && guestStroll(root, model, place, place.stroll);
   root.add(model);
   if (place.asset === 'cashier-vy') {
     // This small counter only appears with the isolated staff preview.
@@ -231,9 +275,15 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     const dist = Math.hypot(root.position.x - px, root.position.z - pz);
     root.visible = dist < 22 && (role === 'walk' || !screened(walls, px, pz, root.position.x, root.position.z));
 
-    if (!root.visible) return;
+    if (!root.visible && !stroll) return;
     time += dt;
-    if (role === 'walk') {
+    if (stroll) {
+      const speed = stroll.tick(dt, px, pz, time);
+      if (stroll.clipSpeed) {
+        play(speed ? 'walk' : 'idle');
+        if (speed && current) current.timeScale = speed / stroll.clipSpeed;
+      }
+    } else if (role === 'walk') {
       const dz = destination - root.position.z;
       if (gait) speed = Math.min(pace, speed + dt * 3.2, Math.sqrt(6.4 * Math.abs(dz)));
       const step = Math.sign(dz) * Math.min(Math.abs(dz), dt * speed);

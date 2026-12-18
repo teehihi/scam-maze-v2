@@ -247,3 +247,75 @@ it('lets one neighbor browse the display before walking back along the same aisl
     guest.dispose();
   }
 });
+
+it('keeps complete strolls clear of fixtures and other guests even at different phases', () => {
+  const motion = createCentreMotion(furnishingAt);
+  try {
+    for (const d of LEVELS.filter((deck) => ['L1', 'B2'].includes(deck.label))) {
+      const people = [...galleryPlaces(d), ...diningPlaces(d)];
+      expect(people.filter((p) => p.stroll)).toHaveLength(d.label === 'L1' ? 9 : 5);
+      for (const p of people) {
+        if (!p.stroll) continue;
+        for (let i = 0; i <= 120; i++) {
+          const x = T.MathUtils.lerp(p.x, p.stroll.x, i / 120);
+          const z = T.MathUtils.lerp(p.z, p.stroll.z, i / 120);
+          expect(motion.canStand(d, x, z, d.y, 0.34, true), p.asset + ' ' + i).toBe(true);
+          for (const other of people) {
+            if (other === p) continue;
+            const endX = other.stroll?.x ?? other.x;
+            const endZ = other.stroll?.z ?? other.endZ ?? (other.role === 'walk' ? -4.5 : other.z);
+            const gap = Math.hypot(
+              x - T.MathUtils.clamp(x, Math.min(other.x, endX), Math.max(other.x, endX)),
+              z - T.MathUtils.clamp(z, Math.min(other.z, endZ), Math.max(other.z, endZ)),
+            );
+            expect(gap, p.asset + ' / ' + other.asset).toBeGreaterThan(0.9);
+          }
+        }
+      }
+    }
+  } finally {
+    motion.dispose();
+  }
+});
+
+it('yields to Alex, plants alternating feet and returns to each browsing spot', async () => {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  loader.register(() => ({ name: 'stroll', loadMaterial: async () => new T.MeshStandardMaterial() }));
+  for (const d of LEVELS.filter((deck) => ['L1', 'B2'].includes(deck.label))) {
+    for (const p of [...galleryPlaces(d), ...diningPlaces(d)]) {
+      if (!p.stroll) continue;
+      const bytes = readFileSync('public/assets/testbus/ow/models/' + p.asset + '.optimized.glb');
+      const gltf = await loader.parseAsync(Uint8Array.from(bytes).buffer, '');
+      const guest = bindGuest(p, gltf.scene, gltf.animations, d);
+      const pos = guest.root.position;
+      const origin = pos.clone();
+      const target = new T.Vector3(p.stroll.x, d.y, p.stroll.z);
+      const alex = target.clone().sub(origin).setLength(0.8).add(origin);
+      try {
+        for (let i = 0; i < 150; i++) guest.tick(0.05, alex.x, alex.z, []);
+        expect(pos.distanceTo(origin), p.asset).toBeLessThan(0.001);
+        const feet = (gltf.scene.getObjectByName('RootHip') ? ['lFoot', 'rFoot'] : ['foot_l', 'foot_r']).map(
+          (name) => gltf.scene.getObjectByName(name),
+        );
+        let previous: T.Vector3[] = [];
+        let paused = 0;
+        for (let i = 0; i < 1320; i++) {
+          guest.tick(1 / 60, p.x + 8, p.z, []);
+          if (pos.distanceTo(target) < 0.001) paused++;
+          if (paused && pos.distanceTo(origin) < 0.001) break;
+          if (!feet[0] || paused) continue;
+          const sample = feet.map((foot) => foot!.getWorldPosition(new T.Vector3()));
+          if (previous.length) {
+            const drift = Math.min(...sample.map((foot, j) => foot.distanceTo(previous[j])));
+            expect(drift, p.asset + ' step ' + i).toBeLessThan(0.004);
+          }
+          previous = sample;
+        }
+        expect(paused, p.asset).toBeGreaterThan(50);
+        expect(pos.distanceTo(origin), p.asset).toBeLessThan(0.001);
+      } finally {
+        guest.dispose();
+      }
+    }
+  }
+});

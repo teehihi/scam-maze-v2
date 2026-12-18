@@ -11,7 +11,7 @@ it('fits the waiting line, server and both directions of the lift aisle walk', (
   const motion = createCentreMotion(furnishingAt);
   try {
     expect(LEVELS.slice(1).flatMap(diningPlaces)).toEqual([]);
-    expect(new Set(places.map((p) => p.asset)).size).toBe(11);
+    expect(new Set(places.map((p) => p.asset)).size).toBe(12);
     for (const p of places) {
       if (p.role === 'seat') continue;
       const end = p.role === 'walk' ? -4.5 : p.z;
