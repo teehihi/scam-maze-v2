@@ -384,6 +384,28 @@ void main(){
     rough=.46+.144*band;
     bump=.023;
   #endif
+  #ifdef SC_L1
+  }else if(kind==45){
+    // Honed vein-cut limestone. Each face follows its own bedding plane
+    // and is cut from the same sequence at the column reveals.
+    float side=dot(p.xz,N.xz);
+    vec2 pos=st+vec2(side*.824,side*.215);
+    vec2 layers=mat2(.991,.133,-.133,.991)*pos*vec2(.217,.824);
+    vec4 bed=texture2D(uNoise,layers);
+    vec2 flow=layers+vec2(0.,.168*(grain.r-.5)+.047*(bed.r-.5));
+    vec4 stria=texture2D(uNoise,flow*vec2(.74,2.83));
+    vec4 fine=texture2D(uNoise,flow*vec2(2.86,6.39));
+    float fossil=.7*stria.r+.3*fine.r;
+    float hair=exp(-abs(fossil-.641)*74.);
+    float cut=smoothstep(.36,.64,bed.r);
+    float pit=smoothstep(.84,.98,fine.a);
+    float grainLine=1.-smoothstep(.003,.014,max(fwidth(pos.x),fwidth(pos.y)));
+    rgb*=.75+.157*cut+.38*fossil-(.108*hair+.27*pit)*grainLine;
+    rgb*=mix(vec3(.938,.892,.849),vec3(1.032,1.045,1.063),smoothstep(.21,.68,fossil));
+    rough+=.12*(stria.r-.5)+.17*pit+.041*hair;
+    micro+=vec2(bed.g-.5,fine.b-.5)*.71;
+    bump=.029;
+  #endif
   }else if(kind==7){
     vec2 gl=uv/vec2(1.58,3.63);
     vec2 pos=fract(gl);

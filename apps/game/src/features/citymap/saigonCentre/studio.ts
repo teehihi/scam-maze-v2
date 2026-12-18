@@ -113,7 +113,7 @@ export function makeStudio(){
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...common,...local,
           ...(exterior ? {...street,uCrowns:{value:gardenCrowns}} : {}),
           uFloor:{value:new T.Vector2(deck.y,deck.soffit)},uExterior:{value:exterior?1:0}},
-        defines:exterior?{SC_GROUND:1,SC_CROWNS:gardenCrowns.length/4}:deck===GROUND?{SC_GROUND:1}:deck.label==='L5'?{SC_GALLERY:1,SC_DINING:1}:
+        defines:exterior?{SC_GROUND:1,SC_CROWNS:gardenCrowns.length/4}:deck===GROUND?{SC_GROUND:1,SC_L1:1}:deck.label==='L5'?{SC_GALLERY:1,SC_DINING:1}:
           deck.label==='L4'?{SC_GALLERY:1,SC_WEST_HALL:1}:gallery?{SC_GALLERY:1}:{},
         vertexShader,fragmentShader:lighting+'\n'+(exterior?streetShader+'\n':'')+body,
         side:T.DoubleSide,transparent,depthWrite:!transparent,fog:true,
