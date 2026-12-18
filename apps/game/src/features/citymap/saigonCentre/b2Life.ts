@@ -1,3 +1,4 @@
+import { guestPreview, previewSeed } from './guestPreview';
 import { guestStroll } from './guestStroll';
 import { browseSeconds, pivotSeconds, shopperGait } from './shopperGait';
 import * as T from 'three';
@@ -341,7 +342,11 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
 }
 export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
   const walls = diningWalls(d);
-  const pending = d.label === 'B2' ? diningPlaces(d) : galleryPlaces(d),
+  const places = d.label === 'B2' ? diningPlaces(d) : galleryPlaces(d);
+  const preview = guestPreview(d.label, places,
+    typeof location === 'undefined' ? undefined : previewSeed(new URLSearchParams(location.search)));
+  const retiring = new Set<Place>();
+  const pending = preview?.pending ?? places,
     people: ReturnType<typeof bindGuest>[] = [];
   const group = new T.Group();
   group.name = 'Visitors ' + d.label;
@@ -377,6 +382,13 @@ export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
     }
   }
   return {
+    previewFrame(camera: T.PerspectiveCamera) {
+      if (!preview || !group.visible) return;
+      preview.frame(camera);
+      for (const { place, root } of people) {
+        if (preview.slots.has(place)) preview.gate(place, root, retiring.has(place));
+      }
+    },
     update(dt: number, x: number, z: number, active: boolean, compact: boolean, hour = 13) {
       group.visible = active;
       if (!active) return;
@@ -386,8 +398,17 @@ export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
       for (let j = people.length - 1; j >= 0; j--) {
         const { place, root } = people[j];
         if ((place.shopping && !shoppingHours) || Math.hypot(x - root.position.x, z - root.position.z) > 33) {
+          const slot = preview?.slots.get(place);
+          if (slot?.active) {
+            retiring.add(place);
+            continue;
+          }
+          retiring.delete(place);
+          if (slot) slot.remaining = slot.delay;
           pending.push(place);
           people.splice(j, 1)[0].dispose();
+        } else {
+          retiring.delete(place);
         }
       }
       if (loading < 2 && typeof WebGL2RenderingContext !== 'undefined') {
@@ -403,9 +424,18 @@ export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
         if (best >= 0) void load(pending.splice(best, 1)[0], compact);
       }
       for (const actor of people) {
+        const slot = preview?.slots.get(actor.place);
+        if (slot) {
+          slot.remaining -= dt;
+          if (!slot.active) {
+            if (Math.hypot(actor.place.x - x, actor.place.z - z) < 2) slot.remaining = slot.delay;
+            continue;
+          }
+        }
         if (!actor.root.visible && Math.hypot(actor.root.position.x - x, actor.root.position.z - z) < 0.68)
           continue;
         actor.tick(Math.min(dt, 0.1), x, z, walls);
+        if (slot) actor.root.visible = true;
       }
     },
     count() {

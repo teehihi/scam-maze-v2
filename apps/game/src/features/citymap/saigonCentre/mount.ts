@@ -251,6 +251,7 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false,street?:Street
     const d=nearestDeck(camera.position.y-1.62);
     if(!includes(d.outline,x,z))return;
     if(onTerrace(d,x,z))return gardenView();
+    near.plates[d.index].retail?.previewFrame(camera);
     if(renderer)near.plates[d.index].lighting?.draw(renderer,camera);
     // Preserve the street at doors and the open garden. Street simulation
     // and streaming continue regardless of the temporary camera mask.

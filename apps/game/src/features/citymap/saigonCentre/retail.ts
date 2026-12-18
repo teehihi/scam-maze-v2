@@ -296,6 +296,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
   return {
     update,
     dispose,
+    previewFrame: visitors.previewFrame,
     occupied: visitors.blocked,
     crowd: visitors.count,
     visibleGuests: visitors.visible,
