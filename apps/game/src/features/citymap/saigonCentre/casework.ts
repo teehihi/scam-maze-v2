@@ -45,6 +45,7 @@ import { isWestFashionUnit, westFashionCheckout, westFashionClothing, westFashio
 import { clovettaItem } from './clovetta';
 import { dsqubedDenimWall, dsqubedPlinth, dsqubedRunway, dsqubedUnit } from './dsqubed';
 import { leLoiBeautySign } from './tenantIdentity';
+import { boutiqueCafe } from './l1/cafe';
 import { rivageCabinetStock, rivagePilot, rivageUnit, rivageWall } from './rivageTravel';
 import { hurovaTill, hurovaUnit } from './hurova';
 import { homeEditorialTill, isHomeEditorial } from './homeEditorial';
@@ -1113,6 +1114,7 @@ export function proxyCase(a: Atelier, i: Item, y: number, st: Scheme, room: Room
   }
 }
 export function casework(c: Joinery, r: Room, i: Item) {
+  if (boutiqueCafe(c, i)) return;
   const { a, y, st } = c;
   if (r.s.id===g2foldUnit) {
     if (i.kind==='wall') return g2foldWall(c,i);

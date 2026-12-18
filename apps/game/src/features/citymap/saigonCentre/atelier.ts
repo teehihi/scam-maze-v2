@@ -84,13 +84,13 @@ export class Atelier {
   get triangles(){return (this.solid.faces.length+this.clear.faces.length+this.shadow.faces.length)/3;}
 
   /** Indexed prop from offline authored geometry, in this atelier's local metres. */
-  retailMesh(vertices: readonly V3[], normals: readonly V3[], indices: readonly number[], skin:Skin, origin:V3, yaw=0) {
+  retailMesh(vertices: readonly V3[], normals: readonly V3[], indices: readonly number[], skin:Skin, origin:V3, yaw=0, uv?:readonly Point[]) {
     const m=colour(skin), buf=this.target(m), start=buf.pos.length/3;
     const c=Math.cos(yaw), s=Math.sin(yaw);
     for(let j=0;j<vertices.length;j++){
       const [x,y,z]=vertices[j], [nx,ny,nz]=normals[j];
       buf.vertex([origin[0]+c*x+s*z,origin[1]+y,origin[2]-s*x+c*z],
-        [c*nx+s*nz,ny,-s*nx+c*nz],0,0,m);
+        [c*nx+s*nz,ny,-s*nx+c*nz],uv?.[j][0]??0,uv?.[j][1]??0,m);
     }
     for(const i of indices)buf.faces.push(start+i);
   }
