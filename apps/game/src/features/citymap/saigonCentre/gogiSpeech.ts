@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { attachGogiOralModel } from './gogiOralModel';
 import {
   createSpeechPose, sampleSpeechPose, type SpeechPose, type VisemeTrack,
 } from '../../testbus/openworld/simulation/visemeSampler';
@@ -44,6 +45,7 @@ export function sampleGogiServiceSpeech(remaining: number, customerPresent: bool
 // Do not route these cues to the seated guests or other staff.
 const shared = /* glsl */`
   varying vec3 vGogiMouth;
+  uniform bool gogiHasOralModel;
   uniform vec4 gogiSpeech; // opening, pucker, stretch, upper lift
   uniform vec4 gogiMouthShape; // lower lip drop, lip seal, funnel, lip press
   const vec3 gogiLipOrigin = vec3(.5, 713.4, 140.); // mm in the supplied mesh's bind space
@@ -98,14 +100,11 @@ const shade = /* glsl */`
     float t = p.y - centre;
     float amount = clamp((gogiSpeech.x - .028) * 17.,0.,1.)
       * smoothstep(0.,1.,opening - abs(t));
-    // Anchored to the scan: moderate cavity shadow and a small, softly lit
-    // upper ridge only on open/wide cues; not a detached teeth card.
-    vec3 cavity = vec3(.028,.008,.009);
-    float ridge = smoothstep(.60,.87,t/max(.1,opening))
-      * smoothstep(.33,.67,gogiSpeech.x) * (1. - smoothstep(.33,.79,abs(xr)))
-      * (1. - .72*gogiSpeech.y);
-    vec3 inner = mix(cavity,vec3(.16,.11,.084),ridge*.66);
-    rgb = mix(rgb,inner,amount*.93);
+    // The fitted scan has a sealed lip seam. Open a soft-edged slit in
+    // that surface to reveal the head-rigged interior rather than painting
+    // the open shape onto the face.
+    if (gogiHasOralModel && gogiSpeech.x > .038 && amount > .74) discard;
+    rgb = mix(rgb, vec3(.075,.021,.027), amount * .54);
   }
 `;
 
@@ -114,6 +113,7 @@ export function createGogiMouth(root: T.Object3D) {
   if (!(mesh instanceof T.SkinnedMesh) || !(mesh.material instanceof T.MeshStandardMaterial)) return;
   // The imported shoes reuse the same material object. Only the body gets the
   // face shader. Cloning preserves map identity and the tuned anisotropy.
+  const oral = attachGogiOralModel(mesh);
   const original = mesh.material;
   const material = original.clone();
   mesh.material = material;
@@ -122,9 +122,10 @@ export function createGogiMouth(root: T.Object3D) {
   const pose = createSpeechPose();
   const key = original.customProgramCacheKey();
   const compile = original.onBeforeCompile;
-  material.customProgramCacheKey = () => key + ':gogi-runner-silent-mouth-crown-2';
+  material.customProgramCacheKey = () => key + ':gogi-runner-silent-mouth-crown-oral-1';
   material.onBeforeCompile = (s, renderer) => {
     compile.call(material, s, renderer);
+    s.uniforms.gogiHasOralModel = { value: !!oral };
     s.uniforms.gogiSpeech = { value: speech };
     s.uniforms.gogiMouthShape = { value: shape };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + shared)
@@ -137,6 +138,7 @@ export function createGogiMouth(root: T.Object3D) {
       // Leaving the service beat is an immediate neutral, not a talking walk
       // or an expression frozen while the actor is out of view.
       if (!customerPresent || remaining <= 0) {
+        oral?.tick(0, 1, 0);
         speech.set(0,0,0,0);
         shape.set(0,0,0,0);
         return;
@@ -151,6 +153,7 @@ export function createGogiMouth(root: T.Object3D) {
       shape.y = T.MathUtils.lerp(shape.y,pose.mouthClose,ease);
       shape.z = T.MathUtils.lerp(shape.z,pose.mouthFunnel,ease);
       shape.w = T.MathUtils.lerp(shape.w,pose.mouthPress,ease);
+      oral?.tick(speech.x, shape.y, speech.y);
     },
   };
 }

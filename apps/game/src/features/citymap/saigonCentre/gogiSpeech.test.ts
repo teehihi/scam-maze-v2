@@ -49,6 +49,11 @@ it('moves only the fitted runner mouth in the stopped service beat and stops whe
     expect(shader.vertexShader).toContain('transformed.y += .0116 * crownHeight * crownProfile;');
     expect(shader.fragmentShader).toContain('gogiOralAperture(diffuseColor.rgb)');
     expect(shoes.material).toBe(shoesMaterial);
+    expect(shader.uniforms.gogiHasOralModel.value).toBe(true);
+    expect(shader.fragmentShader).toContain('discard');
+    const oral = gltf.scene.getObjectByName('GoGi oral anatomy')!;
+    expect(oral.parent?.name).toBe('head');
+    expect(oral.visible).toBe(false);
     const speech = shader.uniforms.gogiSpeech.value as T.Vector4;
     expect(speech.lengthSq()).toBe(0);
     const shape = shader.uniforms.gogiMouthShape.value as T.Vector4;
@@ -67,9 +72,11 @@ it('moves only the fitted runner mouth in the stopped service beat and stops whe
     }
     expect(peak).toBeGreaterThan(.25);
     expect(count).toBeGreaterThan(0);
+    expect(oral.visible).toBe(true);
     actor.tick(1/36,nearX+15,nearZ,[]);
     expect(speech.lengthSq()).toBe(0);
     expect(shape.lengthSq()).toBe(0);
+    expect(oral.visible).toBe(false);
     // Coming back mid-gesture is not a new customer conversation.
     for (let i=0;i<36;i++) {
       actor.tick(1/36,nearX,nearZ,[]);
