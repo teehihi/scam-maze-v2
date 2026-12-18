@@ -35,8 +35,8 @@ export function sampleGogiServiceSpeech(remaining: number, customerPresent: bool
 
 // Single-surface HY3D scan, calibrated on the fitted runner mesh in unposed
 // bind space. The four controls are applied before skinning so they follow
-// the existing head/bow clip. The neutral branch does not touch the geometry
-// or the albedo. Do not route these cues to the seated guests or other staff.
+// the existing head/bow clip. The crown correction is independent of speech.
+// Do not route these cues to the seated guests or other staff.
 const shared = /* glsl */`
   varying vec3 vGogiMouth;
   uniform vec4 gogiSpeech; // opening, rounding, stretch, upper lift
@@ -46,6 +46,15 @@ const shared = /* glsl */`
 
 const deform = /* glsl */`
   vGogiMouth = position * 1000. - gogiLipOrigin;
+  // The measured curl cap is at Y .925–1.000 in bind space. Lifting the
+  // centre by .0116 local units rounds a flat crown by ~9 mm in the world.
+  // Keep the fringe, ears and face (well below this band) fixed.
+  if (position.y > .925) {
+    float crownHeight = smoothstep(.925,.995,position.y);
+    vec2 crownRadius = (position.xz - vec2(.002,.032)) / vec2(.126,.135);
+    float crownProfile = 1. - smoothstep(.60,1.,length(crownRadius));
+    transformed.y += .0116 * crownHeight * crownProfile;
+  }
   if (dot(gogiSpeech, gogiSpeech) > .0001) {
     vec3 p = vGogiMouth;
     if (abs(p.x) < 48. && abs(p.y) < 38. && p.z > -28.) {
@@ -91,11 +100,11 @@ export function createGogiMouth(root: T.Object3D) {
   const original = mesh.material;
   const material = original.clone();
   mesh.material = material;
-  const speech = new T.Vector4();
+  const speech = new T.Vector4(0,0,0,0);
   const pose = createSpeechPose();
   const key = original.customProgramCacheKey();
   const compile = original.onBeforeCompile;
-  material.customProgramCacheKey = () => key + ':gogi-runner-silent-mouth-1';
+  material.customProgramCacheKey = () => key + ':gogi-runner-silent-mouth-crown-1';
   material.onBeforeCompile = (s, renderer) => {
     compile.call(material, s, renderer);
     s.uniforms.gogiSpeech = { value: speech };

@@ -40,9 +40,12 @@ it('moves only the fitted runner mouth in the stopped service beat and stops whe
   try {
     m.onBeforeCompile(shader, {} as T.WebGLRenderer);
     expect(shader.vertexShader).toContain('gogiLipOrigin');
+    expect(shader.vertexShader).toContain('if (position.y > .925)');
+    expect(shader.vertexShader).toContain('transformed.y += .0116 * crownHeight * crownProfile;');
     expect(shader.fragmentShader).toContain('gogiOralAperture(diffuseColor.rgb)');
     expect(shoes.material).toBe(shoesMaterial);
     const speech = shader.uniforms.gogiSpeech.value as T.Vector4;
+    expect(speech.lengthSq()).toBe(0);
     const stop = new T.Vector2(...place.staffStop!);
     const nearX = place.x + 2*Math.sin(place.yaw);
     const nearZ = place.z + 2*Math.cos(place.yaw);
