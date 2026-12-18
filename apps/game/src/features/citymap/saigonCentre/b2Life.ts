@@ -1,3 +1,4 @@
+import { browseSeconds, pivotSeconds, shopperGait } from './shopperGait';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -220,6 +221,10 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     'thankcustomer',
   ];
   const end = place.endZ ?? -4.5;
+  const gait = place.asset === 'aunt-lan' ? shopperGait(model, scale, Math.abs(end - z)) : undefined;
+  const pair = d.label === 'L1' && role === 'walk' && ['juno3', 'manvn'].includes(place.asset);
+  const pace = gait ? 0.97 : pair ? 0.94 : 1.19;
+  let speed = gait ? 0 : pace;
   let destination = end,
     wait = 0;
   function tick(dt: number, px: number, pz: number, walls: Bay[]) {
@@ -229,27 +234,38 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     if (!root.visible) return;
     time += dt;
     if (role === 'walk') {
-      const dz = destination - root.position.z,
-        step = Math.sign(dz) * Math.min(Math.abs(dz), dt * (place.shopping ? 0.97 : 1.19));
+      const dz = destination - root.position.z;
+      if (gait) speed = Math.min(pace, speed + dt * 3.2, Math.sqrt(6.4 * Math.abs(dz)));
+      const step = Math.sign(dz) * Math.min(Math.abs(dz), dt * speed);
       const clear =
         Math.hypot(x - px, root.position.z + step - pz) > 0.86 ||
         (Math.abs(dz) > 0.001 && dz * (pz - root.position.z) < 0);
       if (Math.abs(dz) < 0.001) {
+        if (gait) root.position.z = destination;
         destination = destination === end ? z : end;
-        wait = place.shopping ? 5.8 : 1.45;
+        wait = gait ? browseSeconds : 1.45;
       }
       wait = Math.max(0, wait - dt);
       const moving = clear && wait === 0 && Math.abs(dz) > 0.001;
       if (moving) root.position.z += step;
-      else if (place.shopping && wait > 0) {
+      else if (gait && wait > 0) {
         // Turn to the display, browse, then face back down the aisle.
-        const turn = T.MathUtils.smoothstep(5.8 - wait, 0, 0.85) + (1 - T.MathUtils.smoothstep(wait, 0, 0.85));
+        const turn = T.MathUtils.smoothstep(browseSeconds - wait, 0, pivotSeconds) +
+          (1 - T.MathUtils.smoothstep(wait, 0, pivotSeconds));
         root.rotation.y = (destination === end ? turn : 2 - turn) * Math.PI / 2;
       } else if (wait > 0)
         root.rotation.y =
           (destination === end ? 1 : 0) * Math.PI +
           (destination === end ? -1 : 1) * Math.PI * T.MathUtils.smoothstep(wait, 0, 1.35);
-      play(moving ? 'walk' : 'idle');
+      if (gait) {
+        if (!moving) speed = 0;
+        const origin = destination === end ? z : end;
+        gait(Math.abs(root.position.z - origin), wait, destination === end, time, moving, dt);
+      } else {
+        play(moving ? 'walk' : 'idle');
+        // Grounded foot speeds measured on the two L1 rigs at their display heights.
+        if (pair && moving && current) current.timeScale = pace / (place.asset === 'juno3' ? 1.34 : 0.53);
+      }
     } else if (role === 'service') play(service[Math.floor(time / 3.4) % service.length]);
     else if (role === 'queue') {
       play('idle');

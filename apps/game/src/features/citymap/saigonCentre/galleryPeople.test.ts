@@ -194,19 +194,35 @@ it('grounds the shipped rigs and frees joint accessories without retiring the fl
   expect(disposals).toBe(1);
 }, 30000);
 
-it('lets one neighbor browse the display before walking back along the same aisle', () => {
+it('lets one neighbor browse the display before walking back along the same aisle', async () => {
   const visits = LEVELS.flatMap(galleryPlaces).filter((p) => p.asset === 'aunt-lan');
   expect(visits).toHaveLength(1);
   const place = visits[0];
   const d = LEVELS.find((level) => level.label === 'L1')!;
-  const model = new T.Group();
-  model.add(new T.Mesh(new T.BoxGeometry(0.4, 1.56, 0.3), new T.MeshBasicMaterial()));
-  const guest = bindGuest(place, model, [], d);
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  loader.register(() => ({ name: 'gait', loadMaterial: async () => new T.MeshStandardMaterial() }));
+  const bytes = readFileSync('public/assets/testbus/ow/models/aunt-lan.optimized.glb');
+  const { scene, animations } = await loader.parseAsync(Uint8Array.from(bytes).buffer, '');
+  const guest = bindGuest(place, scene, animations, d);
   const advance = (frames: number) => {
     for (let i = 0; i < frames; i++) guest.tick(0.05, place.x + 2, place.z, []);
   };
   try {
-    advance(160);
+    // Sample the shipped skin, including the first exchange of support
+    // and the pivot at the display. Compare feet in floor coordinates.
+    const foot = (name: string) => scene.getObjectByName(name)!.getWorldPosition(new T.Vector3());
+    let planted = new T.Vector3();
+    for (let i = 0; i < 160; i++) {
+      advance(1);
+      if (i >= 30 && i < 128) continue;
+      guest.root.updateMatrixWorld(true);
+      const floorGap = new T.Box3().setFromObject(scene, true).min.y - d.y;
+      expect(Math.abs(floorGap)).toBeLessThan(0.004);
+      if (i === 9) planted = foot('rFoot');
+      if (i >= 10 && i <= 17) expect(foot('rFoot').distanceTo(planted)).toBeLessThan(0.002);
+      if (i === 12) expect(foot('lFoot').y - planted.y).toBeGreaterThan(0.04);
+      if (i === 139) expect(guest.root.rotation.y).toBeGreaterThan(Math.PI / 2);
+    }
     expect(guest.root.position.z).toBeCloseTo(place.endZ!);
     expect(guest.root.rotation.y).toBeCloseTo(Math.PI / 2);
     advance(50);
