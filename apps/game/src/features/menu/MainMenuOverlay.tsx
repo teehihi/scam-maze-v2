@@ -8,7 +8,7 @@ import { MENU_REFERENCE_SCALE, useHudScale } from "../chapter1/hud/hudScale";
 import { BRAND_LOGO_PNG as LOGO_PNG, BRAND_LOGO_WEBP as LOGO_WEBP } from "../../config/assetPaths";
 
 export type ContinueAvailability =
-  | { available: true }
+  | { available: true; source?: "cloud" }
   | {
       available: false;
       /** Selects the translated reason `menu:continueReasons.<reasonCode>`. */
@@ -77,7 +77,7 @@ export const MainMenuOverlay: React.FC<MainMenuOverlayProps> = ({
       group: "primary",
       label: t("menu:buttons.continue.label"),
       description: continueAvailability.available
-        ? t("menu:buttons.continue.sublabel")
+        ? t(continueAvailability.source === "cloud" ? "menu:buttons.continue.cloudSublabel" : "menu:buttons.continue.sublabel")
         : t(`menu:continueReasons.${continueAvailability.reasonCode}`),
       disabled: !continueAvailability.available,
       onSelect: continueAvailability.available ? onContinue : undefined,

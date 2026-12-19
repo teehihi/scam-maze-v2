@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cloudSaveConfig, finishCloudSignIn, hasCloudSession, startCloudSignIn } from "../../game/saves/cloudSaveClient";
+import { cloudSaveConfig, finishCloudSignIn, hasCloudSession, readCloudSave, startCloudSignIn } from "../../game/saves/cloudSaveClient";
+import { SAVE_CONTENT_VERSION, SAVE_FORMAT_VERSION_V3, START_CHECKPOINT_ID, type SavedGameV3 } from "../../game/saves/saveGame";
 import { CloudSaveMenu } from "./CloudSaveMenu";
 
 vi.mock("../../game/saves/cloudSaveClient", () => ({
@@ -44,6 +45,23 @@ describe("CloudSaveMenu launcher", () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Sign in for cloud saves" }));
     expect(startCloudSignIn).toHaveBeenCalledWith(config);
+  });
+
+  it("checks a cloud save after login without a menu click or local write", async () => {
+    const save: SavedGameV3 = {
+      formatVersion: SAVE_FORMAT_VERSION_V3, contentVersion: SAVE_CONTENT_VERSION,
+      chapterId: "chapter-1", sceneId: "apartment", savedAt: "2026-12-19T09:57:30.476Z",
+      progress: { checkpointId: START_CHECKPOINT_ID, actions: [{ type: "START_CHAPTER" }], playerPose: null },
+    };
+    vi.mocked(finishCloudSignIn).mockResolvedValue(true);
+    vi.mocked(readCloudSave).mockResolvedValue({ revision: "r1", updatedAt: save.savedAt, save });
+    const onCloudCheckpoint = vi.fn();
+    const write = vi.fn();
+    render(<CloudSaveMenu language="en" source={{ read: () => ({ status: "none" }), write }}
+      onCloudCheckpoint={onCloudCheckpoint} onContinue={vi.fn()} />);
+    await waitFor(() => expect(onCloudCheckpoint).toHaveBeenLastCalledWith(save));
+    expect(readCloudSave).toHaveBeenCalledExactlyOnceWith(config);
+    expect(write).not.toHaveBeenCalled();
   });
 
   it("expands all four actions, then Escape closes and restores focus", () => {

@@ -4,7 +4,7 @@ const menu = {
   hints: { navigate: "Select", select: "Confirm" },
   buttons: {
     newGame: { label: "NEW GAME", sublabel: "Start a new story" },
-    continue: { label: "CONTINUE", sublabel: "Resume saved progress" },
+    continue: { cloudSublabel: "Continue from your cloud save", label: "CONTINUE", sublabel: "Resume saved progress" },
     settings: { label: "SETTINGS", sublabel: "Graphics quality, camera FOV & audio" },
     credits: { label: "CREDITS & LICENSES", sublabel: "3D city & vehicle pack attribution" },
   },

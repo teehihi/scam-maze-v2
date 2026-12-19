@@ -6,7 +6,7 @@ import type { ContinueAvailability } from "../features/menu/MainMenuOverlay";
 import { getChapter } from "../game/chapters/chapterRegistry";
 import { ACTIVE_SCENARIO } from "../game/narrative/activeScenario";
 import { restoreProgress } from "../game/saves/chapterProgress";
-import type { SaveGameSource } from "../game/saves/saveGame";
+import type { SavedGame, SaveGameSource } from "../game/saves/saveGame";
 
 /** English source text; the menu shows `menu:continueReasons.<reasonCode>` in the UI language. */
 export const CONTINUE_REASONS = {
@@ -30,4 +30,15 @@ export function readContinueAvailability(source: SaveGameSource): ContinueAvaila
     return { available: false, reasonCode: "invalid", reason: CONTINUE_REASONS.invalid };
   }
   return { available: true };
+}
+
+/** Prefer an existing local save. A signed-in remote save is only a fallback until Continue. */
+export function resolveContinue(
+  local: ContinueAvailability,
+  cloud: SavedGame | null,
+  signedIn: boolean,
+): ContinueAvailability {
+  if (local.available || !signedIn || !cloud) return local;
+  return readContinueAvailability({ read: () => ({ status: "valid", save: cloud }) }).available
+    ? { available: true, source: "cloud" } : local;
 }

@@ -8,9 +8,10 @@ import { cloudAutosave } from "../../game/saves/cloudAutosave";
 import { CloudAutosaveControls, useCloudAutosaveStatus } from "./CloudAutosaveControls";
 import { parseSaveEnvelopeV3, type SavedGame, type SaveGameSource } from "../../game/saves/saveGame";
 
-export function CloudSaveMenu({ source, onContinue, language }: {
+export function CloudSaveMenu({ source, onContinue, onCloudCheckpoint, language }: {
   source: SaveGameSource;
   onContinue: (save: SavedGame) => void;
+  onCloudCheckpoint?: (save: SavedGame | null) => void;
   language: string;
 }) {
   const [config] = useState(cloudSaveConfig);
@@ -22,6 +23,7 @@ export function CloudSaveMenu({ source, onContinue, language }: {
   const panelId = useId();
   const [status, setStatus] = useState("");
   const started = useRef(false);
+  const checkpointVersion = useRef(0);
   const vi = language === "vi";
   const tr = (a: string, b: string) => vi ? a : b;
 
@@ -31,6 +33,24 @@ export function CloudSaveMenu({ source, onContinue, language }: {
     void finishCloudSignIn(config).then((ok) => { if (ok) setSigned(true); }).catch(() =>
       setStatus(language === "vi" ? "Đăng nhập chưa xong. Thử lại." : "Sign-in did not finish. Try again."));
   }, [config, language]);
+  useEffect(() => {
+    if (!onCloudCheckpoint) return;
+    if (!config || !signed) {
+      onCloudCheckpoint(null);
+      return;
+    }
+    let active = true;
+    const version = checkpointVersion.current;
+    void readCloudSave(config).then((current) => {
+      if (!active || version !== checkpointVersion.current) return;
+      const result = current && parseSaveEnvelopeV3(current.save);
+      onCloudCheckpoint(result?.status === "valid" ? result.save : null);
+    }).catch(() => {
+      if (active && version === checkpointVersion.current) onCloudCheckpoint(null);
+    });
+    return () => { active = false; };
+  }, [config, signed, onCloudCheckpoint]);
+
   if (!config) return null;
 
   const run = async (action: "upload" | "continue" | "delete") => {
@@ -52,6 +72,8 @@ export function CloudSaveMenu({ source, onContinue, language }: {
         if (!window.confirm(prompt)) return;
         cloudAutosave.stop();
         await writeCloudSave(config, current?.revision ?? null, local.save);
+        checkpointVersion.current++;
+        onCloudCheckpoint?.(local.save);
         setStatus(tr("Đã sao lưu. Đăng nhập cùng tài khoản trên máy khác để chơi tiếp.", "Saved. Sign in with the same account on another device to continue."));
       } else {
         if (!current) {
@@ -62,6 +84,8 @@ export function CloudSaveMenu({ source, onContinue, language }: {
           if (!window.confirm(tr("Xóa bản lưu đám mây? Bản trên máy vẫn giữ nguyên.", "Delete the cloud save? The local save stays unchanged."))) return;
           cloudAutosave.stop();
           await deleteCloudSave(config, current.revision);
+          checkpointVersion.current++;
+          onCloudCheckpoint?.(null);
           setStatus(tr("Đã xóa bản lưu đám mây.", "Cloud save deleted."));
           return;
         }
@@ -142,6 +166,8 @@ export function CloudSaveMenu({ source, onContinue, language }: {
           <button type="button" className={actionButton} disabled={manualBusy} onClick={() => {
             if (cloudAutosave.hasPending() && !window.confirm(tr("Đăng xuất và giữ mốc chưa đồng bộ trên máy này?", "Sign out and keep the unsynced checkpoint on this device?"))) return;
             cloudAutosave.stop();
+            checkpointVersion.current++;
+            onCloudCheckpoint?.(null);
             endCloudSession(config);
           }}>
             <LogOut size={15} className="shrink-0" aria-hidden="true" />{tr("Đăng xuất", "Sign out")}

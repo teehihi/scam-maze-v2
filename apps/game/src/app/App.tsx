@@ -8,12 +8,13 @@ import { ChapterPlaceholder } from "../features/chapter/ChapterPlaceholder";
 import type { RoomEntryStatus } from "../features/chapter1/room/RoomChapterPage";
 import type { ContinueAvailability } from "../features/menu/MainMenuOverlay";
 import { DEFAULT_CHAPTER_ID, getChapter } from "../game/chapters/chapterRegistry";
-import { readContinueAvailability } from "./continueAvailability";
+import { resolveContinue, readContinueAvailability } from "./continueAvailability";
 import { createNewChapterSession, type ChapterSession } from "../game/chapters/chapterSession";
 import { useInstantNewGame } from "./useInstantNewGame";
 import type { ChapterLoadRequest } from "../game/loading/chapterLoader";
-import { createLocalStorageSaveSource, type SaveGameSource } from "../game/saves/saveGame";
+import { createLocalStorageSaveSource, type SavedGame, type SaveGameSource } from "../game/saves/saveGame";
 import { attachCloudAutosaveLifecycle, cloudAutosave } from "../game/saves/cloudAutosave";
+import { hasCloudSession } from "../game/saves/cloudSaveClient";
 import type { GameSettings } from "@scammaze/shared-types";
 import { applyLocale, i18n } from "../i18n";
 import { loadPreviewWorldLocales } from "../i18n/previewWorldLocales";
@@ -119,6 +120,12 @@ const AppRuntime: React.FC<MobileViewport> = ({ touchMode, orientationBlocked })
   const [showLoading, setShowLoading] = useState(true);
   const [screen, setScreen] = useState<Screen>({ kind: "menu" });
   const [continueAvailability, setContinueAvailability] = useState(readSavedContinueAvailability);
+  // Cloud state stays in memory; reading it after sign-in never writes to local storage.
+  const [cloudCheckpoint, setCloudCheckpoint] = useState<SavedGame | null>(null);
+  const menuContinue = useMemo(
+    () => resolveContinue(continueAvailability, cloudCheckpoint, hasCloudSession()),
+    [continueAvailability, cloudCheckpoint],
+  );
 
   const [settings, setSettings] = useState<GameSettings>(() => loadSettings(getBrowserStorage()));
   const audioSettingsRef = useRef(settings);
@@ -218,8 +225,16 @@ const AppRuntime: React.FC<MobileViewport> = ({ touchMode, orientationBlocked })
   }, [instantNewGame]);
 
   const handleContinue = useCallback(() => {
-    startChapterLoading({ kind: "continue" });
-  }, [startChapterLoading]);
+    if (continueAvailability.available) {
+      startChapterLoading({ kind: "continue" });
+      return;
+    }
+    if (menuContinue.available && menuContinue.source === "cloud" && cloudCheckpoint && hasCloudSession()) {
+      startChapterLoading({ kind: "continue", cloudSave: cloudCheckpoint });
+    } else {
+      setCloudCheckpoint(null);
+    }
+  }, [continueAvailability, menuContinue, cloudCheckpoint, startChapterLoading]);
 
   const [stagedResume, setStagedResume] = useState<ChapterSession | null>(null);
   const [resumeEntryStatus, setResumeEntryStatus] = useState<RoomEntryStatus | undefined>();
@@ -686,10 +701,11 @@ const AppRuntime: React.FC<MobileViewport> = ({ touchMode, orientationBlocked })
           onHoverSound={playHoverSound}
           onStartNewGame={handleStartNewGame}
           onContinue={handleContinue}
-          continueAvailability={continueAvailability}
+          continueAvailability={menuContinue}
           cloudSave={!showLoading && (
             <CloudSaveMenu
               source={saveSource}
+              onCloudCheckpoint={setCloudCheckpoint}
               onContinue={(cloudSave) => startChapterLoading({ kind: "continue", cloudSave })}
               language={settings.language}
             />

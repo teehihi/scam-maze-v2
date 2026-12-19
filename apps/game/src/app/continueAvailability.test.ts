@@ -9,7 +9,7 @@ import {
   type SaveReadResult,
   type SavedGame,
 } from "../game/saves/saveGame";
-import { CONTINUE_REASONS, readContinueAvailability } from "./continueAvailability";
+import { CONTINUE_REASONS, readContinueAvailability, resolveContinue } from "./continueAvailability";
 
 function sourceOf(result: SaveReadResult): SaveGameSource {
   return { read: () => result };
@@ -86,5 +86,19 @@ describe("readContinueAvailability", () => {
       available: false,
       reasonCode: "incompatible",
     });
+  });
+});
+
+describe("main menu cloud fallback", () => {
+  const missing = readContinueAvailability(sourceOf({ status: "none" }));
+  const valid = v3Save([{ type: "START_CHAPTER" }]);
+  it("enables Continue for a valid, signed-in cloud save in a clean browser", () => {
+    expect(resolveContinue(missing, valid, true)).toEqual({ available: true, source: "cloud" });
+  });
+  it("keeps a valid existing local save and ignores unavailable or incompatible cloud saves", () => {
+    expect(resolveContinue({ available: true }, valid, true)).toEqual({ available: true });
+    expect(resolveContinue(missing, valid, false)).toEqual(missing);
+    expect(resolveContinue(missing, null, true)).toEqual(missing);
+    expect(resolveContinue(missing, { ...valid, chapterId: "unknown" }, true)).toEqual(missing);
   });
 });
