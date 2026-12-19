@@ -76,7 +76,7 @@ bool streetGlass(vec3 N,vec3 V){
   return true;
 }
 #endif
-#if defined(SC_DINING) || defined(SC_WEST_HALL)
+#if defined(SC_DINING) || defined(SC_WEST_HALL) || defined(SC_L1)
 // Reflection from two air/glass interfaces and absorption along the
 // refracted path in a sheet of index 1.52. Return F and straight alpha.
 vec2 laminateOptics(float cosine,float depth){
@@ -122,7 +122,11 @@ vec4 galleryLaminate(vec3 N,vec3 V){
 void main(){
   vec3 N=normalize(vNorm)*(gl_FrontFacing?1.:-1.);
   vec3 V=normalize(cameraPosition-uOrigin-vPos);
-  #if defined(SC_DINING) || defined(SC_WEST_HALL)
+  #if defined(SC_L1)
+  if(abs(vFx.x-35.)<.5){
+    gl_FragColor=galleryLaminate(N,V);
+  }else
+  #elif defined(SC_DINING) || defined(SC_WEST_HALL)
   if(abs(vFx.x-35.)<.5||abs(vFx.x-27.)<.5){
     gl_FragColor=galleryLaminate(N,V);
   }else

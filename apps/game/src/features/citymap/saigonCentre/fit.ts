@@ -4,12 +4,14 @@ import { type Deck } from './plan';
 import { programme, type Space, type Use } from './programme';
 import { gardenBoundary, GARDEN_LEVEL, outdoorSeats, teaReturn } from './gardenPlan';
 import { wavePlan, waveUnit } from './sushiPlan';
+import { gogiHouseUnit, gogiPlan } from './gogiPlan';
 import { COLUMNS } from './structure';
 
 export type Fitting =
   | 'cash'
   | 'sales'
   | 'counter'
+  | 'cart'
   | 'wall'
   | 'rail'
   | 'cabinet'
@@ -101,6 +103,17 @@ export function createIndex() {
 /** The same placement records feed visitable space, rendering and bounds.
  * In room coordinates v grows from the corridor towards the back wall. */
 export function furnish(s: Space): Room {
+  return fitRoom(s, 'interior');
+}
+
+// The shared gallery map bleeds 2.3 m either side of a fixture. Keep its
+// original L5-11 footprint so the neighbours and mall retain their lighting.
+// Only the local field uses the actual grill, chair and track positions.
+export function hallFixtures(room: Room) {
+  return room.s.id === gogiHouseUnit ? fitRoom(room.s, 'hall').items : room.items;
+}
+
+function fitRoom(s: Space, mode: 'hall' | 'interior'): Room {
   const walls: Partition[] = [],
     items: Item[] = [],
     room = { s, walls, items };
@@ -185,6 +198,10 @@ export function furnish(s: Space): Room {
     wavePlan(room,item);
     return room;
   }
+  if (s.id === gogiHouseUnit && mode === 'interior') {
+    gogiPlan(item);
+    return room;
+  }
   if (catering(use)) {
     if (s.id === 'L4-15') {
       // The tea lounge shares service with the bar across the aisle.
@@ -222,7 +239,10 @@ export function furnish(s: Space): Room {
       for (let j = 0; j < pieces; j++) item('kitchen', (j - (pieces - 1) / 2) * span, d - 0.71, span - 0.028, 0.92);
       if (pass) item('counter', 0, d - 2.76, Math.min(w - 3.46, 11.8), 0.98);
       else if (bar) item('counter', 0, d - 2.38, Math.min(w - 1.96, 11.8), 0.92);
-      if (!bar && w > 6.05) item('host', -entry * 0.5 - 0.41, 1.07, 1.01, 0.72);
+      if (s.id === gogiHouseUnit) {
+        const apron = Math.min(a - 1.13, entry * .5 + 1.46);
+        item('host', apron, .88, 2.24, .73);
+      } else if (!bar && w > 6.05) item('host', -entry * 0.5 - 0.41, 1.07, 1.01, 0.72);
     }
     const maxV = d - tail,
       first = open ? 0.36 : 1.8,

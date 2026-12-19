@@ -44,7 +44,7 @@ describe('Lê Lợi perfume campaign boards',()=>{
     const {c,item,print}=sample('L1-08',2);
     expect(print.suppliedSign).not.toHaveBeenCalled();
     expect(print.poster).toHaveBeenCalledTimes(1);
-    expect(print.poster.mock.calls[0][7]).toBe(5); // COUCH control still uses its existing atlas row.
+    expect(print.poster.mock.calls[0][10]).toEqual({title:'COUCH',use:'bags'});
     expect(leLoiPerfumePanel(c,item.b,0,1.6,.11,1.22,2.2)).toBe(false);
     for(const [id,i] of [['L1-05',1],['L1-06',0],['L1-07',0]] as const){
       const x=sample(id,i);

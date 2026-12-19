@@ -1,6 +1,27 @@
 #ifdef SC_GALLERY
 uniform sampler2D uInsert;
 #endif
+#ifdef SC_DINING
+uniform sampler2D uGoGiArt;
+uniform sampler2D uGoGiTill;
+uniform sampler2D uGoGiProps;
+uniform sampler2D uGoGiCutleryNormal;
+uniform sampler2D uGoGiCutlerySurface;
+uniform float uGoGiCutleryReady;
+uniform sampler2D uGoGiFurnitureColour;
+uniform sampler2D uGoGiFurnitureNormal;
+uniform sampler2D uGoGiFurnitureSurface;
+uniform float uGoGiFurnitureReady;
+vec3 gogiMicroNormal(vec3 p,vec3 N,vec2 uv,vec3 m){
+  vec3 dx=dFdx(p),dy=dFdy(p);
+  vec2 ux=dFdx(uv),uy=dFdy(uv);
+  vec3 Bdy=cross(dy,N),Bdx=cross(N,dx);
+  vec3 T=Bdy*ux.x+Bdx*uy.x,B=Bdy*ux.y+Bdx*uy.y;
+  float s=max(dot(T,T),dot(B,B));
+  if(s<1e-14)return N;
+  return normalize(N*max(.38,m.z)+(T*m.x+B*m.y)*inversesqrt(s));
+}
+#endif
 #ifdef SC_CROWNS
 uniform vec4 uCrowns[SC_CROWNS];
 float gardenShade(vec2 p, vec4 grain){
@@ -38,6 +59,10 @@ void main(){
   vec4 grain=texture2D(uNoise,st*.27);
   vec2 micro=texture2D(uNoise,st*1.51).gb-.5;
   float bump=.017;
+  #ifdef SC_DINING
+  float steelGrain=.5;
+  float glazeWet=0.;
+  #endif
   #ifdef SC_CROWNS
   float shelter=0.,exposure=uWet;
   #endif
@@ -313,11 +338,11 @@ void main(){
     rough+=.04*batch+.31*joint;
     bump=.006;
   #endif
-  }else if(kind==4||kind==21){
+  }else if(kind==4||kind==21||kind==75){
     vec2 marks=texture2D(uNoise,uv*vec2(.052,2.87)).ag-.5;
     rough+=marks.x*.087;
     micro=vec2(marks.y*.18,marks.x);
-    bump=kind==4?.039:.004;
+    bump=kind==21?.004:(kind==75?.021:.039);
   }else if(kind==5||kind==15||kind==19){
     rgb*=.88+.2*grain.a+.06*grain.r;
     bump=.063;
@@ -331,6 +356,81 @@ void main(){
       }
     #endif
     if(kind==19)rgb*=.94+.05*sin(uv.x*12.);
+  #ifdef SC_GROUND
+  }else if(kind==69){
+    // Vegetable-tanned hide. Follow the cut rather than the world projection.
+    vec2 scale=vec2(164.,81.);
+    vec2 q=uv*scale;
+    vec2 cell=floor(q),samplePoint=fract(q);
+    float first=8.,second=8.,seed=.5;
+    vec2 toPore=vec2(0.);
+    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+      vec2 d=vec2(float(i),float(j)),corner=cell+d;
+      vec2 rnd=vec2(rand2(corner),rand2(corner+34.712));
+      vec2 delta=d+.12+.76*rnd-samplePoint;
+      float metric=dot(delta,delta);
+      if(metric<first){second=first;first=metric;seed=rnd.x;toPore=delta;}
+      else second=min(metric,second);
+    }
+    float detail=1.-smoothstep(.32,1.12,max(fwidth(q.x),fwidth(q.y)));
+    float groove=1.-smoothstep(.009,.096,second-first);
+    vec4 pore=texture2D(uNoise,uv*vec2(1.634,.917));
+    float wear=.142*(pore.r-.5)+.079*(grain.r-.5);
+    float relief=detail*(.087*(seed-.54)-.181*groove);
+    rgb*=1.+wear+relief;
+    rgb+=vec3(.031,.017,.009)*pow(1.-sat(dot(N,V)),4.);
+    rough+=.114*detail*(.33-seed+groove)+.052*(pore.a-.5);
+    micro=(pore.gb-.5)*.68+detail*toPore;
+    bump=.088;
+  }else if(kind==74){
+    vec2 pos=st/.072;
+    vec2 cell=floor(pos);
+    vec2 t=fract(pos)-.5;
+    float depth=rand2(cell);
+    float seamWeight=1.-smoothstep(.436,.482,max(abs(t.x),abs(t.y)));
+    float diagonal=1.-smoothstep(.385,.44,abs(t.x)+abs(t.y));
+    float diamond=mod(cell.x+cell.y,2.);
+    float fade=1.-smoothstep(.28,.94,max(fwidth(pos.x),fwidth(pos.y)));
+    float bake=.78+.24*depth+.258*(diagonal-.33)*mix(-1.,1.,diamond);
+    rgb*=mix(.852,bake*mix(.571,1.,seamWeight),fade);
+    rough+=fade*(.224*(1.-seamWeight)+.098*(depth-.5));
+    micro+=.57*t*fade;
+    bump=.158;
+  }else if(kind==70){
+    // Moiré silk lining behind the salon arches. Use the bay's plane across
+    // both the rectangular reveal and the curved fan above the spring line.
+    vec2 s=vec2(dot(p.xz,vec2(N.z,-N.x)),p.y);
+    float wave=s.y*8.46+1.26*sin(s.x*4.83+.37*s.y)
+      +.29*sin(s.x*9.7+s.y*4.63)+.49*grain.r;
+    float band=.5+.5*sin(6.283185*wave);
+    float glowEdge=pow(band,4.);
+    rgb*=.913+.094*sin(6.283185*(wave+.2))+.077*(grain.r-.5);
+    rgb+=vec3(.087,.09,.095)*glowEdge;
+    rough=.46+.144*band;
+    bump=.023;
+  #endif
+  #ifdef SC_L1
+  }else if(kind==71){
+    // Honed vein-cut limestone. Each face follows its own bedding plane
+    // and is cut from the same sequence at the column reveals.
+    float side=dot(p.xz,N.xz);
+    vec2 pos=st+vec2(side*.824,side*.215);
+    vec2 layers=mat2(.991,.133,-.133,.991)*pos*vec2(.217,.824);
+    vec4 bed=texture2D(uNoise,layers);
+    vec2 flow=layers+vec2(0.,.168*(grain.r-.5)+.047*(bed.r-.5));
+    vec4 stria=texture2D(uNoise,flow*vec2(.74,2.83));
+    vec4 fine=texture2D(uNoise,flow*vec2(2.86,6.39));
+    float fossil=.7*stria.r+.3*fine.r;
+    float hair=exp(-abs(fossil-.641)*74.);
+    float cut=smoothstep(.36,.64,bed.r);
+    float pit=smoothstep(.84,.98,fine.a);
+    float grainLine=1.-smoothstep(.003,.014,max(fwidth(pos.x),fwidth(pos.y)));
+    rgb*=.75+.157*cut+.38*fossil-(.108*hair+.27*pit)*grainLine;
+    rgb*=mix(vec3(.938,.892,.849),vec3(1.032,1.045,1.063),smoothstep(.21,.68,fossil));
+    rough+=.12*(stria.r-.5)+.17*pit+.041*hair;
+    micro+=vec2(bed.g-.5,fine.b-.5)*.71;
+    bump=.029;
+  #endif
   }else if(kind==7){
     vec2 gl=uv/vec2(1.58,3.63);
     vec2 pos=fract(gl);
@@ -371,10 +471,288 @@ void main(){
     rgb*=pow(texture2D(uInsert,uv).rgb,vec3(2.2));
     bump=.0;
   #endif
+  #ifdef SC_DINING
+  }else if(kind==43){
+    vec4 ink=texture2D(uGoGiArt,uv);
+    if(ink.a<.31)discard;
+    rgb*=pow(ink.rgb,vec3(2.2));
+    bump=.002;
+  }else if(kind==44){
+    // Honed quartz: aggregate lies in the slab, not in a glossy topcoat.
+    vec4 fleck=texture2D(uNoise,st*2.71);
+    vec4 mineral=texture2D(uNoise,mat2(.73,-.684,.684,.73)*st*1.04);
+    rgb*=.968+.061*grain.r+.113*(mineral.r-.5)+.157*(fleck.a-.5)-.155*smoothstep(.78,.97,fleck.r);
+    rough+=.091*(mineral.r-.5)+.079*(fleck.r-.5);
+    micro=(fleck.gb-.5)*.56;
+    bump=.037;
+  }else if(kind==45){
+    // Hammered galvanised riser. Cylinder UVs are in metres and keep the
+    // dents stationary as the player moves through the aisle.
+    vec4 peen=texture2D(uNoise,uv*1.09);
+    vec4 foil=texture2D(uNoise,uv*3.58);
+    rgb*=.981+.3*(peen.r-.5)+.18*(foil.r-.5)+.102*(foil.a-.5);
+    micro=(peen.gb-.5)*.67+(foil.gb-.5)*.31;
+    rough+=.26*(peen.a-.5)+.077*(foil.r-.5);
+    bump=.155;
+  }else if(kind==46){
+    // Graphite-painted service deck, visible through the suspended rails.
+    // A broad satin roll catches the bounce from the dining area.
+    vec4 rolled=texture2D(uNoise,st*vec2(.18,.43));
+    vec4 powder=texture2D(uNoise,st*2.45);
+    rgb*=(.91+.21*rolled.a+.36*(grain.r-.5)+.143*(powder.r-.5));
+    rough+=.13*(rolled.r-.5)+.08*(powder.a-.5);
+    micro=(powder.gb-.5)*.52+(rolled.gb-.5)*.19;
+    bump=.092;
+  }else if(kind==47){
+    // Frilled lettuce. Coordinate x crosses the midrib, y runs along it.
+    vec4 tissue=texture2D(uNoise,uv*vec2(.47,.93));
+    vec4 cells=texture2D(uNoise,uv*vec2(1.47,2.67));
+    float s=abs(2.*uv.x-1.+.034*(tissue.r-.5)),t=uv.y;
+    float rib=1.-smoothstep(.004,.099-.071*t,s);
+    float fork=abs(fract(t*6.2-1.62*s-.54*s*s+.224*tissue.a)-.5);
+    float fine=(1.-smoothstep(.0,.072,fork))*(1.-s);
+    float edge=smoothstep(.55,1.,max(s,t));
+    vec3 fibre=vec3(.481,.597,.237);
+    rgb*=.45+.55*tissue.a+.383*cells.r+.334*edge;
+    rgb=mix(rgb,fibre,.44*rib+.22*fine);
+    ao=.271+.642*smoothstep(.16,.81,t)+.077*s;
+    rough+=.15*(tissue.r-.5)-.08*rib;
+    micro=(cells.gb-.5)*.66+(tissue.gb-.5)*.32;
+    bump=.351;
+  }else if(kind==48){
+    // The wet cut picks up the lamp in small broken highlights.
+    vec4 fibre=texture2D(uNoise,uv*vec2(8.9,1.1));
+    vec4 ink=texture2D(uGoGiArt,uv+(fibre.gb-.5)*vec2(.0021,.0036));
+    rgb*=pow(ink.rgb,vec3(2.2))*(.84+.21*fibre.r);
+    ao=.86+.13*smoothstep(.005,.031,min(.995-uv.y,uv.y-.57));
+    rough+=.122*(fibre.a-.5);
+    micro=(fibre.gb-.5)*.87;
+    bump=.185;
+  }else if(kind==49||kind==50){
+    // L5-11 reception only. Continuous honed slab over powder-coated doors.
+    // Project in metres so the fine stipple does not repeat on every panel.
+    bool slab=kind==50;
+    vec4 binder=texture2D(uNoise,mat2(.78,-.63,.63,.78)*st*1.36);
+    vec4 grit=texture2D(uNoise,st*(slab?2.18:1.47));
+    float tone=.24*(grain.r-.44)+.28*(binder.r-.44)+.16*(grit.r-.44);
+    rgb*=1.+(slab?1.1:.72)*tone+(slab?.47:.184)*(grit.a-.5);
+    rough+=.16*(binder.r-.44)+.09*(grit.a-.5);
+    micro=grit.gb-.5;
+    bump=slab?.048:.027;
+    // A narrow eased arris catches the overhead strip. Below the overhang
+    // the light falls off over a few centimetres, independent of the plinth.
+    if(abs(N.y)<.5){
+      float lip=(slab?.038:.872)-uv.y;
+      float roll=aaLine(lip,.0026,.5*fwidth(lip));
+      N=normalize(N+vec3(0.,.88*roll,0.));
+      if(!slab){
+        float joint=aaLine(uv.x,.0025,.6*fwidth(uv.x));
+        ao*=1.-.49*exp(-max(0.,lip)*34.)-.13*exp(-uv.y*26.)-.31*joint;
+      }
+    }
+  }else if(kind==51){
+    // Only the thermal slip can be seen from both sides. A trace of ink
+    // shows through the unprinted side of the curl.
+    vec3 ticket=pow(texture2D(uGoGiTill,uv).rgb,vec3(2.2));
+    rgb*=gl_FrontFacing?ticket:mix(vec3(.946,.908,.812),ticket,.083);
+    bump=.003;
+  }else if(kind==52){
+    // The pressed hood is a dark powder-coated shell. Its stipple and
+    // broader highlight should never match the bare telescopic steel.
+    vec4 coat=texture2D(uNoise,st*2.67);
+    rgb*=.956+.086*grain.r+.15*(coat.a-.5);
+    rough+=.144*(coat.r-.5);
+    micro=(coat.gb-.5)*.49;
+    bump=.054;
+  }else if(kind==53){
+    // Upholstery yarn softens at a grazing angle. Meter-based projections
+    // keep the same weave scale on boxy bench pads and small chair seats.
+    vec2 warpUV=st*vec2(2.01,.437);
+    vec4 textileA=texture2D(uNoise,warpUV);
+    vec4 textileB=texture2D(uNoise,warpUV.yx*vec2(2.061,.39)+.43);
+    float thread=.327*(textileA.a-.5)+.34*(textileB.a-.5);
+    float fuzz=pow(1.-sat(dot(N,V)),2.7);
+    rgb=(rgb+sqrt(rgb)*(.018+.089*fuzz))*(1.+thread+.121*(grain.r-.5));
+    rough+=.092*(textileA.r-.5);
+    micro=vec2(textileA.g,textileB.b)-.5;
+    bump=.066;
+  }else if(kind==54||kind==55){
+    // Two baked linear raster maps in the authored chart: direction stays
+    // attached to the object through instancing and at every camera angle.
+    if(uGoGiCutleryReady>.5){
+      vec3 surface=texture2D(uGoGiCutlerySurface,uv).rgb;
+      vec3 mapped=texture2D(uGoGiCutleryNormal,uv).rgb*2.-1.;
+      bool rolled=rough<.215;
+      // The shallow cup is polished after stamping. Keep small drawing
+      // streaks there without giving it the coarse brushing of the handles.
+      vec2 strength=kind==55 ? (rolled ? vec2(.071,.115) : vec2(.158,.243)) : vec2(.351,.493);
+      N=gogiMicroNormal(p,N,uv,vec3(mapped.xy*strength,mapped.z));
+      rough=clamp(mix(surface.r,.242,kind==55 ? .63:.23)+(rough-.30)*.54,.17,.52);
+      rgb*=kind==55 ? .954+.092*surface.g : .905+.198*surface.g;
+      steelGrain=mix(surface.b,.33,kind==55 ? .43:.08);
+    }
+    bump=0.;
+  }else if(kind==60){
+    // Architectural veneer is cut from the same physically baked material
+    // library as the seating, but uses a larger, metre-scaled chart. Keep
+    // grain variation separate from the narrow joinery geometry.
+    vec2 wood=vec2(st.x/.82,st.y/1.36);
+    vec2 at=vec2(.50684,.00684)+fract(wood)*.48632;
+    if(uGoGiFurnitureReady>.5){
+      vec2 dx=dFdx(wood)*.48632,dy=dFdy(wood)*.48632;
+      vec3 oak=pow(textureGrad(uGoGiFurnitureColour,at,dx,dy).rgb,vec3(2.2));
+      vec3 m=textureGrad(uGoGiFurnitureNormal,at,dx,dy).rgb*2.-1.;
+      vec3 physical=textureGrad(uGoGiFurnitureSurface,at,dx,dy).rgb;
+      N=gogiMicroNormal(p,N,wood,vec3(m.xy*.46,m.z));
+      rgb=mix(rgb,oak,.84)*(1.+.15*(grain.r-.5));
+      rough=clamp(physical.r+.13,.48,.82);
+      ao*=mix(.87,1.,physical.g);
+    }
+    bump=.007;
+  }else if(kind==61){
+    // Honed porcelain, not polished mall marble. Maintain the original
+    // square tiling with a single real-scale grid and an eased edge.
+    vec2 grid=p.xz/.85;
+    float chip=rand2(floor(grid))-.5;
+    float joint=seam(grid,.0039);
+    float shoulder=max(0.,seam(grid,.010)-joint);
+    vec4 clay=texture2D(uNoise,st*.449+chip*.035);
+    vec4 grit=texture2D(uNoise,st*2.42);
+    float touch=.187*(clay.r-.48)+.094*(grit.a-.49);
+    rgb*=1.+touch+.115*chip;
+    rgb=mix(rgb,rgb*vec3(.60,.59,.55),joint*.75+shoulder*.19);
+    rough=clamp(rough+.23*(clay.a-.48)+.088*chip+.16*joint,.48,.88);
+    ao*=1.-.36*joint;
+    micro=(grit.gb-.5)*.61;
+    bump=.032;
+  }else if(kind==63){
+    // Filled glass/PET and satin printed cans have smooth moulded profiles.
+    // Soft shifts in the wall thickness, without emissive fake liquid.
+    float thickness=pow(1.-sat(dot(N,V)),2.15);
+    rgb*=.94+.18*thickness+.13*(grain.r-.46);
+    rough=clamp(rough+.04*(grain.r-.45),.37,.76);
+    bump=.003;
+  }else if(kind==64){
+    vec4 ink=texture2D(uGoGiProps,uv);
+    if(ink.a<.46)discard;
+    rgb=pow(ink.rgb,vec3(2.2));
+    rough=.79;
+    bump=0.;
+  }else if(kind==65){
+    vec4 fibre=texture2D(uNoise,st*vec2(9.8,5.6));
+    rgb*=.94+.11*fibre.a+.071*grain.r;
+    rough=.91;
+    micro=(fibre.gb-.5)*.33;
+    bump=.025;
+  }else if(kind==66){
+    // Fired umber and honey-colored glazes on the sculpted lid. The lines
+    // are an underglaze decoration, not simulated fat or fibers.
+    vec4 kiln=texture2D(uNoise,uv*vec2(1.36,1.75)+vec2(.31,.12));
+    vec4 speck=texture2D(uNoise,uv*vec2(19.,23.));
+    float warm=smoothstep(.26,.76,kiln.r);
+    float line=fract(uv.x*4.9+uv.y*1.02+.5)-.5;
+    float painted=exp(-line*line*103.)*(.46+.54*smoothstep(.15,.45,uv.y))*
+      (1.-.19*smoothstep(.80,.94,uv.y));
+    vec3 honey=mix(vec3(.257,.081,.031),vec3(.533,.192,.061),warm);
+    vec3 umber=vec3(.175,.046,.017);
+    rgb=mix(honey,umber,painted*.60)*(1.+.065*(speck.r-.5));
+    glazeWet=.58+.16*warm-.17*painted;
+    rough=.247+.061*kiln.a+.038*painted;
+    micro=(speck.gb-.5)*.12;
+    bump=.013;
+  }else if(kind==68){
+    // The tray, handles and coloured inlays are glazed stoneware as well.
+    rgb*=.96+.075*grain.r;
+    rough=clamp(rough+.03*(grain.r-.5),.3,.48);
+    micro=(micro-.02)*.19;
+    bump=.012;
+  }else if(kind==67){
+    // Amber slip under a transparent glaze. Keep the warm yellow-brown
+    // of the first prop; broad clay tones are separate from reflection
+    // and we do not print the texture of flesh across the face.
+    vec2 arc=vec2(cos(uv.x*6.2831853),sin(uv.x*6.2831853));
+    vec4 kiln=texture2D(uNoise,arc*.91+vec2(.14,uv.y*.82));
+    vec4 glazeLine=texture2D(uNoise,arc*2.52+vec2(.14,.59));
+    vec4 pinhole=texture2D(uNoise,arc*7.71+vec2(uv.y*3.37,.72+uv.y*5.93));
+    float wave=uv.y+.069*(glazeLine.r-.48)+.038*sin(uv.x*56.5487)
+      +.022*sin(uv.x*113.097+.3)+.021*(kiln.r-.5);
+    float tint=smoothstep(.724,.961,wave);
+    float fired=smoothstep(.842,.997,wave);
+    float fade=smoothstep(.03,.284,uv.y);
+    float fleck=smoothstep(.77,.90,pinhole.a)*.013;
+    vec3 amber=mix(vec3(.525,.263,.108),vec3(.745,.457,.220),fade*.67+kiln.r*.13);
+    vec3 rim=mix(vec3(.637,.286,.105),vec3(.43,.129,.032),fired);
+    rgb=mix(amber,rim,tint*.78)-fleck*vec3(.59,.49,.41);
+    rough=clamp(.274+.059*kiln.a-.08*fired+.022*(pinhole.r-.5),.19,.36);
+    micro=(pinhole.gb-.5)*mix(.105,.27,tint);
+    bump=mix(.009,.035,tint);
+  }else if(kind==62){
+    // Honed stone at the GoGi service stations: a soft layered mineral
+    // body and small tonal grains, without isolated shiny white flecks.
+    vec2 cut=mat2(.91,-.414,.414,.91)*st;
+    vec4 strata=texture2D(uNoise,cut*vec2(.61,2.55));
+    vec4 grit=texture2D(uNoise,cut*vec2(2.96,4.7));
+    float seams=smoothstep(.58,.72,strata.r)*(.45+.55*grain.r);
+    float stone=1.+.23*(strata.a-.45)+.19*(grain.r-.45)+.14*(grit.a-.5)-.106*seams;
+    rgb*=stone;
+    rough=clamp(rough+.122*(grit.r-.5)+.084*(strata.r-.5),.69,.86);
+    micro=(grit.gb-.5)*.24;
+    bump=.017;
+  }else if(kind>=56&&kind<=59){
+    if(uGoGiFurnitureReady>.5){
+      // Bottom row quartz/oak, top row wool/hide. Keep derivatives from the
+      // unwrapped coordinates so a tile seam never blurs the weave away.
+      vec2 src=kind==59?st/.119:uv;
+      vec2 at=vec2(float((kind-56)%2),float((kind-56)/2))*.5+.00684+fract(src)*.48632;
+      vec2 ddx=dFdx(src)*.48632,ddy=dFdy(src)*.48632;
+      vec3 grainRgb=textureGrad(uGoGiFurnitureColour,at,ddx,ddy).rgb;
+      vec3 finish=textureGrad(uGoGiFurnitureSurface,at,ddx,ddy).rgb;
+      vec3 m=textureGrad(uGoGiFurnitureNormal,at,ddx,ddy).rgb*2.-1.;
+      N=gogiMicroNormal(p,N,src,vec3(m.xy*(kind==56?.39:kind==57?.57:kind==58?.68:.48),m.z));
+      rgb=pow(grainRgb,vec3(2.2));
+      // Keep the small matching welt a shade deeper than actual cloth.
+      if(kind==58)rgb*=smoothstep(.68,.89,vFx.y)*.19+.81;
+      rough=finish.r;
+      if(kind==59){
+        // Preserve the dark upholstery and its pores; the rubbed matte
+        // surface takes a soft edge light rather than a clear-coat streak.
+        float edge=pow(1.-sat(dot(N,V)),2.7);
+        rough=clamp(.48*rough+.49,.69,.91);
+        rgb=rgb*(.91+.15*finish.g)+sqrt(rgb)*edge*.033;
+      }
+      ao*=mix(.75,1.,finish.g);
+      if(kind==58)rgb+=sqrt(rgb)*.052*pow(1.-sat(dot(N,V)),2.8);
+    }
+    bump=0.;
+  #endif
   }else if(kind==10){
     float roll=fract((uv.x-uTime*.61*sign(metal-.5))/1.9);
     rgb*=1.+.87*aaLine(roll-.03,.011,.009);
     metal=.08;rough=.39;
+  #ifdef SC_L1
+  }else if(kind==72){
+    // Pressed chequers run in opposite directions on alternate pitches.
+    vec2 t=uv*vec2(41.,48.);
+    vec2 f=fract(t)-.5;
+    f.x*=mix(1.,-1.,mod(floor(t.y)+floor(t.x),2.));
+    float rib=length(vec2(f.x*.74+f.y*.68,f.y*.74-f.x*.68)*vec2(.41,1.9));
+    float roll=1.-smoothstep(.13,.19,rib);
+    float fade=1.-smoothstep(.24,.89,max(fwidth(uv.x)*41.,fwidth(uv.y)*48.));
+    float crown=mix(.147,roll,fade);
+    rgb*=.85+.48*crown+.09*(grain.r-.5);
+    rough+=.118*(1.-crown);
+    micro+=vec2(f.x,f.y)*crown;
+    bump=.61;
+  }else if(kind==73){
+    // Narrow rubber ribs leave water channels between mat sections.
+    float u=uv.y/.011;
+    float fade=1.-smoothstep(.27,.85,fwidth(u));
+    float lip=mix(.38,1.-smoothstep(.18,.24,abs(fract(u)-.5)),fade);
+    float joint=aaLine(fract(uv.x/.146)-.5,.011,.014);
+    rgb*=.68+.581*lip-.26*joint+.111*grain.r;
+    micro=vec2(micro.x,micro.y+.67*fade*sin(6.2831853*u));
+    bump=.233;
+  #endif
   }else if(kind==11){
     float teeth=aaLine(fract(uv.x*154.)-.5,.14,min(.16,fwidth(uv.x)*154.));
     #ifdef SC_GALLERY
@@ -513,6 +891,13 @@ void main(){
   // window proxy used by vertical display glass at grazing angles.
   float soffit=smoothstep(.55,.99,-N.y)*smoothstep(.12,.44,rough)*smoothstep(-.92,-.26,p.y-uFloor.y);
   env=mix(env,vec3(.219,.18,.149),soffit);
+  #elif defined(SC_L1)
+  // Powder-coated baffles and the high plaster receive the broad room
+  // return. The sharp virtual storefront belongs on vertical glazing.
+  float ceilingMask=smoothstep(.72,.987,-N.y)*smoothstep(.15,.382,rough)
+    *smoothstep(-1.25,-.405,p.y-uFloor.y)*(1.-smoothstep(.18,.63,metal));
+  vec3 roomReturn=mix(vec3(.238,.191,.148),vec3(.297,.266,.223),.5+.5*ray.y);
+  env=mix(env,roomReturn*(.946+.108*grain.r),ceilingMask);
   #endif
   #ifdef SC_CROWNS
     if(kind==20 && p.y<.8 && N.y>.91) {
@@ -584,6 +969,20 @@ void main(){
     env=mix(field,min(env,vec3(1.43)),.33)+champagne*strip;
   }
   #endif
+  #ifdef SC_L1
+  if(kind==75){
+    // The broad horizon on satin steel follows the real banks and soffit,
+    // softened by the roughness of the brushing. Keep brass highlights warm.
+    float spread=max(.042,.262*rough+.76*fwidth(ray.y));
+    float highlight=exp(-pow(abs(ray.y-.37)/spread,2.));
+    float roll=smoothstep(-.72,-.063,ray.y);
+    vec3 lower=mix(vec3(.536,.471,.39),vec3(.065,.061,.054),roll);
+    vec3 upper=daylight*(.54+.17*(1.-uNight)*(1.-.63*uCloud));
+    vec3 hall=mix(lower,upper,smoothstep(.041,.727,ray.y));
+    env=mix(hall,min(env,vec3(2.31)),.522-.217*rough);
+    env+=champagne*(.086+highlight*.089/spread);
+  }
+  #endif
   if(kind==4){
     #if defined(SC_GROUND) || defined(SC_GALLERY)
     float stripe=sin(ray.x*8.+ray.y*4.4+ray.z*5.);
@@ -607,6 +1006,66 @@ void main(){
   if(kind==15)env=mix(vec3(.26,.214,.187),env,.31);
   #ifdef SC_DINING
   if(kind==36||kind==37)env=mix(vec3(.186,.203,.237),env,.165);
+  if(kind>=56&&kind<=59){
+    vec3 diffuse=mix(vec3(.159,.137,.117),vec3(.39,.399,.385),smoothstep(-.17,.81,ray.y));
+    float tube=exp(-pow((ray.z+.19)/(.26+.56*rough),2.))*smoothstep(.25,.87,ray.y);
+    float strength=kind==56?.44:kind==57?.24:kind==58?.07:.19;
+    env=mix(diffuse+vec3(.91,.85,.71)*tube*(kind==59?.055:strength),
+      min(env,vec3(kind==59?.62:1.57)),kind==59?.14:.39);
+  }
+  if(kind==63){
+    float strip=exp(-pow((ray.z+.45)/(.16+rough*.43),2.));
+    vec3 reflected=mix(vec3(.10,.105,.106),vec3(.36,.34,.32),smoothstep(-.29,.63,ray.y));
+    env=mix(reflected+vec3(.58,.53,.47)*strip*.49,min(env,vec3(.92)),.23);
+  }
+  if(kind==67){
+    // Reflection in the fired clear coat. Smooth highlights stay in the
+    // glazing while the body and hand-painted details keep their colour.
+    float soft=pow(sat(dot(ray,normalize(vec3(-.66,.43,.61)))),9.);
+    float across=exp(-pow((ray.y-.145)/.087,2.))*pow(sat(-ray.x),2.5);
+    float pin=pow(sat(dot(ray,normalize(vec3(-.81,.055,-.59)))),47.);
+    vec3 bounce=mix(vec3(.145,.103,.071),vec3(.44,.371,.292),smoothstep(-.28,.67,ray.y));
+    // Window-shaped reflection on the curved face. It travels with the
+    // viewing direction, leaving the painted colour underneath intact.
+    vec3 clearCoat=vec3(1.,.91,.80)*(.55*soft+1.64*across+3.1*pin);
+    env=mix(bounce+clearCoat,min(env,vec3(1.23)),.22);
+  }
+  if(kind==66){
+    // Same fired clear coat as the body: coherent, untinted windows
+    // instead of little random sauce highlights.
+    float key=pow(sat(dot(ray,normalize(vec3(.65,.42,-.63)))),31.);
+    float fill=pow(sat(dot(ray,normalize(vec3(.33,.64,-.69)))),55.);
+    vec3 lidRoom=mix(vec3(.18,.137,.108),vec3(.537,.478,.409),smoothstep(-.2,.73,ray.y));
+    env=mix(lidRoom,min(env,vec3(1.34)),.31);
+    env+=vec3(1.,.91,.80)*glazeWet*(3.64*key+1.54*fill);
+  }
+  if(kind==68){
+    float strip=exp(-pow((ray.y-.38)/.14,2.))*(.27+.73*pow(abs(ray.x),3.));
+    vec3 ceramic=mix(vec3(.11,.09,.076),vec3(.37,.31,.256),smoothstep(-.28,.75,ray.y));
+    env=mix(ceramic+vec3(.88,.80,.71)*strip*.53,min(env,vec3(.97)),.28);
+  }
+  if(kind==62){
+    float soft=pow(sat(dot(ray,normalize(vec3(-.32,.84,.43)))),3.);
+    vec3 room=vec3(.119,.109,.103)+soft*vec3(.30,.266,.221);
+    env=mix(room,min(env,vec3(.58)),.14);
+  }
+  if(kind==54||kind==55){
+    // Reflected room: a cool dark ceiling, warm quartz bounce, and two
+    // broad ceiling strips. The raster roughness changes their spread;
+    // fine groove normals break the edges while the utensil stays steel.
+    vec3 bounce=mix(vec3(.208,.159,.105),vec3(.234,.252,.274),smoothstep(-.42,.66,ray.y));
+    if(kind==55)bounce*=.61+.39*smoothstep(.44,.92,ray.y);
+    float cove=exp(-pow((ray.z+.62)/(kind==55?.073+rough*.329:.102+rough*.375),2.))*smoothstep(.13,.55,ray.y);
+    float fill=exp(-pow((ray.x-.42)/(.094+rough*.493),2.))*smoothstep(.21,.8,ray.y);
+    vec3 room=bounce+(vec3(1.44,1.35,1.19)*cove+vec3(.83,.94,1.15)*fill)*(.82+.57*steelGrain);
+    env=mix(room,min(env,vec3(2.24)),.134);
+  }
+  if(kind==49||kind==50){
+    // The rough finish diffuses the high-contrast display window reflection.
+    vec3 soft=mix(vec3(.104,.098,.092),vec3(.434,.419,.401),smoothstep(-.36,.57,ray.y));
+    env=mix(soft,min(env,vec3(1.32)),kind==49?.08:.41);
+    if(kind==50)env+=vec3(.31,.293,.27)*max(0.,N.y);
+  }
   #endif
   if(kind==21){
     // Small vanity mirrors use a parallax-corrected shop proxy. The

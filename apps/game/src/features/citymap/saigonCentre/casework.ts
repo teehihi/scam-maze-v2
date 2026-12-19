@@ -1,3 +1,4 @@
+import { surfaceBrand, tenantCampaign } from './campaignArtwork';
 import { isLastSportBay, lastSportMark, lastSportStock } from './lastSportBays';
 import { isQuietCorner, quietMark, quietStock } from './quietCorners';
 import { isFineDetails, fineMark, fineStock } from './fineDetails';
@@ -45,6 +46,10 @@ import { isWestFashionUnit, westFashionCheckout, westFashionClothing, westFashio
 import { clovettaItem } from './clovetta';
 import { dsqubedDenimWall, dsqubedPlinth, dsqubedRunway, dsqubedUnit } from './dsqubed';
 import { leLoiBeautySign } from './tenantIdentity';
+import { boutiqueCafe } from './l1/cafe';
+import { chronometers, vitrine } from './l1/bijoux';
+import { fragranceSet, houseFragrance } from './l1/parfums';
+import { displayLining, displayWall, shelfFittings } from './l1/cabinets';
 import { rivageCabinetStock, rivagePilot, rivageUnit, rivageWall } from './rivageTravel';
 import { hurovaTill, hurovaUnit } from './hurova';
 import { homeEditorialTill, isHomeEditorial } from './homeEditorial';
@@ -76,7 +81,12 @@ import { nacreLucentStock, nacreLucentCasePlaque, nacreLucentScreen, nacreLucent
 import { cnjCaseFace, cnjLockup, cnjStock, cnjUnit, cnjWallSign } from './cnj';
 import { stylo, styloCasePlaque, styloStock } from './stylo';
 import { Atelier, black, Finish, glass, light, locate, paint, porcelain, steel } from './atelier';
-import { arcadeShelf, entryReturn, lobbyStock } from './arcade';
+import { arcadeShelf, entryReturn } from './arcade';
+import { atelierBags } from './l1/bags';
+import { tillDetails } from './l1/checkout';
+import { luggageDetails, travelMill } from './l1/baggage';
+import { salonDesk, salonMill, salonTable, salonWall } from './l1/shoeSalon';
+import { bagBay, bagPlinth, bagShelf, leatherHouse, returnPanelling } from './l1/leatherHouse';
 import { type AddKit } from './assemblies';
 import { beautyCounter, beautyIsland, beautyScreen, beautySilhouette } from './cosmetics';
 import { informationDesk } from './concourse';
@@ -153,6 +163,8 @@ export function cashDesk(c: Joinery, i: Item) {
   a.block(b, 0, y + 0.89, -d / 2 + 0.006, w - 0.031, 0.028, 0.042, st.lamp);
   a.block(b, 0, y + 0.181, -d / 2 + 0.004, w - 0.041, 0.012, 0.024, st.trim);
   terminal(a, b, w * 0.13, y + 1.009, 0);
+  if(c.s.id.startsWith('L1-'))tillDetails(c,i);
+  if(c.s.id==='L1-02')salonDesk(c,i);
   if (isIntlQuad(c.s.id)) {
     const height=Math.min(.224,w*.25);
     quadMark(c,c.s.id,b,0,y+.56,-d*.5-.014,Math.min(w-.10,1.21),height);
@@ -287,7 +299,7 @@ export function cashDesk(c: Joinery, i: Item) {
         kenzooCampaign(a,b,u,y+1.165,-.175,.215,.312,c.mill);
       else if (id === charlesNeatUnit && i.number === 13)
         charlesNeatCampaign(c, b, u, y + 1.165, -0.175, 0.215, 0.312);
-      else c.mill.print.poster(a, b, u, y + 1.165, -0.175, 0.215, 0.312, st.print);
+      else c.mill.print.poster(a, b, u, y + 1.165, -0.175, 0.215, 0.312, st.print, false, false, tenantCampaign(c.s));
     }
   }
 }
@@ -301,6 +313,14 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
     const scaleX = Math.min(w, 1.34);
     const knit = c.s.id === 'L1-21' && use === 'fashion';
     const x = u + (j - (n - 1) * 0.5) * w;
+    if (use === 'watch' && (c.s.id === 'L1-04' || c.s.id === 'L1-10')) {
+      chronometers(c, b, x, h, v, scaleX, r + level + j);
+      continue;
+    }
+    if (use === 'perfume' && houseFragrance(c.s.id)) {
+      fragranceSet(c, b, x, h, v, scaleX, r + level + j);
+      continue;
+    }
     if (isArcadeSpecialist(c.s.id) && (use==='shoes'||use==='bags'||use==='sport')) {
       arcadeSpecialistStock(c,c.s.id,b,x,h,v,scaleX,r+level+j);
       continue;
@@ -380,9 +400,8 @@ function stock(c: Joinery, use: Use, b: Bay, u: number, h: number, v: number, le
       lusshStock(c, b, x, h, v, scaleX, r + Math.floor(j / 2), level);
       continue;
     }
-    if (use === 'bags' && (c.s.id === 'L1-03' || c.s.id === 'L1-08')) {
-      c.put('L1 ' + use + ' bay ' + mix, (a) => lobbyStock(a, mix, false),
-        b, x, h, v, scaleX, .72, 1);
+    if (use === 'bags' && leatherHouse(c.s.id)) {
+      atelierBags(c, b, x, h, v, scaleX, r + level + j);
       continue;
     }
     c.put(
@@ -500,14 +519,17 @@ function propsWall(c: Joinery, item: Item) {
   a.block(b, 0, y + h * 0.5, d * 0.5 - 0.034, w, h, 0.067, st.backing);
   a.block(b, 0, y + 0.194, 0.027, w, 0.35, d - 0.055, st.cabinetry);
   a.block(b, 0, y + 0.367, 0.004, w, 0.044, d - 0.016, st.top);
-  a.block(b, 0, y + h - 0.061, 0.012, w, 0.122, d - 0.024, st.cabinetry);
-  a.block(b, 0, y + h - 0.139, -d * 0.32, w - 0.073, 0.044, 0.071, st.lamp);
+  if(s.id!=='L1-02'){
+    a.block(b, 0, y + h - 0.061, 0.012, w, 0.122, d - 0.024, st.cabinetry);
+    a.block(b, 0, y + h - 0.139, -d * 0.32, w - 0.073, 0.044, 0.071, st.lamp);
+  }
   const columns = Math.max(1, Math.round(w / 1.58)),
     pitch = w / columns;
   const fill = s.id === 'L4-12' ? porcelainBay : s.id === 'L4-13' ? collectibleBay : undefined;
   const west = isWestFashionUnit(s.id) ? s.id : undefined;
   const upright = west ? westFashionRailMetal(west) : fill ? st.cabinetry : st.trim;
-  for (let j = 0; j <= columns; j++) {
+  if(s.id==='L1-02')salonMill(c,b,d,columns);
+  else for (let j = 0; j <= columns; j++) {
     const u = (j - columns * 0.5) * pitch;
     a.block(b, u, y + h * 0.5, 0, 0.046, h, d - 0.023, upright);
   }
@@ -616,7 +638,7 @@ function propsWall(c: Joinery, item: Item) {
         c.mill.print.hourGlancePoster(a,p,0,y+h*.55,.109,pw-.052,h-.765);
       } else if (s.id === charlesNeatUnit && charlesNeatPanels.has(i)) {
         charlesNeatCampaign(c, p, 0, y + h * 0.55, 0.109, pw - 0.052, h - 0.765);
-      } else c.mill.print.poster(a, p, 0, y + h * 0.55, 0.109, pw - 0.052, h - 0.765, st.print);
+      } else c.mill.print.poster(a, p, 0, y + h * 0.55, 0.109, pw - 0.052, h - 0.765, st.print, false, false, tenantCampaign(s));
       continue;
     }
     if (fill) {
@@ -632,6 +654,13 @@ function propsWall(c: Joinery, item: Item) {
       }
       continue;
     }
+    if (s.id === 'L1-02') {
+      salonWall(c,p,d,pattern);
+      continue;
+    }
+    const fitted = displayWall(c);
+    if (fitted) displayLining(c,p,d,h);
+    if (leatherHouse(s.id)) bagBay(c,p,y,d,h);
     const levels = use === 'luggage' ? 4 : use === 'books' || use === 'market' || use === 'shoes' ? 6 : 5;
     const gap = (h - 0.598) / levels;
     for (let j = 0; j < levels; j++) {
@@ -639,7 +668,10 @@ function propsWall(c: Joinery, item: Item) {
       if (j > 0)
         a.block(p, 0, ht - 0.021, 0.018, p.width, 0.041, d * 0.823, valuables(use) ? displayGlass : st.top);
       const goods = use === 'sport' && j > 2 ? 'shoes' : use;
-      stock(c, goods, p, 0, ht, 0, p.width - 0.055, pattern, j);
+      if (fitted) shelfFittings(c,p,d,ht,pattern,j);
+      if (leatherHouse(s.id)) bagShelf(c,p,ht,d,j);
+      const offset = fitted && use === 'jewels' ? -.118 : fitted && use === 'watch' ? .032 : 0;
+      stock(c, goods, p, 0, ht + (fitted && use === 'watch' ? .0435 : 0), offset, p.width - 0.055, pattern, j);
       if (bodyCare(use) || valuables(use) || j % 2 === 1)
         a.block(p, 0, ht - 0.041, -d * 0.359, p.width, 0.014, 0.027, st.lamp);
     }
@@ -730,7 +762,7 @@ function showcase(c: Joinery, item: Item) {
         const z=d*.318;
         a.face(b,x,y+1.68,z,width,2.37,st.lining);
         b1AtelierSign(c,s.id,b,x,y+1.69,z-.003,width*.88,.40);
-      } else c.mill.print.poster(a, b, x, y + 1.68, d * 0.318, width, 2.37, st.print);
+      } else c.mill.print.poster(a, b, x, y + 1.68, d * 0.318, width, 2.37, st.print, false, false, tenantCampaign(s));
     } else if (s.use === 'shoes') {
       for (let j = 0; j < 4; j++) {
         const level = y + 0.491 + j * 0.482;
@@ -752,7 +784,7 @@ function showcase(c: Joinery, item: Item) {
 function beautyCampaign(c: Joinery, b: Bay, u: number, y: number, v: number, w: number, h: number, inside = false) {
   if (c.s.id === fairwayUnit) return fairwayBackdrop(c,b,u,y,v,w,h,inside);
   if (c.s.id !== 'B1-12') {
-    c.mill.print.poster(c.a, b, u, y, v, w, h, c.st.print, inside);
+    c.mill.print.poster(c.a, b, u, y, v, w, h, c.st.print, inside, false, tenantCampaign(c.s));
     return;
   }
   const offset = inside ? 0.002 : -0.002;
@@ -910,6 +942,7 @@ function displayIsland(c: Joinery, item: Item) {
         a.block(b, k * (w / 2 - 0.019), boxBase + 0.199, m * (d / 2 - 0.029), 0.025, 0.429, 0.035, trim);
       a.block(b, k * (w / 2 - 0.021), boxBase + 0.207, 0, 0.021, 0.405, d, caseGlass);
     }
+    vitrine(c,item,boxBase);
     if (isCrystal) swarovitStock(c,item,boxBase+.003);
     else if (s.id === tachHourUnit) tachHourStock(c,item,boxBase+.003);
     else if (s.id === cnjUnit) cnjStock(c,item,boxBase+.003);
@@ -973,7 +1006,7 @@ function displayIsland(c: Joinery, item: Item) {
   }
   else if (w > 1 && s.form === 'island') {
     if (!((s.id==='B1-12' || leLoiBeautySign(s.id)) && c.mill.print.suppliedSign(s.id,a,b,0,y+h*.5,-d/2+.031,Math.min(.218,w*.23))))
-    c.mill.print.sign(a, b, 0, y + h * 0.5, -d / 2 + 0.031, w * 0.78, 0.198, s.name, 0xfff5df, st.style, 0.75);
+    c.mill.print.sign(a, b, 0, y + h * 0.5, -d / 2 + 0.031, w * 0.78, 0.198, surfaceBrand(s), 0xfff5df, st.style, 0.75);
   }
 }
 function runway(c: Joinery, i: Item) {
@@ -1113,6 +1146,11 @@ export function proxyCase(a: Atelier, i: Item, y: number, st: Scheme, room: Room
   }
 }
 export function casework(c: Joinery, r: Room, i: Item) {
+  if (boutiqueCafe(c, i)) return;
+  if (c.s.id === rivageUnit || c.s.id === rimoraUnit) {
+    c = travelMill(c);
+    if (i.kind !== 'wall' || !facesVoid(i.b)) luggageDetails(c, i);
+  }
   const { a, y, st } = c;
   if (r.s.id===g2foldUnit) {
     if (i.kind==='wall') return g2foldWall(c,i);
@@ -1153,8 +1191,10 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (c.s.id === finchUnit) return finchWall(c,i);
       if (c.s.id === kittyUnit && !facesVoid(i.b)) return kittyWall(c,i);
       if (c.s.id === mirrorCrateUnit && !facesVoid(i.b)) return mirrorCrateWall(c,i);
-      if (entryReturn(c.s, i.b))
+      if (entryReturn(c.s, i.b)) {
+        returnPanelling(c, i);
         return arcadeShelf(c.a, c.s, rotated(i.b, 0, 0, i.b.width, Math.PI), c.y, i.depth, true);
+      }
       if (c.s.id === dsqubedUnit && !facesVoid(i.b)) return dsqubedDenimWall(c, i);
       if(c.s.id===rivageUnit && !facesVoid(i.b))return rivageWall(c,i);
       if(c.s.id===xyzUnit && !facesVoid(i.b))return xyzShoeWall(c,i);
@@ -1180,6 +1220,8 @@ export function casework(c: Joinery, r: Room, i: Item) {
       if (c.s.id === 'L2-03' || c.s.id === 'L2-05') return westFashionPlinth(c, i, c.s.id);
       if(c.s.id===rivageUnit)return rivagePilot(c,i);
       if(c.s.id===xyzUnit)return xyzFeature(c,i);
+      if (i.kind === 'plinth' && c.s.id === 'L1-02') return salonTable(c,i);
+      if (i.kind === 'plinth') bagPlinth(c, i);
       return displayIsland(c, i);
     case 'mannequin':
       if (isWestFashionUnit(c.s.id)) return westFashionRunway(c, i, c.s.id);

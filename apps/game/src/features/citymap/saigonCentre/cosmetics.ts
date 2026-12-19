@@ -1,3 +1,4 @@
+import { surfaceBrand } from './campaignArtwork';
 import { groundMark, groundWardrobeStock } from './groundAndWardrobe';
 import { Atelier, axis, Finish, light, locate, paint, steel, type Skin } from './atelier';
 import type { Joinery } from './casework';
@@ -259,7 +260,7 @@ export function beautyCounter(c: Joinery, item: Item) {
     else if (s.id === 'L1-32') mill.print.hermoose(a,face,0,y+.493,v+.004,.34);
     else if (s.id === 'L1-35') mill.print.bearberryWord(a,face,0,y+.493,v+.004,Math.min(.17,w*.416/7.23));
     else if (!(s.id === 'L1-38' && mill.print.suppliedSign(s.id, a, face, 0, y + 0.493, v + 0.004, Math.min(.228,w*.43/3))))
-      mill.print.sign(a, face, 0, y + 0.493, v + 0.004, w * 0.416, 0.239, s.name, st.logo, st.style, 0.795);
+      mill.print.sign(a, face, 0, y + 0.493, v + 0.004, w * 0.416, 0.239, surfaceBrand(s), st.logo, st.style, 0.795);
   }
   const count = Math.floor((w - 0.154) / 0.81);
   const step = (w - 0.154) / count;
@@ -290,7 +291,7 @@ export function beautyCounter(c: Joinery, item: Item) {
           mill.print.bearberryWord(a,b,u,plaqueY,plaqueV,Math.min(.105,plaqueWidth*47/340));
         } else if (!(s.id === 'L1-38' && mill.print.suppliedSign(s.id,a,b,u,plaqueY,plaqueV,Math.min(.105,plaqueWidth/3)))) {
           // The full HERMOOSE crest is unreadable at this height; keep its existing larger case-face artwork.
-          mill.print.sign(a,b,u,plaqueY,plaqueV,plaqueWidth,.107,s.id==='L1-32' ? s.displayName ?? s.name : s.name,
+          mill.print.sign(a,b,u,plaqueY,plaqueV,plaqueWidth,.107,surfaceBrand(s),
             st.logo,st.style,.59);
         }
         if(s.id==='L1-41')groundWardrobeStock(c,s.id,b,u,top+h+.016,rear,width*.82,seed+j+1);
@@ -362,7 +363,7 @@ export function beautyScreen(c: Joinery, item: Item) {
       mill.print.bearberryMark(a,face,dx,y+1.77,v+.002,.48);
       mill.print.bearberryWord(a,face,dx,y+1.35,v+.002,Math.min(.18,(w-.22)/7.23));
     } else if (!(s.id === 'L1-38' && mill.print.suppliedSign(s.id,a,face,dx,y+1.694,v+.002,Math.min(.31,w*.432/3))))
-      mill.print.sign(a, face, dx, y + 1.694, v + 0.002, w * 0.432, 0.409, s.name, st.logo, 1, 1.32);
+      mill.print.sign(a, face, dx, y + 1.694, v + 0.002, w * 0.432, 0.409, surfaceBrand(s), st.logo, 1, 1.32);
     const mark = s.use === 'cosmetics' ? 'C O U L E U R' : 'P A R F U M';
     if (s.id !== 'L1-35') mill.print.sign(a, face, dx, y + 1.458, v + 0.004, w * 0.412, 0.121, mark, 0xf6d8b2, 0, 0.79);
     a.block(face, dx, y + 1.214, v + 0.005, 0.554, 0.013, 0.009, gold);

@@ -1,3 +1,4 @@
+import { surfaceBrand } from './campaignArtwork';
 import { fineStock } from './fineDetails';
 import {
   Atelier,
@@ -56,7 +57,7 @@ export function marketFront(a: Atelier, d: Deck, s: Space, mill: Mill, fine: boo
   const c = low ? 0.65 : s.use === 'dessert' ? 2 : 0.612;
   const bottom = y + (low ? 2.42 : 2.65),
     span = w - 0.19;
-  const gelora = s.id === 'L5-18';
+  const gelora = s.id === 'L5-18', cake = s.id === 'L5-17';
   const opal = gelora ? light(0xe7fff4, 1.12) : s.use === 'dessert' ? light(0xffe8d8, 1.54) : amber;
   const height = 0.36,
     run = s.use === 'dessert' ? depth - 0.27 : s.use === 'tea' ? 0.993 : 1.24;
@@ -86,10 +87,10 @@ export function marketFront(a: Atelier, d: Deck, s: Space, mill: Mill, fine: boo
       mill.print.suppliedSign(s.id,a,b,0,bottom+.18,v,.302,k<0);
       mill.print.suppliedSign(s.id,a,end,0,bottom+.176,0,Math.min(run*.79/3,.26));
     } else {
-      if (!(gelora && mill.print.suppliedSign(s.id, a, b, 0, bottom + .18, v, .305, k < 0)))
-        mill.print.sign(a, b, 0, bottom + .178, v, w * .51, .273, s.id==='L5-17' ? 'BÁNH NGỌT' : s.name, 0xfff4d6, 3, 1.35, k < 0);
-      if (!(gelora && mill.print.suppliedSign(s.id, a, end, 0, bottom + .18, 0, .305)))
-        mill.print.sign(a, end, 0, bottom + .176, 0, run * .8, .203, s.id==='L5-17' ? 'BÁNH' : s.name, 0xfff3e6, 3, 1.75);
+      if (!((gelora || cake) && mill.print.suppliedSign(s.id, a, b, 0, bottom + .18, v, .305, k < 0)))
+        mill.print.sign(a, b, 0, bottom + .178, v, w * .51, .273, surfaceBrand(s), 0xfff4d6, 3, 1.35, k < 0);
+      if (!((gelora || cake) && mill.print.suppliedSign(s.id, a, end, 0, bottom + .18, 0, cake ? Math.min(.25, run*.79/3) : .305)))
+        mill.print.sign(a, end, 0, bottom + .176, 0, run * .8, .203, surfaceBrand(s), 0xfff3e6, 3, 1.75);
     }
     for (const x of [-0.364, 0.364]) {
       const u = x * span;

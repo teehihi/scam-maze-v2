@@ -46,7 +46,7 @@ it.each(plates)('keeps %s side/rear plates in place and prints the approved publ
     const focus = (args: Parameters<Mill['print']['sign']>) => args[4] === -.116;
     const affectedBefore = before.captions.filter(focus);
     const affectedAfter = after.captions.filter(focus);
-    expect(affectedBefore.map((a) => a[7])).toEqual(Array(count).fill(old));
+    expect(affectedBefore.map((a) => a[7])).toEqual(Array(count).fill(display));
     expect(affectedAfter.map((a) => a[7])).toEqual(Array(count).fill(display));
     const treatment = (a: Parameters<Mill['print']['sign']>) => [a[1], a[2], a[3], a[4], a[5], a[6], ...a.slice(8)];
     expect(affectedAfter.map(treatment)).toEqual(affectedBefore.map(treatment));
