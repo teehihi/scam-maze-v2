@@ -25,7 +25,7 @@ import { AssetLoadError, createLoadingError, type LoadingError } from "./loading
 
 export type ChapterLoadRequest =
   | { kind: "new-game"; chapterId: string; entryScene?: "room" }
-  | { kind: "continue"; entryScene?: "room" };
+  | { kind: "continue"; entryScene?: "room"; cloudSave?: SavedGame };
 
 export type LoadingStage =
   | "starting"
@@ -146,9 +146,9 @@ export function createChapterLoader(request: ChapterLoadRequest, deps: ChapterLo
     throw new StageFailure(error);
   };
 
-  const resolveSave = (): { chapter: ChapterDefinition; save: SavedGame } => {
+  const resolveSave = (cloudSave?: SavedGame): { chapter: ChapterDefinition; save: SavedGame } => {
     update({ stage: "restoring-save" });
-    const result = deps.saveSource.read();
+    const result = cloudSave ? { status: "valid" as const, save: cloudSave } : deps.saveSource.read();
     if (result.status === "none") fail(createLoadingError("invalid-save", "No saved game was found."));
     if (result.status === "invalid") fail(createLoadingError("invalid-save", result.reason));
     const save = (result as { status: "valid"; save: SavedGame }).save;
@@ -259,7 +259,7 @@ export function createChapterLoader(request: ChapterLoadRequest, deps: ChapterLo
       if (deps.yieldToPaint) await deps.yieldToPaint(abortController.signal);
       if (cancelled) return;
       if (request.kind === "continue") {
-        ({ chapter, save } = resolveSave());
+        ({ chapter, save } = resolveSave(request.cloudSave));
       } else {
         const found = deps.getChapter(request.chapterId);
         if (!found) fail(createLoadingError("invalid-chapter", `Unknown chapter id "${request.chapterId}".`));

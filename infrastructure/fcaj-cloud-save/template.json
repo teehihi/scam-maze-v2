@@ -1,0 +1,385 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Transform": "AWS::Serverless-2016-10-31",
+  "Description": "SCAMMAZE V2 optional cloud checkpoints. Sandbox reference template, not deployed.",
+  "Parameters": {
+    "GameOrigin": {
+      "Type": "String",
+      "AllowedPattern": "^(https://[a-zA-Z0-9][a-zA-Z0-9.-]*|http://localhost:[0-9]+)$",
+      "Default": "http://localhost:5174"
+    },
+    "LoginPrefix": {
+      "Type": "String",
+      "AllowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$",
+      "Description": "Unique Cognito managed-login prefix; no names or personal data."
+    },
+    "AdditionalGameOrigin": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^(|https://[a-zA-Z0-9][a-zA-Z0-9.-]*|http://localhost:[0-9]+)$",
+      "Description": "Optional second origin for one isolated HTTPS demo. Do not use wildcards."
+    }
+  },
+  "Resources": {
+    "Users": {
+      "Type": "AWS::Cognito::UserPool",
+      "Properties": {
+        "UserPoolTier": "LITE",
+        "UsernameAttributes": [
+          "email"
+        ],
+        "AutoVerifiedAttributes": [
+          "email"
+        ],
+        "AdminCreateUserConfig": {
+          "AllowAdminCreateUserOnly": true
+        },
+        "Policies": {
+          "PasswordPolicy": {
+            "MinimumLength": 12,
+            "RequireLowercase": true,
+            "RequireNumbers": true,
+            "RequireSymbols": true,
+            "RequireUppercase": true
+          }
+        }
+      }
+    },
+    "Domain": {
+      "Type": "AWS::Cognito::UserPoolDomain",
+      "Properties": {
+        "Domain": {
+          "Ref": "LoginPrefix"
+        },
+        "UserPoolId": {
+          "Ref": "Users"
+        },
+        "ManagedLoginVersion": 1
+      }
+    },
+    "SaveScope": {
+      "Type": "AWS::Cognito::UserPoolResourceServer",
+      "Properties": {
+        "Identifier": "scammaze-save",
+        "Name": "SCAMMAZE saves",
+        "UserPoolId": {
+          "Ref": "Users"
+        },
+        "Scopes": [
+          {
+            "ScopeName": "progress",
+            "ScopeDescription": "Read and write only the signed-in player's save."
+          }
+        ]
+      }
+    },
+    "BrowserClient": {
+      "Type": "AWS::Cognito::UserPoolClient",
+      "DependsOn": "SaveScope",
+      "Properties": {
+        "UserPoolId": {
+          "Ref": "Users"
+        },
+        "GenerateSecret": false,
+        "AllowedOAuthFlowsUserPoolClient": true,
+        "AllowedOAuthFlows": [
+          "code"
+        ],
+        "AllowedOAuthScopes": [
+          "scammaze-save/progress"
+        ],
+        "SupportedIdentityProviders": [
+          "COGNITO"
+        ],
+        "CallbackURLs": [
+          {
+            "Fn::Sub": "${GameOrigin}/"
+          },
+          {
+            "Fn::If": [
+              "HasAdditionalGameOrigin",
+              {
+                "Fn::Sub": "${AdditionalGameOrigin}/"
+              },
+              {
+                "Ref": "AWS::NoValue"
+              }
+            ]
+          }
+        ],
+        "LogoutURLs": [
+          {
+            "Fn::Sub": "${GameOrigin}/"
+          },
+          {
+            "Fn::If": [
+              "HasAdditionalGameOrigin",
+              {
+                "Fn::Sub": "${AdditionalGameOrigin}/"
+              },
+              {
+                "Ref": "AWS::NoValue"
+              }
+            ]
+          }
+        ],
+        "PreventUserExistenceErrors": "ENABLED",
+        "EnableTokenRevocation": true,
+        "AccessTokenValidity": 30,
+        "IdTokenValidity": 30,
+        "RefreshTokenValidity": 1,
+        "TokenValidityUnits": {
+          "AccessToken": "minutes",
+          "IdToken": "minutes",
+          "RefreshToken": "days"
+        }
+      }
+    },
+    "Saves": {
+      "Type": "AWS::DynamoDB::Table",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "sub",
+            "AttributeType": "S"
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "sub",
+            "KeyType": "HASH"
+          }
+        ]
+      }
+    },
+    "ProgressApi": {
+      "Type": "AWS::Serverless::HttpApi",
+      "Properties": {
+        "StageName": "$default",
+        "CorsConfiguration": {
+          "AllowOrigins": [
+            {
+              "Ref": "GameOrigin"
+            },
+            {
+              "Fn::If": [
+                "HasAdditionalGameOrigin",
+                {
+                  "Ref": "AdditionalGameOrigin"
+                },
+                {
+                  "Ref": "AWS::NoValue"
+                }
+              ]
+            }
+          ],
+          "AllowHeaders": [
+            "authorization",
+            "content-type"
+          ],
+          "AllowMethods": [
+            "GET",
+            "PUT",
+            "DELETE",
+            "OPTIONS"
+          ],
+          "MaxAge": 300
+        },
+        "DefaultRouteSettings": {
+          "ThrottlingBurstLimit": 10,
+          "ThrottlingRateLimit": 5
+        },
+        "Auth": {
+          "DefaultAuthorizer": "CognitoUser",
+          "Authorizers": {
+            "CognitoUser": {
+              "AuthorizationScopes": [
+                "scammaze-save/progress"
+              ],
+              "IdentitySource": "$request.header.Authorization",
+              "JwtConfiguration": {
+                "audience": [
+                  {
+                    "Ref": "BrowserClient"
+                  }
+                ],
+                "issuer": {
+                  "Fn::Sub": "https://cognito-idp.${AWS::Region}.${AWS::URLSuffix}/${Users}"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "HandlerLog": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/${AWS::StackName}-save"
+        },
+        "RetentionInDays": 7
+      }
+    },
+    "Handler": {
+      "Type": "AWS::Serverless::Function",
+      "DependsOn": "HandlerLog",
+      "Properties": {
+        "FunctionName": {
+          "Fn::Sub": "${AWS::StackName}-save"
+        },
+        "CodeUri": ".build/",
+        "Handler": "index.handler",
+        "Runtime": "nodejs22.x",
+        "Timeout": 10,
+        "MemorySize": 256,
+        "Environment": {
+          "Variables": {
+            "TABLE_NAME": {
+              "Ref": "Saves"
+            }
+          }
+        },
+        "Events": {
+          "Get": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": {
+                "Ref": "ProgressApi"
+              },
+              "Path": "/v1/save",
+              "Method": "get",
+              "PayloadFormatVersion": "2.0"
+            }
+          },
+          "Put": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": {
+                "Ref": "ProgressApi"
+              },
+              "Path": "/v1/save",
+              "Method": "put",
+              "PayloadFormatVersion": "2.0"
+            }
+          },
+          "Delete": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": {
+                "Ref": "ProgressApi"
+              },
+              "Path": "/v1/save",
+              "Method": "delete",
+              "PayloadFormatVersion": "2.0"
+            }
+          }
+        },
+        "Role": {
+          "Fn::GetAtt": [
+            "ExecutionRole",
+            "Arn"
+          ]
+        }
+      }
+    },
+    "ExecutionRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "ScopedSaveAccess",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "dynamodb:GetItem",
+                    "dynamodb:PutItem",
+                    "dynamodb:DeleteItem"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "Saves",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "HandlerLog",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "CloudSaveApi": {
+      "Value": {
+        "Fn::Sub": "https://${ProgressApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}"
+      }
+    },
+    "CognitoDomain": {
+      "Value": {
+        "Fn::Sub": "https://${LoginPrefix}.auth.${AWS::Region}.amazoncognito.com"
+      }
+    },
+    "CognitoClientId": {
+      "Value": {
+        "Ref": "BrowserClient"
+      }
+    },
+    "CognitoPool": {
+      "Value": {
+        "Ref": "Users"
+      }
+    },
+    "SaveTable": {
+      "Value": {
+        "Ref": "Saves"
+      }
+    }
+  },
+  "Conditions": {
+    "HasAdditionalGameOrigin": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AdditionalGameOrigin"
+            },
+            ""
+          ]
+        }
+      ]
+    }
+  }
+}
