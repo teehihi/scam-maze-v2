@@ -1,6 +1,6 @@
 # SCAMMAZE FCAJ – Cloud Save
 
-**Demo:** [SCAMMAZE FCAJ](https://scammaze-fcaj-demo.vercel.app/) runs on Vercel and connects to a dedicated AWS sandbox in Singapore. Cloud Save is optional and uses invite-only test accounts. The original Kiroween repository is not used.
+**Demo:** [SCAMMAZE FCAJ](https://scammaze-fcaj-demo.vercel.app/) runs on Vercel and connects to a dedicated AWS sandbox in Singapore. Cloud Save is optional; on the FCAJ demo, players can register and verify their own email. The original Kiroween repository is not used.
 
 Baseline V2 `4851feb96c08281c0758c74fde1e896751e44c28`. One slot per Cognito account. Guests keep existing local checkpoint/Continue; manual cloud upload only, including in-game thesis text after consent. Keep real information out of workshop saves. Loading the cloud slot hands the V3 envelope to existing Chapter 1 loading/replay; until a fresh local autosave, old local bytes are unchanged. No gameplay, permissions, network, or save migration changes in default no-config build. No telemetry or player data in logs.
 
@@ -16,13 +16,13 @@ pnpm --filter @scammaze/game exec vitest run saveGame chapterProgress useCheckpo
 
 ## Deploy a separate workshop sandbox
 
-Prepare AWS CLI, SAM CLI, Node/pnpm and a least-privilege FCAJ sandbox session. Use a separate preview origin for two devices (HTTPS, no paths; default localhost fits two browser profiles on one machine only). No secrets in game/Vite. Staging Cognito is invite-only, create two dummy accounts in console.
+Prepare AWS CLI, SAM CLI, Node/pnpm and a least-privilege FCAJ sandbox session. Use a separate preview origin for two devices (HTTPS, no paths; default localhost fits two browser profiles on one machine only). No secrets in game/Vite. By default, a fresh lab is invite-only; create two dummy accounts in the console or pass `AllowPublicSignUp=true` to allow email-verified registration.
 ```sh
 sh infrastructure/fcaj-cloud-save/build.sh
 sam validate --lint --template-file infrastructure/fcaj-cloud-save/template.json --region ap-southeast-1
 sam deploy --template-file infrastructure/fcaj-cloud-save/template.json --region ap-southeast-1 \
   --stack-name scammaze-fcaj-cloud-save --resolve-s3 --capabilities CAPABILITY_IAM \
-  --parameter-overrides LoginPrefix=UNIQUE_SANDBOX_PREFIX GameOrigin=http://localhost:5175 \
+  --parameter-overrides LoginPrefix=UNIQUE_SANDBOX_PREFIX GameOrigin=http://localhost:5174 \
     AdditionalGameOrigin=https://YOUR_GAME_PREVIEW
 ```
 
@@ -37,7 +37,7 @@ AWS_PROFILE=YOUR_PROFILE AWS_DEFAULT_REGION=ap-southeast-1 \
   sh infrastructure/fcaj-cloud-save/brand-login.sh USER_POOL_ID APP_CLIENT_ID
 ```
 
-This adds the SCAMMAZE logo and menu colors to the selected app client only. It keeps the Lite plan and does not change sign-in, scopes, tokens, or saved progress. Reapply after creating a new client. Open the demo, click **Sign in for cloud saves** in the bottom-right corner, then sign in with a workshop test account.
+This adds the SCAMMAZE logo and menu colors to the selected app client only. It keeps the Lite plan and does not change sign-in, scopes, tokens, or saved progress. Reapply after creating a new client. Open the demo, click **Sign in for cloud saves** in the bottom-right corner, then sign in with a workshop test account or select **Sign up** when self-registration is enabled. Access to the game without an account is unchanged.
 
 ## Checks and limits
 

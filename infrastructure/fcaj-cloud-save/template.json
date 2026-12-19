@@ -1,7 +1,7 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
   "Transform": "AWS::Serverless-2016-10-31",
-  "Description": "SCAMMAZE V2 optional cloud checkpoints. Sandbox reference template, not deployed.",
+  "Description": "SCAMMAZE V2 optional cloud checkpoints.",
   "Parameters": {
     "GameOrigin": {
       "Type": "String",
@@ -12,6 +12,12 @@
       "Type": "String",
       "AllowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$",
       "Description": "Unique Cognito managed-login prefix; no names or personal data."
+    },
+    "AllowPublicSignUp": {
+      "Type": "String",
+      "AllowedValues": ["true", "false"],
+      "Default": "false",
+      "Description": "Enable email-verified self-registration. Off by default for private labs."
     },
     "AdditionalGameOrigin": {
       "Type": "String",
@@ -32,7 +38,9 @@
           "email"
         ],
         "AdminCreateUserConfig": {
-          "AllowAdminCreateUserOnly": true
+          "AllowAdminCreateUserOnly": {
+            "Fn::If": ["IsPublicSignUpEnabled", false, true]
+          }
         },
         "Policies": {
           "PasswordPolicy": {
@@ -369,6 +377,9 @@
     }
   },
   "Conditions": {
+    "IsPublicSignUpEnabled": {
+      "Fn::Equals": [{"Ref": "AllowPublicSignUp"}, "true"]
+    },
     "HasAdditionalGameOrigin": {
       "Fn::Not": [
         {
