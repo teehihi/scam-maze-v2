@@ -4,6 +4,8 @@ import {
   cloudSaveConfig, deleteCloudSave, endCloudSession, finishCloudSignIn,
   hasCloudSession, readCloudSave, startCloudSignIn, writeCloudSave,
 } from "../../game/saves/cloudSaveClient";
+import { cloudAutosave } from "../../game/saves/cloudAutosave";
+import { CloudAutosaveControls, useCloudAutosaveStatus } from "./CloudAutosaveControls";
 import { parseSaveEnvelopeV3, type SavedGame, type SaveGameSource } from "../../game/saves/saveGame";
 
 export function CloudSaveMenu({ source, onContinue, language }: {
@@ -13,6 +15,7 @@ export function CloudSaveMenu({ source, onContinue, language }: {
 }) {
   const [config] = useState(cloudSaveConfig);
   const [signed, setSigned] = useState(hasCloudSession);
+  const saveStatus = useCloudAutosaveStatus();
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -47,6 +50,7 @@ export function CloudSaveMenu({ source, onContinue, language }: {
           "This backs up game progress and any thesis text typed in the game. Do not include personal information. ",
         ) + (current ? tr("Bản sao lưu hiện tại sẽ bị thay thế: ", "This replaces the cloud save dated ") + when : "");
         if (!window.confirm(prompt)) return;
+        cloudAutosave.stop();
         await writeCloudSave(config, current?.revision ?? null, local.save);
         setStatus(tr("Đã sao lưu. Đăng nhập cùng tài khoản trên máy khác để chơi tiếp.", "Saved. Sign in with the same account on another device to continue."));
       } else {
@@ -56,6 +60,7 @@ export function CloudSaveMenu({ source, onContinue, language }: {
         }
         if (action === "delete") {
           if (!window.confirm(tr("Xóa bản lưu đám mây? Bản trên máy vẫn giữ nguyên.", "Delete the cloud save? The local save stays unchanged."))) return;
+          cloudAutosave.stop();
           await deleteCloudSave(config, current.revision);
           setStatus(tr("Đã xóa bản lưu đám mây.", "Cloud save deleted."));
           return;
@@ -65,6 +70,7 @@ export function CloudSaveMenu({ source, onContinue, language }: {
         if (!window.confirm(tr("Chơi tiếp từ bản ", "Continue from the save dated ") + when +
              tr("? Sau khi chơi, game có thể lưu tiến trình mới đè lên bản trên máy này.",
                "? As you play, autosave may replace the existing local progress on this device."))) return;
+        cloudAutosave.stop();
         onContinue(result.save);
       }
     } catch (error) {
@@ -78,6 +84,7 @@ export function CloudSaveMenu({ source, onContinue, language }: {
     } finally { setBusy(false); }
   };
   const label = signed ? tr("Lưu đám mây", "Cloud save") : tr("Đăng nhập để lưu đám mây", "Sign in for cloud saves");
+  const manualBusy = busy || saveStatus === "saving";
   const statusText = busy ? tr("Đang kết nối…", "Connecting…") : status;
   const actionButton = "group flex min-h-11 w-full items-center gap-2.5 border-l-2 border-transparent px-3 py-2 text-left font-menu text-xs font-semibold uppercase leading-tight tracking-[0.05em] text-[#f3efe4] hover:border-[#7654d6] hover:bg-[#f3efe4] hover:text-[#15101f] focus-visible:border-[#7654d6] focus-visible:bg-[#f3efe4] focus-visible:text-[#15101f] focus-visible:outline-none disabled:cursor-wait disabled:opacity-50";
 
@@ -122,19 +129,24 @@ export function CloudSaveMenu({ source, onContinue, language }: {
           className="w-[min(18rem,50vw)] overflow-y-auto overscroll-contain border border-[#b9a5f5]/25 border-t-[#7654d6] bg-[#15101f]/95 p-1 shadow-[0_8px_30px_rgba(0,0,0,0.55)]"
           style={{ maxHeight: "min(22rem, calc(100dvh - 84px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)))" }}
         >
-          <button type="button" className={actionButton} disabled={busy} onClick={() => void run("upload")}>
+          <button type="button" className={actionButton} disabled={manualBusy} onClick={() => void run("upload")}>
             <CloudUpload size={15} className="shrink-0" aria-hidden="true" />{tr("Sao lưu", "Back up")}
           </button>
-          <button type="button" className={actionButton} disabled={busy} onClick={() => void run("continue")}>
+          <button type="button" className={actionButton} disabled={manualBusy} onClick={() => void run("continue")}>
             <Download size={15} className="shrink-0" aria-hidden="true" />{tr("Chơi tiếp từ đám mây", "Cloud continue")}
           </button>
           <div className="mx-3 my-1 h-px bg-gradient-to-r from-[#7654d6]/80 to-transparent" aria-hidden="true" />
-          <button type="button" className={actionButton} disabled={busy} onClick={() => void run("delete")}>
+          <button type="button" className={actionButton} disabled={manualBusy} onClick={() => void run("delete")}>
             <Trash2 size={15} className="shrink-0" aria-hidden="true" />{tr("Xóa bản cloud", "Delete cloud save")}
           </button>
-          <button type="button" className={actionButton} disabled={busy} onClick={() => endCloudSession(config)}>
+          <button type="button" className={actionButton} disabled={manualBusy} onClick={() => {
+            if (cloudAutosave.hasPending() && !window.confirm(tr("Đăng xuất và giữ mốc chưa đồng bộ trên máy này?", "Sign out and keep the unsynced checkpoint on this device?"))) return;
+            cloudAutosave.stop();
+            endCloudSession(config);
+          }}>
             <LogOut size={15} className="shrink-0" aria-hidden="true" />{tr("Đăng xuất", "Sign out")}
           </button>
+          <CloudAutosaveControls language={language} disabled={manualBusy} />
           {statusText && <p className="px-3 pt-1 pb-2 text-[11px] leading-snug text-[#ddd4f5]" role="status">{statusText}</p>}
         </div>
       )}

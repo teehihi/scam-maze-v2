@@ -24,6 +24,7 @@ import type { ChapterSession } from "../../../game/chapters/chapterSession";
 import type { SaveGameSource } from "../../../game/saves/saveGame";
 import { isPlacedPlayerPose } from "../../../game/saves/playerPlacement";
 import { SettingsModal } from "../../menu/SettingsModal";
+import { CloudAutosaveControls } from "../../menu/CloudAutosaveControls";
 import { PrologueHud, ProloguePauseMenu } from "../../prologue/PrologueHud";
 import type { Engine as RoomEngine, UIState as RoomUI } from "../../roomv2/game/engine";
 import type { StoryNpcRuntimeContext } from "../../../game/narrative/chapter1/storyCast";
@@ -455,6 +456,12 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
           onOpenSettings={() => setSettingsOpen(true)}
           onReturnToMenu={returnToMenu}
           note={null}
+          cloudControls={<CloudAutosaveControls language={settings.language}
+            checkpoint={() => {
+              if (!bridge.saveCheckpoint?.()) return;
+              const result = saveSource?.read();
+              return result?.status === "valid" ? result.save : undefined;
+            }} />}
         />
       )}
       <SettingsModal
