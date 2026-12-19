@@ -1,3 +1,4 @@
+import { surfaceBrand } from './campaignArtwork';
 import { Atelier, axis, brass, Finish, locate, nickel, paint, veneer, type Skin } from './atelier';
 import { type Joinery, terminal } from './casework';
 import { folded } from './clothing';
@@ -212,7 +213,7 @@ function rail(c: Joinery, i: Item, sen: boolean) {
   if (editorial) runfieldLabel(print,a,b,face,y+ht+.133,-.027,.625,.169);
   else if (c.s.id === marivekkaUnit)
     marivekkaLabel(print,a,b,face,y+ht+.133,-.027,.625,.169,marivekkaName,0xfff2da,1,1.03);
-  else print.sign(a, b, face, y + ht + 0.133, -0.027, 0.625, 0.169, c.s.name, 0xfff2da, 1, 1.03);
+  else print.sign(a, b, face, y + ht + 0.133, -0.027, 0.625, 0.169, surfaceBrand(c.s), 0xfff2da, 1, 1.03);
   a.shade(b, (start + end) * 0.5, y + 0.186, 0, end - start + 0.19, 0.716, 0.53);
 }
 function card(c: Joinery, b: Bay, x: number, h: number, v: number, width: number, sen: boolean) {
@@ -322,7 +323,7 @@ function runway(c: Joinery, i: Item, sen: boolean) {
     const v = inside ? .364 : .265;
     if (editorial) runfieldLabel(print,a,b,x,head,v,.746,.204,inside);
     else if (c.s.id === marivekkaUnit) marivekkaLabel(print,a,b,x,head,v,.746,.204,marivekkaName,0xffeac4,1,1.19,inside);
-    else print.sign(a,b,x,head,v,.746,.204,c.s.name,0xffeac4,1,1.19,inside);
+    else print.sign(a,b,x,head,v,.746,.204,surfaceBrand(c.s),0xffeac4,1,1.19,inside);
   }
   a.halo(b, 0, head - 0.192, 0.282, w * 0.736, 0.393, 0xffc899, 0.121);
 }
@@ -498,7 +499,7 @@ export function departmentRail(c: Joinery, i: Item) {
   const u = -facing * (w / 2 - 0.176);
   a.block(b, u, y + h + 0.148, 0, 0.024, 0.326, 0.017, trim);
   a.block(b, u, y + h + 0.248, 0, 0.329, 0.231, 0.041, dye);
-  c.mill.print.sign(a, b, u, y + h + 0.252, -0.025, 0.279, 0.118, s.name, 0xfdf5e6, 3, 1.048);
+  c.mill.print.sign(a, b, u, y + h + 0.252, -0.025, 0.279, 0.118, surfaceBrand(s), 0xfdf5e6, 3, 1.048);
 }
 
 export function apparel(c: Joinery, i: Item) {
@@ -552,7 +553,7 @@ export function apparelFront(a: Atelier, d: Deck, s: Space, print: PrintRoom, fi
     a.block(side, 0, head + 0.026, 0, 1.61, 0.343, 0.081, colour);
     if (editorial) runfieldLabel(print,a,side,0,head+.026,-.045,1.433,.26);
     else if (s.id === marivekkaUnit) marivekkaLabel(print,a,side,0,head+.026,-.045,1.433,.26,marivekkaName,0xffecd6,1,1.24);
-    else print.sign(a, side, 0, head + 0.026, -0.045, 1.433, 0.26, s.name, 0xffecd6, 1, 1.24);
+    else print.sign(a, side, 0, head + 0.026, -0.045, 1.433, 0.26, surfaceBrand(s), 0xffecd6, 1, 1.24);
     a.block(side, 0, head - 0.154, 0, 1.591, 0.018, 0.054, milk);
   }
 }

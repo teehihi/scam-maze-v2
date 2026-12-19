@@ -1,3 +1,7 @@
+import { restoreLegacyNpcIrises } from "../../testbus/openworld/simulation/legacyNpcIris";
+import { guestPreview, previewSeed } from './guestPreview';
+import { guestStroll } from './guestStroll';
+import { browseSeconds, pivotSeconds, shopperGait } from './shopperGait';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -8,6 +12,9 @@ import { GALLERY_LAYER, locate, type Studio } from './atelier';
 import { galleryPlaces, type Place } from './galleryPeople';
 import { stoneRise } from './chairPlan';
 import { humanRig, standingPose } from './guestPose';
+import { createGogiMouth } from './gogiSpeech';
+import { createHauStride } from './hauStride';
+import { createHauNativePilot, type HauNativeDonor } from './hauNativeOral';
 import { lowlandsUnit } from './lowlands';
 import { facesVoid, floorPlan } from './fit';
 import { entryReturn } from './arcade';
@@ -17,10 +24,54 @@ import type { Deck } from './plan';
 export function diningPlaces(d: Deck): Place[] {
   if (d.label !== 'B2') return [];
   const places: Place[] = [
+    {
+      asset: 'npc-linmei',
+      stroll: { x: -25.67, z: 5, pace: 0.91, delay: 2.3, dwell: 5.2 },
+      role: 'browse',
+      x: -25.67,
+      z: 10.56,
+      yaw: -1.5,
+      height: 1.64,
+    },
+    {
+      asset: 'npc-alan',
+      stroll: { x: -21.1, z: 3, pace: 1.12, delay: 1, dwell: 3.7 },
+      role: 'browse',
+      x: -21.1,
+      z: -1.48,
+      yaw: 2.7,
+      height: 1.76,
+    },
     { asset: 'manvn', role: 'walk', x: -24.1, z: 9.8, yaw: Math.PI, height: 1.72 },
     { asset: 'banhmi-vendor', role: 'service', x: -19.22, z: -5.68, yaw: 0, height: 1.62 },
-    { asset: 'juno3', role: 'queue', x: -19.04, z: -2.76, yaw: Math.PI + 0.06, height: 1.65 },
-    { asset: 'rowan', role: 'queue', x: -20.01, z: -2.03, yaw: 2.62, height: 1.76 },
+    {
+      asset: 'juno3',
+      stroll: { x: -15.8, z: -2.76, pace: 1.08, delay: 4.4, dwell: 5 },
+      role: 'queue',
+      x: -19.04,
+      z: -2.76,
+      yaw: Math.PI + 0.06,
+      height: 1.65,
+    },
+    {
+      asset: 'rowan',
+      stroll: { x: -20.01, z: 0.85, pace: 1.01, delay: 3.1, dwell: 6.2 },
+      role: 'queue',
+      x: -20.01,
+      z: -2.03,
+      yaw: 2.62,
+      height: 1.76,
+    },
+    {
+      asset: 'visitor-loc',
+      role: 'queue',
+      shopping: true,
+      x: -22.4,
+      z: 6,
+      yaw: 1.45,
+      height: 1.81,
+      stroll: { x: -22.4, z: 1.7, pace: 1.16, delay: 1.7, dwell: 3.5 },
+    },
   ];
   const rooms = floorPlan(d).rooms;
   function seat(asset: string, id: number, side: number, column: number, height: number) {
@@ -157,7 +208,7 @@ function release(model: T.Group) {
   });
   disposeScene(model);
 }
-export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[], d: Deck, studio?: Studio) {
+export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[], d: Deck, studio?: Studio, hauOralDonor?: HauNativeDonor) {
   const root = new T.Group(),
     mixer = new T.AnimationMixer(model);
   const { role, x, z, yaw, height } = place;
@@ -169,10 +220,32 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
   model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
   const pose = role === 'seat' ? seatedPose(model, place) : null;
   const gesture = standingPose(model, place, studio);
+  const nativeMouth = role === 'gogi-runner' && place.asset === 'npc-gogi-runner' && hauOralDonor
+    ? createHauNativePilot(model, hauOralDonor) : undefined;
+  if (hauOralDonor && !nativeMouth) release(hauOralDonor.scene);
+  const runnerMouth = role === 'gogi-runner' ? nativeMouth ?? createGogiMouth(model) : undefined;
+  const hau = d.label === 'L5' && role === 'gogi-runner' && place.asset === 'npc-gogi-runner'
+    && place.staffCorner && place.staffStop
+    ? createHauStride(root, model, place, clips.find(c => c.name === 'idle')!) : undefined;
   const shadow = attachHumanGroundShadow(root, { sheltered: true, height: 0.031, width: 0.836, length: 0.65 });
+  const stroll = place.stroll && guestStroll(root, model, place, place.stroll);
   root.add(model);
+  if (place.asset === 'cashier-vy') {
+    // This small counter only appears with the isolated staff preview.
+    const box = (size: [number, number, number], y: number, z: number, color: number) => {
+      const part = new T.Mesh(new T.BoxGeometry(...size), new T.MeshStandardMaterial({ color }));
+      part.position.set(y > 0.95 ? -0.18 : 0, y, z);
+      root.add(part);
+      return part;
+    };
+    box([1.06, 0.86, 0.42], 0.43, 0.55, 0x643b31);
+    box([1.12, 0.06, 0.47], 0.89, 0.55, 0x262127);
+    box([0.12, 0.14, 0.08], 0.99, 0.54, 0x302e32);
+    box([0.39, 0.24, 0.04], 1.11, 0.53, 0x212027).rotation.x = 0.32;
+    box([0.35, 0.20, 0.01], 1.12, 0.503, 0x6da59e).rotation.x = 0.32;
+  }
   root.position.set(x, d.y, z);
-  root.rotation.y = yaw;
+  root.rotation.y = hau?.state.yaw ?? yaw;
   root.traverse((o) => {
     o.layers.enable(GALLERY_LAYER);
     if (o instanceof T.SkinnedMesh) {
@@ -181,18 +254,23 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
       o.boundingSphere = new T.Sphere(o.worldToLocal(p), 1.21 / o.getWorldScale(new T.Vector3()).x);
     }
   });
-  let current: T.AnimationAction | undefined,
-    time = 0;
-  function play(name: string) {
+  const staff = role === 'gogi-host' || role === 'gogi-server' || role === 'gogi-runner';
+  const shoes:T.SkinnedMesh[]=[];
+  if(staff && !hau)model.traverse(o=>{if(o instanceof T.SkinnedMesh&&[o.name,o.parent?.name??''].some(n=>/^Asset_shoes/.test(n)))shoes.push(o);});
+  const shoeBounds=new T.Box3(),shoeVertex=new T.Vector3(),baseY=model.position.y;
+  let current: T.AnimationAction | undefined,time=0,blendFloor=0;
+  function play(name: string, speed = 1) {
     const clip = clips.find((c) => c.name.toLowerCase() === name);
     if (!clip) return;
     const action = mixer.clipAction(clip);
-    if (current === action) return;
-    if (current) current.fadeOut(0.25);
-    action
-      .reset()
-      .fadeIn(current ? 0.25 : 0)
-      .play();
+    if (current === action) { action.setEffectiveTimeScale(speed);return; }
+    if (current) {current.fadeOut(0.25);if(staff)blendFloor=.26;}
+    action.reset().setEffectiveTimeScale(speed);
+    if (name === 'welcome' || name === 'pointtable') {
+      action.setLoop(T.LoopOnce,1);
+      action.clampWhenFinished=true;
+    }
+    action.fadeIn(current ? 0.25 : 0).play();
     current = action;
   }
   const service = [
@@ -204,40 +282,168 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     'thankcustomer',
   ];
   const end = place.endZ ?? -4.5;
+  const gait = place.asset === 'aunt-lan' ? shopperGait(model, scale, Math.abs(end - z)) : undefined;
+  const pair = d.label === 'L1' && role === 'walk' && ['juno3', 'manvn'].includes(place.asset);
+  const pace = gait ? 0.97 : pair ? 0.94 : 1.19;
+  let speed = gait ? 0 : pace;
   let destination = end,
     wait = 0;
+  let atEnd = false, staffWait = role === 'gogi-host' ? 2.75 : 1.2;
+  let greeting = 0, welcomeAgain = 0, guestWasNear = false;
+
+  const gazeTarget=new T.Vector3(), gazeLocal=new T.Vector3();
+  const gazeHead=nativeMouth?.skin.skeleton.bones.find(b=>b.name==='head');
+  const easeYaw = (target:number,dt:number) => {
+    const delta=target-root.rotation.y;
+    const shortest=Math.atan2(Math.sin(delta),Math.cos(delta));
+    root.rotation.y+=T.MathUtils.clamp(shortest,-dt*5.1,dt*5.1);
+  };
+  function staffTick(dt:number,px:number,pz:number) {
+    const vx=px-root.position.x,vz=pz-root.position.z;
+    const look=Math.atan2(vx,vz), relative=look-yaw;
+    const near=role==='gogi-host' && vx*vx+vz*vz<3.15**2 && Math.cos(relative)>.42;
+    welcomeAgain=Math.max(0,welcomeAgain-dt);
+    if (near&&!guestWasNear&&welcomeAgain===0) {
+      greeting=1.28;welcomeAgain=7.4;
+      // Finish the turn before taking the next staff-only crossing.
+      staffWait=Math.max(staffWait,2.4);
+    }
+    guestWasNear=near;
+    if (greeting>0) {
+      greeting=Math.max(0,greeting-dt);
+      easeYaw(yaw+T.MathUtils.clamp(Math.atan2(Math.sin(relative),Math.cos(relative)),-.46,.46),dt);
+      play('welcome');return;
+    }
+    staffWait=Math.max(0,staffWait-dt);
+    if (staffWait>0 || !place.staffStop) {
+      easeYaw(yaw,dt);play('idle');return;
+    }
+    const target=atEnd ? [x,z] : place.staffStop;
+    const dx=target[0]-root.position.x,dz=target[1]-root.position.z;
+    const length=Math.hypot(dx,dz);
+    if(length<.002){
+      atEnd=!atEnd;staffWait=role==='gogi-host'?4.8:2.2;
+      play('idle');return;
+    }
+    const angle=Math.atan2(dx,dz);
+    easeYaw(angle,dt);
+    if (Math.cos(angle-root.rotation.y)<.91) {play('idle');return;}
+    const speed=role==='gogi-host'?.84:.98;
+    const step=Math.min(length,dt*speed);
+    const nextX=root.position.x+step*dx/length,nextZ=root.position.z+step*dz/length;
+    if (Math.hypot(px-nextX,pz-nextZ)<.71 && vx*dx+vz*dz>0) {play('idle');return;}
+    root.position.x=nextX;root.position.z=nextZ;
+    play('walk',speed/(1.359*height/1.7));
+  }
   function tick(dt: number, px: number, pz: number, walls: Bay[]) {
     const dist = Math.hypot(root.position.x - px, root.position.z - pz);
     root.visible = dist < 22 && (role === 'walk' || !screened(walls, px, pz, root.position.x, root.position.z));
 
-    if (!root.visible) return;
+    if (!root.visible && !stroll) {
+      if (hau) hau.state.customer = false;
+      runnerMouth?.tick(0,false,dt);
+      nativeMouth?.gaze(0,0,dt);
+      return;
+    }
     time += dt;
-    if (role === 'walk') {
-      const dz = destination - root.position.z,
-        step = Math.sign(dz) * Math.min(Math.abs(dz), dt * 1.19);
+    if (hau) {
+      hau.restore();
+      const step = hau.tick(dt, px, pz);
+      root.position.set(step.x, d.y, step.z);
+      root.rotation.y = step.yaw;
+      if (step.clip === 'walk') {
+        // Footfalls drive the whole stride instead of crossfading through
+        // the in-place walk clip, whose feet travel at a fixed speed.
+        if (current) {
+          mixer.stopAllAction();
+          current = undefined;
+        }
+      } else play(step.clip);
+    } else if (staff) staffTick(dt,px,pz);
+    else if (stroll) {
+      const speed = stroll.tick(dt, px, pz, time);
+      if (stroll.clipSpeed) {
+        play(speed ? 'walk' : 'idle');
+        if (speed && current) current.timeScale = speed / stroll.clipSpeed;
+      }
+    } else if (role === 'walk') {
+      const dz = destination - root.position.z;
+      if (gait) speed = Math.min(pace, speed + dt * 3.2, Math.sqrt(6.4 * Math.abs(dz)));
+      const step = Math.sign(dz) * Math.min(Math.abs(dz), dt * speed);
       const clear =
         Math.hypot(x - px, root.position.z + step - pz) > 0.86 ||
         (Math.abs(dz) > 0.001 && dz * (pz - root.position.z) < 0);
       if (Math.abs(dz) < 0.001) {
+        if (gait) root.position.z = destination;
         destination = destination === end ? z : end;
-        wait = 1.45;
+        wait = gait ? browseSeconds : 1.45;
       }
       wait = Math.max(0, wait - dt);
       const moving = clear && wait === 0 && Math.abs(dz) > 0.001;
       if (moving) root.position.z += step;
-      else if (wait > 0)
+      else if (gait && wait > 0) {
+        // Turn to the display, browse, then face back down the aisle.
+        const turn = T.MathUtils.smoothstep(browseSeconds - wait, 0, pivotSeconds) +
+          (1 - T.MathUtils.smoothstep(wait, 0, pivotSeconds));
+        root.rotation.y = (destination === end ? turn : 2 - turn) * Math.PI / 2;
+      } else if (wait > 0)
         root.rotation.y =
           (destination === end ? 1 : 0) * Math.PI +
           (destination === end ? -1 : 1) * Math.PI * T.MathUtils.smoothstep(wait, 0, 1.35);
-      play(moving ? 'walk' : 'idle');
+      if (gait) {
+        if (!moving) speed = 0;
+        const origin = destination === end ? z : end;
+        gait(Math.abs(root.position.z - origin), wait, destination === end, time, moving, dt);
+      } else {
+        play(moving ? 'walk' : 'idle');
+        // Grounded foot speeds measured on the two L1 rigs at their display heights.
+        if (pair && moving && current) current.timeScale = pace / (place.asset === 'juno3' ? 1.34 : 0.53);
+      }
     } else if (role === 'service') play(service[Math.floor(time / 3.4) % service.length]);
     else if (role === 'queue') {
       play('idle');
-      root.rotation.y = yaw + 0.15 * Math.sin(time * 1.1 + x);
+      if (place.asset !== 'cashier-vy') root.rotation.y = yaw + 0.15 * Math.sin(time * 1.1 + x);
     }
+    const runnerService = hau?.state.service ?? 0;
+    const runnerHasCustomer = hau?.state.customer ?? false;
+    runnerMouth?.tick(runnerService,runnerHasCustomer,dt);
     pose?.(time);
     gesture?.tick(time, dt, px - x, pz - z);
     mixer.update(dt);
+    hau?.apply(dt);
+    if (nativeMouth && gazeHead) {
+      if (runnerHasCustomer && runnerService>0) {
+        const towardTable=runnerService<1.61 && place.staffTable;
+        // Estimate customer eye level at the service position; the table
+        // cue directs a short downward glance as the pointing clip starts.
+        gazeTarget.set(towardTable?towardTable[0]:px,d.y+(towardTable?1.15:1.61),towardTable?towardTable[1]:pz);
+        gazeLocal.copy(gazeTarget);
+        root.worldToLocal(gazeLocal);
+        const forward=Math.max(.45,gazeLocal.z);
+        nativeMouth.gaze(gazeLocal.z>0 ? gazeLocal.x/forward*2.8 : 0,
+          towardTable?-.65:T.MathUtils.clamp((gazeLocal.y-1.60)/forward*2,-.36,.36),dt);
+      } else nativeMouth.gaze(0,0,dt);
+    }
+    if(staff && !hau){
+      model.position.y=baseY;
+      // Clip height is baked offline. Only a short crossfade can lift both
+      // feet: ground the blended pose from the actual skinned shoe soles.
+      if(blendFloor>0&&shoes.length){
+        root.updateMatrixWorld(true);
+        let low=Infinity;
+        for(const shoe of shoes){
+          shoeBounds.makeEmpty();
+          const vertices=shoe.geometry.attributes.position.count;
+          for(let j=0;j<vertices;j+=2){
+            shoe.getVertexPosition(j,shoeVertex).applyMatrix4(shoe.matrixWorld);
+            shoeBounds.expandByPoint(shoeVertex);
+          }
+          low=Math.min(low,shoeBounds.min.y);
+        }
+        model.position.y+=T.MathUtils.clamp(d.y-low,-.073,.073);
+        blendFloor=Math.max(0,blendFloor-dt);
+      }
+    }
   }
   return {
     root,
@@ -246,6 +452,7 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     dispose() {
       root.removeFromParent();
       shadow.dispose();
+      hau?.dispose();
       gesture?.dispose();
       mixer.stopAllAction();
       mixer.uncacheRoot(model);
@@ -255,7 +462,11 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
 }
 export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
   const walls = diningWalls(d);
-  const pending = d.label === 'B2' ? diningPlaces(d) : galleryPlaces(d),
+  const places = d.label === 'B2' ? diningPlaces(d) : galleryPlaces(d);
+  const preview = guestPreview(d.label, places,
+    typeof location === 'undefined' ? undefined : previewSeed(new URLSearchParams(location.search)));
+  const retiring = new Set<Place>();
+  const pending = preview?.pending ?? places,
     people: ReturnType<typeof bindGuest>[] = [];
   const group = new T.Group();
   group.name = 'Visitors ' + d.label;
@@ -271,14 +482,30 @@ export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
     dead = false;
   async function load(p: Place, compact: boolean) {
     loading++;
-    let scene: T.Group | undefined;
+    let scene: T.Group | undefined, hauDonor: HauNativeDonor | undefined;
     try {
       const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-      if (compact) loader.register(fleetTextureLOD);
+      // That shared 512 px budget makes the photographed face and name tag
+      // unreadable at conversation distance. Preserve this one 2K atlas.
+      if (compact && p.role !== 'gogi-runner') loader.register(fleetTextureLOD);
       const gltf = await loader.loadAsync('/assets/testbus/ow/models/' + p.asset + '.optimized.glb');
       scene = gltf.scene;
       if (dead) return;
-      const actor = bindGuest(p, scene, gltf.animations, d, studio);
+      if (p.role === 'gogi-runner') scene.traverse((o) => {
+        if (o instanceof T.Mesh && o.material instanceof T.MeshStandardMaterial && o.material.map)
+          o.material.map.anisotropy = 4;
+      });
+      restoreLegacyNpcIrises(scene);
+      // Hậu is the only gallery actor using the fitted oral rig.
+      // If its separate asset fails to load, retain the existing mouth path.
+      if (p.role === 'gogi-runner' && p.asset === 'npc-gogi-runner') {
+        hauDonor = await loader.loadAsync('/assets/testbus/ow/models/npc-gogi-hau-oral.glb').catch(() => undefined);
+        if (dead) {
+          if (hauDonor) release(hauDonor.scene);
+          return;
+        }
+      }
+      const actor = bindGuest(p, scene, gltf.animations, d, studio, hauDonor);
       actor.root.visible = false;
       group.add(actor.root);
       people.push(actor);
@@ -291,16 +518,33 @@ export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
     }
   }
   return {
-    update(dt: number, x: number, z: number, active: boolean, compact: boolean) {
+    previewFrame(camera: T.PerspectiveCamera) {
+      if (!preview || !group.visible) return;
+      preview.frame(camera);
+      for (const { place, root } of people) {
+        if (preview.slots.has(place)) preview.gate(place, root, retiring.has(place));
+      }
+    },
+    update(dt: number, x: number, z: number, active: boolean, compact: boolean, hour = 13) {
       group.visible = active;
       if (!active) return;
+      const shoppingHours = hour >= 9 && hour < 22;
       // Give first load to the closest visible guests. The outer ring keeps
       // actors warm across a camera turn but releases distant cafe tables.
       for (let j = people.length - 1; j >= 0; j--) {
         const { place, root } = people[j];
-        if (Math.hypot(x - root.position.x, z - root.position.z) > 33) {
+        if ((place.shopping && !shoppingHours) || Math.hypot(x - root.position.x, z - root.position.z) > 33) {
+          const slot = preview?.slots.get(place);
+          if (slot?.active) {
+            retiring.add(place);
+            continue;
+          }
+          retiring.delete(place);
+          if (slot) slot.remaining = slot.delay;
           pending.push(place);
           people.splice(j, 1)[0].dispose();
+        } else {
+          retiring.delete(place);
         }
       }
       if (loading < 2 && typeof WebGL2RenderingContext !== 'undefined') {
@@ -309,16 +553,25 @@ export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
         for (let j = 0; j < pending.length; j++) {
           const p = pending[j],
             gap = Math.hypot(p.x - x, p.z - z);
-          if (gap >= distance || screened(walls, x, z, p.x, p.z)) continue;
+          if ((p.shopping && !shoppingHours) || gap >= distance || screened(walls, x, z, p.x, p.z)) continue;
           best = j;
           distance = gap;
         }
         if (best >= 0) void load(pending.splice(best, 1)[0], compact);
       }
       for (const actor of people) {
+        const slot = preview?.slots.get(actor.place);
+        if (slot) {
+          slot.remaining -= dt;
+          if (!slot.active) {
+            if (Math.hypot(actor.place.x - x, actor.place.z - z) < 2) slot.remaining = slot.delay;
+            continue;
+          }
+        }
         if (!actor.root.visible && Math.hypot(actor.root.position.x - x, actor.root.position.z - z) < 0.68)
           continue;
         actor.tick(Math.min(dt, 0.1), x, z, walls);
+        if (slot) actor.root.visible = true;
       }
     },
     count() {

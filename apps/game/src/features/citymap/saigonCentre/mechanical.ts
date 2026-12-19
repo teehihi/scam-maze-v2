@@ -1,9 +1,12 @@
+import { mallCampaign } from './campaignArtwork';
 import * as T from 'three';
 import { Atelier, axis, black, brass, Finish, glass, light, locate, nickel, paint, place, steel, yawOf, type Skin } from './atelier';
 import { panel, point, side } from './geometry';
 import type { CentreMotion } from './motion';
-import { LIFTS, BANK_HALF, CAB_DEPTH, COMB, LANE, LEVELS, LINE_SPEED, nearestDeck, type Deck, type Flight } from './plan';
+import { LIFTS, BANK_HALF, CAB_DEPTH, COMB, GROUND, LANE, LEVELS, LINE_SPEED, nearestDeck, type Deck, type Flight } from './plan';
 import { liftIndex } from './concourse';
+import { landing, returnWheel, sidePanel, stepEdges, undercarriage } from './l1/escalators';
+import { liftLobby } from './l1/lifts';
 import { balustrade } from './structure';
 import type { Mill } from './studio';
 
@@ -25,7 +28,10 @@ export function truss(a:Atelier,f:Flight,mill:Mill) {
   };
   incline(0,-.496,2*BANK_HALF,.571,skirting);
   incline(0,-.804,2*BANK_HALF-.28,.068,clean);
-  const frosted=glass(0x93afb3,.46);
+  const frosted=deck===GROUND
+    ? paint(0x94b6b4,Finish.railGlass,.139,.08,.253)
+    : glass(0x93afb3,.46);
+  if(deck===GROUND)undercarriage(a,f);
   for(const s of [-1,1]) {
     const v=s*LANE;
     incline(v,-.217,1.25,.19,0x333439);
@@ -52,14 +58,19 @@ export function truss(a:Atelier,f:Flight,mill:Mill) {
           }
         }
       }
+      if(deck===GROUND)sidePanel(a,f,s,sign,z);
       // Rounded return with a glass cheek and a black running surface.
       for(const end of [-1,1]) {
         const pos=end<0?0:length;
-        const arc=(j:number)=>at(pos+end*.431*Math.sin(j*Math.PI/12),.63+.443*Math.cos(j*Math.PI/12),z);
-        const centre=at(pos,.63,z);
-        for(let j=0;j<12;j++){
-          a.tube(arc(j),arc(j+1),.05,0x222124,6,.05,false);
-          a.quad(centre,arc(j),arc(j+1),centre,frosted);
+        const l1=(end<0?deck.y:deck.nextY)===GROUND.y;
+        if(l1)returnWheel(a,f,end,z,frosted);
+        else {
+          const arc=(j:number)=>at(pos+end*.431*Math.sin(j*Math.PI/12),.63+.443*Math.cos(j*Math.PI/12),z);
+          const centre=at(pos,.63,z);
+          for(let j=0;j<12;j++){
+            a.tube(arc(j),arc(j+1),.05,0x222124,6,.05,false);
+            a.quad(centre,arc(j),arc(j+1),centre,frosted);
+          }
         }
         const [u,h]=f.at(pos);
         a.block(bank,u+end*.16,h+.087,z,.55,.17,.166,black);
@@ -71,7 +82,8 @@ export function truss(a:Atelier,f:Flight,mill:Mill) {
       const y=end<0?deck.y:deck.nextY;
       a.block(bank,end*(half-.082),y-.015,v,.59,.064,1.205,clean);
       a.block(bank,end*(half-.34),y+.024,v,.061,.019,1.145,yellow);
-      a.rug(bank,end*(half+.64),y+.011,v,.88,1.698,paint(0x484441,Finish.carpet,.87));
+      if(y===GROUND.y)landing(a,f,end,s,end===s);
+      else a.rug(bank,end*(half+.64),y+.011,v,.88,1.698,paint(0x484441,Finish.carpet,.87));
       // Direction marks are on the original rubber mats. In the bank
       // frame the negative lane goes up and the positive lane goes down.
       const enter=end===s;
@@ -125,7 +137,7 @@ export function truss(a:Atelier,f:Flight,mill:Mill) {
     }
     const b=side(point(bank,-half-.09,BANK_HALF+.055),point(bank,-half-.09,BANK_HALF-.095));
     a.block(b,0,deck.y+1.78,0,.58,3.56,.177,black);
-    mill.print.poster(a,b,0,deck.y+2.3,-.093,.513,1.217,deck.index,true,true);
+    mill.print.poster(a,b,0,deck.y+2.3,-.093,.513,1.217,deck.index,true,true,mallCampaign);
   }
 }
 
@@ -135,6 +147,7 @@ export function movingStairs(parent:T.Object3D,mill:Mill,f:Flight) {
   const a=new Atelier(),count=Math.ceil(f.length/.401),pitch=f.length/count;
   const metal=paint(0x494947,Finish.tread,.57,.48);
   a.box(0,-.115,0,pitch+.012,.219,1.134,metal);
+  if(f.deck===GROUND)stepEdges(a,pitch);
   a.rug(axis(0,0),-pitch/2+.014,.001,0,.027,1.125,yellow);
   for(const s of [-1,1])a.rug(axis(0,0),0,.001,s*.546,pitch,.031,yellow);
   // Carry the flush safety strip around the leading edge. At eye
@@ -176,7 +189,8 @@ export function shaft(a:Atelier,deck:Deck,car:Car,mill:Mill) {
   a.block(b,0,y+2.963,-.037,.656,.282,.107,black);
   a.block(b,0,y-.026,.12,2.131,.052,.43,nickel);
   a.block(b,1.493,y+1.144,-.038,.288,.765,.103,black);
-  for(const s of [-1,1])a.block(b,1.49,y+1.15+s*.108,-.111,.135,.123,.059,s>0?led:brass);
+  if(deck===GROUND)liftLobby(a,b);
+  else for(const s of [-1,1])a.block(b,1.49,y+1.15+s*.108,-.111,.135,.123,.059,s>0?led:brass);
   mill.print.sign(a,b,0,y+3.42,-.047,1.32,.27,(LIFTS.indexOf(b)===0?'A':'B')+'  /  LIFT',0x372f2a,0,.22);
   liftIndex(a,b,deck,mill);
 }

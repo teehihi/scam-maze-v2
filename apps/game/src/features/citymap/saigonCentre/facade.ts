@@ -1,3 +1,4 @@
+import { mallCampaign, surfaceBrand } from './campaignArtwork';
 import { leLoiBeautySign } from './tenantIdentity';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -100,7 +101,7 @@ function streetPier(a:Atelier,b:Bay,mill:Mill,start:number,end:number){
   if(span<1.32)return;
   const w=Math.min(1.35,span-.37);
   a.block(b,u,y,.066,w+.093,3.41,.033,brass);
-  mill.print.poster(a,b,u,y,.043,w,3.32,span>3?5:6);
+  mill.print.poster(a,b,u,y,.043,w,3.32,span>3?5:6,false,false,mallCampaign);
 }
 
 export function pedestal(a:Atelier,mill:Mill){
@@ -132,12 +133,11 @@ export function pedestal(a:Atelier,mill:Mill){
               mill.print.suppliedSign(s.id,a,p,u,g+4.88,-.105,.72);
             } else {
               const width = Math.min(6.64,s.width*.81);
-              const renamed = s.id==='L1-01' || s.id==='L1-02' || s.id==='L1-03' || s.id==='L1-04';
               const mountedArt = (s.id==='L1-01' || s.id==='L1-02' || s.id==='L1-04')
                 && mill.print.suppliedSign(s.id,a,p,u,g+4.88,-.105,Math.min(.72,width/3));
               // The approved L1-03 black counter mark has insufficient contrast on the dark street fascia.
               if (!mountedArt)
-                mill.print.sign(a,p,u,g+4.88,-.105,width,.87,renamed ? s.displayName ?? s.name : s.name,0xfff3d3,1,1.24);
+                mill.print.sign(a,p,u,g+4.88,-.105,width,.87,surfaceBrand(s),0xfff3d3,1,1.24);
             }
             for(const k of [-1,1]){
               const x=u+k*(s.width*.5-.053);
@@ -151,8 +151,7 @@ export function pedestal(a:Atelier,mill:Mill){
         const n=Math.max(1,Math.floor(p.width/11.9));
         for(let j=0;j<n;j++){
           const w=p.width/n,u=-p.width/2+(j+.5)*w;
-          const brands=['HELIA','MAISON HÀ','TRESSÉ','ĐAN','KIRI','ORBITE','LOREN','SORAE'];
-          if(w>4)mill.print.sign(a,p,u,g+4.88,-.105,Math.min(5.2,w*.72),.74,brands[(i+j*3)%brands.length],0xfff7e6,j%2,1.19);
+          // Unregistered wall segments are not storefront leases. Keep their fascia unbranded.
           const x=u-w*.5;
           a.block(p,x,g+2.9,-.072,.42,5.82,.38,black);
           a.block(p,x+.15,g+2.9,-.28,.024,5.68,.03,light(0xffedca,1));

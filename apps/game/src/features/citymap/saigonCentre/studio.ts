@@ -6,6 +6,11 @@ import { printDining } from './diningPrint';
 import { printTrack } from './trackPrint';
 import { gardenCrowns } from './terraceGarden';
 import { usesHallLightField } from './hallLighting';
+import { printGogi } from './gogiArt';
+import { checkoutPrint } from './gogiCheckoutPrint';
+import { gogiPropPrint } from './gogiServiceProps';
+import { gogiLightField } from './gogiLighting';
+import { gogiHouseUnit } from './gogiPlan';
 import { makePrintRoom } from './printRoom';
 import { ENTRANCES, GROUND, ORIGIN_X, ORIGIN_Z, type Deck } from './plan';
 import { point } from './geometry';
@@ -19,6 +24,11 @@ import solid from './finish.frag.glsl?raw';
 import flooring from './flooring.glsl?raw';
 import clear from './glass.frag.glsl?raw';
 import shadow from './shade.frag.glsl?raw';
+import gogiCutleryNormal from './art/gogi-cutlery-normal.png';
+import gogiCutlerySurface from './art/gogi-cutlery-surface.png';
+import diningColour from './art/gogi-dining-color.png';
+import diningNormal from './art/gogi-dining-normal.png';
+import diningSurface from './art/gogi-dining-surface.png';
 
 /** Periodic mineral height, grain derivatives and aggregate in one RGBA tile. */
 function makeGrain(){
@@ -62,6 +72,12 @@ export function makeStudio(){
   const folio=campaignLibrary(printFolio,'Saigon Centre • L4 book jackets and drinks');
   const sport=campaignLibrary(printTrack,'Saigon Centre • L3 track launch');
   const dining=campaignLibrary(printDining,'Saigon Centre • L5 menus and dish cards');
+  const till={value:null as T.CanvasTexture|null};
+  const grillArt=campaignLibrary(c=>{
+    printGogi(c);
+    till.value=checkoutPrint(c.canvas);
+    return ()=>{till.value?.dispose();till.value=null;};
+  },'Saigon Centre • L5-11 menu and ingredients');
   const common={
     uNoise:{value:grain},uType:{value:print.sheet},uTenantArtwork:print.tenantArtwork,uOrigin:{value:new T.Vector3(ORIGIN_X,0,ORIGIN_Z)},
     uSun:{value:new T.Vector3(-.5,.79,.21)},uCloud:{value:0},uNight:{value:0},uTime:{value:0},uRain:{value:0},
@@ -86,6 +102,35 @@ export function makeStudio(){
     street.uStreetPlanes.value.copy(probe.planes);
   }
   const materials:T.ShaderMaterial[]=[];
+  let grillLights: T.DataTexture | undefined;
+  let propLabels: T.CanvasTexture | undefined;
+  let cutlery: readonly [T.Texture, T.Texture] | undefined, cutleryLoads = 0;
+  const cutleryReady = {value: 0};
+  function loadCutlery() {
+    if (cutlery) return cutlery;
+    const loader = new T.TextureLoader();
+    const load = (url:string, name:string) => {
+      const tex = loader.load(url, () => { if (++cutleryLoads === 2) cutleryReady.value = 1; });
+      tex.name=name;
+      tex.colorSpace=T.NoColorSpace;
+      tex.wrapS=T.RepeatWrapping; tex.wrapT=T.RepeatWrapping;
+      tex.anisotropy=4;
+      return tex;
+    };
+    return cutlery=[load(gogiCutleryNormal,'GoGi brushed steel · normal'),load(gogiCutlerySurface,'GoGi brushed steel · roughness and colour')];
+  }
+  let furniture: readonly [T.Texture,T.Texture,T.Texture] | undefined, furnitureLoads=0;
+  const furnitureReady={value:0};
+  function loadFurniture() {
+    if(furniture)return furniture;
+    const loader=new T.TextureLoader();
+    const load=(url:string,name:string)=>{
+      const t=loader.load(url,()=>{if(++furnitureLoads===3)furnitureReady.value=1;});
+      t.name=name;t.colorSpace=T.NoColorSpace;t.anisotropy=4;
+      return t;
+    };
+    return furniture=[load(diningColour,'GoGi dining colour'),load(diningNormal,'GoGi dining normals'),load(diningSurface,'GoGi dining roughness and AO')];
+  }
   function studio(deck:Deck,exterior=false):Studio {
     const gallery=usesHallLightField(deck);
     const local:Record<string,T.IUniform>=gallery?{
@@ -94,7 +139,23 @@ export function makeStudio(){
       uReflect:{value:0},uReflectY:{value:deck.y},
     }:{};
     if(!exterior && deck.label==='L5'){
-      const wave=programme(deck).find(s=>s.id===waveUnit)!;
+      const units = programme(deck);
+      const grill = units.find(s => s.id === gogiHouseUnit)!;
+      local.uGoGiArt = grillArt.sampler;
+      local.uGoGiTill = till;
+      local.uGoGiProps = { value: propLabels ??= gogiPropPrint() };
+      const [normal,surface]=loadCutlery();
+      local.uGoGiCutleryNormal={value:normal};
+      local.uGoGiCutlerySurface={value:surface};
+      local.uGoGiCutleryReady=cutleryReady;
+      const [colour,detail,traits]=loadFurniture();
+      local.uGoGiFurnitureColour={value:colour};
+      local.uGoGiFurnitureNormal={value:detail};
+      local.uGoGiFurnitureSurface={value:traits};
+      local.uGoGiFurnitureReady=furnitureReady;
+      local.uGoGiLayout = { value: new T.Vector4(grill.front.x, grill.front.z, grill.width, grill.depth) };
+      local.uGoGiField = { value: grillLights ??= gogiLightField(grill) };
+      const wave=units.find(s=>s.id===waveUnit)!;
       const [x,z]=point(wave.front,0,wave.depth-barInset);
       local.uBarFrame={value:new T.Vector4(x,z,wave.front.dx,wave.front.dz)};
       local.uBarShape={value:new T.Vector4(...barShape)};
@@ -113,7 +174,7 @@ export function makeStudio(){
         uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...common,...local,
           ...(exterior ? {...street,uCrowns:{value:gardenCrowns}} : {}),
           uFloor:{value:new T.Vector2(deck.y,deck.soffit)},uExterior:{value:exterior?1:0}},
-        defines:exterior?{SC_GROUND:1,SC_CROWNS:gardenCrowns.length/4}:deck===GROUND?{SC_GROUND:1}:deck.label==='L5'?{SC_GALLERY:1,SC_DINING:1}:
+        defines:exterior?{SC_GROUND:1,SC_CROWNS:gardenCrowns.length/4}:deck===GROUND?{SC_GROUND:1,SC_L1:1}:deck.label==='L5'?{SC_GALLERY:1,SC_DINING:1}:
           deck.label==='L4'?{SC_GALLERY:1,SC_WEST_HALL:1}:gallery?{SC_GALLERY:1}:{},
         vertexShader,fragmentShader:lighting+'\n'+(exterior?streetShader+'\n':'')+body,
         side:T.DoubleSide,transparent,depthWrite:!transparent,fog:true,
@@ -139,11 +200,16 @@ export function makeStudio(){
     if(sun&&sun.lengthSq()>.001)common.uSun.value.copy(sun).normalize();
   }
   function dispose(){
+    grillLights?.dispose();
+    propLabels?.dispose();propLabels=undefined;
+    cutlery?.forEach(tex=>tex.dispose());
+    furniture?.forEach(tex=>tex.dispose());
+    grillArt.dispose();
     street.uStreet.value?.dispose();street.uStreet.value=null;
     print.dispose();grain.dispose();campaigns.dispose();folio.dispose();sport.dispose();dining.dispose();
     for(const m of materials)m.dispose();
     materials.length=0;decks.clear();
   }
-  return {print,campaigns,folio,sport,dining,exterior,floor,common,prepareStreet,update,dispose};
+  return {print,campaigns,folio,sport,dining,grillArt,exterior,floor,common,prepareStreet,update,dispose};
 }
 export type Mill=ReturnType<typeof makeStudio>;

@@ -1,4 +1,7 @@
+import { gogiHouseUnit } from './gogiPlan';
+import { gogiSeats } from './gogiSeats';
 import { dinerChair } from './chairPlan';
+import { gogiService } from './gogiService';
 import { sorinTableCloth, sorinUnit } from './sushiSorin';
 import { asanomoriCover, asanomoriGlobe, asanomoriUnit } from './asanomori';
 import { boteyoriCloth, boteyoriPendant, boteyoriTableTop, boteyoriUnit, boteyoriWood } from './boteyori';
@@ -203,6 +206,8 @@ function table(c: Joinery, i: Item) {
     0.32,
   );
   a.block(b, 0, top - 0.083, 0, 1.283, 0.045, 0.712, asanomori || boteyori || tamonari ? st.cabinetry : walnut);
+  // Upholstered perimeter benches face loose chairs; centre rows keep the
+  // original tables and clear aisle. All seats retain their existing envelope.
   if (booth) c.put(tamonari ? 'TAMONARI UDON moss booth' : boteyori ? 'BOTEYORI timber booth' : 'L5 booth ' + tone, (a) => wallSeat(a,tone,cover,wood), b, 0, floor, 0.709);
   for (const k of [-1, 1]) {
     for (const m of [-1, 1]) {
@@ -252,6 +257,8 @@ function table(c: Joinery, i: Item) {
   else lantern(a, b, y + diningCeiling, 1.103 + 0.051 * (n % 3), grill);
 }
 export function diningRoom(c: Joinery, r: Room, i: Item) {
+  if (c.s.id === gogiHouseUnit)
+    return i.kind === 'booth' || i.kind === 'table' ? gogiSeats(c, i, diningCeiling) : gogiService(c, i);
   switch (i.kind) {
     case 'kitchen':
       return cookLine(c, i);

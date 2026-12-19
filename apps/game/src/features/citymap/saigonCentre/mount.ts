@@ -190,7 +190,7 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false,street?:Street
     while(!near)buildStep();
     populate(nearestDeck(p.y??GROUND.y));
   }
-  function update(dt:number,camera:T.Vector3,night:number,rain:number,cloud:number,sun:T.Vector3,wetness=rain){
+  function update(dt:number,camera:T.Vector3,night:number,rain:number,cloud:number,sun:T.Vector3,wetness=rain,hour=13){
     if(dead)return;
     const wx=camera.x,wz=camera.z,dist=distance(wx,wz);
     last+=Math.min(.15,dt);
@@ -238,7 +238,7 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false,street?:Street
       else {
         p.detail.visible=hot||Math.abs(feet-LEVELS[j].y)<4.3;
         if(p.ribbon)p.ribbon.visible=!p.detail.visible;
-        p.retail?.update(dt,x,z,i===j,!inside,look.x,look.z,compact);
+        p.retail?.update(dt,x,z,i===j,!inside,look.x,look.z,compact,hour);
       }
     });
   }
@@ -251,6 +251,7 @@ export function mountSaigonCentre(parent:T.Object3D,compact=false,street?:Street
     const d=nearestDeck(camera.position.y-1.62);
     if(!includes(d.outline,x,z))return;
     if(onTerrace(d,x,z))return gardenView();
+    near.plates[d.index].retail?.previewFrame(camera);
     if(renderer)near.plates[d.index].lighting?.draw(renderer,camera);
     // Preserve the street at doors and the open garden. Street simulation
     // and streaming continue regardless of the temporary camera mask.

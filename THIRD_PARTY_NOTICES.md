@@ -112,3 +112,10 @@ author's permission.
 | **react / react-dom** | MIT License | UI component runtime |
 | **tailwindcss** | MIT License | Styling engine |
 | **vite** | MIT License | Build tool & local dev server |
+
+### GoGi Hậu oral rig
+
+- Original: [Mouth](https://sketchfab.com/3d-models/mouth-0c029ae733e94cf9ad1a486c7748fe42) by [Russian guy (@Russian_Guy2007)](https://sketchfab.com/Russian_Guy2007).
+- License: [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+- Modified for Hậu: textures resized and packaged as game GLB; the existing skeleton and clips are retained. Game-side fitting, articulator control, face deformation and silent service cues are SCAMMAZE changes.
+- Distributed asset: `apps/game/public/assets/testbus/ow/models/npc-gogi-hau-oral.glb`. The third-party model remains CC BY 4.0, not the repository's software license.

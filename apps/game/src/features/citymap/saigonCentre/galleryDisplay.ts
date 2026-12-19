@@ -1,3 +1,4 @@
+import { surfaceBrand } from './campaignArtwork';
 import { arcadeSpecialistMark,arcSpecialistProp } from './arcadeSpecialists';
 import { b1AtelierShoe, b1AtelierSign } from './b1FashionAteliers';
 import { nordveltLinen, nordveltMark, nordveltShoe, nordveltSlate, nordveltSteel, nordveltUnit, nordveltWood } from './nordvelt';
@@ -60,7 +61,7 @@ function shoeWindow(c: Joinery, i: Item) {
     else if(s.id==='B1-19'||s.id==='L3-42') arcadeSpecialistMark(c,s.id,b,0,high+.147,.185,r*1.367,.155);
     else if(hop) jellyHopMark(c.mill.print,a,b,0,high+.147,.185,r*1.367,.155);
     else if (nordvelt) nordveltMark(c.mill.print,a,b,0,high+.147,.185,r*1.367,.154);
-    else c.mill.print.sign(a, b, 0, high + 0.147, 0.185, r * 1.367, 0.154, s.name, 0xfff1bf, 3, 1.21);
+    else c.mill.print.sign(a, b, 0, high + 0.147, 0.185, r * 1.367, 0.154, surfaceBrand(s), 0xfff1bf, 3, 1.21);
     a.face(b, 0, y + 1.047, 0.289, r * 1.72, 1.134, mirror, undefined, true);
     for (let j = 0; j < 3; j++) {
       const z = -0.08,
@@ -138,7 +139,7 @@ function shoeBay(c: Joinery, i: Item) {
       else if(s.id==='B1-19'||s.id==='L3-42') arcadeSpecialistMark(c,s.id,b,u,y+2.321,.119,edge-.135,.185);
       else if(hop) jellyHopMark(c.mill.print,a,b,u,y+2.321,.119,edge-.135,.185);
       else if (nordvelt) nordveltMark(c.mill.print,a,b,u,y+2.321,.119,edge-.135,.185);
-      else c.mill.print.sign(a, b, u, y + 2.321, 0.119, edge - 0.135, 0.185, s.name, 0x2f2021, 1, 0.14);
+      else c.mill.print.sign(a, b, u, y + 2.321, 0.119, edge - 0.135, 0.185, surfaceBrand(s), 0x2f2021, 1, 0.14);
     }
     const levels = k === 0 ? 3 : 5;
     for (let l = 0; l < levels; l++) {

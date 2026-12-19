@@ -10,6 +10,7 @@ import { galleryDisplay } from './galleryDisplay';
 import type { Library } from './assemblies';
 import { b2Dining, b2FoodItem, bakeryReturn } from './b2Dining';
 import { starducksUnit } from './starducks';
+import { gogiHouseUnit } from './gogiPlan';
 import { diningRoom } from './diningRoom';
 import { mucOngTamItem, mucOngTamUnit } from './mucOngTam';
 import { niospiraItem, niospiraUnit } from './niospira';
@@ -103,6 +104,7 @@ export function galleryRibbon(a: Atelier, d: Deck, mill: Mill) {
 
 export type RetailStats = { buildMs: number; peakJobMs: number; built: number; dropped: number };
 export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Library, stats: RetailStats) {
+  const releaseGrillArt = d.label === 'L5' ? mill.grillArt.acquire() : undefined;
   const releasePrints =
     d.label === 'L5'
       ? mill.dining.acquire()
@@ -145,7 +147,9 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
         }
         continue;
       }
-      a.shade(item.b, 0, d.y + 0.016, 0, item.b.width + 0.84, item.depth + 0.76, 0.38);
+      // The GoGi light field includes shadows cast by the individual chairs.
+      if (s.id !== gogiHouseUnit || (item.kind !== 'table' && item.kind !== 'booth'))
+        a.shade(item.b, 0, d.y + 0.016, 0, item.b.width + 0.84, item.depth + 0.76, 0.38);
       const ctx = { a, y: d.y, soffit: d.soffit, s, st, put: batch.put, mill };
       if (galleryDisplay(ctx,item)) continue;
       if(s.id===traVangUnit && item.kind==='kitchen') traVangBackbar(ctx,item);
@@ -228,8 +232,9 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
     lookX: number,
     lookZ: number,
     compact: boolean,
+    hour = 13,
   ) {
-    visitors.update(dt, x, z, current && !outside, compact);
+    visitors.update(dt, x, z, current && !outside, compact, hour);
     clock += Math.min(0.2, dt);
     wanted = [];
     const detailRange = outside ? 12.5 : compact ? 19 : 26;
@@ -284,6 +289,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
   }
   function dispose() {
     visitors.dispose();
+    releaseGrillArt?.();
     releasePrints?.();
     disposed = true;
     pending?.();
@@ -295,6 +301,7 @@ export function createRetail(parent: T.Group, d: Deck, mill: Mill, library: Libr
   return {
     update,
     dispose,
+    previewFrame: visitors.previewFrame,
     occupied: visitors.blocked,
     crowd: visitors.count,
     visibleGuests: visitors.visible,

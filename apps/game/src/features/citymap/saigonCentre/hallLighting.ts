@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { axis, type Studio } from './atelier';
-import { bodyCare, floorPlan } from './fit';
+import { bodyCare, floorPlan, hallFixtures } from './fit';
 import type { Bay } from './geometry';
 import { GROUND, ORIGIN_X, ORIGIN_Z, type Deck } from './plan';
 import type { Mill } from './studio';
@@ -48,10 +48,11 @@ export function hallLightField(deck: Deck = GROUND) {
       }
     }
   }
-  for (const { s, walls, items } of floor.rooms) {
+  for (const room of floor.rooms) {
+    const { s, walls } = room;
     const cool = (deck.label === 'L5' && (s.use === 'sushi' || s.use === 'dessert')) || s.id === 'L3-28' || s.use === 'cosmetics' || s.use === 'watch' || (deck !== GROUND && s.use === 'optics');
     for (const wall of walls) stamp(wall.b, wall.depth, wall.kind === 'window' ? 0.78 : 0, cool, true);
-    for (const i of items) {
+    for (const i of hallFixtures(room)) {
       const power = i.kind === 'wall' || i.kind === 'mannequin' ? 0.86 : bodyCare(i.use) ? 1 : 0.45;
       const local = deck.label !== 'L5' ? power
         : i.kind === 'kitchen' ? .87

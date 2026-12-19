@@ -1,3 +1,4 @@
+import { drawCampaign, mallCampaign, type Campaign } from './campaignArtwork';
 import marlowArt from './art/marlow-junction-l2-45.png';
 import maisonKivaraArt from './art/maison-kivara-l2-46.png';
 import threadwingArt from './art/threadwing-l2-47.png';
@@ -202,7 +203,7 @@ import lot02L419 from './art/lot02-l4-19-approved.png';
 import lot02L117 from './art/lot02-l1-17-approved.png';
 import lot02L123 from './art/lot02-l1-23-approved.png';
 import * as T from 'three';
-import { brandAtlasCell, brandAtlasHeight, brandAtlasWidth } from './brandAtlas';
+import { brandAtlasCell, brandAtlasHeight, brandAtlasWidth, campaignAtlasCell } from './brandAtlas';
 import breadbarkArt from './art/breadbark-approved.png';
 import miyumiArt from './art/miyumi-approved.png';
 import poulolArt from './art/poulol-approved.png';
@@ -387,7 +388,7 @@ export function makePrintRoom(){
   }
   c.fillStyle='#471f31';c.beginPath();c.moveTo(0,350);c.lineTo(126,310);
   c.quadraticCurveTo(119,372,246,349);c.lineTo(340,436);c.lineTo(340,452);c.lineTo(0,452);c.fill();
-  c.fillStyle='#fff3d5';type('É T É',170,397,212,48,1);
+  c.fillStyle='#fff3d5';type('ÉTÉ ROSELLE',170,397,272,36,1);
   c.restore();
   const logoImages: HTMLImageElement[]=[];
   function logo(src:string,legend:string,rect:readonly [number,number,number,number],crop:readonly [number,number,number,number],inkFilter='none',glow=1.38,circular=false,extended=false){
@@ -725,8 +726,19 @@ export function makePrintRoom(){
     const aspect=((uv[2]-uv[0])*size)/((uv[3]-uv[1])*sheetHeight);
     a.face(b,u,y,v,Math.min(w,h*aspect*1.35),h,paint(rgb,Finish.sign,.34,.04,glow),uv,inside);
   }
-  function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number,i:number,inside=false,animated=false){
-    a.face(b,u,y,v,w,h,paint(0xffffff,animated?Finish.display:Finish.sign,.39,.08,.38),prints[i%8],inside);
+  const campaignUVs = new Map<string, RectUV>();
+  function poster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number, _legacyArt:number,inside=false,_animated=false, campaign:Campaign=mallCampaign){
+    const key = campaign.title + '|' + campaign.use;
+    let coords = campaignUVs.get(key);
+    if (!coords) {
+      const [x,top,width,height] = campaignAtlasCell(campaignUVs.size);
+      const {context,texture} = tenantPage();
+      drawCampaign(context,campaign,x,top,width,height);
+      coords = [(x+1)/brandAtlasWidth,1-(top+height-1)/brandAtlasHeight,(x+width-1)/brandAtlasWidth,1-(top+1)/brandAtlasHeight];
+      campaignUVs.set(key,coords);
+      texture.needsUpdate=true;
+    }
+    a.face(b,u,y,v,w,h,paint(0xffffff,Finish.tenantArtwork,.39,.08,.38),coords,inside);
   }
   function hourGlancePoster(a:Atelier,b:Bay,u:number,y:number,v:number,w:number,h:number){
     // Keep the shared watch illustration. Only this window replaces the legacy title at atlas y=87.

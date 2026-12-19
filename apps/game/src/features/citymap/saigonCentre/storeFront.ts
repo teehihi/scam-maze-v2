@@ -1,3 +1,4 @@
+import { surfaceBrand, tenantCampaign } from './campaignArtwork';
 import { isLastSportBay } from './lastSportBays';
 import { isQuietCorner } from './quietCorners';
 import { isFineDetails } from './fineDetails';
@@ -37,6 +38,9 @@ import {
 } from './atelier';
 import { apparelFront } from './apparel';
 import { entryReturn, leLoiWindow } from './arcade';
+import { salonCeiling, salonThreshold } from './l1/shoeSalon';
+import { clubCeiling } from './l1/clubFittings';
+import { serviceLeaf, servicePanel } from './l1/servicePanels';
 import { bodyCare, facesVoid, catering, rotated, valuables, type Room } from './fit';
 import { borderDistance, point, type Bay } from './geometry';
 import { teaFascia, teaFloor, teaReturn } from './gardenPlan';
@@ -112,7 +116,7 @@ const adistrideBlue = light(0x5597ed,.85);
 const nykeOrange = paint(0xb75228,Finish.enamel,.47);
 const glassEdge = glass(0x407578, 0.48);
 
-function service(a: Atelier, b: Bay, y: number, h: number, depth: number) {
+function service(a: Atelier, b: Bay, y: number, h: number, depth: number, detail: boolean) {
   a.block(b, 0, y + h * 0.5, 0, b.width, h, depth, plaster);
   // Indented metal service doors and illuminated reveals around the core.
   const faces = [
@@ -130,12 +134,14 @@ function service(a: Atelier, b: Bay, y: number, h: number, depth: number) {
       const u = span * (i / n - 0.5);
       a.block(f, u, y + h * 0.5, -0.022, 0.037, h - 0.12, 0.046, i % 3 ? trim : warm);
     }
+    if (detail) servicePanel(a,f,y,h);
     if (span < 5.4) continue;
     const pivot = -span * 0.5 + 1.72;
     a.block(f, pivot, y + 1.27, -0.042, 2.19, 2.54, 0.081, trim);
     for (const k of [-1, 1]) {
       a.block(f, pivot + k * 0.51, y + 1.245, -0.091, 1.005, 2.48, 0.022, steel(0x938879, 0.49));
-      a.block(f, pivot + k * 0.1, y + 1.09, -0.14, 0.037, 0.56, 0.078, nickel);
+      if (detail) serviceLeaf(a,f,y,pivot,k);
+      else a.block(f, pivot + k * 0.1, y + 1.09, -0.14, 0.037, 0.56, 0.078, nickel);
     }
   }
 }
@@ -268,7 +274,7 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
       a.block(b, 0, y + h - 0.15, -0.043, w - 0.07, 0.026, 0.042, warm);
     } else {
       a.block(b, 0, y + lh + cap * 0.5, -0.083, 1.53, 1.42, 0.2, red);
-      mill.print.sign(a, b, 0, y + lh + cap * 0.5, -0.192, 1.39, 0.531, s.name, 0xfffef2, 3, 1.9);
+      mill.print.sign(a, b, 0, y + lh + cap * 0.5, -0.192, 1.39, 0.531, surfaceBrand(s), 0xfffef2, 3, 1.9);
     }
   } else if (s.id === 'L1-08') {
     // Raised ivory artwork on the existing charcoal retail header.
@@ -364,7 +370,7 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
       -0.041,
       Math.min(w * 0.83, 6.78),
       height,
-      upperPerformance ? s.displayName ?? s.name : s.id===pearlSteepUnit ? pearlSteepName : s.id === sunwinkUnit ? s.displayName ?? s.name : s.name,
+      s.id === pearlSteepUnit ? pearlSteepName : surfaceBrand(s),
       st.logo,
       st.style,
       st.logo < 0x777777 ? 0.07 : 1.29,
@@ -429,9 +435,6 @@ function frontSign(a: Atelier, s: Space, st: Scheme, y: number, h: number, mill:
   return lh;
 }
 
-// Only these seven existing gallery-side lease plates carry renamed public tenants.
-const publicGalleryPlates = new Set(['L1-03', 'L1-04', 'L1-08', 'L1-09', 'L3-36', 'L3-37', 'L5-23']);
-
 function galleryWindow(
   a: Atelier,
   wall: Bay,
@@ -472,7 +475,7 @@ function galleryWindow(
       -0.116,
       Math.min(4.91, (span * 0.76) / panels),
       Math.min(cap * 0.58, 0.646),
-      publicGalleryPlates.has(s.id) ? s.displayName ?? s.name : s.name,
+      surfaceBrand(s),
       st.logo,
       st.style,
       st.logo < 0x777777 ? 0.084 : 1.31,
@@ -627,8 +630,7 @@ function islands(a: Atelier, d: Deck, s: Space, mill: Mill, st: Scheme, close: b
       sign * 0.134,
       span - 0.16,
       0.322,
-      s.name,
-      st.logo,
+      surfaceBrand(s),      st.logo,
       st.style,
       st.logo < 0x777777 ? 0.07 : 1.32,
       sign > 0,
@@ -689,9 +691,9 @@ function streetWindow(a: Atelier, s: Space, st: Scheme, d: Deck, mill: Mill, fin
   for (let i = 0; i < n; i++) {
     const u = ((i - (n - 1) / 2) * span) / 3.2;
     a.block(outside, u, y + 1.95, -0.063, 1.61, 3.17, 0.09, blackOut);
-    mill.print.poster(a, outside, u, y + 1.95, -0.11, 1.51, 3.06, (st.print + i) % 8);
+    mill.print.poster(a, outside, u, y + 1.95, -0.11, 1.51, 3.06, (st.print + i) % 8, false, false, tenantCampaign(s));
   }
-  mill.print.sign(a, outside, 0, y + 3.904, -0.098, w - 0.7, 0.537, s.name, st.logo, st.style, 1.5);
+  mill.print.sign(a, outside, 0, y + 3.904, -0.098, w - 0.7, 0.537, surfaceBrand(s), st.logo, st.style, 1.5);
 }
 
 function shopLights(a: Atelier, d: Deck, b: Bay, depth: number, st: Scheme, food: boolean, metal: Skin) {
@@ -725,7 +727,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
     h = d.soffit - y,
     st = interiorScheme(s);
   if (use === 'core') {
-    service(a, walls[0].b, y, h, depth);
+    service(a, walls[0].b, y, h, depth,d===GROUND && fine);
     return;
   }
   if (form === 'island') {
@@ -801,6 +803,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
   const floor = form === 'portal' ? veneer(0xc58d5d) : st.floor;
   if (s.id === 'L4-16') a.plane(teaFloor, y + 0.012, floor);
   else a.rug(b, 0, y + 0.012, depth * 0.5, w - 0.085, depth - 0.082, floor);
+  if (s.id === 'L1-02') salonThreshold(a,b,y,depth,w,lintel,h);
   if (s.id === 'B1-06') recherieCheck(a,s,y);
   if (restaurant) return restaurantSoffit(a,d,s,st);
   if (d.label === 'L3' && familyCeiling(a, d, s, st)) return;
@@ -838,9 +841,11 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
         else if (s.id === 'L1-14') mill.print.joMelon(a,sign,0,y+2.665,-0.048,.28);
         else if (s.id === 'L2-17') mill.print.lacrocsMark(a,sign,0,y+2.665,-0.048,.29);
         else if (s.id === 'L1-15') mill.print.bossy(a,sign,0,y+2.665,-0.048,.19);
-        else mill.print.sign(a, sign, 0, y + 2.665, -0.048, 0.692, 0.367, s.id === sunwinkUnit ? 'SW' : s.name.slice(0, 2), st.logo, st.style, 1.37);
+        else mill.print.sign(a, sign, 0, y + 2.665, -0.048, 0.692, 0.367, s.id === sunwinkUnit ? 'SW' : surfaceBrand(s).slice(0, 2), st.logo, st.style, 1.37);
       }
     }
   }
-  if (use !== 'wc') shopLights(a, d, b, depth, st, food, rim);
+  if (s.id==='L1-21') clubCeiling(a,b,depth,d.soffit);
+  if (s.id==='L1-02') salonCeiling(a,b,y,w,depth);
+  else if (use !== 'wc') shopLights(a, d, b, depth, st, food, rim);
 }

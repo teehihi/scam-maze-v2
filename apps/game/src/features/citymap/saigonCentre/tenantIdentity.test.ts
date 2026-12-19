@@ -357,7 +357,7 @@ it('keeps the furnishing seeds while exporting lot 12 approved public identities
 });
 
 
-it('uses the approved B2 public names on the three secondary fixture marks without renaming other bays', () => {
+it('uses each approved public B2 name without changing the internal bay name', () => {
   const rooms = programme(LEVELS.find(level => level.label === 'B2')!);
   for (const [id, internal, display] of [
     ['B2-11','SỢI','BAIKO KEN'],
@@ -370,7 +370,7 @@ it('uses the approved B2 public names on the three secondary fixture marks witho
     for (const fixture of ['counter', 'menu', 'backbar', 'curtain'] as const)
       expect(b2FixtureBrand(id, room.name, fixture)).toBe(display);
   }
-  expect(b2FixtureBrand('B2-20', 'ĐỒNG', 'backbar')).toBe('ĐỒNG');
+  expect(b2FixtureBrand('B2-20', 'ĐỒNG', 'backbar')).toBe('VICAYA CAFÉ');
   expect(b2FixtureBrand('B2-29', 'LA MIE', 'counter')).toBe('BreadBark');
   expect(b2FixtureBrand('B2-29', 'LA MIE', 'backbar')).toBe('BreadBark');
   expect(b2FixtureBrand('B2-36', 'BÒ ĐỎ', 'curtain')).toBe('MEAT & MATE');

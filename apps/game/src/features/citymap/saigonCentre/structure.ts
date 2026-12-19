@@ -2,6 +2,10 @@ import * as T from 'three';
 import { difference } from 'polygon-clipping';
 import { exposedRail } from './gardenPlan';
 import { form } from './forms';
+import { supportFinish } from './l1/pillars';
+import { lightwellTrim } from './l1/lightwell';
+import { landingRail } from './l1/landings';
+import { adjustable, airReturn, downlight, inspection, lightSlot } from './l1/luminaires';
 import { Atelier, axis, brass, clear, Finish, glass, light, locate, nickel, paint, porcelain, steel, type Skin } from './atelier';
 import { borderDistance, includes, panel, point, sides, type Bay, type Ring } from './geometry';
 import { ATRIUM, BANKS, cuts, ENTRANCES, GROUND, LEVELS, LIFTS, PAVING_Y, PODIUM, ROOF, SLAB, STREET, TERRACE, type Deck } from './plan';
@@ -35,6 +39,7 @@ export function balustrade(a:Atelier,b:Bay,y:number,atrium=false) {
   a.tube(locate(b,-b.width/2,y+1.142,0),locate(b,b.width/2,y+1.142,0),.032,skin.rod,8);
   for(let i=0;i<count;i++){
     const u=(i+.5)*w-b.width/2;
+    if(y===GROUND.y)landingRail(a,b,y,u,w);
     // Laminated panel with exposed green edges and a steel shoe.
     a.face(b,u,y+.61,0,w-.017,.974,skin.pane);
     a.block(b,u,y+1.087,0,w-.012,.014,.023,skin.edge);
@@ -165,6 +170,7 @@ export function columns(a:Atelier,d:Deck,locations=COLUMNS[d.index]){
     a.box(x,d.soffit-.112,z,.855,.2,.855,ivory);
     a.box(x,d.soffit-.243,z,.82,.054,.82,cove);
     a.shade(axis(x,z),0,d.y,0,1.85,1.85,.46);
+    if(d===GROUND)supportFinish(a,x,z);
     for(const s of [-1,1])a.box(x+.377*s,d.y+h/2,z+.376*s,.048,h,.048,brass);
   }
 }
@@ -192,6 +198,7 @@ export function roofRuns(offsetX:number,offsetZ:number) {
 // Shallow stepped coves over the Lê Lợi lobby and beauty hall. They hang
 // below the existing soffit and tuck the original grid behind their backs.
 function lobbyCoves(a:Atelier,h:number){
+  const heads:T.Matrix4[]=[];
   for(const [x,z,rx,rz] of [[-66.8,2.47,3.29,2.26],[-38,-2.86,3.92,4.8],[-15.28,-1.47,3.88,5.52]]){
     const b=axis(x,z);
     const ceiling=h-.122;
@@ -206,28 +213,49 @@ function lobbyCoves(a:Atelier,h:number){
     for(let i=0;i<18;i++){
       const t=i*Math.PI/9;
       const u=x+Math.cos(t)*(rx-.366),v=z+Math.sin(t)*(rz-.366);
-      a.round(u,ceiling-.177,v,.078,.018,grille,10);
-      a.round(u,ceiling-.188,v,.053,.009,cove,10);
+      heads.push(new T.Matrix4().makeTranslation(u,ceiling-.171,v));
     }
+    form(a,b,0,ceiling,0,[[-.164,rx-.544,rz-.544],[-.171,rx-.535,rz-.535],
+      [-.174,rx-.532,rz-.532],[-.174,rx-.522,rz-.522]],nickel,80,1,false);
   }
+  return heads;
 }
 
-/** Build recessed lights on active levels only. Group the two concentric
- * cylinders into a single instanced draw, with shallow baffles and warm lenses. */
+/** Recessed lighting on active levels, with separate short-throw adjustable
+ * spots along the lower elliptical cove in the ground-floor lobby. */
 export function lightingGrid(parent:T.Object3D,studio:import('./atelier').Studio,d:Deck){
   const a=new Atelier(),above=ceilingCuts(d);
   const fixtures:T.Matrix4[]=[];
   const h=d.soffit;
   const free=(x:number,z:number)=>includes(d.outline,x,z)&&!above.some(c=>includes(c,x,z))&&!onTerrace(d,x,z);
   const temperature=d.index===4?0xedf6ff:d.index===6?0xffdda1:0xfff2da;
-  a.round(0,0,0,.093,.039,0x777068,8,.118);
-  a.round(0,-.016,0,.064,.019,light(temperature,3.45),8);
   const lines=new Atelier();
-  if(d===GROUND)lobbyCoves(lines,h);
+  if(d===GROUND){
+    downlight(a,temperature);
+    lightwellTrim(lines,h);
+    adjustable().emit(parent,studio,'L1 lobby gimbals',lobbyCoves(lines,h));
+  }else{
+    a.round(0,0,0,.093,.039,0x777068,8,.118);
+    a.round(0,-.016,0,.064,.019,light(temperature,3.45),8);
+  }
   for(let i=-32;i<=13;i++)for(let j=-16;j<=17;j++) {
     const x=i*2.8,z=j*2.8;
     if(!free(x,z))continue;
     fixtures.push(new T.Matrix4().makeTranslation(x,h-.008,z));
+    if(d===GROUND){
+      // A shared service row needs room for the entire mouth of the trough.
+      const centre=j%3===0?z+.51:z;
+      if(i%3===0 && j%2===0 && free(x+.5,centre+1.2)&&free(x+.5,centre-1.2)){
+        airReturn(lines,x+.49,h,centre);
+      }
+      if((i+33)%3===1 && (j+16)%4===1 && free(x-.86,z+.82)&&free(x-.04,z+1.62)){
+        inspection(lines,x-.53,h,z+1.14);
+      }
+      if(j%3===0&&free(x-1.4,z-.82)&&free(x+1.4,z-.82)){
+        lightSlot(lines,x,h,z-.82,temperature);
+      }
+      continue;
+    }
     if(i%3===0 && j%2===0 && free(x+.5,z+1.2)&&free(x+.5,z-1.2)){
       lines.box(x+.49,h-.016,z,.124,.027,2.24,grille);
       lines.box(x+.49,h-.032,z,.021,.014,2.23,0x97928b);

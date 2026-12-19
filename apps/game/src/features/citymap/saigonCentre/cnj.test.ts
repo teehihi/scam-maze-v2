@@ -75,5 +75,5 @@ it('reuses the CNJ artwork on exactly the existing SAO mini-campaign without aff
   expect(print.cnjPlaque).toHaveBeenCalledTimes(1);
   expect(print.poster).toHaveBeenCalledTimes(1);
   expect(print.poster).toHaveBeenCalledWith(nextCtx.a,control.b,-control.b.width*.37,
-    level.y+1.165,-.175,.215,.312,nextCtx.st.print);
+    level.y+1.165,-.175,.215,.312,nextCtx.st.print,false,false,{title:next.s.displayName,use:next.s.use});
 });

@@ -1,3 +1,4 @@
+import { tenantCampaign } from './campaignArtwork';
 import { isQuietCorner, quietMark, quietStock } from './quietCorners';
 import { localSpecialistMark, localSpecialistStock } from './localSpecialists';
 import { pearlSteepBerry, pearlSteepBrewer, pearlSteepCream, pearlSteepMenu, pearlSteepName, pearlSteepTray, pearlSteepUnit, pearlSteepWood } from './pearlSteep';
@@ -842,7 +843,9 @@ function barKit(c: Joinery, i: Item) {
       c.mill.print.azukiSoraMenu(a,b,0,y+2.71,faceZ-.078,panelH);
       return;
     }
-    const foods = s.id === 'B2-05' ? ['VANI', 'DÂU', 'SÔ CÔ LA', 'BÁNH KEM'] : menu(s.use);
+    const foods = s.id === 'B2-05' ? ['VANI', 'DÂU', 'SÔ CÔ LA', 'BÁNH KEM']
+      : s.id === 'B2-06' ? ['SU VANI', 'SU CACAO', 'SU DÂU', 'SU MATCHA', 'SU KEM']
+        : menu(s.use);
     const panels = Math.min(foods.length, Math.max(1, Math.floor(w / 1.85)));
     const pitch = (w - 0.134) / panels;
     for (let j = 0; j < panels; j++) {
@@ -874,7 +877,7 @@ function barKit(c: Joinery, i: Item) {
           a.oval(...at, 0.043, 0.042, 0.031, [red, beech, coffee][j % 3], 7, 4);
         }
         a.oval(...locate(b, x, h, v - 0.154), 0.052, 0.052, 0.034, porcelain, 8, 4);
-      } else c.mill.print.poster(a, b, u + pitch * 0.302, h, v - 0.088, 0.334, 0.513, ((j + s.variant) % 2) + 2);
+      } else c.mill.print.poster(a, b, u + pitch * 0.302, h, v - 0.088, 0.334, 0.513, ((j + s.variant) % 2) + 2, false, false, tenantCampaign(s));
       c.mill.print.sign(
         a,
         b,

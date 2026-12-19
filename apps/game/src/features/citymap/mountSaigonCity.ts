@@ -834,7 +834,7 @@ export function mountSaigonCity(engine: OpenWorldEngine, options: SaigonCityOpti
         const { x, z } = engine.camera.position;
         if(alexAssetsReady)alexSun?.update(x,z,elapsedSeconds);
         const { nightFactor, wetness, timeOfDay, rainIntensity } = engine.atmosphere.state;
-        centre?.update(dt,engine.camera.position,nightFactor,rainIntensity,engine.atmosphere.skyMat.uniforms.uCloudCover.value,engine.atmosphere.sunDir,wetness);
+        centre?.update(dt,engine.camera.position,nightFactor,rainIntensity,engine.atmosphere.skyMat.uniforms.uCloudCover.value,engine.atmosphere.sunDir,wetness,timeOfDay);
         layer.update(x, z, nightFactor, wetness, elapsedSeconds, rainIntensity, engine.atmosphere.sunDir);
         draftProps?.update(elapsedSeconds,nightFactor);
         thiNgheBridge?.update(x,z);

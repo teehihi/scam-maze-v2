@@ -1,3 +1,4 @@
+import { surfaceBrand } from './campaignArtwork';
 import { Atelier, axis, Finish, locate, paint, steel, veneer } from './atelier';
 import { type Plate } from './campaigns';
 import { type Joinery, terminal } from './casework';
@@ -86,7 +87,7 @@ export function vanityFront(a: Atelier, d: Deck, s: Space, print: PrintRoom, fin
     a.block(blade, 0, top + 0.005, 0, 1.311, 0.322, 0.074, frame);
     if(s.id===luxiLoopUnit) print.suppliedSign(luxiLoopUnit,a,blade,0,top+.012,-.041,.238);
     else if(s.id===prismEditUnit) print.suppliedSign(prismEditUnit,a,blade,0,top+.012,-.041,.239);
-    else print.sign(a, blade, 0, top + 0.012, -0.041, 1.07, 0.24, s.name, p.ink, 1, tint ? 1.36 : 0.047);
+    else print.sign(a, blade, 0, top + 0.012, -0.041, 1.07, 0.24, surfaceBrand(s), p.ink, 1, tint ? 1.36 : 0.047);
   }
 }
 
@@ -257,7 +258,7 @@ export function vanityCounter(c: Joinery, i: Item) {
         k * 0.069,
         0.552,
         0.178,
-        s.name,
+        surfaceBrand(s),
         p.ink,
         1,
         p.ink > 0x777777 ? 1.415 : 0.04,
@@ -323,7 +324,7 @@ export function vanityCounter(c: Joinery, i: Item) {
         a.round(...locate(side, x, ht + 0.126, -0.286), 0.039, 0.036, p.trim, 8);
         a.block(side, x, ht + 0.004, -0.436, 0.119, 0.011, 0.053, shade);
       }
-      print.sign(a, side, 0, ht - 0.057, -0.495, 0.678, 0.094, s.name, p.ink, 1);
+      print.sign(a, side, 0, ht - 0.057, -0.495, 0.678, 0.094, surfaceBrand(s), p.ink, 1);
     } else {
       const shade = tint ? stain : green ? water : powder;
       for (let j = 0; j < shade.length; j++) {

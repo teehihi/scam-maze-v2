@@ -118,7 +118,7 @@ describe('Lê Lợi walk and L1 shop windows', () => {
         st,
         y: GROUND.y,
         soffit: GROUND.soffit,
-        mill: { print: { sign: vi.fn() } } as unknown as Mill,
+        mill: { print: { sign: vi.fn(), suppliedSign: vi.fn(() => false) } } as unknown as Mill,
         put(key, make, b, u, y, v, sx, sy, sz, angle) {
           styles.add(key);
           const { box, feet } = bounds(make);
