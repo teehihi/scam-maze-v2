@@ -26,6 +26,7 @@ interface MainMenuOverlayProps {
   onStartNewGame: () => void;
   onContinue: () => void;
   continueAvailability: ContinueAvailability;
+  cloudSave?: React.ReactNode;
 }
 
 
@@ -53,6 +54,7 @@ export const MainMenuOverlay: React.FC<MainMenuOverlayProps> = ({
   onStartNewGame,
   onContinue,
   continueAvailability,
+  cloudSave,
 }) => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [creditsOpen, setCreditsOpen] = useState(false);
@@ -124,8 +126,8 @@ export const MainMenuOverlay: React.FC<MainMenuOverlayProps> = ({
     if (modalOpen) return;
     const ids = enabledKey.split(",") as MenuEntry["id"][];
     const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      const target = e.target;
+      if (target instanceof Element && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.closest("[data-menu-widget]"))) return;
       const down = e.key === "ArrowDown" || e.code === "KeyS";
       const up = e.key === "ArrowUp" || e.code === "KeyW";
       if (!down && !up) return;
@@ -311,6 +313,9 @@ export const MainMenuOverlay: React.FC<MainMenuOverlayProps> = ({
           </span>
         </footer>
       </div>
+
+      {/* Keep cloud actions out of the scaled artwork and behind modal focus. */}
+      {cloudSave && <div hidden={modalOpen}>{cloudSave}</div>}
 
       {/* Modals */}
       <SettingsModal

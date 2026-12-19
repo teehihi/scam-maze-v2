@@ -677,12 +677,14 @@ const AppRuntime: React.FC<MobileViewport> = ({ touchMode, orientationBlocked })
           onStartNewGame={handleStartNewGame}
           onContinue={handleContinue}
           continueAvailability={continueAvailability}
+          cloudSave={!showLoading && (
+            <CloudSaveMenu
+              source={saveSource}
+              onContinue={(cloudSave) => startChapterLoading({ kind: "continue", cloudSave })}
+              language={settings.language}
+            />
+          )}
         />
-      )}
-
-      {screen.kind === "menu" && !showLoading && (
-        <CloudSaveMenu source={saveSource} onContinue={(cloudSave) => startChapterLoading({ kind: "continue", cloudSave })}
-          language={settings.language} />
       )}
 
       {screen.kind === "chapter-loading" && (
