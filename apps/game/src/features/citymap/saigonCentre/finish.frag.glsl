@@ -313,11 +313,11 @@ void main(){
     rough+=.04*batch+.31*joint;
     bump=.006;
   #endif
-  }else if(kind==4||kind==21){
+  }else if(kind==4||kind==21||kind==55){
     vec2 marks=texture2D(uNoise,uv*vec2(.052,2.87)).ag-.5;
     rough+=marks.x*.087;
     micro=vec2(marks.y*.18,marks.x);
-    bump=kind==4?.039:.004;
+    bump=kind==21?.004:(kind==55?.021:.039);
   }else if(kind==5||kind==15||kind==19){
     rgb*=.88+.2*grain.a+.06*grain.r;
     bump=.063;
@@ -688,6 +688,20 @@ void main(){
     vec3 upper=daylight*(.46+.27*(1.-uNight)*(1.-.49*uCloud));
     vec3 field=mix(lower,upper,smoothstep(.04,.776,ray.y));
     env=mix(field,min(env,vec3(1.43)),.33)+champagne*strip;
+  }
+  #endif
+  #ifdef SC_L1
+  if(kind==55){
+    // The broad horizon on satin steel follows the real banks and soffit,
+    // softened by the roughness of the brushing. Keep brass highlights warm.
+    float spread=max(.042,.262*rough+.76*fwidth(ray.y));
+    float highlight=exp(-pow(abs(ray.y-.37)/spread,2.));
+    float roll=smoothstep(-.72,-.063,ray.y);
+    vec3 lower=mix(vec3(.536,.471,.39),vec3(.065,.061,.054),roll);
+    vec3 upper=daylight*(.54+.17*(1.-uNight)*(1.-.63*uCloud));
+    vec3 hall=mix(lower,upper,smoothstep(.041,.727,ray.y));
+    env=mix(hall,min(env,vec3(2.31)),.522-.217*rough);
+    env+=champagne*(.086+highlight*.089/spread);
   }
   #endif
   if(kind==4){

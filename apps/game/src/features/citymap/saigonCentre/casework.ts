@@ -82,6 +82,7 @@ import { stylo, styloCasePlaque, styloStock } from './stylo';
 import { Atelier, black, Finish, glass, light, locate, paint, porcelain, steel } from './atelier';
 import { arcadeShelf, entryReturn } from './arcade';
 import { atelierBags } from './l1/bags';
+import { tillDetails } from './l1/checkout';
 import { luggageDetails, travelMill } from './l1/baggage';
 import { salonDesk, salonMill, salonTable, salonWall } from './l1/shoeSalon';
 import { bagBay, bagPlinth, bagShelf, leatherHouse, returnPanelling } from './l1/leatherHouse';
@@ -161,6 +162,7 @@ export function cashDesk(c: Joinery, i: Item) {
   a.block(b, 0, y + 0.89, -d / 2 + 0.006, w - 0.031, 0.028, 0.042, st.lamp);
   a.block(b, 0, y + 0.181, -d / 2 + 0.004, w - 0.041, 0.012, 0.024, st.trim);
   terminal(a, b, w * 0.13, y + 1.009, 0);
+  if(c.s.id.startsWith('L1-'))tillDetails(c,i);
   if(c.s.id==='L1-02')salonDesk(c,i);
   if (isIntlQuad(c.s.id)) {
     const height=Math.min(.224,w*.25);

@@ -38,6 +38,8 @@ import {
 import { apparelFront } from './apparel';
 import { entryReturn, leLoiWindow } from './arcade';
 import { salonCeiling, salonThreshold } from './l1/shoeSalon';
+import { clubCeiling } from './l1/clubFittings';
+import { serviceLeaf, servicePanel } from './l1/servicePanels';
 import { bodyCare, facesVoid, catering, rotated, valuables, type Room } from './fit';
 import { borderDistance, point, type Bay } from './geometry';
 import { teaFascia, teaFloor, teaReturn } from './gardenPlan';
@@ -113,7 +115,7 @@ const adistrideBlue = light(0x5597ed,.85);
 const nykeOrange = paint(0xb75228,Finish.enamel,.47);
 const glassEdge = glass(0x407578, 0.48);
 
-function service(a: Atelier, b: Bay, y: number, h: number, depth: number) {
+function service(a: Atelier, b: Bay, y: number, h: number, depth: number, detail: boolean) {
   a.block(b, 0, y + h * 0.5, 0, b.width, h, depth, plaster);
   // Indented metal service doors and illuminated reveals around the core.
   const faces = [
@@ -131,12 +133,14 @@ function service(a: Atelier, b: Bay, y: number, h: number, depth: number) {
       const u = span * (i / n - 0.5);
       a.block(f, u, y + h * 0.5, -0.022, 0.037, h - 0.12, 0.046, i % 3 ? trim : warm);
     }
+    if (detail) servicePanel(a,f,y,h);
     if (span < 5.4) continue;
     const pivot = -span * 0.5 + 1.72;
     a.block(f, pivot, y + 1.27, -0.042, 2.19, 2.54, 0.081, trim);
     for (const k of [-1, 1]) {
       a.block(f, pivot + k * 0.51, y + 1.245, -0.091, 1.005, 2.48, 0.022, steel(0x938879, 0.49));
-      a.block(f, pivot + k * 0.1, y + 1.09, -0.14, 0.037, 0.56, 0.078, nickel);
+      if (detail) serviceLeaf(a,f,y,pivot,k);
+      else a.block(f, pivot + k * 0.1, y + 1.09, -0.14, 0.037, 0.56, 0.078, nickel);
     }
   }
 }
@@ -726,7 +730,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
     h = d.soffit - y,
     st = interiorScheme(s);
   if (use === 'core') {
-    service(a, walls[0].b, y, h, depth);
+    service(a, walls[0].b, y, h, depth,d===GROUND && fine);
     return;
   }
   if (form === 'island') {
@@ -844,6 +848,7 @@ export function storeFront(a: Atelier, d: Deck, { s, walls }: Room, mill: Mill, 
       }
     }
   }
+  if (s.id==='L1-21') clubCeiling(a,b,depth,d.soffit);
   if (s.id==='L1-02') salonCeiling(a,b,y,w,depth);
   else if (use !== 'wc') shopLights(a, d, b, depth, st, food, rim);
 }

@@ -1,4 +1,5 @@
 import { leLoiBeautySign } from './tenantIdentity';
+import { inlayFrame, posterCase } from './l1/lightwell';
 import { Atelier, axis, brass, black, Finish, light, locate, paint, steel, veneer, type Skin } from './atelier';
 import { carryOn } from './clothing';
 import { arc, form } from './forms';
@@ -294,6 +295,7 @@ export function galleryPanels(a: Atelier, mill: Mill) {
     }
     if (i === 13) {
       // Folded, two-tone petals inlaid over a lacquer panel.
+      inlayFrame(a,b,y);
       a.block(b, 0, y + 2.249, -0.028, 4.854, 3.036, 0.027, inlay);
       for (const k of [-1, 1]) {
         a.block(b, 0, y + 2.249 + k * 1.514, -0.043, 4.869, 0.036, 0.033, edge);
@@ -325,6 +327,7 @@ export function galleryPanels(a: Atelier, mill: Mill) {
         a.block(b, x, y + 2.221, -0.029, 1.714, 3.297, 0.031, walnut);
         a.block(b, x, y + 2.221, -0.052, 1.499, 3.143, 0.023, edge);
         mill.print.poster(a, b, x, y + 2.221, -0.067, 1.44, 3.092, art);
+        posterCase(a,b,x,y+2.221);
         for (const k of [-1, 1]) a.block(b, x + k * 0.829, y + 2.221, -0.052, 0.023, 3.28, 0.053, champagne);
       }
     }

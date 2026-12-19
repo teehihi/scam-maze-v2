@@ -3,6 +3,7 @@ import { difference } from 'polygon-clipping';
 import { exposedRail } from './gardenPlan';
 import { form } from './forms';
 import { supportFinish } from './l1/pillars';
+import { lightwellTrim } from './l1/lightwell';
 import { landingRail } from './l1/landings';
 import { adjustable, airReturn, downlight, inspection, lightSlot } from './l1/luminaires';
 import { Atelier, axis, brass, clear, Finish, glass, light, locate, nickel, paint, porcelain, steel, type Skin } from './atelier';
@@ -231,6 +232,7 @@ export function lightingGrid(parent:T.Object3D,studio:import('./atelier').Studio
   const lines=new Atelier();
   if(d===GROUND){
     downlight(a,temperature);
+    lightwellTrim(lines,h);
     adjustable().emit(parent,studio,'L1 lobby gimbals',lobbyCoves(lines,h));
   }else{
     a.round(0,0,0,.093,.039,0x777068,8,.118);

@@ -1,6 +1,7 @@
 import { axis, Finish, glass, light, paint, steel, veneer, type Atelier } from './atelier';
 import type { Joinery } from './casework';
 import { form } from './forms';
+import { foldedOxford, oxfordDetails } from './l1/clubFittings';
 import type { Bay } from './geometry';
 import type { Scheme } from './shopStyles';
 export type GroundWardrobe='L1-21'|'L1-41'|'L2-11'|'L2-52';
@@ -82,7 +83,11 @@ export function groundWardrobeStock(c:Joinery,id:GroundWardrobe,b:Bay,x:number,y
  const scale=Math.min(1,step/(id==='L1-41'?.219:.263));
  for(let j=0;j<count;j++){
   const t=(seed+j*2)%5;
-  c.put(names[id]+' stock '+t,a=>id==='L1-41'?roseTester(a,t):curatedFold(a,id,t),
+  c.put(names[id]+' stock '+t,a=>{
+   if(id==='L1-41')return roseTester(a,t);
+   curatedFold(a,id,t);
+   if(id==='L1-21')foldedOxford(a,tones[id][3][t],t);
+  },
    b,x+(j-(count-1)*.5)*step,y,z,scale,scale,scale,((t%3)-1)*.15);
  }
 }
@@ -90,6 +95,9 @@ export function groundWardrobeRail(c:Joinery,id:Exclude<GroundWardrobe,'L1-41'>,
  const count=Math.max(1,Math.floor(w/.258)),step=w/count;
  for(let j=0;j<count;j++){
   const n=(j+seed)%5;
-  c.put(names[id]+' rail '+n,a=>curatedGarment(a,id,n),b,(j-(count-1)*.5)*step,h,z,.96,1,1,1.29);
+  c.put(names[id]+' rail '+n,a=>{
+   curatedGarment(a,id,n);
+   if(id==='L1-21')oxfordDetails(a,tones[id][3][n],n);
+  },b,(j-(count-1)*.5)*step,h,z,.96,1,1,1.29);
  }
 }
