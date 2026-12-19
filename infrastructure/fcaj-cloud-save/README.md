@@ -2,7 +2,7 @@
 
 **Demo:** [SCAMMAZE FCAJ](https://scammaze-fcaj-demo.vercel.app/) runs on Vercel and connects to a dedicated AWS sandbox in Singapore. Cloud Save is optional; on the FCAJ demo, players can register and verify their own email. The original Kiroween repository is not used.
 
-Baseline V2 `4851feb96c08281c0758c74fde1e896751e44c28`. One slot per Cognito account. Guests keep existing local checkpoint/Continue; manual cloud upload only, including in-game thesis text after consent. Keep real information out of workshop saves. Loading the cloud slot hands the V3 envelope to existing Chapter 1 loading/replay; until a fresh local autosave, old local bytes are unchanged. No gameplay, permissions, network, or save migration changes in default no-config build. No telemetry or player data in logs.
+Baseline V2 `4851feb96c08281c0758c74fde1e896751e44c28`. One slot per Cognito account. Guests keep existing local checkpoint/Continue; cloud upload is opt-in and may include in-game thesis text after consent. Keep real information out of workshop saves. Loading the cloud slot hands the V3 envelope to existing Chapter 1 loading/replay; until a fresh local autosave, old local bytes are unchanged. No gameplay, permissions, network, or save migration changes in default no-config build. No telemetry or player data in logs.
 
 ## Try it in an isolated V2 checkout
 
@@ -27,6 +27,12 @@ sam deploy --template-file infrastructure/fcaj-cloud-save/template.json --region
 ```
 
 Use stack outputs CloudSaveApi, CognitoDomain, CognitoClientId for `VITE_CLOUD_SAVE_API`, `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`; rebuild the preview. Exact callback/logout are preview origin + `/`. For an already deployed localhost lab, use the optional SAM parameter `AdditionalGameOrigin=https://your-demo.vercel.app` so both explicitly listed origins remain available. Do not use wildcard CORS. API authorizer requires `scammaze-save/progress`. Test one safe synthetic Chapter 1 checkpoint from profile A: Back up → second profile/device A Cloud continue → compare objective/position; sign in as B, must show no A save. Delete only cloud copy (local stays); race-safe versions reject 409 without retry. Disable Vite settings/rebuild to roll back menu to guest behavior; no schema/legacy save changes. Delete sandbox stacks and assets only after confirming they are the intended pilot; DynamoDB table Retain prevents accidental stack deletion from destroying cloud saves. No PITR/telemetry deployed by this reference; CloudWatch Lambda logs configured for seven days without save contents.
+
+## Save during play
+
+Sign in, then select **Enable autosave** from the Cloud Save panel or pause menu. Consent applies to the current sign-in session. Existing local checkpoints remain the source; uploads are queued and coalesced. **Esc → Save now** also supports a one-time backup without enabling autosave. No save is sent until the player consents.
+
+A stale revision never overwrites another device's cloud save. Local progress remains intact on conflicts or network errors. Browsers may show their own confirmation when closing a tab with a queued save; the game cannot customize that dialog or guarantee a transfer after the page closes.
 
 ## Apply the classic Cognito login theme
 

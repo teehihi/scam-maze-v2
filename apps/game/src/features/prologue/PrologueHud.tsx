@@ -188,10 +188,11 @@ export interface ProloguePauseMenuProps {
   onHoverSound?: () => void;
   /** Text under the entries. Default: the prologue's "not saved yet" note. `null` hides it. */
   note?: string | null;
+  cloudControls?: React.ReactNode;
 }
 
 /** Pause menu in the main menu's style. The prologue has no save yet, so leaving restarts the evening. */
-export const ProloguePauseMenu: React.FC<ProloguePauseMenuProps> = ({ onResume, onOpenSettings, onReturnToMenu, onHoverSound, note }) => {
+export const ProloguePauseMenu: React.FC<ProloguePauseMenuProps> = ({ onResume, onOpenSettings, onReturnToMenu, onHoverSound, note, cloudControls }) => {
   const { t } = useTranslation(["chapter1", "worlds"]);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   // One highlighted entry, as on the main menu: it follows the pointer, focus and the arrow / W S keys.
@@ -261,6 +262,7 @@ export const ProloguePauseMenu: React.FC<ProloguePauseMenuProps> = ({ onResume, 
             );
           })}
         </ul>
+        {cloudControls && <div className="mt-2">{cloudControls}</div>}
         {note !== null && (
           <p className="mt-6 max-w-sm text-sm leading-relaxed text-zinc-400">{note ?? t("worlds:khupho.game.story.pauseNote")}</p>
         )}

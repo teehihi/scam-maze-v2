@@ -1,6 +1,6 @@
 import type { SavedGameV3 } from "./saveGame";
 
-type Config = { api: string; cognito: string; client: string; callback: string };
+export type CloudSaveConfig = { api: string; cognito: string; client: string; callback: string };
 const attemptKey = "scammaze_cloud_pkce_attempt";
 let token: { value: string; until: number } | undefined;
 const scope = "scammaze-save/progress";
@@ -13,7 +13,7 @@ function serviceOrigin(raw: unknown, host: RegExp) {
         !url.search && !url.hash && !url.username && !url.password && !url.port) return url.origin;
   } catch { /* invalid config is the same as cloud disabled */ }
 }
-export function cloudSaveConfig(): Config | undefined {
+export function cloudSaveConfig(): CloudSaveConfig | undefined {
   const api = serviceOrigin(import.meta.env.VITE_CLOUD_SAVE_API, /^[a-z0-9]+\.execute-api\.[a-z0-9-]+\.amazonaws\.com$/);
   const cognito = serviceOrigin(import.meta.env.VITE_COGNITO_DOMAIN, /^[a-z0-9-]+\.auth\.[a-z0-9-]+\.amazoncognito\.com$/);
   const client = import.meta.env.VITE_COGNITO_CLIENT_ID;
@@ -25,7 +25,7 @@ const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(32)),
 const base64url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
-export async function startCloudSignIn(config: Config) {
+export async function startCloudSignIn(config: CloudSaveConfig) {
   const verifier = randomHex(), state = randomHex();
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
   const code_challenge = base64url(new Uint8Array(hash));
@@ -34,7 +34,7 @@ export async function startCloudSignIn(config: Config) {
   sessionStorage.setItem(attemptKey, JSON.stringify({ verifier, state, sent: Date.now() }));
   window.location.assign(config.cognito + "/oauth2/authorize?" + query);
 }
-export async function finishCloudSignIn(config: Config) {
+export async function finishCloudSignIn(config: CloudSaveConfig) {
   const url = new URL(window.location.href);
   const code = url.searchParams.get("code"), state = url.searchParams.get("state");
   if (!code && !url.searchParams.has("error")) return false;
@@ -59,7 +59,7 @@ export async function finishCloudSignIn(config: Config) {
   return true;
 }
 export const hasCloudSession = () => token !== undefined && token.until > Date.now();
-export function endCloudSession(config: Config) {
+export function endCloudSession(config: CloudSaveConfig) {
   token = undefined;
   sessionStorage.removeItem(attemptKey);
   const query = new URLSearchParams({ client_id: config.client, logout_uri: config.callback });
@@ -68,7 +68,7 @@ export function endCloudSession(config: Config) {
 
 type SlotInfo = { revision: string; updatedAt: string; save: unknown };
 type Body = { expectedRevision: string | null; save?: SavedGameV3 };
-async function call(config: Config, method: string, body?: Body) {
+async function call(config: CloudSaveConfig, method: string, body?: Body) {
   if (!token || !hasCloudSession()) throw new Error("login");
   const headers = { authorization: "Bearer " + token.value, ...(body ? {"content-type": "application/json"} : {}) };
   const response = await fetch(config.api + "/v1/save", { method, headers, cache: "no-store",
@@ -82,7 +82,7 @@ async function call(config: Config, method: string, body?: Body) {
   if (!response.ok) throw new Error("unavailable");
   return response;
 }
-export async function readCloudSave(config: Config): Promise<SlotInfo | null> {
+export async function readCloudSave(config: CloudSaveConfig): Promise<SlotInfo | null> {
   const response = await call(config, "GET");
   if (!response) return null;
   const data = await response.json() as Partial<SlotInfo>;
@@ -90,9 +90,12 @@ export async function readCloudSave(config: Config): Promise<SlotInfo | null> {
       !Number.isFinite(Date.parse(data.updatedAt)) || data.save === undefined) throw new Error("invalid");
   return data as SlotInfo;
 }
-export async function writeCloudSave(config: Config, expectedRevision: string | null, save: SavedGameV3) {
-  await call(config, "PUT", { expectedRevision, save });
+export async function writeCloudSave(config: CloudSaveConfig, expectedRevision: string | null, save: SavedGameV3) {
+  const response = await call(config, "PUT", { expectedRevision, save });
+  const data = await response?.json() as { revision?: string } | undefined;
+  if (!data || typeof data.revision !== "string") throw new Error("invalid");
+  return { revision: data.revision };
 }
-export async function deleteCloudSave(config: Config, expectedRevision: string) {
+export async function deleteCloudSave(config: CloudSaveConfig, expectedRevision: string) {
   await call(config, "DELETE", { expectedRevision });
 }

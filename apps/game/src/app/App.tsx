@@ -12,7 +12,8 @@ import { readContinueAvailability } from "./continueAvailability";
 import { createNewChapterSession, type ChapterSession } from "../game/chapters/chapterSession";
 import { useInstantNewGame } from "./useInstantNewGame";
 import type { ChapterLoadRequest } from "../game/loading/chapterLoader";
-import { createLocalStorageSaveSource } from "../game/saves/saveGame";
+import { createLocalStorageSaveSource, type SaveGameSource } from "../game/saves/saveGame";
+import { attachCloudAutosaveLifecycle, cloudAutosave } from "../game/saves/cloudAutosave";
 import type { GameSettings } from "@scammaze/shared-types";
 import { applyLocale, i18n } from "../i18n";
 import { loadPreviewWorldLocales } from "../i18n/previewWorldLocales";
@@ -71,7 +72,15 @@ type Screen =
   | { kind: "chapter-loading"; request: ChapterLoadRequest }
   | { kind: "chapter"; session: ChapterSession; warmNewGame?: boolean };
 
-const saveSource = createLocalStorageSaveSource();
+const localSave = createLocalStorageSaveSource();
+const saveSource: SaveGameSource = {
+  ...localSave,
+  write(save) {
+    const stored = localSave.write?.(save) ?? false;
+    if (stored) cloudAutosave.enqueue(save);
+    return stored;
+  },
+};
 
 function readSavedContinueAvailability(): ContinueAvailability {
   return readContinueAvailability(saveSource);
@@ -104,6 +113,7 @@ export const App: React.FC = () => (
 );
 
 const AppRuntime: React.FC<MobileViewport> = ({ touchMode, orientationBlocked }) => {
+  useEffect(attachCloudAutosaveLifecycle, []);
   const [route, setRoute] = useState<AppRoute>(() => getAppRoute());
   const [sceneReady, setSceneReady] = useState(false);
   const [showLoading, setShowLoading] = useState(true);
