@@ -1,0 +1,9 @@
+.background-customizable { background-color: #15101f; }
+.banner-customizable { background-color: #211632; padding: 24px 0 20px 0; }
+.logo-customizable { max-width: 78%; max-height: 80px; }
+.label-customizable { font-weight: 700; color: #211632; }
+.textDescription-customizable { padding-top: 4px; padding-bottom: 12px; display: block; font-size: 14px; color: #211632; }
+.inputField-customizable { width: 100%; height: 43px; color: #15101f; background-color: #faf7ef; border: 1px solid #a195bb; }
+.inputField-customizable:focus { border-color: #5738a5; }
+.submitButton-customizable { font-size: 14px; font-weight: bold; margin: 16px 0 6px 0; height: 46px; width: 100%; color: #faf7ef; background-color: #513394; }
+.submitButton-customizable:hover { color: #fff; background-color: #39236c; }

@@ -1,6 +1,6 @@
-# SCAMMAZE FCAJ – Cloud Save reference prototype
+# SCAMMAZE FCAJ – Cloud Save
 
-**Status:** Local reference only. No AWS resources provisioned, no remote Git push, no deployed integration test. This package is not FCAJ submission evidence or student-authored work.
+**Demo:** [SCAMMAZE FCAJ](https://scammaze-fcaj-demo.vercel.app/) runs on Vercel and connects to a dedicated AWS sandbox in Singapore. Cloud Save is optional and uses invite-only test accounts. The original Kiroween repository is not used.
 
 Baseline V2 `4851feb96c08281c0758c74fde1e896751e44c28`. One slot per Cognito account. Guests keep existing local checkpoint/Continue; manual cloud upload only, including in-game thesis text after consent. Keep real information out of workshop saves. Loading the cloud slot hands the V3 envelope to existing Chapter 1 loading/replay; until a fresh local autosave, old local bytes are unchanged. No gameplay, permissions, network, or save migration changes in default no-config build. No telemetry or player data in logs.
 
@@ -8,16 +8,13 @@ Baseline V2 `4851feb96c08281c0758c74fde1e896751e44c28`. One slot per Cognito acc
 
 On a clean checkout of **scam-maze-v2**, not the original Kiroween repository:
 ```sh
-git switch -c feature/fcaj-aws-infrastructure
-git apply --check /path/to/scammaze-cloud-save.patch
-git apply /path/to/scammaze-cloud-save.patch
 node --test infrastructure/fcaj-cloud-save/api.test.mjs
 pnpm install --frozen-lockfile
 pnpm --filter @scammaze/game typecheck
 pnpm --filter @scammaze/game exec vitest run saveGame chapterProgress useCheckpointSaver continueAvailability
 ```
 
-## After approval: team runs sandbox
+## Deploy a separate workshop sandbox
 
 Prepare AWS CLI, SAM CLI, Node/pnpm and a least-privilege FCAJ sandbox session. Use a separate preview origin for two devices (HTTPS, no paths; default localhost fits two browser profiles on one machine only). No secrets in game/Vite. Staging Cognito is invite-only, create two dummy accounts in console.
 ```sh
@@ -25,10 +22,22 @@ sh infrastructure/fcaj-cloud-save/build.sh
 sam validate --lint --template-file infrastructure/fcaj-cloud-save/template.json --region ap-southeast-1
 sam deploy --template-file infrastructure/fcaj-cloud-save/template.json --region ap-southeast-1 \
   --stack-name scammaze-fcaj-cloud-save --resolve-s3 --capabilities CAPABILITY_IAM \
-  --parameter-overrides LoginPrefix=UNIQUE_SANDBOX_PREFIX GameOrigin=https://YOUR_GAME_PREVIEW
+  --parameter-overrides LoginPrefix=UNIQUE_SANDBOX_PREFIX GameOrigin=http://localhost:5175 \
+    AdditionalGameOrigin=https://YOUR_GAME_PREVIEW
 ```
 
 Use stack outputs CloudSaveApi, CognitoDomain, CognitoClientId for `VITE_CLOUD_SAVE_API`, `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`; rebuild the preview. Exact callback/logout are preview origin + `/`. For an already deployed localhost lab, use the optional SAM parameter `AdditionalGameOrigin=https://your-demo.vercel.app` so both explicitly listed origins remain available. Do not use wildcard CORS. API authorizer requires `scammaze-save/progress`. Test one safe synthetic Chapter 1 checkpoint from profile A: Back up → second profile/device A Cloud continue → compare objective/position; sign in as B, must show no A save. Delete only cloud copy (local stays); race-safe versions reject 409 without retry. Disable Vite settings/rebuild to roll back menu to guest behavior; no schema/legacy save changes. Delete sandbox stacks and assets only after confirming they are the intended pilot; DynamoDB table Retain prevents accidental stack deletion from destroying cloud saves. No PITR/telemetry deployed by this reference; CloudWatch Lambda logs configured for seven days without save contents.
+
+## Apply the classic Cognito login theme
+
+After the stack is ready, use its **CognitoPool** and **CognitoClientId** outputs. Select your AWS profile and region, then run from the repository root:
+
+```sh
+AWS_PROFILE=YOUR_PROFILE AWS_DEFAULT_REGION=ap-southeast-1 \
+  sh infrastructure/fcaj-cloud-save/brand-login.sh USER_POOL_ID APP_CLIENT_ID
+```
+
+This adds the SCAMMAZE logo and menu colors to the selected app client only. It keeps the Lite plan and does not change sign-in, scopes, tokens, or saved progress. Reapply after creating a new client. Open the demo, click **Sign in for cloud saves** in the bottom-right corner, then sign in with a workshop test account.
 
 ## Checks and limits
 
