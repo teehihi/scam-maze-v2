@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from "react";
 import { LayeredMenuBackdrop } from "../features/menu/LayeredMenuBackdrop";
 import { MainMenuOverlay } from "../features/menu/MainMenuOverlay";
+import { CloudSaveMenu } from "../features/menu/CloudSaveMenu";
 import { MenuStartupLoading } from "../features/loading/MenuStartupLoading";
 import { ChapterLoadingFlow } from "../features/loading/ChapterLoadingFlow";
 import { ChapterPlaceholder } from "../features/chapter/ChapterPlaceholder";
@@ -677,6 +678,11 @@ const AppRuntime: React.FC<MobileViewport> = ({ touchMode, orientationBlocked })
           onContinue={handleContinue}
           continueAvailability={continueAvailability}
         />
+      )}
+
+      {screen.kind === "menu" && !showLoading && (
+        <CloudSaveMenu source={saveSource} onContinue={(cloudSave) => startChapterLoading({ kind: "continue", cloudSave })}
+          language={settings.language} />
       )}
 
       {screen.kind === "chapter-loading" && (
