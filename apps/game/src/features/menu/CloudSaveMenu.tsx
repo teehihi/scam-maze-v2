@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { ChevronDown, ChevronUp, Cloud, CloudUpload, Download, LogOut, Trash2 } from "lucide-react";
 import {
   cloudSaveConfig, deleteCloudSave, endCloudSession, finishCloudSignIn,
   hasCloudSession, readCloudSave, startCloudSignIn, writeCloudSave,
@@ -13,6 +14,9 @@ export function CloudSaveMenu({ source, onContinue, language }: {
   const [config] = useState(cloudSaveConfig);
   const [signed, setSigned] = useState(hasCloudSession);
   const [busy, setBusy] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
   const [status, setStatus] = useState("");
   const started = useRef(false);
   const vi = language === "vi";
@@ -73,19 +77,70 @@ export function CloudSaveMenu({ source, onContinue, language }: {
         : tr("Chưa kết nối được. Bản lưu trên máy không đổi.", "Could not connect. The local save was not changed."));
     } finally { setBusy(false); }
   };
-  const button = "rounded border border-white/30 px-2 py-1 hover:bg-white/15 focus:outline-2 focus:outline-white";
-  return <aside aria-label={tr("Lưu đám mây", "Cloud save")} className="absolute right-3 top-3 z-30 max-w-xs rounded bg-black/85 p-3 text-xs text-white">
-    <div className="flex flex-wrap gap-1.5">
-      {signed ? <>
-        <button type="button" className={button} disabled={busy} onClick={() => void run("upload")}>{tr("Sao lưu", "Back up")}</button>
-        <button type="button" className={button} disabled={busy} onClick={() => void run("continue")}>{tr("Chơi tiếp từ đám mây", "Cloud continue")}</button>
-        <button type="button" className={button} disabled={busy} onClick={() => void run("delete")}>{tr("Xóa bản cloud", "Delete cloud save")}</button>
-        <button type="button" className={button} disabled={busy} onClick={() => endCloudSession(config)}>{tr("Đăng xuất", "Sign out")}</button>
-      </> : <button type="button" className={button} onClick={() =>
-         void startCloudSignIn(config).catch(() => setStatus(tr("Không mở được đăng nhập.", "Could not start sign-in.")))}>
-        {tr("Đăng nhập để lưu đám mây", "Sign in for cloud saves")}
-      </button>}
-    </div>
-    <p className="mt-1" role="status">{busy ? tr("Đang kết nối…", "Connecting…") : status}</p>
-  </aside>;
+  const label = signed ? tr("Lưu đám mây", "Cloud save") : tr("Đăng nhập để lưu đám mây", "Sign in for cloud saves");
+  const statusText = busy ? tr("Đang kết nối…", "Connecting…") : status;
+  const actionButton = "group flex min-h-11 w-full items-center gap-2.5 border-l-2 border-transparent px-3 py-2 text-left font-menu text-xs font-semibold uppercase leading-tight tracking-[0.05em] text-[#f3efe4] hover:border-[#7654d6] hover:bg-[#f3efe4] hover:text-[#15101f] focus-visible:border-[#7654d6] focus-visible:bg-[#f3efe4] focus-visible:text-[#15101f] focus-visible:outline-none disabled:cursor-wait disabled:opacity-50";
+
+  return (
+    <aside
+      aria-label={tr("Lưu đám mây", "Cloud save")}
+      data-menu-widget="cloud-save"
+      className="absolute z-10 flex flex-col-reverse items-end gap-1.5"
+      style={{
+        right: "max(clamp(12px, 3.5vw, 60px), calc(env(safe-area-inset-right, 0px) + 12px))",
+        bottom: "max(clamp(10px, 3.4vh, 38px), calc(env(safe-area-inset-bottom, 0px) + 8px))",
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !signed || !expanded) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setExpanded(false);
+        trigger.current?.focus();
+      }}
+    >
+      <button
+        ref={trigger}
+        type="button"
+        aria-expanded={signed ? expanded : undefined}
+        aria-controls={signed ? panelId : undefined}
+        className="group flex min-h-11 max-w-[50vw] items-center gap-2 border border-[#b9a5f5]/30 border-l-2 border-l-[#7654d6] bg-[#15101f]/95 px-3 py-2 text-left font-menu text-xs font-semibold uppercase leading-tight tracking-[0.08em] text-[#f3efe4] shadow-[0_6px_24px_rgba(0,0,0,0.45)] transition-colors hover:bg-[#f3efe4] hover:text-[#15101f] focus-visible:bg-[#f3efe4] focus-visible:text-[#15101f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b9a5f5]"
+        onClick={() => {
+          if (signed) { setExpanded((open) => !open); return; }
+          void startCloudSignIn(config).catch(() => setStatus(tr("Không mở được đăng nhập.", "Could not start sign-in.")));
+        }}
+      >
+        <Cloud size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+        <span>{label}</span>
+        {signed && (expanded
+          ? <ChevronDown size={14} className="shrink-0" aria-hidden="true" />
+          : <ChevronUp size={14} className="shrink-0" aria-hidden="true" />)}
+      </button>
+      {signed && (
+        <div
+          id={panelId}
+          hidden={!expanded}
+          className="w-[min(18rem,50vw)] overflow-y-auto overscroll-contain border border-[#b9a5f5]/25 border-t-[#7654d6] bg-[#15101f]/95 p-1 shadow-[0_8px_30px_rgba(0,0,0,0.55)]"
+          style={{ maxHeight: "min(22rem, calc(100dvh - 84px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)))" }}
+        >
+          <button type="button" className={actionButton} disabled={busy} onClick={() => void run("upload")}>
+            <CloudUpload size={15} className="shrink-0" aria-hidden="true" />{tr("Sao lưu", "Back up")}
+          </button>
+          <button type="button" className={actionButton} disabled={busy} onClick={() => void run("continue")}>
+            <Download size={15} className="shrink-0" aria-hidden="true" />{tr("Chơi tiếp từ đám mây", "Cloud continue")}
+          </button>
+          <div className="mx-3 my-1 h-px bg-gradient-to-r from-[#7654d6]/80 to-transparent" aria-hidden="true" />
+          <button type="button" className={actionButton} disabled={busy} onClick={() => void run("delete")}>
+            <Trash2 size={15} className="shrink-0" aria-hidden="true" />{tr("Xóa bản cloud", "Delete cloud save")}
+          </button>
+          <button type="button" className={actionButton} disabled={busy} onClick={() => endCloudSession(config)}>
+            <LogOut size={15} className="shrink-0" aria-hidden="true" />{tr("Đăng xuất", "Sign out")}
+          </button>
+          {statusText && <p className="px-3 pt-1 pb-2 text-[11px] leading-snug text-[#ddd4f5]" role="status">{statusText}</p>}
+        </div>
+      )}
+      {!signed && statusText && (
+        <p className="max-w-[50vw] bg-[#15101f]/95 px-2 py-1 text-right text-[11px] leading-tight text-[#ddd4f5]" role="status">{statusText}</p>
+      )}
+    </aside>
+  );
 }
