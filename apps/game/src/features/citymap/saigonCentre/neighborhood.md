@@ -29,4 +29,4 @@ The assets were fitted using the .mhclo barycentric offsets, with covered skin r
 
 Use /saigon?debug=1&hud=0&t=473.9,-33.8&ty=.72&yaw=0&pitch=-.12&hour=13&weather=clear for L1. Lan, Mai, Hai, Thu and Loc visit from 09:00 until 22:00 in game time. A walking pair uses existing juno3 and manvn models. For B2 use /saigon?debug=1&hud=0&t=486.9,-24.5&ty=-9.08&yaw=-.05&pitch=-.24&hour=13. Short walks use staggered waits. The gallery rigs and MakeHuman visitors use distance-driven foot placements, while B2 juno3 and rowan use speed-scaled walk clips.
 
-The restaurant staff are isolated for review at /saigon?debug=1&staffPreview=1&hud=0&t=480.95,-35.85&ty=.72&yaw=0&pitch=-.22&hour=13. The temporary L1 counter and both employees require both flags. They are not part of the separate restaurant branch.
+An is the regular GoGi server on L5. She uses the existing server's clear service aisle, and does not spawn in the L1 staff preview. Vy and the temporary L1 counter can still be reviewed at /saigon?debug=1&staffPreview=1&hud=0&t=480.95,-35.85&ty=.72&yaw=0&pitch=-.22&hour=13; both flags are required.

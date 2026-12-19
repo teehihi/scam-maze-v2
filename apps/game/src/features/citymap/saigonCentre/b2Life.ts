@@ -256,7 +256,12 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
   });
   const staff = role === 'gogi-host' || role === 'gogi-server' || role === 'gogi-runner';
   const shoes:T.SkinnedMesh[]=[];
-  if(staff && !hau)model.traverse(o=>{if(o instanceof T.SkinnedMesh&&[o.name,o.parent?.name??''].some(n=>/^Asset_shoes/.test(n)))shoes.push(o);});
+  if (staff && !hau) model.traverse((o) => {
+    // An's existing rig labels its skinned footwear differently from the GoGi rigs.
+    if (o instanceof T.SkinnedMesh && [o.name, o.parent?.name ?? ''].some(
+      (name) => /^Asset_shoes/.test(name) || (place.asset === 'server-an' && name === 'shoes'),
+    )) shoes.push(o);
+  });
   const shoeBounds=new T.Box3(),shoeVertex=new T.Vector3(),baseY=model.position.y;
   let current: T.AnimationAction | undefined,time=0,blendFloor=0;
   function play(name: string, speed = 1) {
