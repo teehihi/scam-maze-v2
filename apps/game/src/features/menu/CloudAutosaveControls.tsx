@@ -1,23 +1,56 @@
 import { useState, useSyncExternalStore } from "react";
 import type { SavedGameV3 } from "../../game/saves/saveGame";
 import { cloudAutosave } from "../../game/saves/cloudAutosave";
-import { cloudSaveConfig, hasCloudSession, readCloudSave, writeCloudSave } from "../../game/saves/cloudSaveClient";
+import { cloudSaveConfig, hasCloudSession, readCloudSave, startCloudSignIn, writeCloudSave } from "../../game/saves/cloudSaveClient";
 
 export function useCloudAutosaveStatus() {
   return useSyncExternalStore(cloudAutosave.subscribe, cloudAutosave.getStatus, cloudAutosave.getStatus);
 }
 
-export function CloudAutosaveControls({ language, checkpoint, disabled }: {
+export function CloudAutosaveControls({ language, checkpoint, disabled, showSignIn = false }: {
   language: string;
   checkpoint?: () => SavedGameV3 | undefined;
   disabled?: boolean;
+  showSignIn?: boolean;
 }) {
   const status = useCloudAutosaveStatus();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const config = cloudSaveConfig();
-  if (!config || (status === "off" && !hasCloudSession())) return null;
+  if (!config) return null;
   const tr = (vi: string, en: string) => language === "vi" ? vi : en;
+  const signedIn = hasCloudSession();
+  if (!signedIn && (showSignIn || status === "off")) {
+    if (!showSignIn) return null;
+    const signIn = async () => {
+      setNotice("");
+      setBusy(true);
+      try {
+        if (checkpoint && !checkpoint()) {
+          setNotice(tr("Chưa lưu được tiến trình trên máy. Hãy thử lại sau đoạn thoại.", "Could not save locally. Try again after the current scene."));
+          return;
+        }
+        await startCloudSignIn(config);
+      } catch {
+        setNotice(tr("Không mở được trang đăng nhập. Hãy thử lại.", "Could not open sign-in. Try again."));
+      } finally {
+        setBusy(false);
+      }
+    };
+    return (
+      <div className="space-y-2">
+        <p className="text-sm text-zinc-300">{tr(
+          "Đăng nhập để lưu tiến trình lên đám mây. Khi về menu chính, chọn Tiếp tục để quay lại chỗ đang chơi.",
+          "Sign in to save your progress to the cloud. Back at the main menu, select Continue to resume.",
+        )}</p>
+        <button type="button" disabled={disabled || busy} onClick={() => void signIn()}
+          className="min-h-10 border border-white/20 px-3 py-1 font-menu text-sm font-semibold uppercase text-[#f3efe4] hover:border-[#b9a5f5] focus-visible:outline-2 focus-visible:outline-[#b9a5f5] disabled:opacity-50">
+          {tr("Đăng nhập để lưu", "Sign in to save")}
+        </button>
+        {notice && <p className="text-sm text-[#ddd4f5]" role="status">{notice}</p>}
+      </div>
+    );
+  }
   const enable = async (saveImmediately: boolean) => {
     setBusy(true);
     setNotice("");

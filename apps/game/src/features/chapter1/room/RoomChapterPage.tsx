@@ -24,6 +24,7 @@ import type { ChapterSession } from "../../../game/chapters/chapterSession";
 import type { SaveGameSource } from "../../../game/saves/saveGame";
 import { isPlacedPlayerPose } from "../../../game/saves/playerPlacement";
 import { SettingsModal } from "../../menu/SettingsModal";
+import { cloudSaveConfig } from "../../../game/saves/cloudSaveClient";
 import { CloudAutosaveControls } from "../../menu/CloudAutosaveControls";
 import { PrologueHud, ProloguePauseMenu } from "../../prologue/PrologueHud";
 import type { Engine as RoomEngine, UIState as RoomUI } from "../../roomv2/game/engine";
@@ -108,6 +109,11 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
   const mapToggle = useState(false);
   const [paused, setPaused] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const cloudCheckpoint = () => {
+    if (!bridge.saveCheckpoint?.()) return;
+    const result = saveSource?.read();
+    return result?.status === "valid" ? result.save : undefined;
+  };
   // Settings is opened from Pause and keeps the game paused until Resume.
   // The render loop must see the keystroke before React commits the menu.
   const dogPaused = useRef(false);
@@ -456,12 +462,7 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
           onOpenSettings={() => setSettingsOpen(true)}
           onReturnToMenu={returnToMenu}
           note={null}
-          cloudControls={<CloudAutosaveControls language={settings.language}
-            checkpoint={() => {
-              if (!bridge.saveCheckpoint?.()) return;
-              const result = saveSource?.read();
-              return result?.status === "valid" ? result.save : undefined;
-            }} />}
+          cloudControls={<CloudAutosaveControls language={settings.language} checkpoint={cloudCheckpoint} />}
         />
       )}
       <SettingsModal
@@ -471,6 +472,14 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
         onUpdateSettings={onUpdateSettings}
         liveGraphics
         graphicsCompatibility={roomEngine?.chapterGraphicsCompatibility}
+        cloudSaveSection={settingsOpen && cloudSaveConfig() ? (
+          <section className="mb-6 space-y-2 border-b border-white/15 pb-4" aria-labelledby="settings-cloud-heading">
+            <h3 id="settings-cloud-heading" className="font-menu text-base font-semibold uppercase tracking-[0.12em] text-zinc-100">
+              {settings.language === "vi" ? "Lưu đám mây" : "Cloud save"}
+            </h3>
+            <CloudAutosaveControls language={settings.language} checkpoint={cloudCheckpoint} showSignIn />
+          </section>
+        ) : null}
       />
     </div>
   );

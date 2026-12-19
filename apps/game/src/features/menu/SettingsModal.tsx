@@ -30,6 +30,7 @@ interface SettingsModalProps {
   /** Chapter 1 can apply the render budget without restarting the session. */
   liveGraphics?: boolean;
   graphicsCompatibility?: boolean;
+  cloudSaveSection?: React.ReactNode;
 }
 
 const GRAPHICS_QUALITIES: GraphicsQuality[] = ["low", "medium", "high"];
@@ -74,6 +75,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onUpdateSettings,
   liveGraphics = false,
   graphicsCompatibility = false,
+  cloudSaveSection,
 }) => {
   const { t } = useTranslation("settings");
   const locale = useGameLocale();
@@ -87,6 +89,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       subtitle={t("subtitle")}
       maxWidth="wide"
     >
+      {cloudSaveSection}
       {/* Landscape layout: display settings on the left, audio and comfort on the right
           (one column on narrow screens). */}
       <div className="grid gap-x-10 gap-y-6 lg:grid-cols-2">
