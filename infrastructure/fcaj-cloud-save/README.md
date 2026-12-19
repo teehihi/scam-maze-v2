@@ -22,7 +22,7 @@ sh infrastructure/fcaj-cloud-save/build.sh
 sam validate --lint --template-file infrastructure/fcaj-cloud-save/template.json --region ap-southeast-1
 sam deploy --template-file infrastructure/fcaj-cloud-save/template.json --region ap-southeast-1 \
   --stack-name scammaze-fcaj-cloud-save --resolve-s3 --capabilities CAPABILITY_IAM \
-  --parameter-overrides LoginPrefix=UNIQUE_SANDBOX_PREFIX GameOrigin=http://localhost:5175 \
+  --parameter-overrides LoginPrefix=UNIQUE_SANDBOX_PREFIX GameOrigin=http://localhost:5174 \
     AdditionalGameOrigin=https://YOUR_GAME_PREVIEW
 ```
 

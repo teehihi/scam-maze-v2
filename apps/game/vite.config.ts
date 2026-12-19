@@ -16,6 +16,8 @@ function allowedHosts(): { allowedHosts?: string[] } {
   return hosts === undefined || hosts.length === 0 ? {} : { allowedHosts: hosts };
 }
 
+const gamePort = 5174;
+
 export default defineConfig({
   plugins: [react(), tailwindcss(), gameAssetCache(), localResidenceAsset(), localHoaHungAsset(),
     hoaHungAssetBuild(import.meta.dirname, process.env.SCAMMAZE_HOA_HUNG_BUILD === "1"),
@@ -27,12 +29,14 @@ export default defineConfig({
     },
   },
   server: {
-    port: 5174,
+    port: gamePort,
+    strictPort: true,
     // Vite 8 rejects any Host header it does not know. A tunnel or a hosted preview sets its own
     // host here, comma-separated (`DEV_ALLOWED_HOSTS=".e2b.app,play.example.test"`); a leading dot
     // allows the subdomains. Unset, Vite's default (localhost and IP addresses) applies.
     ...allowedHosts(),
   },
+  preview: { port: gamePort, strictPort: true },
   build: {
     chunkSizeWarningLimit: 1500,
   },
