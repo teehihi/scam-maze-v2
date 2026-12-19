@@ -6,9 +6,9 @@
   "description": "SCAMMAZE: Browser-based first-person 3D scam investigation simulation game",
   "license": "MIT",
   "scripts": {
-    "dev": "vite --port 5174",
+    "dev": "vite",
     "build": "tsc -b && vite build && node scripts/check-tuan-lab-output.mjs",
-    "preview": "vite preview --port 5174",
+    "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "voice:chapter1": "node scripts/generate-chapter1-voice.mjs",
