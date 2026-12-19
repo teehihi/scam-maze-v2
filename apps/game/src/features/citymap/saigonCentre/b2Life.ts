@@ -1,6 +1,8 @@
 import { restoreLegacyNpcIrises } from "../../testbus/openworld/simulation/legacyNpcIris";
 import { guestPreview, previewSeed } from './guestPreview';
-import { guestStroll } from './guestStroll';
+import { createGuestWalkPose, guestStroll } from './guestStroll';
+import { canRoamMall, createMallRoaming } from './mallRoaming';
+import { createCentreMotion } from './motion';
 import { browseSeconds, pivotSeconds, shopperGait } from './shopperGait';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -16,9 +18,9 @@ import { createGogiMouth } from './gogiSpeech';
 import { createHauStride } from './hauStride';
 import { createHauNativePilot, type HauNativeDonor } from './hauNativeOral';
 import { lowlandsUnit } from './lowlands';
-import { facesVoid, floorPlan } from './fit';
+import { facesVoid, floorPlan, furnishingAt } from './fit';
 import { entryReturn } from './arcade';
-import type { Bay } from './geometry';
+import { includes, type Bay } from './geometry';
 import type { Deck } from './plan';
 
 export function diningPlaces(d: Deck): Place[] {
@@ -208,7 +210,13 @@ function release(model: T.Group) {
   });
   disposeScene(model);
 }
-export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[], d: Deck, studio?: Studio, hauOralDonor?: HauNativeDonor) {
+type RoamSpace = {
+  clear(x: number, z: number): boolean;
+  occupied(root: T.Group, x: number, z: number, fromX: number, fromZ: number): boolean;
+  random?: () => number;
+};
+
+export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[], d: Deck, studio?: Studio, hauOralDonor?: HauNativeDonor, roamSpace?: RoamSpace) {
   const root = new T.Group(),
     mixer = new T.AnimationMixer(model);
   const { role, x, z, yaw, height } = place;
@@ -228,7 +236,17 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     && place.staffCorner && place.staffStop
     ? createHauStride(root, model, place, clips.find(c => c.name === 'idle')!) : undefined;
   const shadow = attachHumanGroundShadow(root, { sheltered: true, height: 0.031, width: 0.836, length: 0.65 });
-  const stroll = place.stroll && guestStroll(root, model, place, place.stroll);
+  const roamWalkClip = clips.some(c => c.name.toLowerCase() === 'walk');
+  const proceduralJoints = model.getObjectByName('RootHip')
+    ? ['lLeg', 'rLeg', 'lKnee', 'rKnee', 'lFoot', 'rFoot', 'lArm', 'rArm']
+    : ['thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r', 'upperarm_l', 'upperarm_r'];
+  const roam = roamSpace && canRoamMall(place) && roamSpace.clear(x, z) &&
+    (roamWalkClip || proceduralJoints.every(joint => model.getObjectByName(joint)))
+    ? createMallRoaming([x, z], yaw, roamSpace.clear, roamSpace.random) : undefined;
+  const roamBag = roam && place.asset === 'aunt-lan' ? shopperGait(model, scale, 0.88) : undefined;
+  const roamPose = roam && !roamBag && !roamWalkClip ? createGuestWalkPose(model, place, 2) : undefined;
+  let roamSerial = 0;
+  const stroll = !roam && place.stroll && guestStroll(root, model, place, place.stroll);
   root.add(model);
   if (place.asset === 'cashier-vy') {
     // This small counter only appears with the isolated staff preview.
@@ -365,7 +383,22 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
         }
       } else play(step.clip);
     } else if (staff) staffTick(dt,px,pz);
-    else if (stroll) {
+    else if (roam && roamSpace) {
+      const step = roam.tick(dt, [px, pz], (nx, nz, a, b) => roamSpace.occupied(root, nx, nz, a, b));
+      root.position.set(step.x, d.y, step.z);
+      root.rotation.y = step.yaw;
+      if (roamBag) roamBag(step.idle ? 0 : step.travel % 0.88, 0, true, time, step.speed > 0, dt);
+      else if (roamPose) {
+        if (step.distance !== undefined && (step.serial !== roamSerial)) {
+          roamSerial = step.serial;
+          roamPose.setDistance(step.distance);
+        }
+        roamPose.tick(step.idle ? 0 : step.travel, time);
+      } else if (roamWalkClip) {
+        const clipSpeed = place.asset === 'manvn' ? 0.53 : place.asset === 'juno3' ? 1.34 : 1.39;
+        play(step.speed > 0 ? 'walk' : 'idle', step.speed > 0 ? step.speed / clipSpeed : 1);
+      }
+    } else if (stroll) {
       const speed = stroll.tick(dt, px, pz, time);
       if (stroll.clipSpeed) {
         play(speed ? 'walk' : 'idle');
@@ -413,7 +446,7 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     const runnerHasCustomer = hau?.state.customer ?? false;
     runnerMouth?.tick(runnerService,runnerHasCustomer,dt);
     pose?.(time);
-    gesture?.tick(time, dt, px - x, pz - z);
+    if (!roam) gesture?.tick(time, dt, px - x, pz - z);
     mixer.update(dt);
     hau?.apply(dt);
     if (nativeMouth && gazeHead) {
@@ -465,6 +498,9 @@ export function bindGuest(place: Place, model: T.Group, clips: T.AnimationClip[]
     },
   };
 }
+// Use the same footprint and fixture collision tests as Alex without
+// advancing doors, lifts or escalators from the pedestrian simulation.
+const mallWalkSurface = createCentreMotion(furnishingAt);
 export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
   const walls = diningWalls(d);
   const places = d.label === 'B2' ? diningPlaces(d) : galleryPlaces(d);
@@ -473,6 +509,17 @@ export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
   const retiring = new Set<Place>();
   const pending = preview?.pending ?? places,
     people: ReturnType<typeof bindGuest>[] = [];
+  const roamSpace: RoamSpace = {
+    clear: (x, z) => includes(d.outline, x, z) && mallWalkSurface.canStand(d, x, z, d.y, 0.265, true),
+    occupied(root, x, z, fromX, fromZ) {
+      return people.some(({ root: other }) => {
+        if (other === root || !other.visible) return false;
+        const dx = x - other.position.x, dz = z - other.position.z;
+        const gap = dx * dx + dz * dz;
+        return gap < 0.69 ** 2 && gap < (fromX - other.position.x) ** 2 + (fromZ - other.position.z) ** 2;
+      });
+    },
+  };
   const group = new T.Group();
   group.name = 'Visitors ' + d.label;
   group.visible = false;
@@ -510,7 +557,9 @@ export function galleryLife(parent: T.Group, d: Deck, studio?: Studio) {
           return;
         }
       }
-      const actor = bindGuest(p, scene, gltf.animations, d, studio, hauDonor);
+      // The opt-in arrival/retirement lab intentionally retains its authored
+      // entry paths; live guests independently choose where to go next.
+      const actor = bindGuest(p, scene, gltf.animations, d, studio, hauDonor, preview ? undefined : roamSpace);
       actor.root.visible = false;
       group.add(actor.root);
       people.push(actor);

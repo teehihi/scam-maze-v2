@@ -4,13 +4,17 @@ import { humanRig } from './guestPose';
 
 // Both the small neighborhood rig and the unanimated gallery rigs face +Z.
 // Solve in metres before the floor transform, keeping each stance foot fixed.
-function walkingPose(model: Group, place: Place, distance: number) {
+export function createGuestWalkPose(model: Group, place: Place, distance: number) {
   const { pos, pivot } = humanRig(model);
   const local = !!model.getObjectByName('RootHip');
   const look = local && pivot('Look');
   const rest = model.position.y;
-  const steps = 2 * Math.max(1, Math.round(distance / 0.88));
-  const stride = distance / steps;
+  let steps = 0, stride = 0;
+  function setDistance(length: number) {
+    steps = 2 * Math.max(1, Math.round(length / 0.88));
+    stride = Math.max(0.001, length / steps);
+  }
+  setDistance(distance);
   const legs = ['l', 'r'].map((side, i) => {
     const names = local
       ? ['Leg', 'Knee', 'Foot', 'Arm'].map((n) => side + n)
@@ -47,7 +51,7 @@ function walkingPose(model: Group, place: Place, distance: number) {
     }
     return { reach, pose };
   });
-  return (travel: number, time: number) => {
+  function tick(travel: number, time: number) {
     const q = travel / stride;
     const wave = Math.sin(Math.PI * q);
     const drop = Math.max(
@@ -58,7 +62,8 @@ function walkingPose(model: Group, place: Place, distance: number) {
     model.position.y = rest - drop;
     for (const leg of legs) leg.pose(drop, wave);
     if (look) look(0.035 + 0.02 * Math.sin(time * 1.8), 0.12 * Math.sin(time * 0.81 + place.x));
-  };
+  }
+  return { setDistance, tick };
 }
 
 export function guestStroll(root: Group, model: Group, p: Place, route: Stroll) {
@@ -68,7 +73,7 @@ export function guestStroll(root: Group, model: Group, p: Place, route: Stroll) 
     heading = Math.atan2(dx, dz);
   // Grounded clip speeds at B2 display height.
   const clipSpeed = p.asset === 'juno3' ? 1.29 : p.asset === 'rowan' ? 1.39 : 0;
-  const pose = clipSpeed ? null : walkingPose(model, p, distance);
+  const pose = clipSpeed ? null : createGuestWalkPose(model, p, distance);
   let wait = route.delay,
     travel = 0,
     speed = 0,
@@ -104,7 +109,7 @@ export function guestStroll(root: Group, model: Group, p: Place, route: Stroll) 
           }
         }
       }
-      pose?.(travel, time);
+      pose?.tick(travel, time);
       return speed;
     },
   };
