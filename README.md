@@ -1,31 +1,40 @@
-[![Play SCAMMAZE — New Game on a Sài Gòn street beside a bánh mì cart](docs/assets/gameplay/fcaj-menu.jpg)](https://scammaze-fcaj-demo.vercel.app/)
-
 <p align="center">
-  <strong><a href="https://scammaze-fcaj-demo.vercel.app/">Play now</a></strong> ·
-  <a href="#getting-started">Code &amp; setup</a> ·
-  <a href="https://scammaze-fcaj-workshop.vercel.app/vi/">FCAJ Workshop</a>
+  <img src="docs/assets/readme/scammaze.webp" width="100%" alt="SCAMMAZE — Chapter 01 · 72 Giờ Cuối, aboard Bus 06 in Sài Gòn at dusk" />
 </p>
 
-**SCAMMAZE** is a first-person 3D game about spotting scams in a fictional Sài Gòn. You’re Alex, a student with **72 hours** to finish a thesis. On Wednesday, you ask a market trader how she spots a fake transfer receipt. On Thursday, someone asks you to send money.
+<p align="center">
+  <a href="https://scammaze-fcaj-demo.vercel.app/"><img src="docs/assets/readme/play.png" width="276" alt="Play in browser — SCAMMAZE FCAJ demo" /></a>
+</p>
 
-Choose **New Game** to play as a guest in English or Vietnamese. We recommend a desktop browser with WebGL 2 and a [keyboard and mouse](#controls).
+<p align="center">
+  <img src="docs/assets/readme/tags.png" width="350" alt="First-person 3D · Vietnamese and English · Web" />
+</p>
 
-## Chapter 1 · Last Submission: 72 Giờ Cuối
+<p align="center"><strong>You have 72 hours to finish your thesis in Sài Gòn, and someone wants your rent money.</strong></p>
+
+## Field guide
+
+[Story](#story) · [Controls](#controls) · [Cloud Save](#cloud-save) · [Setup](#getting-started) · [Credits](#credits-and-license)
+
+Choose **New Game** to play as a guest in English or Vietnamese. For the best experience, use a desktop browser with WebGL 2, a keyboard and a mouse.
+
+## Story
+
+**Chapter 1 · Last Submission: 72 Giờ Cuối**
+
+You’re Alex, a student investigating scams in a fictional Sài Gòn. On Wednesday, you ask a market trader how she spots a fake transfer receipt. On Thursday, someone asks you to send money.
 
 ### 01 · The Missing Access
 
 It’s Tuesday at 17:00. Walk over to the laptop in your room and type two sentences of your draft. An email claims an unpaid fee has locked you out of the submission system. What does the bookmarked student portal say?
 
+![Alex checks the phone at home with the first thesis task on screen](docs/assets/gameplay/fcaj-phone.jpg)
+
 ### 02 · The Ride
 
 Cô Ba expects you at Bình Tây Market on Wednesday at 11:30. Compare the Bus 06 fare with a driver’s offer and check the meeting point in your notes. Ask Cô Ba what she checks before handing over the goods. Her answer fills the gap in Section 3.3 of your thesis.
 
-<p align="center">
-  <a href="docs/assets/gameplay/fcaj-phone.jpg"><img src="docs/assets/gameplay/fcaj-phone.jpg" width="49%" alt="Alex checks the phone in the bedroom with the first thesis task on screen" /></a>
-  <a href="docs/assets/gameplay/chapter1-bus06.webp"><img src="docs/assets/gameplay/chapter1-bus06.webp" width="49%" alt="Passenger’s view of the street from Bus 06 at dusk" /></a>
-  <br />
-  <em>Alex’s phone at home · Bus 06 to Chợ Lớn</em>
-</p>
+![The road to Chợ Lớn seen from Bus 06 at dusk](docs/assets/gameplay/chapter1-bus06.webp)
 
 ### 03 · A Place to Call Home (An cư lạc nghiệp)
 
@@ -53,6 +62,14 @@ All payments use in-game money. Never enter real passwords, verification codes o
 | `1–3` | Pick a numbered reply when shown |
 | `Esc` | Close a screen or pause |
 
+## Cloud Save
+
+Guest checkpoints stay in your browser. Choose **Continue** on the same site in the same browser profile. The Vercel demo and localhost keep separate saves.
+
+**Switching devices?** On the FCAJ demo, choose **Sign in for cloud saves** and **Back up**. Sign in with the same account on the other device and choose **Cloud continue**. In **Settings → Cloud save**, you can enable autosave for the session. Backups can include thesis text, so keep it fictional.
+
+Vercel hosts the game. The [optional Cloud Save backend](infrastructure/fcaj-cloud-save/README.md) uses Amazon Cognito for sign-in, API Gateway and Lambda for requests, and DynamoDB for one save slot per account.
+
 ## Getting started
 
 Use **Node.js 22.12+** and **pnpm 10.26.0**. You can run the game locally without AWS credentials or API keys.
@@ -69,13 +86,7 @@ pnpm dev:game
 - [Shared types](packages/shared-types/) · TypeScript contracts used across the workspace.
 - [Landing page](apps/landing/) · `pnpm dev:landing` runs the separate portal.
 
-## Cloud Save
-
-Guest checkpoints stay in your browser. Choose **Continue** on the same site in the same browser profile. The Vercel demo and localhost keep separate saves.
-
-**Switching devices?** On the FCAJ demo, choose **Sign in for cloud saves** and **Back up**. Sign in with the same account on the other device and choose **Cloud continue**. In **Settings → Cloud save**, you can enable autosave for the session. Backups can include thesis text, so keep it fictional.
-
-Vercel hosts the game. The [optional Cloud Save backend](infrastructure/fcaj-cloud-save/README.md) uses Amazon Cognito for sign-in, API Gateway and Lambda for requests, and DynamoDB for one save slot per account.
+For a walkthrough of the AWS backend, see the [FCAJ Workshop](https://scammaze-fcaj-workshop.vercel.app/vi/).
 
 ## Credits and license
 
