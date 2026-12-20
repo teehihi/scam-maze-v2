@@ -12,9 +12,14 @@
 
 <p align="center"><strong>You have 72 hours to finish your thesis in Sài Gòn, and someone wants your rent money.</strong></p>
 
+<p align="center">
+  <a href="https://youtu.be/WQ8hq6CO2jk?si=mkNhyFFkc0daiHAV"><strong>Gameplay Showcase on YouTube</strong></a><br />
+  <em>Recorded for Kiroween 2026. The current FCAJ demo differs from the video.</em>
+</p>
+
 ## Field guide
 
-[Story](#story) · [Controls](#controls) · [Cloud Save](#cloud-save) · [Setup](#getting-started) · [Credits](#credits-and-license)
+[Story](#story) · [Gallery](#gallery) · [Controls](#controls) · [Cloud Save](#cloud-save) · [Setup](#getting-started) · [Credits](#credits-and-license)
 
 Choose **New Game** to play as a guest in English or Vietnamese. For the best experience, use a desktop browser with WebGL 2, a keyboard and a mouse.
 
@@ -48,6 +53,26 @@ If you pay, you lose the deposit. If you hold off, you keep the money but spend 
 </details>
 
 All payments use in-game money. Never enter real passwords, verification codes or financial details into Alex’s devices.
+
+## Gallery
+
+[Explore Sài Gòn](https://scammaze-fcaj-demo.vercel.app/saigon) outside the story in the FCAJ demo.
+
+![An open laptop by the window and a glowing bedside lamp in Alex’s room](docs/assets/gameplay/fcaj-room-night.webp)
+
+*City exploration · A quiet night at the boarding house.*
+
+![A café sign and a streetlight seen through the open door of Alex’s room](docs/assets/gameplay/fcaj-street-night.webp)
+
+*City exploration · Across the street from the boarding house.*
+
+![Palm trees and lounge chairs beside the curved pool at Sông Xanh](docs/assets/gameplay/song-xanh-pool.webp)
+
+*Sông Xanh · Poolside in daylight, from the project archive.*
+
+![Illuminated tree sculptures cast pink and gold patterns across the courtyard at night](docs/assets/gameplay/song-xanh-light-garden.webp)
+
+*Sông Xanh · The light garden after dark, from the project archive.*
 
 ## Controls
 
