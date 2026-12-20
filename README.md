@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/readme/tags.png" width="350" alt="First-person 3D · Vietnamese and English · Web" />
+  <img src="docs/assets/readme/field-tags.svg" width="350" alt="First-person 3D · Vietnamese and English · Web" />
 </p>
 
 <p align="center"><strong>You have 72 hours to finish your thesis in Sài Gòn, and someone wants your rent money.</strong></p>
