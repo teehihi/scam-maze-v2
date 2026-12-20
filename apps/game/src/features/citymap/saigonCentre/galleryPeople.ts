@@ -148,10 +148,7 @@ export function galleryPlaces(d: Deck): Place[] {
   if (d.label === 'L1' && typeof location !== 'undefined') {
     const query = new URLSearchParams(location.search);
     if (query.get('debug') === '1' && query.get('staffPreview') === '1') {
-      places.push(
-        { asset: 'server-an', role: 'queue', x: -29.25, z: -5.21, yaw: 0.08, height: 1.58 },
-        { asset: 'cashier-vy', role: 'queue', x: -27.83, z: -5.21, yaw: 0, height: 1.68 },
-      );
+      places.push({ asset: 'cashier-vy', role: 'queue', x: -27.83, z: -5.21, yaw: 0, height: 1.68 });
     }
   }
   if (d.label !== 'L4' && d.label !== 'L5') return places;
@@ -184,10 +181,10 @@ export function galleryPlaces(d: Deck): Place[] {
     for (const [job,height,u,v,to] of [
       ['host',1.746,1.65,1.425,2.62],
       ['runner',1.722,2.58,10.65,.58],
-      ['server',1.658,4.11,12.13,5.54],
+      ['server',1.58,4.11,12.13,5.54],
     ] as const) {
       const [x,z] = point(grill.front,u,v);
-      places.push({ asset:'npc-gogi-'+job, role:`gogi-${job}`,
+      places.push({ asset:job==='server'?'server-an':'npc-gogi-'+job, role:`gogi-${job}`,
         x,z,yaw:out,height,staffStop:point(grill.front,to,job==='runner'?9.11:v),
         staffCorner:job==='runner'?point(grill.front,to,v):undefined,
         staffTable:job==='runner'?point(grill.front,3.5,7.62):undefined });

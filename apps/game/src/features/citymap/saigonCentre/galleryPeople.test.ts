@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
-import { it, expect } from 'vitest';
+import { it, expect, vi } from 'vitest';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -194,6 +194,24 @@ it('grounds the shipped rigs and frees joint accessories without retiring the fl
   expect(disposals).toBe(1);
 }, 30000);
 
+it('places An only at GoGi during regular play and keeps Vy behind the L1 staff preview', () => {
+  for (const search of ['', '?debug=1', '?staffPreview=1', '?debug=1&staffPreview=1']) {
+    vi.stubGlobal('location', { search });
+    try {
+      const occupied = LEVELS.flatMap((d) => galleryPlaces(d).map((p) => ({ ...p, floor: d.label })));
+      expect(occupied.filter((p) => p.asset === 'server-an')).toEqual([
+        expect.objectContaining({ floor: 'L5', role: 'gogi-server' }),
+      ]);
+      expect(occupied.some((p) => p.asset === 'npc-gogi-server')).toBe(false);
+      const vy = occupied.filter((p) => p.asset === 'cashier-vy');
+      expect(vy).toEqual(search === '?debug=1&staffPreview=1'
+        ? [expect.objectContaining({ floor: 'L1', role: 'queue' })] : []);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }
+});
+
 it('keeps the GoGi staff on their own runs with an in-place greeting', async () => {
   const d=LEVELS.find(level=>level.label==='L5')!;
   const staff=galleryPlaces(d).filter(p=>p.role.startsWith('gogi-'));
@@ -203,9 +221,17 @@ it('keeps the GoGi staff on their own runs with an in-place greeting', async () 
   for(const p of staff){
     const bits=readFileSync('public/assets/testbus/ow/models/'+p.asset+'.optimized.glb');
     const gltf=await loader.parseAsync(Uint8Array.from(bits).buffer,'');
-    expect(gltf.animations.map(a=>a.name)).toEqual(p.role==='gogi-runner'
-      ? ['idle','walk','welcome','pointtable'] : ['idle','walk','welcome']);
-    expect(gltf.animations.every(a=>a.tracks.some(t=>t.name==='GoGiGround.position'))).toBe(true);
+    if (p.asset === 'server-an') {
+      expect(gltf.animations.map((a) => a.name).sort()).toEqual(['idle', 'walk']);
+      for (const clip of gltf.animations) {
+        expect(clip.tracks.some((t) => t.name.startsWith('lFoot.'))).toBe(true);
+        expect(clip.tracks.some((t) => t.name.startsWith('rFoot.'))).toBe(true);
+      }
+    } else {
+      expect(gltf.animations.map(a=>a.name)).toEqual(p.role==='gogi-runner'
+        ? ['idle','walk','welcome','pointtable'] : ['idle','walk','welcome']);
+      expect(gltf.animations.every(a=>a.tracks.some(t=>t.name==='GoGiGround.position'))).toBe(true);
+    }
     const actor=bindGuest(p,gltf.scene,gltf.animations,d);
     try{
       const initial=actor.root.position.clone();
