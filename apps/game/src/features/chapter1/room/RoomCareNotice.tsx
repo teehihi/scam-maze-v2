@@ -1,7 +1,36 @@
+import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
+import { useReducedMotion } from "../../../components/ui/useReducedMotion";
 import { SHADOW } from "../../prologue/PrologueHud";
 import type { Tx } from "../device/deviceFormat";
+import { CINE, cinePanelStyle } from "../theme";
 import type { RoomCare } from "./roomCare";
+import { REST_EXIT_AT_MS, REST_EXIT_MS } from "./useRestReminder";
+
+const REST_ICON = "/assets/ui/hud/scammaze-rest-bed.png";
+
+export function IndoorRestNotice({ scale }: { scale: number }) {
+  const { t } = useTranslation("chapter1");
+  const reduced = useReducedMotion();
+  const style = {
+    ...cinePanelStyle(true),
+    borderColor: CINE.color.cardBorder,
+    "--rest-offset": reduced ? "0px" : `${24 / scale}px`,
+    animation: `chapter-rest-in ${CINE.motion.slideMs}ms ${CINE.motion.ease} backwards, ` +
+      `chapter-rest-out ${REST_EXIT_MS}ms ease-in ${REST_EXIT_AT_MS}ms forwards`,
+  } as CSSProperties;
+  return (
+    <div role="status" data-testid="indoor-rest-hint" style={style}
+      className="pointer-events-none flex items-center gap-3.5 px-5 py-3.5 font-menu leading-tight max-sm:gap-2.5 max-sm:px-3 max-sm:py-2">
+      <img src={REST_ICON} alt="" aria-hidden="true" width={36} height={36} draggable={false}
+        className="size-9 shrink-0 select-none" />
+      <div className="min-w-0">
+        <strong className="block text-[25px] font-bold leading-tight max-sm:text-[22px]">{t("roomCare.tired")}</strong>
+        <p className="mt-0.5 text-[19px] font-medium leading-tight max-sm:text-[18px]" style={{ color: CINE.color.accentText }}>{t("roomCare.restHint")}</p>
+      </div>
+    </div>
+  );
+}
 
 export function RoomCareNotice({ care, outdoors, fridgeOpen }: { care: RoomCare; outdoors: boolean; fridgeOpen: boolean }) {
   const { t } = useTranslation("chapter1");

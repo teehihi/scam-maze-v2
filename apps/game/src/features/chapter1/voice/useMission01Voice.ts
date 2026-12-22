@@ -84,6 +84,8 @@ export interface UseMission01VoiceOptions {
 }
 
 export interface Mission01VoiceState {
+  /** The actual loaded recording, never a caption timer or an inferred locale. */
+  recordingUrl: string | null;
   /** The line that is playing now, for its caption. */
   current: AlexVoiceCue | null;
   /** True for a real clip, false for a caption-only fallback. */
@@ -95,8 +97,8 @@ export interface Mission01VoiceState {
 }
 
 interface Playing {
+  recordingUrl: string | null;
   cue: AlexVoiceCue;
-  audible: boolean;
   handle: PlaybackHandle;
   token: number;
 }
@@ -209,7 +211,7 @@ export function useMission01Voice(options: UseMission01VoiceOptions): Mission01V
             pumpRef.current();
           },
         });
-        playing.current = { cue: next.cue, audible: true, handle, token: myToken };
+        playing.current = { cue: next.cue, recordingUrl: url, handle, token: myToken };
         setCurrent(next.cue);
       })
       .catch(() => {
@@ -241,7 +243,7 @@ export function useMission01Voice(options: UseMission01VoiceOptions): Mission01V
       setGain: () => undefined,
       positionMs: () => performance.now() - startedAt,
     };
-    playing.current = { cue, audible: false, handle: captionOnly, token: myToken };
+    playing.current = { cue, recordingUrl: null, handle: captionOnly, token: myToken };
     setCurrent(cue);
   };
 
@@ -361,5 +363,6 @@ export function useMission01Voice(options: UseMission01VoiceOptions): Mission01V
   }, []);
 
   const positionMs = useRef(() => playing.current?.handle.positionMs() ?? 0).current;
-  return { current, audible: current !== null && playing.current?.audible === true, positionMs, introSpeaking: current === "intro" };
+  const recordingUrl = current === playing.current?.cue ? playing.current.recordingUrl : null;
+  return { current, recordingUrl, audible: recordingUrl !== null, positionMs, introSpeaking: current === "intro" };
 }

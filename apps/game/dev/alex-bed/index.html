@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SCAMMAZE • 607</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <main>
+      <canvas></canvas>
+      <header><strong>SCAMMAZE</strong><span id="subject"></span><b id="flag"></b></header>
+      <output id="status" aria-live="polite"></output>
+      <div id="legend"><span id="marker"></span><span id="stamp"></span></div>
+    </main>
+    <nav hidden>
+      <input type="range" id="timeline" min="0" max="11.4" step="0.001" value="0">
+      <div>
+        <button id="play"></button>
+        <button id="reset"></button>
+        <button id="skip"></button>
+        <select id="outfit"></select>
+        <select id="view"></select>
+        <button id="bones" aria-pressed="false"></button>
+      </div>
+    </nav>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

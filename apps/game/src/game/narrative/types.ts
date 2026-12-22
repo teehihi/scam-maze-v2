@@ -35,6 +35,7 @@ import type { ChapterInitialState, ChapterResources, PersistentFlagId, Persisten
 export type RingReason = "first-interaction" | "exploration-timer" | "re-ring" | "callback" | "follow-up";
 
 export type CoreAction =
+  | import("./movementFatigue").MovementFatigueAction
   | import("./chapter1/returnRide").ReturnAction
   | import("./chapter1/mission03").MainStoryAction
   | import("./chapter1/riceVendor").RiceTalkAction
@@ -71,7 +72,7 @@ export type CoreAction =
   /** Stores manuscript text in replayable ChapterState for save/load and review validation. */
   | { type: "SAVE_THESIS_DRAFT"; sectionId: ThesisDraftSectionId; content: string }
   /** Rests: a short break or a night of sleep. Costs the time of the option and lowers fatigue. */
-  | { type: "REST"; mode: RestMode }
+  | { type: "REST"; mode: RestMode; until?: "first-morning" }
   /** Answers a pending event with one of its responses: act on it, postpone it or ignore it. */
   | { type: "RESPOND_EVENT"; eventId: string; response: string }
   /** Completes one thesis task. Live draft writing has already used the world clock; older actions can still replay the authored duration. */
@@ -204,6 +205,8 @@ export interface ThesisWorkSessionState {
   interruption: ThesisWorkInterruption;
 }
 export interface WorldState {
+  /** Rebuilt by replay. Absent until a first bout of exhaustion. */
+  movementRest?: import("./movementFatigue").MovementRest;
   /** Only events that have arrived. */
   events: Record<string, EventState>;
   /** Thesis tasks the player completed, in order. */

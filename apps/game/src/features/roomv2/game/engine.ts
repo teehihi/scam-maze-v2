@@ -1,3 +1,4 @@
+import type { MovementMeter } from '../../chapter1/room/movementMeter';
 import { DeadlineDesk, type DeadlineDraft } from './deadlineDesk';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -52,7 +53,7 @@ export interface OutsideView {
   /** Move the exterior controller to the validated standing checkpoint. */
   restoreCheckpoint?(pose: PlacedPlayerPose): PlayerFeet | null;
   /** Player outside: moves with the room's keys and look; returns the camera position and whether they are back in. */
-  stepPlay(dt: number, input: OutsideLens & { keys: ReadonlySet<string>; yaw: number; pitch: number; door: number }): { position: THREE.Vector3; inRoom: boolean; moved: number; stowArms?: boolean; rideCamera?: { yaw: number; pitch: number }; lookOverride?: { yaw: number; pitch: number } };
+  stepPlay(dt: number, input: OutsideLens & { keys: ReadonlySet<string>; yaw: number; pitch: number; door: number; canRun?: boolean }): { position: THREE.Vector3; inRoom: boolean; moved: number; footMetres?: number; stowArms?: boolean; rideCamera?: { yaw: number; pitch: number }; lookOverride?: { yaw: number; pitch: number } };
   /** A mounted interior can sound this stride using its actual floor finish. */
   playInteriorStep?(): boolean;
   /** E outside (bus, ...). */
@@ -349,6 +350,8 @@ export class Engine implements RoomStoryCommands {
   /** Ground speed (m/s) and Shift-running this frame: drive the sprinting hands and the footsteps. */
   walkSpeed = 0;
   running = false;
+  /** Chapter-owned meter. Standalone rooms keep their original controls. */
+  movement?: MovementMeter;
   /** Metres walked on the street since the last footstep. */
   private streetStepAcc = 0;
   /** Last value of `shadowSignature()`; the shadow maps are redrawn only when it changes. */
@@ -1868,6 +1871,8 @@ export class Engine implements RoomStoryCommands {
 
   /* =================== PER-FRAME =================== */
   movePlayer(dt: number) {
+    if (this.movement && (this.inspect || this.seat !== 'none' || this.callHeld() ||
+        (this.touchMode && !this.touchControlsAvailable()))) this.movement.step(dt, 0, 'blocked');
     if (this.touchMode && (!this.touchControlsAvailable() || this.inspect || this.seat !== 'none')) {
       this.clearTouchMovement();
       return;
@@ -1877,7 +1882,8 @@ export class Engine implements RoomStoryCommands {
       (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) - (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0);
     const s = this.touchMode ? this.touchStrafe :
       (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) - (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0);
-    const run = !this.touchMode && (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'));
+    const run = !this.touchMode && (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')) &&
+      this.movement?.canRun() !== false;
     const speed = (run ? 2.0 : 1.25) * (this.touchMode || this.ui.locked || this.ui.cursorMode ? 1 : 0);
     const fwd = _fwd.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     const right = _right.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
@@ -1913,6 +1919,8 @@ export class Engine implements RoomStoryCommands {
     const sp = want.lengthSq() > 0 && dt > 0 ? walked / dt : 0;
     this.walkSpeed = sp;
     this.running = run && sp > 1.6;
+    this.movement?.step(dt, walked, want.lengthSq() > 0 ? (run ? 'run' : 'walk') :
+      walked < 1e-8 && speed > 0 ? 'idle' : 'blocked');
     if (sp > 0.05) {
       this.bobPhase += dt * sp * 5.2;
       const sign = Math.sign(Math.sin(this.bobPhase));
@@ -2232,7 +2240,12 @@ export class Engine implements RoomStoryCommands {
     if (out && this.outdoors) {
       // Outside: the outside world walks the player with the room's keys and look; the room camera follows it.
       const lens = this.lensForOutside();
-      const res = out.stepPlay(dt, { ...lens, keys: this.streetInputKeys(), yaw: this.yaw, pitch: this.pitch, door: this.outDoorT });
+      const keys = this.streetInputKeys();
+      const canRun = this.movement?.canRun() !== false;
+      const shift = canRun && !this.touchMode && (keys.has('ShiftLeft') || keys.has('ShiftRight'));
+      const res = out.stepPlay(dt, { ...lens, keys, canRun, yaw: this.yaw, pitch: this.pitch, door: this.outDoorT });
+      const foot = res.inRoom || res.rideCamera || res.lookOverride || res.stowArms ? undefined : res.footMetres;
+      this.movement?.step(dt, foot ?? 0, foot === undefined ? 'blocked' : foot === 0 ? 'idle' : shift ? 'run' : 'walk');
       if (res.inRoom) {
         this.outdoors = false;
         this.pos.set(res.position.x, HANDOFF.y, Math.min(res.position.z, ROOM.z1 + 0.2));
@@ -2245,7 +2258,6 @@ export class Engine implements RoomStoryCommands {
         const look = res.rideCamera ?? res.lookOverride;
         if (look) { this.yaw = look.yaw; this.pitch = look.pitch; }
         this.camera.quaternion.setFromEuler(_walkE.set(this.pitch, this.yaw, 0, 'YXZ'));
-        const shift = !this.touchMode && (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'));
         this.walkSpeed = dt > 0 ? res.moved / dt : 0;
         this.running = shift && this.walkSpeed > 3;
         if (res.moved > 0) {

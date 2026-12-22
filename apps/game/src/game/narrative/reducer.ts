@@ -58,11 +58,13 @@ import { depositSteps, validDepositText, progressDeposit, rentalWaitMinutes, REN
 import { progressRental } from "./chapter1/rentalMeeting";
 import { QUOTED_FARE, DEMANDED_FARE, progressReturn } from "./chapter1/returnRide";
 import { legacyInterview, progressMainStory, startInterview, type MainStory } from "./chapter1/mission03";
+import { firstNight } from "./chapter1/firstNight";
 import { MISSION_02_CONFIG } from "./chapter1/mission02";
 import { applyEffect, applyEffects, evaluateConditions, recordTransaction } from "./conditions";
 import { canRecordDeduction, matchDeduction } from "./deductions";
 import { findSessionInterruptions, simulateThesisSession, THESIS_FOCUS_MODES } from "./thesisSession";
 import { createInitialDeviceItems, deviceItemDef, itemActionDef } from "./device";
+import { applyMovementFatigue, syncMovementRest } from "./movementFatigue";
 import { WORLD_TAG_PREFIX, createInitialWorld, elapsedMinutes, eventDef, gameplayConfig, responseFor, settleWorld } from "./world";
 import { REST_MODES, effectiveWorkMinutes, fatigueLevel, restOption, workFatigue } from "./fatigue";
 import { endConversation, selectOption, startConversation } from "./dialogueEngine";
@@ -187,6 +189,8 @@ function isShortId(value: unknown): value is string {
 export function isCoreAction(value: unknown): value is CoreAction {
   if (!isRecord(value) || typeof value.type !== "string") return false;
   switch (value.type) {
+    case "MOVEMENT_FATIGUE":
+      return (value.kind === "travel" || value.kind === "breather") && Object.keys(value).length === 2;
     case "START_CHAPTER":
     case "OPEN_PHONE":
     case "CLOSE_PHONE":
@@ -239,7 +243,8 @@ export function isCoreAction(value: unknown): value is CoreAction {
     case "SAVE_THESIS_DRAFT":
       return isOneOf(THESIS_DRAFT_SECTIONS, value.sectionId) && typeof value.content === "string" && value.content.length <= MAX_THESIS_DRAFT_CHARACTERS;
     case "REST":
-      return isOneOf(REST_MODES, value.mode);
+      return isOneOf(REST_MODES, value.mode) && (value.until === undefined ||
+        (value.mode === "sleep" && value.until === "first-morning"));
     case "RESPOND_EVENT":
       return isShortId(value.eventId) && isShortId(value.response);
     case "COMPLETE_THESIS_TASK":
@@ -540,7 +545,7 @@ function applyMainStory(state: ChapterState, story: MainStory, scenario: Scenari
   return next;
 }
 
-function applyAction(state: ChapterState, action: Exclude<CoreAction, { type: "RESOLVE_SAIGON_STRAY_DOG" | "PAY_STREET_CART" }>, scenario: ScenarioDefinition): ApplyResult {
+function applyAction(state: ChapterState, action: Exclude<CoreAction, { type: "MOVEMENT_FATIGUE" | "RESOLVE_SAIGON_STRAY_DOG" | "PAY_STREET_CART" }>, scenario: ScenarioDefinition): ApplyResult {
   if (action.type !== "START_CHAPTER" && action.type !== "FINISH_CHAPTER" && state.status === "not-started") {
     return reject(REASONS.notStarted);
   }
@@ -854,8 +859,11 @@ function applyAction(state: ChapterState, action: Exclude<CoreAction, { type: "R
       const meal = action.mode === "meal";
       if (meal && (state.world.fridgeMealTaken || fatigueLevel(state.resources.fatigue, config) !== "tired")) return reject(REASONS.fridgeMealUnavailable);
       const option = restOption(action.mode, config);
-      const minutes = Math.min(option.minutes, state.resources.timeMinutes);
-      const recovery = Math.round((option.recovery * minutes) / option.minutes);
+      // Old v3 saves have no alarm and always replay the original fixed duration.
+      const alarm = action.until && firstNight(state, scenario);
+      if (alarm === null) return reject(REASONS.restUnavailable);
+      const minutes = Math.min(alarm?.minutes ?? option.minutes, state.resources.timeMinutes);
+      const recovery = Math.round((option.recovery * Math.min(minutes, option.minutes)) / option.minutes);
       const rested = applyEffects(
         state,
         [
@@ -1279,6 +1287,18 @@ export function chapterReducer(
     return { state, accepted: false, reason: REASONS.chapterEnded };
   }
 
+  // A batched stride changes fatigue only. No time, objectives, story or economy advance.
+  if (action.type === "MOVEMENT_FATIGUE") {
+    const next = applyMovementFatigue(state, action, gameplayConfig(scenario).fatigue);
+    if (!next) return { state, accepted: false, reason: REASONS.itemActionUnavailable };
+    const entry: EventLogEntry = {
+      seq: state.events.length, action,
+      derived: { evidence: [], flags: [], resources: resourceChanges(state, next),
+        persistent: [], objectivesActivated: [], objectivesCompleted: [], debriefTags: [] },
+    };
+    return { state: { ...next, events: appendEntry(state.events, entry) }, accepted: true };
+  }
+
   // Once Alex boards, the agreed fare is owed. Do not let another purchase or a stray
   // street encounter spend that cash before the scripted handoff at the alley.
   const trip = state.story?.returnRide;
@@ -1331,6 +1351,13 @@ export function chapterReducer(
   // 5b. World clock: events, deadlines and missions that are due at the new simulated time.
   const world = settleWorld(beats.state, scenario);
   const debriefTags = [...applied.debriefTags, ...beats.fired.map(beatTag), ...world.tags];
+  // The draft's onFail can spend time during settlement. Include that interval in the
+  // same checkpoint without issuing another REST or changing legacy action replay.
+  if (action.type === "REST" && action.until && world.state.resources.timeMinutes < beats.state.resources.timeMinutes) {
+    const morning = settleWorld(world.state, scenario);
+    world.state = morning.state;
+    debriefTags.push(...morning.tags);
+  }
 
   // 6. Objective manager.
   const manager = runObjectiveManager(state, world.state, action, scenario);
@@ -1346,6 +1373,10 @@ export function chapterReducer(
     if (outcome !== null) {
       next = { ...next, outcome, status: next.status === "finished" ? "finished" : "ended" };
     }
+  }
+
+  if (action.type === "REST" || state.resources.fatigue !== next.resources.fatigue) {
+    next = syncMovementRest(state, next, gameplayConfig(scenario).fatigue, action.type === "REST" ? "rest" : undefined);
   }
 
   // 7. Event_Log append (Requirement 5.6).

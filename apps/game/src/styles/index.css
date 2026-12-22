@@ -337,3 +337,13 @@ input, textarea, [contenteditable="true"] {
 .rice-context-action[data-held=true] kbd { background: #dfd4f5; border-color: #dfd4f5; }
 @media (pointer: coarse) { .rice-context-stack { --rice-row: 2.75rem; } }
 @media (max-width: 650px) { .rice-context-stack { top: 12vh; left: 3vw; } }
+
+/* In Chapter 1 the objective and the actions share a column, including wrapped text. */
+[data-journey-stack] .rice-context-stack { position: relative; inset: auto; }
+[data-journey-stack] .rice-context-stack:empty { display: none; }
+[data-touch-journey] .rice-context-stack { --rice-row: 2.75rem; }
+@media (max-height: 520px) {
+  /* Leave the bottom-left corner free for the movement stick. */
+  [data-journey-stack] .rice-context-stack { grid-template-columns: repeat(2, max-content); column-gap: 1rem; }
+  [data-journey-stack] .rice-context-stack::before { display: none; }
+}

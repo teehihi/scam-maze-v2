@@ -15,9 +15,11 @@ import * as T from "three";
 import { streetClips } from "../simulation/streetClips";
 import { attachHumanGroundShadow, type HumanGroundLight } from "../simulation/humanGroundShadow";
 import { createHumanRealismRig, upgradeHumanMaterials, type HumanActivity, type HumanRealismRig } from "../simulation/humanRealism";
+import { WALKER_RADIUS } from "../simulation/walkingSpace";
+import { boundsAt, makeClearanceIndex } from "../../../citymap/cityRoadFurnitureClearance";
 import type { HumanPresenceSystem } from "../simulation/humanPresence";
 import { addHeadlightBeam, attachDynamicLamps, markLampParts, mountGrabLamps, mountRoundLamp, setVehicleLightLevel } from "../simulation/vehicleLights";
-import { sampleEdge, type SaigonTrafficManager, type VehicleAgent } from "../traffic";
+import { sampleEdge, type SaigonTrafficManager, type SmartPedestrianAgent, type VehicleAgent } from "../traffic";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
@@ -275,6 +277,7 @@ export function buildSaigonDistricts(
     realism: HumanRealismRig;
     activity: HumanActivity;
     partnerPos?: T.Vector3;
+    pedestrian?: SmartPedestrianAgent;
     axis: "x" | "z" | "idle";
     min: number;
     max: number;
@@ -2381,6 +2384,7 @@ export function buildSaigonDistricts(
       { file: "npc-freya.optimized.glb", pos: [LANDMARK81_POS.x + 12, CURB_HEIGHT, -314.2], axis: "x", min: -6, max: 56, speed: 0.76, height: 1.65 },
     ];
 
+    const fixtures = makeClearanceIndex(solids);
     let actorSeed = 21;
     for (const cfg of npcConfigs) {
       if (disposed) return;
@@ -2427,29 +2431,35 @@ export function buildSaigonDistricts(
             : "listening"
           : "walking";
       const realism = createHumanRealismRig(holder, obj, seed);
+      const id = `district_ped_${seed}`;
+      // Keep the authored patrol endpoints. Only walkers enter the shared
+      // street simulation. Café pairs and scripted actors stay at their marks.
+      const pedestrian = trafficMgr && cfg.axis !== "idle" ? trafficMgr.pedestrians.registerSidewalkWalker({
+        id, x: cfg.pos[0], z: cfg.pos[2], baseSpeed: cfg.speed, canCross: false,
+        routeIndex: 1, routeDirection: 1,
+        route: [cfg.min, cfg.max].map(value => cfg.axis === "x"
+          ? { x: value, z: cfg.pos[2] } : { x: cfg.pos[0], z: value }),
+        canStep: (x, z) => !fixtures.hits(boundsAt(x, z, WALKER_RADIUS)),
+      }) : undefined;
+      if (pedestrian) presenceCleanups.push(() => trafficMgr!.pedestrians.unregisterSidewalkWalker(id));
       if (humanPresence) {
         presenceCleanups.push(
           humanPresence.register({
-            id: `district_ped_${seed}`,
+            id, pedestrian,
             label:
               cfg.axis === "idle"
                 ? { en: "Saigon Local", vi: "Người dân Sài Gòn" }
                 : { en: "Pedestrian", vi: "Người đi bộ" },
             object: holder,
-            radius: 0.34,
-            canSidestep: true,
-            onBump: (dx, dz, strength) => {
-              realism.triggerBump(dx, dz, strength);
-              if (cfg.axis !== "idle") {
-                holder.position.x += dx * 0.14;
-                holder.position.z += dz * 0.14;
-              }
-            },
+            radius: WALKER_RADIUS,
+            canSidestep: cfg.axis !== "idle",
+            onBump: (dx, dz, strength) => realism.triggerBump(dx, dz, strength),
             onPersonalSpace: (closeness) => realism.setPersonalSpace(closeness),
           }),
         );
       }
       roamingActors.push({
+        pedestrian,
         group: holder,
         groundShadow,
         mixer,
@@ -2724,7 +2734,14 @@ export function buildSaigonDistricts(
         a.group.visible = visible;
 
         let curSpeed = 0;
-        if (a.axis !== "idle") {
+        if (a.pedestrian) {
+          a.pedestrian.baseSpeed = a.speed * rainPace;
+          a.group.position.x = a.pedestrian.x;
+          a.group.position.z = a.pedestrian.z;
+          a.group.rotation.y = a.pedestrian.yaw;
+          curSpeed = a.pedestrian.speed;
+          if (a.walkAction) a.walkAction.timeScale = curSpeed / a.walkClipSpeed;
+        } else if (a.axis !== "idle") {
           curSpeed = a.speed * rainPace;
           const cur = a.axis === "x" ? a.group.position.x : a.group.position.z;
           let next = cur + a.dir * curSpeed * dt;

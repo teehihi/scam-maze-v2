@@ -97,7 +97,10 @@ export function reachedVoiceCues(state: ChapterState, scenario: ScenarioDefiniti
     easyMoney: opened(state, "msg.easy-money") || done(state, "msg.easy-money", "open-link"),
     investment: opened(state, "msg.golden-friend") || done(state, "msg.golden-friend", "open-link"),
     exhausted: fatigue.enabled && fatigueLevel(state.resources.fatigue, fatigue) === "exhausted",
-    overnight: state.persistent.overnightWork,
+    // The existing late-draft penalty still applies. Do not play the "no sleep tonight"
+    // recording when the player just woke up after explicitly sleeping through the night.
+    overnight: state.persistent.overnightWork && !state.events.some(({ action }) =>
+      action.type === "REST" && action.until === "first-morning"),
   };
   return MISSION01_VOICE_CUES.filter((cue): cue is Exclude<Mission01VoiceCue, "intro"> => cue !== "intro" && reached[cue]);
 }

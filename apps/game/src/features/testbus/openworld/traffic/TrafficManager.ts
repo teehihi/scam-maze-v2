@@ -947,7 +947,9 @@ export class SaigonTrafficManager {
     this.signals.update(this.simTime);
 
     // Update Social-Force crosswalk pedestrians & combine with any external pedestrian obstacles
-    const brainPeds = this.pedestrians.update(dt, input.playerX, input.playerZ, this.vehicles);
+    const brainPeds = this.pedestrians.update(
+      dt, input.playerX, input.playerZ, this.vehicles, !input.playerOnBus06 && Math.abs(input.playerY) < 1.35,
+    );
     const allPeds: PedestrianObstacle[] = input.extraPedestrians
       ? [...brainPeds, ...input.extraPedestrians]
       : brainPeds;

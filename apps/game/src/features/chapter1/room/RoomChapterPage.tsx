@@ -10,6 +10,8 @@
  * (Escape, settings, return to menu), which it skips while a chapter overlay is open.
  */
 import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMovementFatigue } from "./useMovementFatigue";
+import { useChapterAlex } from "../alex-bed/useChapterAlex";
 import { nearRiceCounter } from "./riceCounterSite";
 import { ChapterTimeline } from "../world/chapterTimeline";
 import { useTranslation } from "react-i18next";
@@ -32,7 +34,8 @@ import type { StoryNpcRuntimeContext } from "../../../game/narrative/chapter1/st
 import { AnchoredPrompt } from "../hud/AnchoredPrompt";
 import { RoomChapterLayer } from "./RoomChapterLayer";
 import { consumeRoomPreload, discardRoomPreload, peekReadyRoom } from "./roomPreloader";
-import { RoomStoryBridge } from "./roomStoryBridge";
+import { RoomStoryBridge, type BedController } from "./roomStoryBridge";
+import type { ReturnHomeController } from "./useReturnHome";
 import { OutsideHud, useOutsideWorld } from "./useOutsideWorld";
 import { StreetCartScanner } from "./streetCart/StreetCartScanner";
 
@@ -44,6 +47,9 @@ export interface RoomEntryStatus {
 }
 
 export interface RoomChapterPageProps {
+  /** Optional ports. The room layer alone commits sleep. */
+  bedController?: BedController;
+  returnHomeController?: ReturnHomeController;
   /** The app keeps its original loading curtain over this very instance until preparation finishes. */
   entryCurtain?: boolean;
   /** Cached New Game skips the loading artwork but still covers the live room with the notice. */
@@ -75,6 +81,8 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
   onEntryStatus,
   touchMode = false,
   orientationBlocked = false,
+  bedController,
+  returnHomeController,
 }) => {
   // One bridge per page, created once, so the engine and the layer always share the same port.
   // A room built ahead on the main menu (same quality and language) is adopted; its bridge is the one
@@ -85,6 +93,12 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
   const [preloaded] = useState(() => peekReadyRoom(settings.graphicsQuality === "high" ? "high" : "low", settings.language, outsidePose !== undefined));
   const [bridge] = useState(() => preloaded?.bridge ?? new RoomStoryBridge());
   const [timeline] = useState(() => new ChapterTimeline());
+  useLayoutEffect(() => {
+    if (!bedController) return;
+    const previous = bridge.bedController;
+    bridge.bedController = bedController;
+    return () => { if (bridge.bedController === bedController) bridge.bedController = previous; };
+  }, [bridge, bedController]);
   useEffect(() => {
     // Nothing to adopt: cancel a build still in progress so it cannot leave a second renderer behind.
     if (!preloaded) discardRoomPreload();
@@ -130,6 +144,7 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
   const firstFrameScope = useRef<AbortController | null>(null);
   useEffect(() => () => firstFrameScope.current?.abort(), []);
   // The Saigon open world around the room: live through the window and the open door, walkable with no cut.
+  const [mealActionsHost, setMealActionsHost] = useState<HTMLDivElement | null>(null);
   const [mealStore, setMealStore] = useState<import("../../../game/narrative/store").ChapterStore>();
   const [roomEngine, setRoomEngine] = useState<RoomEngine | null>(null);
   const [storyContext, setStoryContext] = useState<Partial<StoryNpcRuntimeContext> | undefined>(undefined);
@@ -334,6 +349,11 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
   const showRoomLoading = !entryCurtain && (!showWarmNotice || !!entryError) &&
     (Boolean(entryError) || (!engineReady && (!preloaded || entryAttempt > 0 || preloaded.engine.disposed)) || restoringStreet);
   const cursorMode = !!roomUI?.cursorMode;
+  const alexModel = useChapterAlex(bedController ? null : roomEngine, mealStore, bridge, motionPaused || !playing || !introFinished);
+  useMovementFatigue(roomEngine, mealStore, () =>
+    playing && introFinished && !motionPaused && !mapToggle[0] && !inStreetDialogue && !cartScannerActive &&
+    !roomUI?.inspecting && (touchMode || !!roomUI?.locked || cursorMode) && timeline.isRunning() &&
+    !bridge.overlayOpen() && !bridge.transitInProgress());
   const showResume = !touchMode && playing && !mapToggle[0] && !paused && !inStreetDialogue && !cartScannerActive && !roomUI?.locked && !cursorMode && !roomUI?.inspecting;
 
   return (
@@ -357,12 +377,15 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
           onReady={handleReady}
           overlay={
             <RoomChapterLayer
+              alexModel={alexModel}
               session={layerSession}
               settings={settings}
               bridge={bridge}
               saveSource={saveSource}
               engineReady={readyToPlay && !entryCovered}
               clockPaused={motionPaused}
+              returnHomeController={returnHomeController}
+              cameraBusy={!!roomUI?.inspecting || !!roomUI?.seated || !!outside.ambientBark || !!outside.crowdReaction}
               touchControls={touchMode ? {
                 ...touchActions,
                 visible: playing,
@@ -393,6 +416,7 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
               hideHud={inStreetDialogue || cartScannerActive}
               onIntroBegin={finishIntro}
               onStoreReady={setMealStore}
+              mealActionsRef={setMealActionsHost}
               onStoryContext={setStoryContext}
             />
           }
@@ -433,7 +457,7 @@ export const RoomChapterPage: React.FC<RoomChapterPageProps> = ({
       {playing && outside.outdoors && outside.mealWorld && mealStore && outside.radar &&
         nearRiceCounter(outside.radar.position) && (
           <Suspense fallback={null}>
-            <RiceCounter world={outside.mealWorld} store={mealStore} bridge={bridge} vi={settings.language === "vi"}
+            <RiceCounter world={outside.mealWorld} store={mealStore} actionsHost={mealActionsHost} bridge={bridge} vi={settings.language === "vi"}
               voiceGain={settings.soundEnabled ? settings.voiceVolume : 0}
               sfxGain={settings.soundEnabled ? settings.sfxVolume : 0}
               paused={motionPaused || mapToggle[0] || inStreetDialogue || cartScannerActive} />

@@ -107,12 +107,17 @@ describe("ThesisWindow draft: type two sentences", () => {
     expect(screen.queryByTestId("thesis-work")).toBeNull();
   });
 
-  it("allows tired players to keep typing after the story draft, without rest or time-skip buttons", () => {
+  it("offers a nap or closing the laptop for the night while still allowing tired players to type", () => {
     const writing = host();
+    const onRest = vi.fn();
     render(<ThesisWindow {...props({ writing, tasks: [{ ...DRAFT, done: true, blocked: "done" }],
-      fatigue: { level: "exhausted", slowdownPercent: 50 }, rest: { napMinutes: 30, sleepMinutes: 480, onRest: vi.fn() },
+      fatigue: { level: "exhausted", slowdownPercent: 50 }, rest: { napMinutes: 30, sleepMinutes: 480, onRest },
       singleDraft: true, allowWritingAfterDraft: true })} />);
-    expect(screen.queryByTestId("rest-panel")).toBeNull();
+    expect(screen.getByTestId("rest-nap").textContent).toContain("30");
+    const closeForNight = screen.getByTestId("rest-sleep");
+    expect(closeForNight.textContent).toMatch(/Close the laptop for the night|Gấp máy để đi ngủ/);
+    fireEvent.click(closeForNight);
+    expect(onRest).toHaveBeenCalledExactlyOnceWith("sleep");
     expect(screen.queryByTestId("thesis-work")).toBeNull();
     const keepWriting = screen.getByTestId("thesis-writing-start") as HTMLButtonElement;
     expect(keepWriting.disabled).toBe(false);

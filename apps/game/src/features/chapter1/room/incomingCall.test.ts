@@ -20,6 +20,13 @@ describe("pendingIncomingCaller", () => {
     expect(pendingIncomingCaller(run([{ type: "USE_DEVICE_ITEM", itemId: "contact.minh", actionId: "decline" }], after), S)).toBeNull();
   });
 
+  it("does not ring with yesterday's reminder after sleeping past the mail delivery", () => {
+    const state = run([START, { type: "REST", mode: "sleep", until: "first-morning" }]);
+    expect(pendingIncomingCaller(state, S)).toBeNull();
+    expect(state.device.items["contact.minh"].done).toEqual([]);
+    expect(state.device.items["mail.clearance"].read).toBe(false);
+  });
+
   it("never rings outside play", () => {
     const after = run([START, DRAFT]);
     expect(pendingIncomingCaller({ ...after, status: "ended" }, S)).toBeNull();

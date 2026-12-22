@@ -20,6 +20,9 @@ import { TEST_CHAPTER } from "../test/fakeAssets";
 // the room engine page, the chapter layer and the chapter loader flow are replaced by small stubs;
 // the menu, the continue rules and the placeholder are real.
 
+// The first transition includes Vite's cold import of the real, lazy RoomChapterPage.
+const findChapterLayer = () => screen.findByTestId("chapter-layer-stub", {}, { timeout: 5000 });
+
 const harness = vi.hoisted(() => ({
   /** Chapter ID the loading stub puts in the session it hands to the App. */
   sessionChapterId: "chapter-1",
@@ -289,7 +292,7 @@ describe("App chapter routing", () => {
         expect(gains[1].gain.setValueAtTime).toHaveBeenLastCalledWith(0, 8);
 
         fireEvent.click(screen.getByRole("button", { name: "Stub stage resume" }));
-        await screen.findByTestId("chapter-layer-stub");
+        await findChapterLayer();
         fireEvent.keyDown(window, { key: "x" });
         expect(playingMenuSources).toHaveLength(1);
 
@@ -300,7 +303,7 @@ describe("App chapter routing", () => {
 
         fireEvent.click(continueButton());
         fireEvent.click(screen.getByRole("button", { name: "Stub enter chapter" }));
-        await screen.findByTestId("chapter-layer-stub");
+        await findChapterLayer();
         expect(playingMenuSources[1].stop).toHaveBeenCalledTimes(1);
         fireEvent.click(screen.getByRole("button", { name: "Return to menu" }));
         await waitFor(() => expect(playingMenuSources).toHaveLength(3));
@@ -325,7 +328,7 @@ describe("App chapter routing", () => {
     render(<App />);
     startNewGameAndEnterChapter();
 
-    expect(await screen.findByTestId("chapter-layer-stub")).toBeTruthy();
+    expect(await findChapterLayer()).toBeTruthy();
     expect(screen.queryByText("Gameplay for this chapter is still in development.")).toBeNull();
     expect(screen.queryByRole("navigation", { name: "Game Main Menu" })).toBeNull();
     // The hidden backdrop must not stay mounted for the entire chapter.
@@ -351,7 +354,7 @@ describe("App chapter routing", () => {
     fireEvent.click(screen.getByRole("button", { name: "Stub enter chapter" }));
 
     // The saved game adopts the room even without the legacy query parameter.
-    expect(await screen.findByTestId("chapter-layer-stub")).toBeTruthy();
+    expect(await findChapterLayer()).toBeTruthy();
     expect(harness.layerProps?.session.origin).toBe("saved-game");
     expect(screen.queryByTestId("new-game-disclaimer")).toBeNull();
   });
@@ -436,7 +439,7 @@ describe("App chapter routing", () => {
     window.history.replaceState(null, "", "/");
     render(<App />);
     startNewGameAndEnterChapter();
-    expect(await screen.findByTestId("chapter-layer-stub")).toBeTruthy();
+    expect(await findChapterLayer()).toBeTruthy();
     expect(harness.layerProps?.session).toMatchObject({ chapterId: "chapter-1", origin: "new-game" });
   });
 
@@ -450,7 +453,7 @@ describe("App chapter routing", () => {
       render(<App />);
       fireEvent.click(screen.getByRole("button", { name: /NEW GAME/ }));
       expect(screen.queryByTestId("chapter-loading")).toBeNull();
-      const layer = await screen.findByTestId("chapter-layer-stub");
+      const layer = await findChapterLayer();
       expect(await screen.findByRole("heading", { name: "DISCLAIMER" })).toBeTruthy();
       expect(harness.layerProps?.session).toMatchObject({ chapterId: "chapter-1", origin: "new-game" });
       expect(harness.layerProps?.session.progress).toBeUndefined();
