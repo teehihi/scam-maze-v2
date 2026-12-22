@@ -1,12 +1,8 @@
 import * as T from "three";
 
-/**
- * Unified Living-Human Physical Collision & Social Space Registry for Saigon.
- *
- * Guarantees the player can NEVER walk through ANY human (Street Residents, Story NPCs,
- * or District Pedestrians), and turns every shoulder brush / sprint bump / awkward stare
- * into a living GTA-6 / Cyberpunk-grade physical + social reaction.
- */
+import { stepFraction, WALKER_RADIUS, type WalkingBody } from "./walkingSpace";
+
+/** Shared body registry. Walkers yield to people, including a stationary Alex. */
 
 export interface LocalizedReaction {
   en: string;
@@ -27,6 +23,8 @@ export interface HumanBodyRegistration {
   object: T.Object3D;
   /** Collision cylinder radius in meters (default 0.34m). */
   radius?: number;
+  /** Already simulated by PedestrianBrain. Do not include the visual proxy a second time. */
+  pedestrian?: WalkingBody;
   /** True for standing/walking humans who can subtly yield/sidestep on contact. */
   canSidestep?: boolean;
   /** Optional hook invoked when Alex physically bumps into this human. */
@@ -52,6 +50,7 @@ interface TrackedHuman extends Required<Pick<HumanBodyRegistration, "id" | "labe
   onBump?: (worldDirX: number, worldDirZ: number, strength: number) => void;
   onPersonalSpace?: (intensity: number) => void;
   isConversing?: () => boolean;
+  pedestrian?: WalkingBody;
   lastBumpAt: number;
   lastSpaceBarkAt: number;
   lingerTimer: number;
@@ -96,6 +95,8 @@ export interface HumanPresenceSystem {
     nowSec: number,
     dt: number,
   ): HumanCollisionResult;
+  /** Snapshot the other visible street occupants once per traffic tick. */
+  walkingObstacles(): readonly WalkingBody[];
   /** Get current active crowd bark (if any) for the borderless cinema subtitle strip. */
   getActiveReaction(nowSec: number): CrowdReactionBark | null;
   /**
@@ -106,7 +107,9 @@ export interface HumanPresenceSystem {
   clear(): void;
 }
 
-export function createHumanPresenceSystem(): HumanPresenceSystem {
+export function createHumanPresenceSystem(
+  playerFeet?: () => { x: number; z: number },
+): HumanPresenceSystem {
   const bodies: TrackedHuman[] = [];
   let lineSeed = 0;
   let activeReaction: { bark: CrowdReactionBark; expiresAt: number } | null = null;
@@ -121,7 +124,8 @@ export function createHumanPresenceSystem(): HumanPresenceSystem {
         id: entry.id,
         label: entry.label,
         object: entry.object,
-        radius: entry.radius ?? 0.34,
+        radius: entry.radius ?? WALKER_RADIUS,
+        pedestrian: entry.pedestrian,
         canSidestep: entry.canSidestep ?? true,
         onBump: entry.onBump,
         onPersonalSpace: entry.onPersonalSpace,
@@ -137,6 +141,17 @@ export function createHumanPresenceSystem(): HumanPresenceSystem {
       };
     },
 
+    walkingObstacles() {
+      const obstacles: WalkingBody[] = [];
+      for (const body of bodies) {
+        if (body.pedestrian || !body.object.visible) continue;
+        body.object.getWorldPosition(_tmpPos);
+        if (Math.abs(_tmpPos.y) > 1.35) continue;
+        obstacles.push({ x: _tmpPos.x, z: _tmpPos.z, radius: body.radius });
+      }
+      return obstacles;
+    },
+
     separate(selfId, nx, nz, y, radius) {
       let x = nx;
       let z = nz;
@@ -144,8 +159,8 @@ export function createHumanPresenceSystem(): HumanPresenceSystem {
         if (body.id === selfId || !body.object.visible) continue;
         body.object.getWorldPosition(_tmpPos);
         if (Math.abs(_tmpPos.y - y) > 1.35) continue;
-        const dx = x - _tmpPos.x;
-        const dz = z - _tmpPos.z;
+        const dx = x - (body.pedestrian?.x ?? _tmpPos.x);
+        const dz = z - (body.pedestrian?.z ?? _tmpPos.z);
         const minDist = radius + body.radius;
         const distSq = dx * dx + dz * dz;
         if (distSq >= minDist * minDist) continue;
@@ -160,13 +175,13 @@ export function createHumanPresenceSystem(): HumanPresenceSystem {
     },
 
     resolvePlayerCollision(nx, nz, playerY, playerRadius, playerSpeed, nowSec, dt) {
+      const from = playerFeet?.();
       let x = nx;
       let z = nz;
       let hitHuman = false;
       let bumped = false;
       let strongestImpact = 0;
-      let impulseX = 0;
-      let impulseZ = 0;
+      const moving = playerSpeed > 0 && (!from || nx !== from.x || nz !== from.z);
       let emittedReaction: CrowdReactionBark | null = null;
 
       for (let i = 0; i < bodies.length; i++) {
@@ -177,36 +192,36 @@ export function createHumanPresenceSystem(): HumanPresenceSystem {
         // Only collide with humans on the same floor / elevation tier.
         if (Math.abs(_tmpPos.y - playerY) > 1.35) continue;
 
-        const dx = x - _tmpPos.x;
-        const dz = z - _tmpPos.z;
+        const cx = body.pedestrian?.x ?? _tmpPos.x;
+        const cz = body.pedestrian?.z ?? _tmpPos.z;
+        const dx = x - cx, dz = z - cz;
         const distSq = dx * dx + dz * dz;
         const minDist = playerRadius + body.radius;
 
-        // 1. Solid body cylinder separation (ZERO walking through humans!)
-        if (distSq < minDist * minDist) {
+        // Stop at first contact along Alex's input. A walker or scripted actor
+        // entering an idle player's space must never translate the player.
+        const fraction = from
+          ? stepFraction(from.x, from.z, x - from.x, z - from.z, cx, cz, minDist)
+          : distSq < minDist * minDist ? 0 : 1;
+        if (moving && fraction < 1) {
           hitHuman = true;
           const dist = Math.sqrt(distSq);
-          const ux = dist > 1e-4 ? dx / dist : 0;
-          const uz = dist > 1e-4 ? dz / dist : 1;
-          const overlap = minDist - dist;
+          const overlap = Math.max(0, minDist - dist);
+          if (from) {
+            x = from.x + (x - from.x) * fraction;
+            z = from.z + (z - from.z) * fraction;
+          } else {
+            x = cx + (dist > 1e-4 ? dx / dist : 0) * (minDist + 1e-6);
+            z = cz + (dist > 1e-4 ? dz / dist : 1) * (minDist + 1e-6);
+          }
+          const ux = (x - cx) / minDist, uz = (z - cz) / minDist;
 
-          // Push player cleanly outside body cylinder
-          x += ux * (overlap + 0.004);
-          z += uz * (overlap + 0.004);
-
-          // Trigger visceral GTA-6 / Cyberpunk shoulder-bump reaction when walking/sprinting into them!
           if ((overlap > 0.012 || playerSpeed > 1.2) && nowSec - body.lastBumpAt > 2.8) {
             body.lastBumpAt = nowSec;
             bumped = true;
             const strength = T.MathUtils.clamp(0.45 + playerSpeed * 0.14 + overlap * 1.8, 0.45, 1.35);
-            if (strength > strongestImpact) {
-              strongestImpact = strength;
-              // Soft physical bounce-back felt on player camera & velocity
-              impulseX = ux * Math.min(1.6, 0.55 + strength * 0.5);
-              impulseZ = uz * Math.min(1.6, 0.55 + strength * 0.5);
-            }
-            // Impact direction pushed INTO the NPC is (-ux, -uz)
-            body.onBump?.(-ux, -uz, strength);
+            strongestImpact = Math.max(strongestImpact, strength);
+            if (body.canSidestep) body.onBump?.(-ux, -uz, strength);
 
             if (!body.isConversing?.()) {
               const pool = playerSpeed > 5.0 ? HARD_BUMP_LINES : SOFT_BUMP_LINES;
@@ -251,8 +266,8 @@ export function createHumanPresenceSystem(): HumanPresenceSystem {
         hitHuman,
         bumped,
         impactStrength: strongestImpact,
-        impulseX,
-        impulseZ,
+        impulseX: 0,
+        impulseZ: 0,
         reaction: emittedReaction,
       };
     },

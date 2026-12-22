@@ -135,7 +135,7 @@ const laptop: LocaleShape<typeof en> = {
       reviewRejected: "Bản thảo chưa nhận thay đổi này. Hãy đọc ghi chú dưới nút rồi thử lại.",
       focusLabel: "Tập trung",
       nap: "Chợp mắt",
-      sleep: "Đi ngủ",
+      sleep: "Gấp máy để đi ngủ",
       draft: {
         sentenceComplete: "Đã gõ xong câu.",
         saved: "Đã lưu bản nháp.",

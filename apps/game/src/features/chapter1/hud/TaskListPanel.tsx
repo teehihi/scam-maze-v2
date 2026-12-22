@@ -12,6 +12,7 @@ import { TASK_LIST_KEY } from "./TaskTracker";
 const ICON_QUEST = "/assets/ui/hud/scammaze-quest-icon-512.png";
 
 export interface TaskListPanelProps {
+  journal?: React.ReactNode;
   open: readonly MissionView[];
   closed: readonly ClosedMissionView[];
   events?: readonly PendingEventView[];
@@ -44,7 +45,7 @@ const StepRow: React.FC<{ step: MissionStepView; text: Tx }> = ({ step, text }) 
   );
 };
 
-export const TaskListPanel: React.FC<TaskListPanelProps> = ({ open, closed, events = [], onRespond, onDecide, trackedId, trackedStepId = null, onTrack, onClose, onHoverSound }) => {
+export const TaskListPanel: React.FC<TaskListPanelProps> = ({ journal, open, closed, events = [], onRespond, onDecide, trackedId, trackedStepId = null, onTrack, onClose, onHoverSound }) => {
   const { t } = useTranslation("chapter1");
   const text = t as unknown as Tx;
   const closeRef = useRef<HTMLButtonElement | null>(null);
@@ -81,6 +82,7 @@ export const TaskListPanel: React.FC<TaskListPanelProps> = ({ open, closed, even
           </button>
         </div>
         <div className="mt-4 space-y-5 overflow-y-auto overscroll-contain pr-1" onWheel={(event) => event.stopPropagation()}>
+          {journal}
           {onDecide && (
             <button type="button" onClick={onDecide} className="rounded bg-[#7654d6] px-3 py-1.5 font-semibold text-white">
               {t("journal.decide")}

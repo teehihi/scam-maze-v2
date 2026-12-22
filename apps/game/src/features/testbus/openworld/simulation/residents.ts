@@ -4,7 +4,9 @@ import { attachHumanGroundShadow, type HumanGroundLight } from "./humanGroundSha
 import type { HumanPresenceSystem } from "./humanPresence";
 import { streetClips } from "./streetClips";
 import { actorDetail } from "./detail";
-import type { Solid } from "./boarding";
+import { sidewalkAt, type Solid } from "./boarding";
+import { WALKER_RADIUS } from "./walkingSpace";
+import { boundsAt, makeClearanceIndex } from "../../../citymap/cityRoadFurnitureClearance";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -70,6 +72,13 @@ export function castStreet(
   const groundShadows: ReturnType<typeof attachHumanGroundShadow>[] = [];
   const presenceCleanups: (() => void)[] = [];
   const others: T.Group[] = [];
+  const fixtures = makeClearanceIndex(solids);
+  const sidewalkClear = (x: number, z: number) =>
+    sidewalkAt({ x, z }) && !fixtures.hits(boundsAt(x, z, WALKER_RADIUS));
+  if (trafficMgr && humanPresence) {
+    trafficMgr.pedestrians.walkingObstacles = humanPresence.walkingObstacles;
+    presenceCleanups.push(() => { trafficMgr.pedestrians.walkingObstacles = undefined; });
+  }
   let groundLight: HumanGroundLight | undefined;
   let rainIntensity = 0;
   const busFocus = new T.Vector3();
@@ -269,8 +278,10 @@ export function castStreet(
           patrolZMax,
           baseSpeed: crosswalkWalker ? 1.05 : 0.78,
           canCross: Boolean(walk),
+          canStep: sidewalkClear,
           seed: i + 1,
         });
+        presenceCleanups.push(() => trafficMgr.pedestrians.unregisterSidewalkWalker(`LTT_PED_${i}`));
       }
       const realism = createHumanRealismRig(root, obj, i + 1);
       if (humanPresence) {
@@ -289,15 +300,10 @@ export function castStreet(
             id: `resident_${i}`,
             label: resLabel,
             object: root,
-            radius: seated ? 0.42 : 0.34,
-            canSidestep: !seated,
-            onBump: (dx, dz, strength) => {
-              realism.triggerBump(dx, dz, strength);
-              if (smartPed && !seated) {
-                smartPed.x += dx * 0.14;
-                smartPed.z += dz * 0.14;
-              }
-            },
+            radius: seated ? 0.42 : WALKER_RADIUS,
+            pedestrian: smartPed ?? undefined,
+            canSidestep: walker,
+            onBump: (dx, dz, strength) => realism.triggerBump(dx, dz, strength),
             onPersonalSpace: (closeness) => realism.setPersonalSpace(closeness),
           }),
         );

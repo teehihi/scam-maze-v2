@@ -117,6 +117,8 @@ describe("the cues", () => {
   });
 });
 
+import { sampleThesisFace, thesisClock } from "../alex-bed/thesisFace";
+
 /** An audio port that records what starts and lets the test end a line. */
 function fakePort() {
   const starts: Array<{ id: string; offsetMs: number; gain: number }> = [];
@@ -169,6 +171,38 @@ const BANK_VIEW: VoiceView = { app: "bank", itemIds: [] };
 const OTHER_VIEW: VoiceView = { app: "files", itemIds: ["portal.saved"] };
 
 describe("what the player sees and does", () => {
+  it("samples the fitted face from the Vietnamese recording's own caption clock only", async () => {
+    const fake = fakePort();
+    const store = createChapterStore(started(), S);
+    const view = mount(store, fake.port, { locale: "vi", viewing: null });
+    await dispatch(store, { type: "COMPLETE_THESIS_TASK", taskId: "draft.final" });
+    const voice = view.result.current;
+    expect(voice.recordingUrl).toBe(file("thesisStart", "vi"));
+    const clock = thesisClock(voice, "vi", false);
+    expect(clock).toBe(voice.positionMs);
+    fake.handles[0].position = 2213;
+    const face = { setSpeech: vi.fn(), setExpression: vi.fn() };
+    expect(sampleThesisFace(face, clock!())).toBe(true);
+    expect(face.setSpeech).toHaveBeenCalledWith(expect.objectContaining({ durationMs: 4833 }), 2.213);
+    expect(thesisClock(voice, "vi", true)).toBeNull();
+    expect(thesisClock(voice, "en", false)).toBeNull();
+    expect(thesisClock({ ...voice, recordingUrl: file("thesisStart") }, "vi", false)).toBeNull();
+    expect(thesisClock({ ...voice, current: "intro" }, "vi", false)).toBeNull();
+    for (const time of [null, NaN, -1, 4833]) expect(sampleThesisFace(face, time)).toBe(false);
+    expect(face.setSpeech).toHaveBeenLastCalledWith();
+    act(() => fake.handles[0].end());
+    expect(thesisClock(view.result.current, "vi", false)).toBeNull();
+  });
+
+  it("keeps the Vietnamese thesis caption without animating a failed recording", async () => {
+    const fake = fakePort();
+    const store = createChapterStore(started(), S);
+    const view = mount(store, { ...fake.port, load: async () => { throw new Error("missing audio"); } }, { locale: "vi" });
+    await dispatch(store, { type: "COMPLETE_THESIS_TASK", taskId: "draft.final" });
+    expect(view.result.current).toMatchObject({ current: "thesisStart", audible: false, recordingUrl: null });
+    expect(thesisClock(view.result.current, "vi", false)).toBeNull();
+    expect(fake.starts).toEqual([]);
+  });
   it("stays silent while the email and its notification just arrive, and speaks when the inbox shows the email", async () => {
     const fake = fakePort();
     const store = createChapterStore(started(), S);

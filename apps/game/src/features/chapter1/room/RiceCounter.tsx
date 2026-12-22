@@ -4,6 +4,7 @@ import { STREET_ACTION, StreetActionPrompt } from "../../testbus/openworld/Stree
 import { chapter1Names } from "../../../game/narrative/chapter1/characterNames";
 import { NarrativeSubtitle } from "../../../components/ui/NarrativeSubtitle";
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -38,6 +39,7 @@ const controlClass = 'flex min-h-9 items-center gap-2.5 rounded-md px-2 text-lef
 
 interface Props {
   store: ChapterStore;
+  actionsHost?: HTMLElement | null;
   world: OpenWorldEngine;
   bridge: RoomStoryBridge;
   paused: boolean;
@@ -127,7 +129,7 @@ function mountCounter(world: OpenWorldEngine, source: T.Group, canTouch:()=>bool
   } };
 }
 
-export default function RiceCounter({ store, world, bridge, paused, vi, voiceGain, sfxGain }: Props) {
+export default function RiceCounter({ store, world, actionsHost, bridge, paused, vi, voiceGain, sfxGain }: Props) {
   const [siteView,setSiteView] = useState<ReturnType<typeof mountCounter>>();
   const lang = vi ? 'vi' : 'en';
   const [lines, setLines] = useState<readonly Mission03V6LineId[]>([]);
@@ -386,10 +388,9 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
     className="rice-context-action" onClick={()=>choose(code)}>
     <kbd aria-hidden="true">{code.replace(/Key|Digit/,'')}</kbd><span>{label}</span>
   </button>;
-  if (plate&&!line) return (
-    // Only actionable controls. The animation itself shows what Alex is doing.
-    <div data-touch className="absolute inset-0 z-30 pointer-events-none">
-      <section className="rice-context-stack" aria-label={vi?'Tương tác bữa ăn':'Dining actions'}>
+  if (plate&&!line) {
+    const actions = (
+      <section data-touch className="rice-context-stack" aria-label={vi?'Tương tác bữa ăn':'Dining actions'}>
         {!order.seat&&contextControl('KeyE',vi?'Chọn chỗ này':'Choose this place')}
         {order.seat&&!order.served&&status==='waiting'&&teaAvailable&&contextControl('KeyG',vi?'Uống trà đá':'Drink iced tea')}
         {order.served&&status==='ready'&&<>
@@ -414,8 +415,12 @@ export default function RiceCounter({ store, world, bridge, paused, vi, voiceGai
         {order.served&&status==='away'&&<>{contextControl('KeyE',vi?'Ngồi lại':'Sit down')}{contextControl('KeyF',vi?'Ăn xong':'Finish meal')}</>}
         {status==='unavailable'&&contextControl('KeyE',vi?'Tải lại':'Retry')}
       </section>
-    </div>
-  );
+    );
+    // The isolated meal scene has no chapter HUD to host the controls.
+    return actionsHost ? createPortal(actions, actionsHost) : (
+      <div className="absolute inset-0 z-30 pointer-events-none">{actions}</div>
+    );
+  }
   if (!line && !menu && !plate && !waitingForViewing) return (
     <div data-touch className="pointer-events-none absolute inset-0 z-30">
       <StreetActionPrompt prompt={vi ? '[E] Xem thực đơn · Quán cơm' : '[E] View menu · Rice stall'}

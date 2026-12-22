@@ -5,6 +5,7 @@ import { retainedApproach } from "./saigonCentre/site";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import type { City, CityProp, CityStreet } from "./cityGen";
+import { WALKER_RADIUS } from "../testbus/openworld/simulation/walkingSpace";
 import type { HumanPresenceSystem } from "../testbus/openworld/simulation/humanPresence";
 import type { SaigonTrafficManager } from "../testbus/openworld/traffic";
 import type { PedestrianActivity, PedestrianAxis, PedestrianStaticObstacle, PedestrianWaypoint, SmartPedestrianAgent } from "../testbus/openworld/traffic/pedestrianBrain";
@@ -23,7 +24,6 @@ import { CityEgyptianGameplay, configuredEgyptianGameplayFiles, makeEgyptianGame
 import { allowEgyptianPreview, CityEgyptianPreview, EGYPTIAN_PREVIEW_FILE } from "./cityEgyptianPreview";
 
 const CURB_HEIGHT = 0.17;
-const WALKER_RADIUS = 0.34;
 const WALKER_VIEW_RADIUS = 220;
 const REAL_NPC_VISUAL_RADIUS = 46;
 const DEFAULT_REAL_NPC_BUDGET = 14;
@@ -477,9 +477,10 @@ export class CityPedestrianPopulation {
     this.collisionRoot.name = "saigon-city-pedestrian-colliders";
     this.root.add(this.collisionRoot);
     this.traffic.pedestrians.registerStaticObstacles(this.plan.staticObstacles);
+    const canStep = options.ambient?.onSidewalk;
     this.agents = this.plan.spawns.map((spawn) => {
       this.seeds.set(spawn.id, spawn.seed);
-      return this.traffic.pedestrians.registerSidewalkWalker(spawn);
+      return this.traffic.pedestrians.registerSidewalkWalker({ ...spawn, canStep });
     });
     const partners = new Map(this.plan.spawns.flatMap((spawn) => spawn.partnerId ? [[spawn.id, spawn.partnerId]] : []));
     if (options.ambient) {
@@ -781,11 +782,8 @@ export class CityPedestrianPopulation {
         label: { en: "Street Resident", vi: "Người đi đường" },
         object,
         radius: WALKER_RADIUS,
-        canSidestep: true,
-        onBump: (dx, dz, strength) => {
-          agent.vx += dx * strength * 0.42;
-          agent.vz += dz * strength * 0.42;
-        },
+        pedestrian: agent,
+        canSidestep: agent.activity === "walking",
       });
       this.presenceProxies.set(agent.id, { object, unregister });
     }

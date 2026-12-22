@@ -9,7 +9,7 @@ import { SAIGON_ROADS } from "./saigonRoads";
 import type { MinimapLayer, SaigonMinimapMap } from "./saigonMinimapMap";
 
 export interface SaigonRadarData {
-  position: { x: number; z: number };
+  position: { x: number; y?: number; z: number };
   /** Clockwise heading in degrees where 0 = north (-Z). */
   headingDeg: number;
   busPosition?: { x: number; z: number } | null;

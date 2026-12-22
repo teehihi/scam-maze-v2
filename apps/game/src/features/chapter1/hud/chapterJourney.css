@@ -1,0 +1,159 @@
+/* Keep the pin and rest controls inside the same scaled stack as the status ring. */
+[data-journey-stack] {
+  left: max(clamp(1rem, 3vw, 2.5rem), calc(env(safe-area-inset-left, 0px) + 12px));
+  top: max(1rem, calc(env(safe-area-inset-top, 0px) + 8px));
+}
+[data-room-embedded]:has([data-bed-actions]) [data-room-control-guide] { display: none; }
+
+.chapter-journey {
+  display: flex;
+  width: min(22rem, 53vw);
+  pointer-events: auto;
+  color: var(--journey-text);
+  text-align: left;
+  border-block: 1px solid var(--journey-border);
+  background: linear-gradient(100deg, rgba(var(--journey-panel), .9), rgba(var(--journey-panel), .68) 75%, rgba(var(--journey-panel), .49));
+  text-shadow: 0 1px 6px #0009;
+  touch-action: manipulation;
+}
+.chapter-journey__cue {
+  position: relative;
+  width: fit-content;
+  min-width: min(17.5rem, 47vw);
+  max-width: min(23rem, 54vw);
+  gap: .85rem;
+  align-items: center;
+  padding: .67rem .85rem;
+  cursor: pointer;
+}
+.chapter-journey__mark {
+  width: 2.1rem;
+  height: 2.1rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #7654d64d, #7654d60a);
+  color: var(--journey-accent);
+  border: 1px solid var(--journey-border);
+  border-radius: 50%;
+}
+.chapter-journey__copy {
+  min-width: 0;
+  flex: 1;
+  line-height: 1.2;
+}
+.chapter-journey__copy strong {
+  font-size: 1.07rem;
+  font-weight: 600;
+  letter-spacing: .015em;
+}
+.chapter-journey__action, .chapter-journey__bed h2 {
+  display: flex;
+  gap: .4rem;
+  align-items: center;
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--journey-accent);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+.chapter-journey__action { margin-top: .26rem; }
+.chapter-journey__cue[data-pinned] .chapter-journey__mark {
+  background: #7654d65c;
+  border-color: var(--journey-accent);
+  color: var(--journey-text);
+}
+.chapter-journey__cue:hover, .chapter-journey__bed button:hover { border-color: var(--journey-accent); }
+.chapter-journey__cue:focus-visible, .chapter-journey__bed button:focus-visible {
+  outline: 2px solid var(--journey-accent);
+  outline-offset: 3px;
+}
+.chapter-journey__bed {
+  flex-direction: column;
+  padding: .95rem;
+  gap: .5rem;
+  background: rgba(var(--journey-panel), .86);
+}
+.chapter-journey__bed h2 { font-size: .94rem; }
+.chapter-journey__bed p { font-size: 1rem; line-height: 1.25; }
+.chapter-journey__options { display: grid; gap: .35rem; }
+.chapter-journey__bed button {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  padding: .45rem .65rem;
+  border: 1px solid var(--journey-border);
+  cursor: pointer;
+  text-align: left;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.15;
+  background: #7654d616;
+}
+.chapter-journey__bed button > svg { color: var(--journey-accent); flex: none; }
+.chapter-journey__bed button > span { flex: 1; }
+.chapter-journey__bed button > kbd { margin-left: auto; }
+.chapter-journey__bed button small {
+  display: block;
+  margin-top: .12rem;
+  font-size: .9em;
+  font-weight: 500;
+  color: var(--journey-accent);
+}
+.chapter-journey__bed > button { border-color: transparent; background: transparent; font-size: .94rem; }
+.chapter-bed-playback {
+  position: fixed;
+  z-index: 45;
+  bottom: max(1rem, calc(env(safe-area-inset-bottom, 0px) + 8px));
+  right: max(1rem, calc(env(safe-area-inset-right, 0px) + 8px));
+  width: fit-content;
+  max-width: calc(100vw - 2rem);
+  flex-flow: row wrap;
+  padding: .25rem;
+}
+.chapter-bed-playback button { min-height: 44px; }
+@media (pointer: coarse) { .chapter-bed-playback kbd { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .chapter-journey:not([data-reduced]) {
+    animation: journey-in var(--journey-motion) both;
+    transition: border-color var(--journey-motion);
+  }
+  .chapter-journey:not([data-reduced]) button { transition: border-color var(--journey-motion); }
+}
+@keyframes journey-in { from { opacity: 0; translate: -8px 0; } to { opacity: 1; translate: 0 0; } }
+
+/* Controls retain a real 44px touch target at phone heights. */
+[data-touch-journey] .chapter-journey kbd { display: none; }
+[data-touch-journey] .chapter-journey { width: min(18.5rem, 41vw); max-width: 41vw; min-width: 0; }
+[data-touch-journey] .chapter-journey__cue { min-height: 46px; gap: .6rem; padding: .34rem .6rem; }
+[data-touch-journey] .chapter-journey__mark { width: 1.9rem; height: 1.9rem; }
+[data-touch-journey] .chapter-journey__action { margin-top: .12rem; font-size: .74rem; }
+[data-touch-journey] .chapter-journey__copy strong { font-size: .95rem; }
+[data-touch-journey] .chapter-journey__bed { padding: .6rem; gap: .25rem; }
+[data-touch-journey] .chapter-journey__bed p { font-size: .9rem; }
+[data-touch-journey] .chapter-journey__bed button { min-height: 44px; font-size: .95rem; padding: .35rem .45rem; }
+[data-touch-journey] .chapter-journey__options { grid-template-columns: repeat(auto-fit, minmax(min(6rem, 100%), 1fr)); }
+[data-touch-journey] .chapter-journey__options button { gap: .35rem; }
+
+[data-touch-journey] { gap: .45rem; top: max(8px, calc(env(safe-area-inset-top, 0px) + 6px)); }
+[data-touch-journey] [data-testid="task-tracker"],
+[data-touch-journey] [data-testid="room-care-notice"] { max-width: 41vw; }
+[data-touch-journey] [data-testid="task-tracker"] h2 { font-size: .7rem; }
+[data-touch-journey] [data-testid="task-current"] { font-size: .97rem; }
+[data-touch-journey] [data-testid="task-where"] { margin-top: 1px; font-size: .76rem; }
+[data-touch-journey] [data-testid="task-objective"],
+[data-touch-journey] [data-testid="task-step-done"] { display: none; }
+[data-touch-journey] [data-testid="task-tracker"] button { margin-top: 3px; }
+[data-touch-journey] [data-testid="task-tracker"] button img { width: 1rem; height: 1rem; }
+@media (max-height: 360px) {
+  [data-touch-journey] [data-testid="task-tracker"] h2,
+  [data-touch-journey] [data-testid="task-where"] { display: none; }
+  [data-touch-journey] .chapter-journey__bed button > svg { display: none; }
+}
+
+@keyframes chapter-rest-in {
+  from { opacity: 0; transform: translateX(var(--rest-offset)); }
+}
+@keyframes chapter-rest-out {
+  to { opacity: 0; transform: translateX(var(--rest-offset)); }
+}

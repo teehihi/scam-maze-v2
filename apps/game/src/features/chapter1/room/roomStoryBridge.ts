@@ -84,7 +84,23 @@ export interface RoomStoryHandlers extends Partial<RoomStoryPort> {
   onStoryStart?(npcId: string): StoryContextPatch | void;
 }
 
+/** Optional presentation. The room owns the transition and the single REST action. */
+export interface BedController {
+  /** The presenter releases this inspection itself after completion or cancellation. */
+  holdsInspection?: boolean;
+  skip?(): void;
+  cancel?(): void;
+  start(request: {
+    mode: "sleep" | "nap";
+    overnight: boolean;
+    onComplete(): void;
+    onSkip(): void;
+    onCancel(): void;
+  }): () => void;
+}
+
 export class RoomStoryBridge implements RoomStoryPort {
+  bedController?: BedController;
   /**
    * Presentation commands of the running engine, set from `onReady(engine)` and cleared with
    * `null` when the engine is destroyed. Independent from `attach` and `detach`.

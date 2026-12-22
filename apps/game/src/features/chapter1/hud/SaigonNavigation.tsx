@@ -54,7 +54,14 @@ export function useSaigonNavigation(radar: SaigonRadarData | null, enabled: bool
     source.current={point:position,graph,edgeCount:graph.edges.size,turnCount:graph.turns.size,mode,walkSurvey};
     const next=findSaigonRoute(graph,position,destination.point,mode,walkSurvey);
     if(next && Math.hypot(position.x-next.destination.x,position.z-next.destination.z)<7) {
-      setDestination(null);setRoute(null);source.current=null;return;
+      // Street snapping can end outside the market or downstairs at 462/14.
+      // Keep a story pin through that last stretch, and reroute if the player wanders away.
+      if (!("chapterStop" in destination.point)) {
+        setDestination(null);
+        source.current = null;
+      }
+      setRoute(null);
+      return;
     }
     setRoute(next);
   },[graph,position,destination,mode,walkSurvey]);

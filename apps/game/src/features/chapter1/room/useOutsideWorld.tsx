@@ -170,7 +170,7 @@ export function useOutsideWorld(
             const crowdReaction = outdoors ? snap.crowdReaction : null;
             const radar: SaigonRadarData | null = outdoors
               ? {
-                  position: { x: snap.position.x, z: snap.position.z },
+                  position: { x: snap.position.x, y: snap.position.y, z: snap.position.z },
                   headingDeg: snap.headingDeg,
                   travelMode: snap.onBus ? "vehicle" : "walk",
                   busPosition: snap.busPosition,

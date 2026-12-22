@@ -5,8 +5,8 @@
 //
 // Timing model (all deterministic, all in simulated minutes since Tuesday 17:00):
 //   - The appointment is on the calendar from the start of the chapter.
-//   - The mission opens Wednesday 11:00, the hour before the 11:30 appointment, so the ride
-//     decision appears when it matters rather than days early.
+//   - Preparation is visible by Wednesday 06:00 even without Minh's call. Story fares
+//     are still gated at 11:00 and the interview itself at 11:30.
 //   - Both trips reach the market office inside the 11:30-12:30 window: the tracked bus takes 34
 //     minutes, the unregistered ride takes 58 minutes and ends three blocks short (22 minutes on
 //     foot, or 14 minutes and 30,000 VND more to be taken around).
@@ -19,9 +19,11 @@ import { RENT_MEETING_MINUTE } from "./rentalMeeting";
 import { STREET_PEER_ITEM } from "./chapterStreetPeers";
 
 export const MISSION_02_CONFIG = {
-  /** Wednesday 11:00: the mission opens, one hour before the appointment. */
+  /** Wednesday morning: bring the existing calendar booking forward in the journal. */
+  prepareFromMinute: minutesFromStart(3, 6, 0),
+  /** Original opening time for the ride decision. */
   opensAtMinute: minutesFromStart(3, 11, 0),
-  /** Wednesday 11:00: travel to District 5 is possible (the same minute the mission opens). */
+  /** Wednesday 11:00: the mission ride becomes available. */
   travelFromMinute: minutesFromStart(3, 11, 0),
   /** Wednesday 11:30: the appointment starts. */
   interviewStartMinute: minutesFromStart(3, 11, 30),
@@ -716,8 +718,9 @@ export const MISSION_02_MISSIONS: MissionDef[] = [
     id: "m02.the-ride",
     title: "THE RIDE",
     optional: false,
-    // The authored time remains a fallback for older saves and players who never returned the call.
-    opensWhen: { when: [{ kind: "anyOf", conditions: [MINH_BOOKING_KNOWN, travelAllowed] }] },
+    opensWhen: { when: [{ kind: "anyOf", conditions: [
+      MINH_BOOKING_KNOWN, { kind: "elapsedAtLeast", minutes: MISSION_02_CONFIG.prepareFromMinute },
+    ] }] },
     deadlineAtMinute: MISSION_02_CONFIG.missionDeadlineMinute,
     // 14:00 is the last chance to start. Once underway, the visit can run into the afternoon.
     deadlineWhen: [persistent("interviewStarted", false)],
@@ -761,6 +764,12 @@ export const MISSION_02_MISSIONS: MissionDef[] = [
         steps: [{ id: "wait", label: "Wait for Cô Ba's reply", target: "phone", app: "messages" }],
       },
       {
+        id: "reschedule-closed",
+        when: [persistent("interviewMissed"), { kind: "elapsedAtLeast", minutes: MISSION_02_CONFIG.latestRescheduleMinute }],
+        objective: "There is no time for a reply before 14:00. Check the remaining tasks in your journal.",
+        steps: [{ id: "closed", label: "The interview window has closed" }],
+      },
+      {
         id: "reschedule-needed",
         when: [persistent("interviewMissed")],
         objective: "You missed the interview. Open Messages on your phone and ask Cô Ba if she can still meet.",
@@ -775,7 +784,7 @@ export const MISSION_02_MISSIONS: MissionDef[] = [
       {
         id: "booking",
         when: [BEFORE_MARKET_TRAVEL],
-        objective: "Minh set up an interview for Wednesday at 11:30. Confirm where to meet Cô Ba.",
+        objective: "Meet Cô Ba at Chợ Lớn on Wednesday at 11:30. You can call ahead to check the meeting point.",
         steps: [CHECK_ROUTE, CONFIRM, ARRIVE],
       },
       {
@@ -796,7 +805,7 @@ export const MISSION_02_MISSIONS: MissionDef[] = [
         id: "default",
         when: [],
         objective:
-          "Reach Cô Ba's appointment in District 5 by 12:30. Compare the Bus 06 fare with the ride offered at the stop, and confirm the meeting point through the number in your notes.",
+          "Meet Cô Ba at Chợ Lớn between 11:30 and 12:30. Compare the Bus 06 fare with the offer at the stop and check the meeting point.",
         steps: [CHECK_ROUTE, CONFIRM, ARRIVE],
       },
     ],

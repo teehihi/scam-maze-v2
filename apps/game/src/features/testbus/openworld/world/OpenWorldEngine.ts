@@ -203,6 +203,7 @@ export interface TableView {
 }
 export interface PlayInput extends ViewLens {
   keys: ReadonlySet<string>;
+  canRun?: boolean;
   yaw: number;
   pitch: number;
   door: number;
@@ -214,6 +215,8 @@ export interface PlayResult {
   inRoom: boolean;
   /** Metres walked this frame (footsteps). */
   moved: number;
+  /** Ground travel after collisions. Zero is standing still. Absent while blocked, riding or scripted. */
+  footMetres?: number;
   /** Hide the normal viewmodel while an interactive prop owns both hands. */
   stowArms?: boolean;
   /** One-time facing when taking an authored seat; after that the player can look around. */
@@ -315,7 +318,7 @@ export class OpenWorldEngine {
   public bus: ReturnType<typeof buildBus>;
   public cast: ReturnType<typeof castStreet>;
   public storyNpcs: ReturnType<typeof createStoryNpcDirector>;
-  public humanPresence: HumanPresenceSystem = createHumanPresenceSystem();
+  public humanPresence: HumanPresenceSystem = createHumanPresenceSystem(() => this.feet);
   public districts: SaigonDistricts;
   public traffic: SaigonTrafficManager;
   public streamer: WorldStreamer;
@@ -1516,7 +1519,7 @@ export class OpenWorldEngine {
         this.bumpVz = vehCol.impulseZ;
       }
 
-      // Solid physical human collision + shoulder-bump recoil against ALL Street Residents, Story NPCs & District Pedestrians!
+      // Clip input against people without transferring any momentum to Alex.
       const humCol = this.humanPresence.resolvePlayerCollision(
         x,
         z,
@@ -1528,12 +1531,8 @@ export class OpenWorldEngine {
       );
       x = humCol.x;
       z = humCol.z;
-      if (humCol.bumped) {
-        this.bumpVx = humCol.impulseX;
-        this.bumpVz = humCol.impulseZ;
-        if (this.audio.started && !this.external) {
-          this.audio.footstep(Math.min(1.4, 0.75 + humCol.impactStrength * 0.4));
-        }
+      if (humCol.bumped && this.audio.started && !this.external) {
+        this.audio.footstep(Math.min(1.4, 0.75 + humCol.impactStrength * 0.4));
       }
     }
 
@@ -2383,6 +2382,7 @@ export class OpenWorldEngine {
   public stepPlay(dt: number, input: PlayInput): PlayResult {
     const out = this.playOut;
     out.moved = 0;
+    out.footMetres = undefined;
     out.lookOverride = undefined;
     if (this.disposed || !this.external) {
       out.inRoom = true;
@@ -2392,6 +2392,10 @@ export class OpenWorldEngine {
     this.elapsed += dt;
     this.keys.clear();
     input.keys.forEach((k) => this.keys.add(k));
+    if (input.canRun === false) {
+      this.keys.delete("ShiftLeft");
+      this.keys.delete("ShiftRight");
+    }
     this.tableView = this.readTableView && !this.onBus && !this.benchSeat && !this.storyNpcs.getActiveDialogue()
       ? this.readTableView?.(input.keys) ?? null : null;
     const look = this.tableView ?? this.benchLook;
@@ -2408,6 +2412,9 @@ export class OpenWorldEngine {
     out.stowArms = !!this.tableView;
     if (look && (this.benchSeat || this.tableView)) out.lookOverride = look;
     out.moved = this.onBus ? this.busWalked : Math.hypot(this.feet.x - fx, this.feet.z - fz);
+    if (dt <= 0 || this.activeModal || this.storyNpcs.getActiveDialogue() || out.footMetres !== out.moved) {
+      out.footMetres = undefined;
+    }
     out.inRoom = !this.onBus && this.isInsideRoom(this.feet.x, this.feet.y, this.feet.z);
     out.position.copy(this.camera.position).sub(ROOM_ANCHOR);
     return out;
@@ -2464,11 +2471,9 @@ export class OpenWorldEngine {
     return import.meta.env.DEV ? this.perf?.startRenderAttribution("background","geometry-warmup") : undefined;
   }
 
-  private runFrame(dt: number) {
-    const perf = this.perf;
-    const updateStart = perf?.frameStart();
+  /** Resolve the player's true feet before any camera, animation or render work. */
+  private stepLocomotion(dt: number) {
     const viewMode = this.viewMode;
-    // 1. Movement & Seamless Multi-Floor Physics
     const forward =
       (this.keys.has("KeyW") || this.keys.has("ArrowUp") ? 1 : 0) -
       (this.keys.has("KeyS") || this.keys.has("ArrowDown") ? 1 : 0);
@@ -2510,12 +2515,17 @@ export class OpenWorldEngine {
         speed,
         dt,
       );
-      const moved = Math.hypot(resolved.x - this.feet.x, resolved.z - this.feet.z);
+      const mx = resolved.x - this.feet.x, mz = resolved.z - this.feet.z;
+      const moved = Math.hypot(mx, mz);
       this.feet.x = resolved.x;
       this.feet.z = resolved.z;
 
       const targetY = this.getFloorHeight(this.feet.x, this.feet.z, this.feet.y);
       this.feet.y = T.MathUtils.lerp(this.feet.y, targetY, 1 - Math.exp(-dt * 18));
+
+      // Exclude wall pressure, push-outs, falling, vehicle impulses and large placement corrections.
+      if (this.external && mx * dx + mz * dz > 0 && moved <= speed * dt + 1e-7 &&
+          Math.abs(this.feet.y - targetY) <= 0.24) this.playOut.footMetres = moved;
 
       if (moved > 0.001) {
         this.bob += moved * 2.8;
@@ -2553,8 +2563,8 @@ export class OpenWorldEngine {
             this.bumpVz = standHit.impulseZ;
           }
         }
-        // Even while standing still, moving walkers push cleanly past Alex & lingering triggers personal-space awareness!
-        const humStand = this.humanPresence.resolvePlayerCollision(
+        // Personal-space reactions can still fire while Alex remains stationary.
+        this.humanPresence.resolvePlayerCollision(
           this.feet.x,
           this.feet.z,
           this.feet.y,
@@ -2563,15 +2573,19 @@ export class OpenWorldEngine {
           this.elapsed,
           dt,
         );
-        if (humStand.hitHuman) {
-          this.feet.x = humStand.x;
-          this.feet.z = humStand.z;
-        }
       }
       const targetY = this.getFloorHeight(this.feet.x, this.feet.z, this.feet.y);
       this.feet.y = T.MathUtils.lerp(this.feet.y, targetY, 1 - Math.exp(-dt * 14));
+      if (this.external && Math.abs(this.feet.y - targetY) <= 0.24) this.playOut.footMetres = 0;
       this.bob = T.MathUtils.lerp(this.bob, 0, Math.min(1, dt * 6));
     }
+  }
+
+  private runFrame(dt: number) {
+    const perf = this.perf;
+    const updateStart = perf?.frameStart();
+    const viewMode = this.viewMode;
+    this.stepLocomotion(dt);
 
     // 2. Smooth Hinged Room Door & Sliding Window Sash
     this.doorAnim = T.MathUtils.lerp(this.doorAnim, this.doorOpen ? 1 : 0, 1 - Math.exp(-dt * 7.5));

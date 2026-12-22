@@ -134,7 +134,7 @@ const laptop = {
       reviewRejected: "The draft did not accept this now. Read the note below the button, then try again.",
       focusLabel: "Focus",
       nap: "Take a nap",
-      sleep: "Go to sleep",
+      sleep: "Close the laptop for the night",
       draft: {
         sentenceComplete: "Sentence complete.",
         saved: "Draft saved.",

@@ -303,10 +303,10 @@ export const ThesisWindow: React.FC<ThesisWindowProps> = (props) => {
               {!singleDraft && <button type="button" className={QUIET_BORDERED} disabled={workBlocked} data-testid="thesis-work" onClick={() => onWork(sessionMinutes)}>
                 {t("planner.thesis.work", { time: formatDuration(duration, sessionMinutes) })}
               </button>}
-              {rest !== undefined && !singleDraft && (
+              {rest !== undefined && (
                 <span className="flex flex-wrap gap-2" data-testid="rest-panel">
                   <button type="button" className={QUIET_BORDERED} disabled={timeUp} data-testid="rest-nap" onClick={() => rest.onRest("nap")}>
-                    {singleDraft ? t("laptop.thesisDesk.nap") : t("planner.thesis.nap", { time: formatDuration(duration, rest.napMinutes) })}
+                    {t("planner.thesis.nap", { time: formatDuration(duration, rest.napMinutes) })}
                   </button>
                   <button type="button" className={QUIET_BORDERED} disabled={timeUp} data-testid="rest-sleep" onClick={() => rest.onRest("sleep")}>
                     {singleDraft ? t("laptop.thesisDesk.sleep") : t("planner.thesis.sleep", { time: formatDuration(duration, rest.sleepMinutes) })}

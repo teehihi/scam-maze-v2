@@ -1,3 +1,4 @@
+import { clearFraction, passingVelocity, PLAYER_RADIUS, WALKER_RADIUS, type WalkingBody } from "../simulation/walkingSpace";
 import type { SaigonRoadGraph } from "./roadGraph";
 import type { TrafficSignalController } from "./signalController";
 import type { CrosswalkSpec, PedestrianObstacle, VehicleAgent } from "./types";
@@ -8,6 +9,7 @@ export type PedestrianAxis = "ns" | "ew";
 
 const ROUTE_STALL_SECONDS = 1.75;
 const ROUTE_PROGRESS_MPS = 0.22;
+const ROUTE_AIM_METRES = 1.15;
 
 export interface PedestrianWaypoint {
   x: number;
@@ -55,6 +57,8 @@ export interface SmartPedestrianAgent {
   crossingAxis: PedestrianAxis | null;
   activity: PedestrianActivity;
   sidewalkIntent?: PedestrianSidewalkIntent;
+  /** Optional footprint check for an authored sidewalk or district. */
+  canStep?: (x: number, z: number) => boolean;
   /** Crosswalk assignment when crossing a Saigon zebra strip */
   crosswalkId: string | null;
   crossFromA: boolean;
@@ -67,7 +71,7 @@ export interface SmartPedestrianAgent {
  * Saigon Pedestrian Social Force + Crosswalk State Machine.
  *
  * Implements:
- *  - Helbing Social Force repulsion from nearby pedestrians, Player, and vehicles
+ *  - Right-hand passing and swept body clearance, plus social forces for vehicles and fixtures
  *  - Signalized zebra crosswalk waiting (`dont_walk`) & brisk hurry-up during flashing countdown (`flash`)
  *  - Automatic crosswalk obstacle reporting back to `TrafficManager` so vehicles yield cleanly!
  */
@@ -75,6 +79,8 @@ export class PedestrianBrain {
   private readonly graph: SaigonRoadGraph;
   private readonly signals: TrafficSignalController;
   readonly agents: SmartPedestrianAgent[] = [];
+  /** People outside this simulation, including seated residents and scripted actors. */
+  walkingObstacles?: () => readonly WalkingBody[];
   private readonly crosswalkList: CrosswalkSpec[] = [];
 
   private readonly staticObstacleCells = new Map<string, PedestrianStaticObstacle[]>();
@@ -133,6 +139,7 @@ export class PedestrianBrain {
     crossingAxis?: PedestrianAxis;
     activity?: PedestrianActivity;
     crossingDelay?: number;
+    canStep?: SmartPedestrianAgent["canStep"];
   }): SmartPedestrianAgent {
     const seed = spec.seed ?? this.agents.length + 1;
     const route = spec.route && spec.route.length > 1 ? [...spec.route] : null;
@@ -148,7 +155,8 @@ export class PedestrianBrain {
       yaw: 0,
       speed: 0,
       baseSpeed: spec.baseSpeed,
-      radius: 0.34,
+      radius: WALKER_RADIUS,
+      canStep: spec.canStep,
       phase: "sidewalk",
       homeX: spec.x,
       patrolZMin: spec.patrolZMin ?? spec.z - 7,
@@ -181,8 +189,13 @@ export class PedestrianBrain {
     playerX: number,
     playerZ: number,
     vehicles: readonly VehicleAgent[],
+    playerOnFoot = true,
   ): PedestrianObstacle[] {
     const obstacles: PedestrianObstacle[] = [];
+    const occupants = this.walkingObstacles?.() ?? [];
+    const player = { x: playerX, z: playerZ, radius: PLAYER_RADIUS + 0.12 };
+    const nearby: WalkingBody[] = [];
+    const walls: PedestrianStaticObstacle[] = [];
 
     for (let i = 0; i < this.agents.length; i++) {
       const a = this.agents[i];
@@ -195,10 +208,10 @@ export class PedestrianBrain {
       let corridor: CrosswalkSpec | undefined;
 
       const intent = a.phase === "sidewalk" ? a.sidewalkIntent : undefined;
-      if (intent?.speed === 0) {
+      if (a.activity === "vendor" || intent?.speed === 0 || (!intent && (a.activity !== "walking" || a.baseSpeed <= 0))) {
         a.routeStallSeconds = 0;
         a.vx = a.vz = a.speed = 0;
-        if (intent.face) {
+        if (intent?.face) {
           const yaw = Math.atan2(intent.face.x - a.x, intent.face.z - a.z);
           a.yaw = lerpAngle(a.yaw, yaw, Math.min(1, dt * 8));
         }
@@ -215,7 +228,14 @@ export class PedestrianBrain {
       if (!intent && a.phase === "sidewalk") {
         if (a.route && a.route.length > 1 && a.activity === "walking") {
           let target = a.route[a.routeWaypoint];
-          if (Math.hypot(target.x - a.x, target.z - a.z) < 0.7) {
+          // A body can cover the entire arrival circle. Round an occupied
+          // corner before entering it, keeping the authored route endpoints.
+          const distance = Math.hypot(target.x - a.x, target.z - a.z);
+          const blocked = (body: WalkingBody) => body !== a &&
+            Math.hypot(body.x - target.x, body.z - target.z) < body.radius + a.radius + 0.1;
+          const occupiedTurn = distance < 1.3 && a.routeWaypoint > 0 && a.routeWaypoint < a.route.length - 1 &&
+            ((playerOnFoot && blocked(player)) || occupants.some(blocked) || this.agents.some(blocked));
+          if (distance < 0.7 || occupiedTurn) {
             a.routeStallSeconds = 0;
             let next = a.routeWaypoint + a.routeDirection;
             if (next < 0 || next >= a.route.length) {
@@ -227,6 +247,20 @@ export class PedestrianBrain {
           }
           goalX = target.x;
           goalZ = target.z;
+          // After passing a bend aim a short way along the outgoing segment.
+          // Aiming at a distant endpoint can walk both people into the same wall.
+          const start = a.route[a.routeWaypoint - a.routeDirection];
+          if (start && a.route.length > 2) {
+            const dx = target.x - start.x, dz = target.z - start.z;
+            const length = Math.hypot(dx, dz);
+            const along = (a.x - start.x) * dx + (a.z - start.z) * dz;
+            const ahead = along + length * ROUTE_AIM_METRES;
+            if (length > ROUTE_AIM_METRES && ahead < length * length) {
+              const t = Math.max(ahead, 0) / (length * length);
+              goalX = start.x + dx * t;
+              goalZ = start.z + dz * t;
+            }
+          }
         } else {
           if (a.z >= a.patrolZMax) a.patrolDir = -1;
           else if (a.z <= a.patrolZMin) a.patrolDir = 1;
@@ -315,37 +349,24 @@ export class PedestrianBrain {
         }
       }
 
-      // 2. Helbing Social Force Model: goal pull + pedestrian/player/vehicle repulsion
+      // 2. Start with goal pull, then steer and constrain the next footprint.
       const gdx = goalX - a.x;
       const gdz = goalZ - a.z;
       const gDist = Math.hypot(gdx, gdz);
       let fx = gDist > 0.05 ? (gdx / gDist) * desiredSpeed : 0;
       let fz = gDist > 0.05 ? (gdz / gDist) * desiredSpeed : 0;
 
-      // Ped-to-Ped personal space repulsion
-      for (let j = 0; j < this.agents.length; j++) {
-        if (i === j) continue;
-        const b = this.agents[j];
-        const dx = a.x - b.x;
-        const dz = a.z - b.z;
-        const d2 = dx * dx + dz * dz;
-        if (d2 > 2.25 || d2 < 1e-6) continue;
-        const d = Math.sqrt(d2);
-        const push = Math.exp((a.radius + b.radius + 0.35 - d) / 0.32) * 1.4;
-        fx += (dx / d) * push;
-        fz += (dz / d) * push;
+      // Other walkers expose the positions already committed this tick.
+      // Fixed/scripted occupants and Alex are read-only constraints.
+      nearby.length = 0;
+      walls.length = 0;
+      for (const b of this.agents) {
+        if (a !== b && (a.x - b.x) ** 2 + (a.z - b.z) ** 2 < 6.25) nearby.push(b);
       }
-
-      // Player avoidance (give player polite sidewalk space)
-      const pdx = a.x - playerX;
-      const pdz = a.z - playerZ;
-      const pd2 = pdx * pdx + pdz * pdz;
-      if (pd2 < 2.6 && pd2 > 1e-5) {
-        const pd = Math.sqrt(pd2);
-        const push = Math.exp((a.radius + 0.65 - pd) / 0.34) * 1.9;
-        fx += (pdx / pd) * push;
-        fz += (pdz / pd) * push;
+      for (const b of occupants) {
+        if ((a.x - b.x) ** 2 + (a.z - b.z) ** 2 < 6.25) nearby.push(b);
       }
+      if (playerOnFoot && (a.x - playerX) ** 2 + (a.z - playerZ) ** 2 < 6.25) nearby.push(player);
 
       // Moving vehicle self-preservation repulsion
       for (const v of vehicles) {
@@ -378,6 +399,7 @@ export class PedestrianBrain {
               let dx = a.x - closestX;
               let dz = a.z - closestZ;
               let distance = Math.hypot(dx, dz);
+              if (distance < 2) walls.push(obstacle);
               if (distance < 1e-4) {
                 const exits = [
                   { d: a.x - obstacle.x0, x: -1, z: 0 },
@@ -400,59 +422,81 @@ export class PedestrianBrain {
         }
       }
 
+      const walkable = (x: number, z: number) => {
+        if (intent?.canStep && !intent.canStep(x, z)) return false;
+        if (a.phase === "sidewalk" && a.canStep && !a.canStep(x, z)) return false;
+        for (const wall of walls) {
+          const distanceSq = (px: number, pz: number) =>
+            Math.max(wall.x0 - px, 0, px - wall.x1) ** 2 + Math.max(wall.z0 - pz, 0, pz - wall.z1) ** 2;
+          const next = distanceSq(x, z);
+          if (next < a.radius ** 2 && next < distanceSq(a.x, a.z)) return false;
+        }
+        return true;
+      };
+      // A shelter intent already owns a checked path and a reserved slot.
+      // Queue on that path instead of steering into the adjacent furniture.
+      if (!intent && nearby.length && desiredSpeed > 0) {
+        const pass = passingVelocity(a, fx, fz, nearby, walkable, gDist);
+        fx = pass.vx;
+        fz = pass.vz;
+      }
+
       // Smooth velocity integration with relaxation time τ = 0.28s
       const alpha = Math.min(1, dt / 0.28);
       a.vx += (fx - a.vx) * alpha;
       a.vz += (fz - a.vz) * alpha;
 
-      const maxSpd = intent ? (intent.speed > 0 ? desiredSpeed * 1.2 : 0) : desiredSpeed * 1.35 + 0.2;
+      const maxSpd = intent ? desiredSpeed * 1.2 : desiredSpeed * 1.35 + 0.2;
       const curSpd = Math.hypot(a.vx, a.vz);
       if (curSpd > maxSpd) {
         a.vx = (a.vx / curSpd) * maxSpd;
         a.vz = (a.vz / curSpd) * maxSpd;
       }
-      a.speed = Math.hypot(a.vx, a.vz);
-
       const beforeX = a.x, beforeZ = a.z;
-      if (a.phase !== "wait_curb" || desiredSpeed > 0) {
-        const nextX = a.x + a.vx * dt;
-        const nextZ = a.z + a.vz * dt;
-        if (!intent?.canStep || intent.canStep(nextX, nextZ)) {
-          a.x = nextX;
-          a.z = nextZ;
-          if (corridor) {
-            // Retain longitudinal avoidance; cap only sideways drift so two
-            // people or the player cannot push a walker past the painted edge.
-            const nx=-(corridor.b.z-corridor.a.z)/corridor.length;
-            const nz=(corridor.b.x-corridor.a.x)/corridor.length;
-            const offset=(nextX-corridor.a.x)*nx+(nextZ-corridor.a.z)*nz;
-            const limit=Math.max(.05,corridor.halfWidth-a.radius-.05);
-            const excess=offset-Math.max(-limit,Math.min(limit,offset));
-            if (excess!==0 && dt>0) {
-              a.x-=nx*excess; a.z-=nz*excess;
-              a.vx=(a.x-beforeX)/dt; a.vz=(a.z-beforeZ)/dt;
-              a.speed=Math.hypot(a.vx,a.vz);
-            }
-          }
-        } else {
-          a.vx = a.vz = a.speed = 0;
+      if (dt > 0 && desiredSpeed > 0) {
+        let dx = a.vx * dt, dz = a.vz * dt;
+        if (corridor) {
+          // Keep the complete body on the zebra, then check the clipped step.
+          const nx = -(corridor.b.z - corridor.a.z) / corridor.length;
+          const nz = (corridor.b.x - corridor.a.x) / corridor.length;
+          const offset = (a.x + dx - corridor.a.x) * nx + (a.z + dz - corridor.a.z) * nz;
+          const limit = Math.max(0.05, corridor.halfWidth - a.radius - 0.05);
+          const excess = offset - Math.max(-limit, Math.min(limit, offset));
+          dx -= nx * excess;
+          dz -= nz * excess;
+        }
+        const fraction = clearFraction(a, dx, dz, nearby, 0.01);
+        if (walkable(a.x + dx * fraction, a.z + dz * fraction)) {
+          a.x += dx * fraction;
+          a.z += dz * fraction;
         }
       }
+      // Feet and facing must follow actual travel, including a full yield.
+      a.vx = dt > 0 ? (a.x - beforeX) / dt : 0;
+      a.vz = dt > 0 ? (a.z - beforeZ) / dt : 0;
+      a.speed = Math.hypot(a.vx, a.vz);
 
       // A parked scooter, tree pit, or another resident can balance goal pull nearly
       // exactly on a narrow sidewalk. A routed walker should return along its same
       // known path instead of idling there indefinitely or stepping into the road.
-      // Never override a zebra, a nonwalking actor, or a rain/shelter intent.
-      if (!intent && a.phase === "sidewalk" && a.activity === "walking" && a.route && a.route.length > 1 && gDist > 0.7) {
+      // A blocked crossing can only retreat along the same zebra to its
+      // original landing. Leave curb signals and reserved shelter slots alone.
+      if (!intent && a.phase !== "wait_curb" && a.activity === "walking" && gDist > 0.24) {
         const progress = ((a.x - beforeX) * gdx + (a.z - beforeZ) * gdz) / gDist;
         a.routeStallSeconds = progress >= ROUTE_PROGRESS_MPS * dt
           ? Math.max(0, a.routeStallSeconds - dt * 2)
           : a.routeStallSeconds + dt;
         if (a.routeStallSeconds >= ROUTE_STALL_SECONDS) {
-          const previous = a.routeWaypoint - a.routeDirection;
-          const back = previous >= 0 && previous < a.route.length ? previous : a.routeWaypoint + a.routeDirection;
-          a.routeDirection = back < a.routeWaypoint ? -1 : 1;
-          a.routeWaypoint = back;
+          if (a.phase === "crossing") {
+            a.crossFromA = !a.crossFromA;
+          } else if (a.route) {
+            const previous = a.routeWaypoint - a.routeDirection;
+            const back = previous >= 0 && previous < a.route.length ? previous : a.routeWaypoint + a.routeDirection;
+            a.routeDirection = back < a.routeWaypoint ? -1 : 1;
+            a.routeWaypoint = back;
+          } else {
+            a.patrolDir = a.patrolDir === 1 ? -1 : 1;
+          }
           a.routeStallSeconds = 0;
           a.vx = a.vz = a.speed = 0;
         }
